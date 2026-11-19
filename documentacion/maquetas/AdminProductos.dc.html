@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Productos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 500">Productos y precios</h1>
+      <div style="display: flex; gap: 8px">
+        <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Importar Excel</button>
+        <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Nuevo producto</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 12px 16px">
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 2 1 260px">Buscar
+        <input type="text" value="cemento" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px 10px; color: #1F2937">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 160px">Categoría
+        <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Todas</option><option>Construcción</option><option>Electricidad</option><option>Plomería</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 160px">Marca
+        <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Todas</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 160px">Existencia
+        <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Cualquiera</option><option>Bajo mínimo</option><option>Negativa</option></select>
+      </label>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px">
+          <thead>
+            <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+              <th style="padding: 12px 16px; font-weight: 500">Código</th>
+              <th style="padding: 12px 8px; font-weight: 500">Producto</th>
+              <th style="padding: 12px 8px; font-weight: 500">Unidad</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Detalle</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Mayorista</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Stock central</th>
+              <th style="padding: 12px 16px; font-weight: 500; text-align: right">Versión</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6; background: #E8EEF9">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace">CEM-425</td>
+              <td style="padding: 12px 8px; font-weight: 500">Cemento gris Portland 42.5 kg</td>
+              <td style="padding: 12px 8px">FUNDA</td>
+              <td style="padding: 12px 8px; text-align: right">545.00</td>
+              <td style="padding: 12px 8px; text-align: right">520.00</td>
+              <td style="padding: 12px 8px; text-align: right">1,240</td>
+              <td style="padding: 12px 16px; text-align: right; font-family: 'Roboto Mono', monospace; color: #4B5563">1051</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace">CEM-BLA</td>
+              <td style="padding: 12px 8px">Cemento blanco 40 kg</td>
+              <td style="padding: 12px 8px">FUNDA</td>
+              <td style="padding: 12px 8px; text-align: right">890.00</td>
+              <td style="padding: 12px 8px; text-align: right">860.00</td>
+              <td style="padding: 12px 8px; text-align: right">85</td>
+              <td style="padding: 12px 16px; text-align: right; font-family: 'Roboto Mono', monospace; color: #4B5563">998</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace">PEG-CER</td>
+              <td style="padding: 12px 8px">Pegamento para cerámica 20 kg</td>
+              <td style="padding: 12px 8px">FUNDA</td>
+              <td style="padding: 12px 8px; text-align: right">425.00</td>
+              <td style="padding: 12px 8px; text-align: right">400.00</td>
+              <td style="padding: 12px 8px; text-align: right; color: #B45309; font-weight: 500">14 · bajo mín.</td>
+              <td style="padding: 12px 16px; text-align: right; font-family: 'Roboto Mono', monospace; color: #4B5563">1012</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace">CEM-CON</td>
+              <td style="padding: 12px 8px">Cemento de contacto 1/4 gal</td>
+              <td style="padding: 12px 8px">UND</td>
+              <td style="padding: 12px 8px; text-align: right">410.00</td>
+              <td style="padding: 12px 8px; text-align: right">385.00</td>
+              <td style="padding: 12px 8px; text-align: right; color: #B91C1C; font-weight: 500">−2 · revisar</td>
+              <td style="padding: 12px 16px; text-align: right; font-family: 'Roboto Mono', monospace; color: #4B5563">1040</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; padding: 12px 16px; font-size: 13px; color: #4B5563; border-top: 1px solid #EEF1F6"><span>4 de 3,812 productos</span><span>Página 1 de 1</span></div>
+      </section>
+
+      <section style="flex: 2 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Editar: Cemento gris 42.5 kg</h2>
+          <span style="font-size: 12px; color: #4B5563">Cambio en versión 1051 · hoy 10:15</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Código de barras<input type="text" value="7460000000123" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; color: #1F2937"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">ITBIS<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; background: #FFFFFF"><option>18% (incluido en precio)</option><option>Exento</option></select></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Costo promedio<input type="text" value="438.20" style="border: 1px solid #D1D5DB; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; background: #F3F4F6; color: #374151" readonly></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Stock mínimo<input type="text" value="200" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; color: #1F2937"></label>
+        </div>
+
+        <div>
+          <h3 style="margin: 0 0 8px; font-size: 14px; font-weight: 500">Precios</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+            <thead><tr style="text-align: left; font-size: 12px; color: #4B5563"><th style="padding: 6px 0; font-weight: 500">Lista</th><th style="padding: 6px 0; font-weight: 500">Desde cant.</th><th style="padding: 6px 0; font-weight: 500; text-align: right">Precio</th><th style="padding: 6px 0; font-weight: 500; text-align: right">Margen</th></tr></thead>
+            <tbody>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Detalle</td><td style="padding: 8px 0">1</td><td style="padding: 8px 0; text-align: right">545.00</td><td style="padding: 8px 0; text-align: right; color: #166534">5.3%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Mayorista</td><td style="padding: 8px 0">10</td><td style="padding: 8px 0; text-align: right">520.00</td><td style="padding: 8px 0; text-align: right; color: #166534">0.6%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Volumen</td><td style="padding: 8px 0">100</td><td style="padding: 8px 0; text-align: right">505.00</td><td style="padding: 8px 0; text-align: right; color: #B91C1C">−2.3%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Contratistas</td><td style="padding: 8px 0">1</td><td style="padding: 8px 0; text-align: right">515.00</td><td style="padding: 8px 0; text-align: right; color: #B91C1C">−0.4%</td></tr>
+            </tbody>
+          </table>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #4B5563">Margen calculado sobre precio sin ITBIS vs. costo promedio.</p>
+        </div>
+
+        <div>
+          <h3 style="margin: 0 0 8px; font-size: 14px; font-weight: 500">Conversiones de unidad</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px">
+            <span style="background: #F3F4F6; padding: 6px 10px; border-radius: 14px">1 PALETA = 40 FUNDAS</span>
+            <span style="background: #F3F4F6; padding: 6px 10px; border-radius: 14px">Unidad base: FUNDA</span>
+            <button style="border: 1px dashed #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 14px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer">+ Agregar</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: flex-start; background: #EFF6FF; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #1E3A8A">
+          <span>Al guardar, las cajas recibirán solo este producto en su próxima sincronización.</span>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px">
+          <button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 10px 18px; font: inherit; font-size: 14px; cursor: pointer; min-height: 44px">Cancelar</button>
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 20px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Guardar</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

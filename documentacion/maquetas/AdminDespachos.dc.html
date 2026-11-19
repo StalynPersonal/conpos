@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Despachos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4B5563">Sucursal
+    <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 6px 8px; background: #FFFFFF; color: #1F2937"><option>Centro</option></select>
+  </label>
+  <span style="font-size: 14px">Pedro M. (Almacén)</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 500">Despachos / conduces</h1>
+      <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #9CA3AF; border-radius: 6px; padding: 0 10px; background: #FFFFFF; font-size: 13px; color: #4B5563">
+        <span>Escanear o buscar conduce / factura</span>
+        <input type="text" value="" style="border: 0; outline: none; font: inherit; font-size: 14px; padding: 10px 0; width: 180px">
+      </label>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="border: 2px solid #1F4E9E; background: #E8EEF9; color: #1F4E9E; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Pendientes · 7</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #92400E; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">Parciales · 2</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #374151; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">Retiro en almacén · 4</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #374151; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">A domicilio · 1</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #374151; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">A obra · 2</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #166534; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">Entregados hoy · 11</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px">
+          <thead>
+            <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+              <th style="padding: 12px 16px; font-weight: 500">Conduce</th>
+              <th style="padding: 12px 8px; font-weight: 500">Cliente</th>
+              <th style="padding: 12px 8px; font-weight: 500">Destino</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Pendiente</th>
+              <th style="padding: 12px 8px; font-weight: 500">Facturado</th>
+              <th style="padding: 12px 16px; font-weight: 500">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6; background: #E8EEF9">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">CON-0128</div><div style="font-size: 12px; color: #4B5563; font-family: 'Roboto Mono', monospace">E310000000214</div></td>
+              <td style="padding: 12px 8px">Constructora [NOMBRE]</td>
+              <td style="padding: 12px 8px">Obra · [DIRECCIÓN]</td>
+              <td style="padding: 12px 8px; text-align: right">3 artículos</td>
+              <td style="padding: 12px 8px">Hoy 10:15 · Caja 1</td>
+              <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #92400E; background: #FEF3C7; padding: 3px 10px; border-radius: 10px">Parcial</span></td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">CON-0131</div><div style="font-size: 12px; color: #4B5563; font-family: 'Roboto Mono', monospace">E320000004581</div></td>
+              <td style="padding: 12px 8px">Consumidor final</td>
+              <td style="padding: 12px 8px">Retiro en almacén</td>
+              <td style="padding: 12px 8px; text-align: right">1 artículo</td>
+              <td style="padding: 12px 8px">Hoy 10:40 · Caja 2</td>
+              <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #1E40AF; background: #DBEAFE; padding: 3px 10px; border-radius: 10px">Pendiente</span></td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">CON-0132</div><div style="font-size: 12px; color: #4B5563; font-family: 'Roboto Mono', monospace">E320000004586</div></td>
+              <td style="padding: 12px 8px">[NOMBRE CLIENTE]</td>
+              <td style="padding: 12px 8px">Domicilio · [SECTOR]</td>
+              <td style="padding: 12px 8px; text-align: right">2 artículos</td>
+              <td style="padding: 12px 8px">Hoy 10:52 · Caja 4</td>
+              <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #1E40AF; background: #DBEAFE; padding: 3px 10px; border-radius: 10px">Pendiente</span></td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">CON-0119</div><div style="font-size: 12px; color: #4B5563; font-family: 'Roboto Mono', monospace">E450000000003</div></td>
+              <td style="padding: 12px 8px">Ayuntamiento [NOMBRE]</td>
+              <td style="padding: 12px 8px">Obra · [DIRECCIÓN]</td>
+              <td style="padding: 12px 8px; text-align: right">5 artículos</td>
+              <td style="padding: 12px 8px">14/11 · Caja 1</td>
+              <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #92400E; background: #FEF3C7; padding: 3px 10px; border-radius: 10px">Parcial · 4 días</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section style="flex: 2 1 380px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Entrega · CON-0128</h2>
+          <span style="font-size: 12px; color: #4B5563">Constructora [NOMBRE]</span>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+          <thead><tr style="text-align: left; font-size: 11px; color: #4B5563; text-transform: uppercase"><th style="padding: 6px 0; font-weight: 500">Artículo</th><th style="padding: 6px 4px; font-weight: 500; text-align: right">Vendido</th><th style="padding: 6px 4px; font-weight: 500; text-align: right">Entregado</th><th style="padding: 6px 0; font-weight: 500; text-align: right">Entregar ahora</th></tr></thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Cemento gris 42.5 kg</td><td style="padding: 8px 4px; text-align: right">80</td><td style="padding: 8px 4px; text-align: right">40</td><td style="padding: 8px 0; text-align: right"><input aria-label="Entregar cemento" type="text" value="40" style="width: 56px; border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 6px; text-align: right"></td></tr>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Varilla 3/8" × 20'</td><td style="padding: 8px 4px; text-align: right">120</td><td style="padding: 8px 4px; text-align: right">0</td><td style="padding: 8px 0; text-align: right"><input aria-label="Entregar varilla" type="text" value="60" style="width: 56px; border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 6px; text-align: right"></td></tr>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">Cable THHN #12 (m)</td><td style="padding: 8px 4px; text-align: right">100</td><td style="padding: 8px 4px; text-align: right">0</td><td style="padding: 8px 0; text-align: right"><input aria-label="Entregar cable" type="text" value="100" style="width: 56px; border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 6px; text-align: right"></td></tr>
+          </tbody>
+        </table>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Recibe (nombre)<input type="text" value="[NOMBRE]" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; color: #1F2937"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Cédula<input type="text" value="" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Vehículo / placa<input type="text" value="Camión 2 · [PLACA]" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; color: #1F2937"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Chofer<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; background: #FFFFFF"><option>[NOMBRE CHOFER]</option></select></label>
+        </div>
+        <div style="background: #EFF6FF; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #1E3A8A">Después de esta entrega quedan pendientes 60 varillas. El conduce queda abierto.</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end">
+          <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Imprimir conduce</button>
+          <button style="border: 0; background: #15803D; color: #FFFFFF; border-radius: 6px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 44px">Registrar entrega</button>
+        </div>
+        <span style="font-size: 12px; color: #4B5563">El inventario ya se descontó al facturar; aquí solo se controla lo que falta por entregar.</span>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

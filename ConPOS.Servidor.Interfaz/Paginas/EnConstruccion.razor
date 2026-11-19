@@ -1,0 +1,17 @@
+@page "/admin/{*Modulo}"
+
+<PageTitle>En construcción · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@Titulo</MudText>
+<MudAlert Severity="Severity.Info">
+    Este módulo todavía no está implementado. Se desarrollará en una fase posterior del plan.
+</MudAlert>
+
+@code {
+    [Parameter]
+    public string? Modulo { get; set; }
+
+    private string Titulo => string.IsNullOrWhiteSpace(Modulo)
+        ? "Módulo"
+        : char.ToUpperInvariant(Modulo[0]) + Modulo[1..];
+}

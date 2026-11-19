@@ -1,0 +1,53 @@
+@page "/admin"
+@inject ISistemaService SistemaService
+
+<PageTitle>Dashboard · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-6">Dashboard</MudText>
+
+@if (_estado is null)
+{
+    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Versión del servidor</MudText>
+                <MudText Typo="Typo.h5">@_estado.Version</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Versión mínima de caja</MudText>
+                <MudText Typo="Typo.h5">@_estado.VersionMinimaCaja</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Ambiente</MudText>
+                <MudText Typo="Typo.h5">@_estado.Ambiente</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Hora del servidor</MudText>
+                <MudText Typo="Typo.h5">@_estado.HoraServidor.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudAlert Severity="Severity.Info" Class="mt-6">
+        Fase 2: estructura base del sistema. Los módulos se irán habilitando en las siguientes fases.
+    </MudAlert>
+}
+
+@code {
+    private EstadoSistemaDto? _estado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
+    }
+}

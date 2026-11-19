@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Facturación electrónica</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 500">Facturación electrónica</h1>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4B5563">Período
+          <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 8px; background: #FFFFFF; color: #1F2937"><option>Hoy</option><option>Esta semana</option><option>Este mes</option></select>
+        </label>
+        <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 40px">Exportar</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="border: 2px solid #1F4E9E; background: #E8EEF9; color: #1F4E9E; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Todos · 157</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #166534; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">Aceptados · 140</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #1E40AF; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">En procesamiento · 2</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #374151; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">En caja, sin subir · 14</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #B91C1C; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">Rechazados · 1</button>
+      <button style="border: 1px solid #D8DEE8; background: #FFFFFF; color: #92400E; border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer">Error de comunicación · 0</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+          <thead>
+            <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+              <th style="padding: 12px 16px; font-weight: 500">e-NCF</th>
+              <th style="padding: 12px 8px; font-weight: 500">Caja</th>
+              <th style="padding: 12px 8px; font-weight: 500">Cliente</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Monto</th>
+              <th style="padding: 12px 8px; font-weight: 500">Envío</th>
+              <th style="padding: 12px 8px; font-weight: 500">Estado DGII</th>
+              <th style="padding: 12px 16px; font-weight: 500">Firmado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6; background: #FEF2F2">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E310000000215</td>
+              <td style="padding: 12px 8px">Caja 1</td>
+              <td style="padding: 12px 8px">Constructora [NOMBRE]</td>
+              <td style="padding: 12px 8px; text-align: right">48,300.00</td>
+              <td style="padding: 12px 8px; color: #4B5563">e-CF completo</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #991B1B; background: #FEE2E2; padding: 3px 10px; border-radius: 10px">Rechazado</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">10:48</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E320000004589</td>
+              <td style="padding: 12px 8px">Caja 2</td>
+              <td style="padding: 12px 8px">Consumidor final</td>
+              <td style="padding: 12px 8px; text-align: right">7,489.00</td>
+              <td style="padding: 12px 8px; color: #4B5563">RFCE (resumen)</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #1E40AF; background: #DBEAFE; padding: 3px 10px; border-radius: 10px">En procesamiento</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">11:02</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E320000004588</td>
+              <td style="padding: 12px 8px">Caja 2</td>
+              <td style="padding: 12px 8px">Consumidor final</td>
+              <td style="padding: 12px 8px; text-align: right">1,150.00</td>
+              <td style="padding: 12px 8px; color: #4B5563">RFCE (resumen)</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Aceptado</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">10:59</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E450000000004</td>
+              <td style="padding: 12px 8px">Caja 1</td>
+              <td style="padding: 12px 8px">Ayuntamiento [NOMBRE]</td>
+              <td style="padding: 12px 8px; text-align: right">126,780.00</td>
+              <td style="padding: 12px 8px; color: #4B5563">e-CF completo</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Aceptado</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">10:31</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E340000000017</td>
+              <td style="padding: 12px 8px">Caja 4</td>
+              <td style="padding: 12px 8px">Consumidor final</td>
+              <td style="padding: 12px 8px; text-align: right">450.00</td>
+              <td style="padding: 12px 8px; color: #4B5563">e-CF completo</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Aceptado</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">10:20</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px; font-family: 'Roboto Mono', monospace; font-size: 13px">E32000000…(14)</td>
+              <td style="padding: 12px 8px">Caja 3</td>
+              <td style="padding: 12px 8px; color: #4B5563">Varios</td>
+              <td style="padding: 12px 8px; text-align: right">—</td>
+              <td style="padding: 12px 8px; color: #4B5563">—</td>
+              <td style="padding: 12px 8px"><span style="font-size: 12px; font-weight: 500; color: #374151; background: #F3F4F6; padding: 3px 10px; border-radius: 10px">Firmados en caja, sin subir</span></td>
+              <td style="padding: 12px 16px; color: #4B5563">08:55–10:40</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Detalle · E310000000215</h2>
+          <span style="font-size: 12px; font-weight: 500; color: #991B1B; background: #FEE2E2; padding: 3px 10px; border-radius: 10px">Rechazado</span>
+        </div>
+        <dl style="margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 14px">
+          <dt style="color: #4B5563">Tipo</dt><dd style="margin: 0">E31 · Crédito fiscal</dd>
+          <dt style="color: #4B5563">Caja / cajero</dt><dd style="margin: 0">Caja 1 · María R.</dd>
+          <dt style="color: #4B5563">TrackID</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-size: 12px">[TRACKID DGII]</dd>
+          <dt style="color: #4B5563">Firmado</dt><dd style="margin: 0">Hoy 10:48:12 (en caja)</dd>
+          <dt style="color: #4B5563">Enviado</dt><dd style="margin: 0">Hoy 10:49:03 (servidor)</dd>
+        </dl>
+        <div style="background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 6px; padding: 10px 12px; font-size: 14px; color: #7F1D1D">
+          <b style="font-weight: 700">Respuesta DGII:</b> RNC del comprador no válido o no registrado. [Mensaje exacto devuelto por la DGII]
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #374151">El número E310000000215 queda usado y no se reutiliza. Para corregir, emita una nota de crédito y vuelva a facturar con los datos correctos del cliente.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Corregir datos del cliente</button>
+          <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Ver XML firmado</button>
+          <button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 44px">Historial de eventos</button>
+        </div>
+        <div>
+          <h3 style="margin: 4px 0 8px; font-size: 14px; font-weight: 500">Eventos</h3>
+          <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: #374151; display: flex; flex-direction: column; gap: 4px">
+            <li>10:48:12 · Generado, validado contra XSD y firmado en Caja 1</li>
+            <li>10:48:40 · Recibido por el servidor (sincronización)</li>
+            <li>10:49:03 · Enviado a la DGII · TrackID recibido</li>
+            <li>10:49:35 · Consulta de estado: rechazado</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

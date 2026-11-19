@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>1138089</Ref>
+      <Type>FacturaProveedorInformal</Type>
+      <Date>2024-07-30</Date>
+      <Currency>USD</Currency>
+      <NCF>E410000000088</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>59.450000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>-1</Vendor>
+      <Contact>-Ningún empleado del departamento de ventas-</Contact>
+      <Contact2>3Marielys  Andreina Pérez T.</Contact2>
+      <Customer>FP11</Customer>
+    </Supplier>
+    <Client>
+      <CIF>00101511731</CIF>
+      <Email>mperez@almacenesunidos.net</Email>
+      <Company>YVELISSE VARGAS FELIZ</Company>
+      <Address>APARTAMENTO D-3</Address>
+      <City>PUNTA CANA</City>
+      <PC>08012</PC>
+      <Province>PUNTA CANA</Province>
+      <Country>DO</Country>
+      <ClientID>L002053</ClientID>
+      <Comment>Basado en Pedidos 4004281.YVELISSE VARGAS FELIZ/ ALQ. NO. 15, APTO. PTA.CANA</Comment>
+      <Addres2 />
+      <Phone />
+    </Client>
+    <References>
+      <Reference>
+        <PORef>YVELISSE VARGAS FELIZ/ ALQ. NO. 15, APTO. PTA.CANA</PORef>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU />
+          <EAN />
+          <Item>ALQUILER APTO #15</Item>
+          <Qty>1.000000</Qty>
+          <MU />
+          <UP>639.000000</UP>
+          <CU>0.000000</CU>
+          <Total>639</Total>
+          <NetAmount>37988.550000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaProveedorInformal</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>ITBIS18</Type>
+                <Rate>18.000000</Rate>
+                <Base>37988.550000</Base>
+                <Amount>6837.940000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>P-30 Días</PaymentID>
+        <Amount>34189.690000</Amount>
+        <Date>2024-08-29</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>ITBIS18</Type>
+          <Rate>18.000000</Rate>
+          <Base>37988.550000</Base>
+          <Amount>6837.940000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>27351.750000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>37988.550000</SubTotal>
+      <Tax>6837.940000</Tax>
+      <Total>34189.690000</Total>
+      <PublicAdministration>
+        <DOM>
+          <TotalITBISRetenido>6837.940000</TotalITBISRetenido>
+          <TotalISRRetenido />
+        </DOM>
+      </PublicAdministration>
+    </TotalSummary>
+  </Transaction>
+</Root>

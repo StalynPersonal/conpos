@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4B5563">Sucursal
+    <select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; padding: 6px 8px; background: #FFFFFF; color: #1F2937"><option>Todas</option><option>Centro</option></select>
+  </label>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 500">Dashboard · Hoy</h1>
+      <span style="font-size: 13px; color: #92400E; background: #FEF3C7; padding: 6px 12px; border-radius: 6px">Datos consolidados sin Caja 3 (última sincronización hace 2 h 14 min)</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px">
+        <div style="font-size: 13px; color: #4B5563">Ventas de hoy</div>
+        <div style="font-size: 28px; font-weight: 700; margin-top: 6px">RD$ 184,320</div>
+        <div style="font-size: 12px; color: #166534; margin-top: 4px">+8.4% vs. mismo día semana pasada</div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px">
+        <div style="font-size: 13px; color: #4B5563">Facturas emitidas</div>
+        <div style="font-size: 28px; font-weight: 700; margin-top: 6px">142</div>
+        <div style="font-size: 12px; color: #4B5563; margin-top: 4px">Ticket promedio RD$ 1,298</div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px">
+        <div style="font-size: 13px; color: #4B5563">Cuentas por cobrar vencidas</div>
+        <div style="font-size: 28px; font-weight: 700; margin-top: 6px; color: #B45309">RD$ 56,800</div>
+        <div style="font-size: 12px; color: #4B5563; margin-top: 4px">9 clientes · 4 con más de 60 días</div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px">
+        <div style="font-size: 13px; color: #4B5563">e-CF pendientes en DGII</div>
+        <div style="font-size: 28px; font-weight: 700; margin-top: 6px">3</div>
+        <div style="font-size: 12px; color: #B91C1C; margin-top: 4px">1 rechazado · requiere acción</div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 3 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px">
+        <h2 style="margin: 0 0 16px; font-size: 16px; font-weight: 500">Ventas por hora (RD$ miles)</h2>
+        <div style="display: flex; align-items: flex-end; gap: 14px; height: 200px; border-bottom: 1px solid #9CA3AF; padding: 0 4px">
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">8</span><div style="width: 100%; height: 40px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">19</span><div style="width: 100%; height: 95px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">31</span><div style="width: 100%; height: 155px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">27</span><div style="width: 100%; height: 135px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">14</span><div style="width: 100%; height: 70px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">22</span><div style="width: 100%; height: 110px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">35</span><div style="width: 100%; height: 175px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #4B5563">28</span><div style="width: 100%; height: 140px; background: #1F4E9E; border-radius: 4px 4px 0 0"></div></div>
+        </div>
+        <div style="display: flex; gap: 14px; padding: 6px 4px 0; font-size: 12px; color: #4B5563">
+          <span style="flex: 1; text-align: center">8 am</span><span style="flex: 1; text-align: center">9</span><span style="flex: 1; text-align: center">10</span><span style="flex: 1; text-align: center">11</span><span style="flex: 1; text-align: center">12 pm</span><span style="flex: 1; text-align: center">1</span><span style="flex: 1; text-align: center">2</span><span style="flex: 1; text-align: center">3</span>
+        </div>
+      </section>
+
+      <section style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 500">Estado de las cajas</h2>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #EEF1F6"><span style="width: 10px; height: 10px; border-radius: 50%; background: #16A34A"></span><b style="font-weight: 500; flex: 1">Caja 1</b><span style="color: #4B5563">En línea · 0 pend.</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #EEF1F6"><span style="width: 10px; height: 10px; border-radius: 50%; background: #16A34A"></span><b style="font-weight: 500; flex: 1">Caja 2</b><span style="color: #4B5563">En línea · 0 pend.</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #EEF1F6"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #B45309; box-sizing: border-box"></span><b style="font-weight: 500; flex: 1">Caja 3</b><span style="color: #B45309; font-weight: 500">Sin conexión 2 h · 14 pend.</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 8px 0"><span style="width: 10px; height: 10px; border-radius: 50%; background: #16A34A"></span><b style="font-weight: 500; flex: 1">Caja 4</b><span style="color: #4B5563">En línea · 0 pend.</span></div>
+        <a href="AdminSync.dc.html" style="font-size: 14px; margin-top: 4px">Ver monitor de sincronización</a>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 3 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px">
+        <h2 style="margin: 0 0 10px; font-size: 16px; font-weight: 500">Alertas</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+          <li style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #FEF2F2; border-radius: 6px; color: #7F1D1D"><b style="font-weight: 700">Rechazo DGII</b><span style="flex: 1">e-CF E310000000215 rechazado: RNC del comprador no válido.</span><a href="AdminFacturacion.dc.html" style="color: #991B1B">Revisar</a></li>
+          <li style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #FFFBEB; border-radius: 6px; color: #78350F"><b style="font-weight: 700">Secuencias</b><span style="flex: 1">Caja 1 · E31: quedan 39 (umbral 50). Asignación automática al sincronizar.</span><a href="AdminSecuencias.dc.html" style="color: #92400E">Ver</a></li>
+          <li style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #FFFBEB; border-radius: 6px; color: #78350F"><b style="font-weight: 700">Inventario</b><span style="flex: 1">12 productos bajo stock mínimo · 2 con existencia negativa.</span><a href="AdminInventario.dc.html" style="color: #92400E">Ver</a></li>
+          <li style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #EFF6FF; border-radius: 6px; color: #1E3A8A"><b style="font-weight: 700">Despachos</b><span style="flex: 1">7 conduces pendientes de entrega (2 a obra).</span><a href="AdminDespachos.dc.html" style="color: #1E40AF">Ver</a></li>
+        </ul>
+      </section>
+      <section style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px">
+        <h2 style="margin: 0 0 10px; font-size: 16px; font-weight: 500">Más vendidos hoy</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+          <tbody>
+            <tr style="border-bottom: 1px solid #EEF1F6"><td style="padding: 8px 0">Cemento gris 42.5 kg</td><td style="padding: 8px 0; text-align: right; color: #4B5563">186 fundas</td></tr>
+            <tr style="border-bottom: 1px solid #EEF1F6"><td style="padding: 8px 0">Varilla 3/8" × 20'</td><td style="padding: 8px 0; text-align: right; color: #4B5563">240 und</td></tr>
+            <tr style="border-bottom: 1px solid #EEF1F6"><td style="padding: 8px 0">Cable THHN #12</td><td style="padding: 8px 0; text-align: right; color: #4B5563">410 m</td></tr>
+            <tr style="border-bottom: 1px solid #EEF1F6"><td style="padding: 8px 0">Block 6"</td><td style="padding: 8px 0; text-align: right; color: #4B5563">900 und</td></tr>
+            <tr><td style="padding: 8px 0">Pintura acrílica blanca (cubeta)</td><td style="padding: 8px 0; text-align: right; color: #4B5563">22 und</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

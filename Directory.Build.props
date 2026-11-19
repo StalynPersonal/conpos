@@ -1,0 +1,12 @@
+<Project>
+  <!-- Propiedades comunes a todos los proyectos de ConPOS -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <Product>ConPOS</Product>
+    <Company>ConPOS</Company>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

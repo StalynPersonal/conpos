@@ -1,0 +1,118 @@
+@page "/"
+@implements IDisposable
+@inject IMonitorConexion MonitorConexion
+@inject IActualizadorAplicacion Actualizador
+
+<MudText Typo="Typo.h4" Class="mb-6">Estado de la caja</MudText>
+
+@if (_estado is null)
+{
+    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Servidor</MudText>
+                <MudText Typo="Typo.h5" Color="@(_estado.ServidorDisponible ? Color.Success : Color.Warning)">
+                    @(_estado.ServidorDisponible ? "En línea" : "Sin conexión")
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Versión de la caja</MudText>
+                <MudText Typo="Typo.h5">@_estado.VersionLocal</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Versión del servidor</MudText>
+                <MudText Typo="Typo.h5">@(_estado.VersionServidor ?? "—")</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">Desfase del reloj</MudText>
+                <MudText Typo="Typo.h5" Color="@(_estado.RelojDesfasado(DesfaseMaximo) ? Color.Warning : Color.Default)">
+                    @(_estado.DesfaseReloj is { } d ? $"{d.TotalSeconds:+0;-0;0} s" : "—")
+                </MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    @if (_estado.RequiereActualizacion)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mt-6">
+            Esta caja tiene una versión anterior a la que exige el servidor. Se actualizará al cerrar el turno.
+        </MudAlert>
+    }
+
+    @if (_estado.RelojDesfasado(DesfaseMaximo))
+    {
+        <MudAlert Severity="Severity.Warning" Class="mt-4">
+            La hora de esta computadora no coincide con la del servidor. Revise la fecha y hora de Windows.
+        </MudAlert>
+    }
+
+    <MudPaper Outlined="true" Class="pa-4 mt-6">
+        <MudText Typo="Typo.h6" Class="mb-2">Actualizaciones</MudText>
+        @if (!Actualizador.EstaInstalada)
+        {
+            <MudText Typo="Typo.body2">Modo desarrollo: la caja no está instalada, las actualizaciones están desactivadas.</MudText>
+        }
+        else
+        {
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="BuscarActualizacionAsync" Disabled="_buscando">
+                    Buscar actualización
+                </MudButton>
+                <MudText Typo="Typo.body2">@_mensajeActualizacion</MudText>
+            </MudStack>
+        }
+    </MudPaper>
+
+    <MudAlert Severity="Severity.Info" Class="mt-6">
+        Fase 2: estructura base. El punto de venta se implementa en la fase 6.
+    </MudAlert>
+}
+
+@code {
+    private static readonly TimeSpan DesfaseMaximo = TimeSpan.FromMinutes(5);
+    private EstadoConexionDto? _estado;
+    private bool _buscando;
+    private string? _mensajeActualizacion;
+
+    protected override async Task OnInitializedAsync()
+    {
+        MonitorConexion.Cambio += AlCambiarConexion;
+        _estado = MonitorConexion.Ultimo ?? await MonitorConexion.VerificarAsync(CancellationToken.None);
+    }
+
+    private void AlCambiarConexion()
+    {
+        _estado = MonitorConexion.Ultimo;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => MonitorConexion.Cambio -= AlCambiarConexion;
+
+    private async Task BuscarActualizacionAsync()
+    {
+        _buscando = true;
+        try
+        {
+            var version = await Actualizador.BuscarActualizacionAsync(CancellationToken.None);
+            _mensajeActualizacion = version is null ? "La caja está al día." : $"Versión {version} disponible.";
+        }
+        catch (Exception)
+        {
+            _mensajeActualizacion = "No se pudo consultar el servidor de actualizaciones.";
+        }
+        finally
+        {
+            _buscando = false;
+        }
+    }
+}

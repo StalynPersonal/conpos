@@ -1,0 +1,41 @@
+using ConPOS.Servidor.Aplicacion;
+using ConPOS.Servidor.Infraestructura;
+using ConPOS.Servidor.WebApi.Extensiones;
+using Microsoft.Extensions.Hosting.WindowsServices;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateLogger();
+
+try
+{
+    // Como servicio de Windows el directorio de trabajo es System32: usar la carpeta del ejecutable.
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+    });
+
+    builder.Host.UseWindowsService(opciones => opciones.ServiceName = "ConPOS.Servidor");
+    builder.Services.AddSerilog((servicios, configuracion) => configuracion
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(servicios));
+
+    builder.Services
+        .AddApplication()
+        .AddInfrastructure(builder.Configuration)
+        .AddPresentation();
+
+    var app = builder.Build();
+    app.UsePresentation();
+    app.Run();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Fatal(ex, "El servidor ConPOS se detuvo por un error no controlado");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+
+public partial class Program;

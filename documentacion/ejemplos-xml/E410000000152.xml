@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>1150707</Ref>
+      <Type>FacturaProveedorInformal</Type>
+      <Date>2024-10-30</Date>
+      <Currency>DOP</Currency>
+      <NCF>E410000000152</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>-1</Vendor>
+      <Contact>-Ningún empleado del departamento de ventas-</Contact>
+      <Contact2>3Marielys  Andreina Pérez T.</Contact2>
+      <Customer>FP11</Customer>
+    </Supplier>
+    <Client>
+      <CIF>00101511731</CIF>
+      <Email>ivelisse.vargas@cariberealestate.com.do</Email>
+      <Company>YVELISSE VARGAS FELIZ</Company>
+      <Address>APARTAMENTO D-3</Address>
+      <City>PUNTA CANA</City>
+      <PC>08012</PC>
+      <Province>PUNTA CANA</Province>
+      <Country>DO</Country>
+      <ClientID>L002053</ClientID>
+      <Comment>Basado en Pedidos 4004723.YVELISSE VARGAS FELIZ/ALQ.APTO. PUNTA CANA NO.18</Comment>
+      <Addres2 />
+      <Phone />
+    </Client>
+    <References>
+      <Reference>
+        <PORef>YVELISSE VARGAS FELIZ/ALQ.APTO. PUNTA CANA NO.18</PORef>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU />
+          <EAN />
+          <Item>ALQ APRO PUNTA CANA #18</Item>
+          <Qty>1.000000</Qty>
+          <MU />
+          <UP>38499.750000</UP>
+          <CU>0.000000</CU>
+          <Total>38499.75</Total>
+          <NetAmount>38499.750000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaProveedorInformal</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>ITBIS18</Type>
+                <Rate>18.000000</Rate>
+                <Base>38499.750000</Base>
+                <Amount>6929.960000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>P-30 Días</PaymentID>
+        <Amount>34649.770000</Amount>
+        <Date>2024-12-02</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>ITBIS18</Type>
+          <Rate>18.000000</Rate>
+          <Base>38499.750000</Base>
+          <Amount>6929.960000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>27719.810000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>38499.750000</SubTotal>
+      <Tax>6929.960000</Tax>
+      <Total>34649.770000</Total>
+      <PublicAdministration>
+        <DOM>
+          <TotalITBISRetenido>6929.960000</TotalITBISRetenido>
+          <TotalISRRetenido />
+        </DOM>
+      </PublicAdministration>
+    </TotalSummary>
+  </Transaction>
+</Root>

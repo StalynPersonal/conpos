@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Caja · Cobro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#4B5563;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box; background: #4B5563; font-family: Roboto, system-ui, sans-serif; color: #1F2937">
+  <section role="dialog" aria-label="Cobrar venta" style="width: 100%; max-width: 760px; background: #FFFFFF; border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,0.35); display: flex; flex-direction: column">
+
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid #E5E9F0">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 500">Cobrar venta</h1>
+        <span style="font-size: 13px; color: #4B5563">Consumidor final · E32 · 5 artículos</span>
+      </div>
+      <div style="text-align: right">
+        <div style="font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">Total a pagar</div>
+        <div style="font-size: 32px; font-weight: 700; color: #1F4E9E">RD$ 7,489.00</div>
+      </div>
+    </header>
+
+    <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 500; color: #4B5563">Formas de pago (puede combinar varias)</h2>
+
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 2px solid #1F4E9E; border-radius: 8px; background: #F5F8FD">
+        <span style="font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle></svg>Efectivo</span>
+        <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4B5563">Monto<input type="text" value="2,000.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 18px; padding: 8px 10px; text-align: right; color: #1F2937"></label>
+        <span style="font-size: 13px; color: #4B5563">Recibido: 2,000.00</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid #D8DEE8; border-radius: 8px">
+        <span style="font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F4E9E" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Tarjeta 1</span>
+        <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4B5563">Monto<input type="text" value="3,000.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 18px; padding: 8px 10px; text-align: right; color: #1F2937"></label>
+        <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4B5563">Referencia / aprobación<input type="text" value="884102" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 16px; padding: 9px 10px; color: #1F2937"></label>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid #D8DEE8; border-radius: 8px">
+        <span style="font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F4E9E" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Tarjeta 2</span>
+        <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4B5563">Monto<input type="text" value="2,489.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 18px; padding: 8px 10px; text-align: right; color: #1F2937"></label>
+        <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4B5563">Referencia / aprobación<input type="text" value="530917" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 16px; padding: 9px 10px; color: #1F2937"></label>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button style="border: 1px dashed #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Efectivo</button>
+        <button style="border: 1px dashed #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Tarjeta</button>
+        <button style="border: 1px dashed #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Transferencia</button>
+        <button style="border: 1px dashed #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Otro método</button>
+        <span style="align-self: center; font-size: 12px; color: #4B5563">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia).</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 1px dashed #9CA3AF; border-radius: 8px; background: #F9FAFB">
+        <span style="font-weight: 500; color: #4B5563; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Crédito</span>
+        <span style="font-size: 13px; color: #4B5563">No disponible: seleccione un cliente con crédito habilitado (F3).</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px">
+        <div style="background: #F0FDF4; border-radius: 8px; padding: 12px"><div style="font-size: 12px; color: #166534">Pagado</div><div style="font-size: 22px; font-weight: 700; color: #166534">7,489.00</div></div>
+        <div style="background: #F3F4F6; border-radius: 8px; padding: 12px"><div style="font-size: 12px; color: #374151">Pendiente</div><div style="font-size: 22px; font-weight: 700; color: #374151">0.00</div></div>
+        <div style="background: #EFF6FF; border-radius: 8px; padding: 12px"><div style="font-size: 12px; color: #1E3A8A">Cambio a devolver</div><div style="font-size: 22px; font-weight: 700; color: #1E3A8A">0.00</div></div>
+      </div>
+    </div>
+
+    <div style="padding: 16px 24px; border-top: 1px solid #E5E9F0; display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start">
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend style="font-size: 12px; color: #4B5563; font-weight: 500; padding: 0; margin-bottom: 8px">Impresión</legend>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="radio" name="imp" checked> Térmica 77 mm</label>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="radio" name="imp"> Carta 8½ × 11</label>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="radio" name="imp"> No imprimir (enviar PDF)</label>
+      </fieldset>
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend style="font-size: 12px; color: #4B5563; font-weight: 500; padding: 0; margin-bottom: 8px">Entrega</legend>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox"> Generar conduce de despacho</label>
+        <span style="font-size: 12px; color: #4B5563; max-width: 240px">Para mercancía que se entrega en almacén, a domicilio o en obra.</span>
+      </fieldset>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-left: auto; font-size: 13px; color: #4B5563">
+        <span style="font-size: 12px; font-weight: 500">Comprobante a emitir</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 16px; color: #1F2937">E320000004589</span>
+        <span>Se firmará en esta caja y se enviará a la DGII desde el servidor.</span>
+      </div>
+    </div>
+
+    <footer style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; background: #F9FAFB; border-radius: 0 0 12px 12px">
+      <button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 12px 24px; font: inherit; font-size: 15px; cursor: pointer; min-height: 48px">Cancelar (Esc)</button>
+      <button style="border: 0; background: #15803D; color: #FFFFFF; border-radius: 6px; padding: 12px 32px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 48px">CONFIRMAR VENTA (Enter)</button>
+    </footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

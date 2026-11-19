@@ -1,0 +1,79 @@
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Aplicacion.Servicios;
+using ConPOS.Comun.Contratos.Sistema;
+
+namespace ConPOS.Pruebas.Caja;
+
+public sealed class EstadoConexionServiceTests
+{
+    private static readonly DateTimeOffset Ahora = new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Sin_servidor_reporta_no_disponible_y_no_exige_actualizar()
+    {
+        var servicio = Crear(respuesta: null, versionLocal: "0.1.0");
+
+        var estado = await servicio.VerificarAsync(CancellationToken.None);
+
+        Assert.False(estado.ServidorDisponible);
+        Assert.False(estado.RequiereActualizacion);
+        Assert.Null(estado.VersionServidor);
+        Assert.Null(estado.DesfaseReloj);
+    }
+
+    [Fact]
+    public async Task Exige_actualizar_si_la_caja_es_mas_vieja_que_la_minima()
+    {
+        var servicio = Crear(Respuesta(versionMinima: "0.2.0", hora: Ahora), versionLocal: "0.1.0");
+
+        var estado = await servicio.VerificarAsync(CancellationToken.None);
+
+        Assert.True(estado.ServidorDisponible);
+        Assert.True(estado.RequiereActualizacion);
+    }
+
+    [Theory]
+    [InlineData("0.1.0", "0.1.0")]
+    [InlineData("0.3.1", "0.2.0")]
+    public async Task No_exige_actualizar_si_la_caja_cumple_la_minima(string versionLocal, string versionMinima)
+    {
+        var servicio = Crear(Respuesta(versionMinima, Ahora), versionLocal);
+
+        var estado = await servicio.VerificarAsync(CancellationToken.None);
+
+        Assert.False(estado.RequiereActualizacion);
+    }
+
+    [Fact]
+    public async Task Calcula_el_desfase_del_reloj_respecto_al_servidor()
+    {
+        var servicio = Crear(Respuesta("0.1.0", hora: Ahora.AddMinutes(-3)), versionLocal: "0.1.0");
+
+        var estado = await servicio.VerificarAsync(CancellationToken.None);
+
+        Assert.Equal(TimeSpan.FromMinutes(3), estado.DesfaseReloj);
+        Assert.False(estado.RelojDesfasado(TimeSpan.FromMinutes(5)));
+        Assert.True(estado.RelojDesfasado(TimeSpan.FromMinutes(2)));
+    }
+
+    private static EstadoServidorResponse Respuesta(string versionMinima, DateTimeOffset hora) =>
+        new("0.2.0", versionMinima, hora, "Pruebas");
+
+    private static EstadoConexionService Crear(EstadoServidorResponse? respuesta, string versionLocal) =>
+        new(new ClienteFalso(respuesta), new InformacionFalsa(versionLocal), new RelojFijo(Ahora));
+
+    private sealed class ClienteFalso(EstadoServidorResponse? respuesta) : IClienteServidor
+    {
+        public Task<EstadoServidorResponse?> ObtenerEstadoAsync(CancellationToken cancellationToken) => Task.FromResult(respuesta);
+    }
+
+    private sealed class InformacionFalsa(string version) : IInformacionCaja
+    {
+        public string VersionLocal => version;
+    }
+
+    private sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => ahora;
+    }
+}

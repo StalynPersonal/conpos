@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Reportes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 500">Reportes</h1>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section aria-label="Catálogo de reportes" style="flex: 1 1 240px; max-width: 280px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 12px 0; font-size: 14px">
+        <h2 style="margin: 0; padding: 4px 16px 6px; font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">Ventas</h2>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Ventas por día / mes</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Ventas por cajero</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #1F4E9E; background: #E8EEF9; font-weight: 500">Ventas por producto</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Detalle vs. por mayor</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Ganancias y márgenes</a>
+        <h2 style="margin: 0; padding: 12px 16px 6px; font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">Inventario</h2>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Existencias valorizadas</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Stock mínimo / reposición</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Movimientos (kárdex)</a>
+        <h2 style="margin: 0; padding: 12px 16px 6px; font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">Finanzas y caja</h2>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Cuadres de caja</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">CxC · antigüedad</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">CxP · vencimientos</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Gastos por categoría</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Compras por suplidor</a>
+        <h2 style="margin: 0; padding: 12px 16px 6px; font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">Fiscales y sistema</h2>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">e-CF por estado</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Formato 606 / 607</a>
+        <a href="#" style="display: block; padding: 8px 16px; text-decoration: none; color: #374151">Estado de sincronización</a>
+      </section>
+
+      <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 12px 16px">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 150px">Desde<input type="text" value="16/11/2026" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; color: #1F2937"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 150px">Hasta<input type="text" value="18/11/2026" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; color: #1F2937"></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 150px">Sucursal<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Todas</option></select></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 150px">Caja / cajero<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Todos</option></select></label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500; flex: 1 1 150px">Tipo de venta<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Detalle y mayor</option><option>Solo detalle</option><option>Solo por mayor</option></select></label>
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Generar</button>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 6px; padding: 10px 12px; font-size: 14px; color: #78350F">
+          <span>Reporte consolidado incompleto: faltan las operaciones de Caja 3 posteriores a hoy 08:49 (aún no sincronizadas).</span>
+        </div>
+
+        <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #EEF1F6">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 500">Ventas por producto · 16–18 nov 2026 · montos sin ITBIS</h2>
+            <div style="display: flex; gap: 8px">
+              <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 40px">Exportar PDF</button>
+              <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 40px">Exportar Excel</button>
+            </div>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px">
+            <thead>
+              <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+                <th style="padding: 12px 16px; font-weight: 500">Producto</th>
+                <th style="padding: 12px 8px; font-weight: 500; text-align: right">Cantidad</th>
+                <th style="padding: 12px 8px; font-weight: 500; text-align: right">Venta</th>
+                <th style="padding: 12px 8px; font-weight: 500; text-align: right">Costo</th>
+                <th style="padding: 12px 8px; font-weight: 500; text-align: right">Ganancia</th>
+                <th style="padding: 12px 16px; font-weight: 500; text-align: right">Margen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px">Cemento gris 42.5 kg</td><td style="padding: 12px 8px; text-align: right">186 fundas</td><td style="padding: 12px 8px; text-align: right">85,100.00</td><td style="padding: 12px 8px; text-align: right">81,505.20</td><td style="padding: 12px 8px; text-align: right">3,594.80</td><td style="padding: 12px 16px; text-align: right; color: #92400E">4.2%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px">Pintura acrílica blanca (cubeta)</td><td style="padding: 12px 8px; text-align: right">22</td><td style="padding: 12px 8px; text-align: right">64,900.00</td><td style="padding: 12px 8px; text-align: right">50,600.00</td><td style="padding: 12px 8px; text-align: right">14,300.00</td><td style="padding: 12px 16px; text-align: right">22.0%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px">Varilla 3/8" × 20'</td><td style="padding: 12px 8px; text-align: right">240</td><td style="padding: 12px 8px; text-align: right">52,800.00</td><td style="padding: 12px 8px; text-align: right">44,160.00</td><td style="padding: 12px 8px; text-align: right">8,640.00</td><td style="padding: 12px 16px; text-align: right">16.4%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px">Block 6"</td><td style="padding: 12px 8px; text-align: right">900</td><td style="padding: 12px 8px; text-align: right">31,500.00</td><td style="padding: 12px 8px; text-align: right">24,300.00</td><td style="padding: 12px 8px; text-align: right">7,200.00</td><td style="padding: 12px 16px; text-align: right">22.9%</td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px">Cable THHN #12</td><td style="padding: 12px 8px; text-align: right">410 m</td><td style="padding: 12px 8px; text-align: right">13,203.39</td><td style="padding: 12px 8px; text-align: right">9,881.00</td><td style="padding: 12px 8px; text-align: right">3,322.39</td><td style="padding: 12px 16px; text-align: right">25.2%</td></tr>
+              <tr style="border-top: 2px solid #1F2937; font-weight: 700"><td style="padding: 12px 16px">Total (5 productos)</td><td style="padding: 12px 8px"></td><td style="padding: 12px 8px; text-align: right">247,503.39</td><td style="padding: 12px 8px; text-align: right">210,446.20</td><td style="padding: 12px 8px; text-align: right">37,057.19</td><td style="padding: 12px 16px; text-align: right">15.0%</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <p style="margin: 0; font-size: 12px; color: #4B5563">El costo usado es el costo promedio guardado en cada línea de venta al momento de vender.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Configuración</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 500">Configuración</h1>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <nav aria-label="Secciones de configuración" style="flex: 1 1 200px; max-width: 240px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 8px 0; display: flex; flex-direction: column; font-size: 14px">
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Empresa</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Sucursales y almacenes</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Impuestos y redondeo</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #1F4E9E; background: #E8EEF9; font-weight: 500">Facturación electrónica</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Sincronización y modo sin conexión</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Impresión</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Respaldos</a>
+        <a href="#" style="padding: 10px 16px; text-decoration: none; color: #374151">Licencia y actualizaciones</a>
+      </nav>
+
+      <div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Facturación electrónica (DGII)</h2>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Ambiente<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Pruebas</option><option>Certificación</option><option selected>Producción</option></select></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Umbral para RFCE (E32)<input type="text" value="250,000.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; text-align: right; color: #1F2937"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Reintentar envío cada<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>1 min (espera progresiva)</option></select></label>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 12px">
+            <div style="flex: 1 1 300px; font-size: 14px">
+              <div style="font-weight: 500">Certificado digital</div>
+              <div style="color: #4B5563; font-size: 13px">Titular: [NOMBRE] · Emisor: [ENTIDAD CERTIFICADORA] · Vence: [FECHA]</div>
+              <div style="color: #4B5563; font-size: 13px">Instalado como no exportable en: Caja 1, Caja 2, Caja 3, Caja 4</div>
+            </div>
+            <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 40px">Renovar / reemplazar</button>
+          </div>
+          <span style="font-size: 12px; color: #4B5563">El umbral y los plazos deben confirmarse con la normativa vigente de la DGII.</span>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Sincronización y modo sin conexión</h2>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Sincronizar cada<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>30 segundos</option><option>1 minuto</option><option>5 minutos</option></select></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Tope de crédito sin conexión<input type="text" value="20,000.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; text-align: right; color: #1F2937"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Desfase de reloj máximo<input type="text" value="5 min" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; color: #1F2937"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Tolerancia en cierre de caja<input type="text" value="50.00" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; text-align: right; color: #1F2937"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Vigencia de cotizaciones<input type="text" value="15 días" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; color: #1F2937"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4B5563; font-weight: 500">Guardar en caja datos de<select style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 9px; background: #FFFFFF"><option>Últimos 6 meses</option><option>Último año</option></select></label>
+          </div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked> Permitir vender con existencia negativa (con alerta)</label>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <section style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 500">Respaldos</h2>
+            <div style="font-size: 14px">Servidor: diario 23:00 → <span style="font-family: 'Roboto Mono', monospace; font-size: 13px">D:\Respaldos\ConPOS</span></div>
+            <div style="font-size: 14px">Copia externa: [RUTA / DISCO EXTERNO]</div>
+            <div style="font-size: 13px; color: #166534">Último respaldo: ayer 23:00 · correcto · 412 MB</div>
+            <div style="font-size: 13px; color: #4B5563">Cajas: copia local cada hora + envío al servidor</div>
+            <div style="display: flex; gap: 8px"><button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 40px">Respaldar ahora</button><button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; min-height: 40px">Restaurar…</button></div>
+          </section>
+          <section style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 500">Licencia y actualizaciones</h2>
+            <div style="font-size: 14px">Licencia: Ferretería [NOMBRE] · <b>5 cajas</b> (4 en uso)</div>
+            <div style="font-size: 14px">Versión del servidor: 1.4.2 · versión mínima de caja: 1.4.0</div>
+            <div style="font-size: 13px; color: #92400E">Caja 3 tiene la versión 1.4.1; se actualizará al cerrar turno.</div>
+            <div style="display: flex; gap: 8px"><button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 40px">Cargar archivo de licencia</button><button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; min-height: 40px">Buscar actualización</button></div>
+          </section>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px">
+          <button style="border: 1px solid #9CA3AF; background: #FFFFFF; color: #374151; border-radius: 6px; padding: 10px 18px; font: inherit; font-size: 14px; cursor: pointer; min-height: 44px">Descartar</button>
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 20px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

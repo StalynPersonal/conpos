@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<Transaction xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<GeneralData Ref="018453947" Type="FacturaConsumo" Date="2024-10-12" Currency="DOP" TaxIncluded="false" NCF="E320001231893">
+<PublicAdministration>
+<DOM TipoIngreso="01" TipoPago="1" LinesPerPrintedPage="25"/>
+</PublicAdministration>
+</GeneralData>
+<Supplier CIF="101013834" Company="ALMACENES UNIDOS S.A.S." Address="Av. Sarasota Esq. Calle Pedro Antonio Bobea, Santo Domingo " City="Santo Domingo" PC="10111" Province="Santo Domingo" Country="DOM" Email="info@almacenesunidos.net">
+<PhoneNumbers>
+<PhoneNumber Type="Phone" Number="+1 809-472-6911"/>
+</PhoneNumbers>
+</Supplier>
+<Client SupplierClientID="9999999999" CIF="000000000" Company="CLIENTE CONTADO" Address="N/A"/>
+<ProductList>
+<Product SupplierSKU="115074" Item="Parachoques 3/4 transp. FT-2154 Cuadrado" Qty="1.00" UP="101.69" Total="101.69" NetAmount="101.69" SysLineType="1">
+<Taxes>
+<Tax Type="ITBIS" Rate="18.00" Base="101.69" Amount="18.30"/>
+</Taxes>
+</Product>
+<Product SupplierSKU="118032" Item="Pintura spray Negro 39 c/brillo PS30098 Universal" Qty="2.00" UP="118.64" Total="237.28" NetAmount="237.28" SysLineType="1">
+<Taxes>
+<Tax Type="ITBIS" Rate="18.00" Base="237.28" Amount="42.71"/>
+</Taxes>
+</Product>
+<Product SupplierSKU="C0211" Item="Tarugo plast. 6-1/4x1 rojo Kit 30/1" Qty="1.00" UP="16.95" Total="16.95" NetAmount="16.95" SysLineType="1">
+<Taxes>
+<Tax Type="ITBIS" Rate="18.00" Base="16.95" Amount="3.05"/>
+</Taxes>
+</Product>
+<Product SupplierSKU="C0390" Item="Tornillos ABC 4.5x25 mm Diablito Kit 30/1" Qty="1.00" UP="18.64" Total="18.64" NetAmount="18.64" SysLineType="1">
+<Taxes>
+<Tax Type="ITBIS" Rate="18.00" Base="18.64" Amount="3.36"/>
+</Taxes>
+</Product>
+</ProductList>
+<TaxSummary>
+<Tax Type="ITBIS" Rate="18.00" Base="374.56" Amount="67.42"/>
+</TaxSummary>
+<TotalSummary SubTotal="374.56" Tax="67.42" Total="441.98"/>
+</Transaction>

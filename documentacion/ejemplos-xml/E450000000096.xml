@@ -1,0 +1,116 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>522657</Ref>
+      <Type>FacturaGubernamentalDOM</Type>
+      <Date>2024-08-28</Date>
+      <Currency>DOP</Currency>
+      <NCF>E450000000096</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>1</Vendor>
+      <Contact>001 - Oficina</Contact>
+      <Contact2>2Kenia Rodríguez Rodríguez</Contact2>
+      <Customer>CRKEN</Customer>
+    </Supplier>
+    <Client>
+      <CIF>424000689</CIF>
+      <Email>info@almacenesunidos.net</Email>
+      <Company>INSTITUTO DOMINICANO DE INVESTIGACIONES AGROPECUARIAS</Company>
+      <Address>DIRECCION FACTURA</Address>
+      <City>CIUDAD.</City>
+      <PC>08012</PC>
+      <Province>CIUDAD.</Province>
+      <Country>DO</Country>
+      <ClientID>C000557</ClientID>
+      <Comment>articulo en oferta un 25% de descuento Basado en Pedidos de cliente 129679.</Comment>
+      <Addres2>101-SANTO DOMINGO- ZONA OCCIDENTAL</Addres2>
+      <Phone />
+    </Client>
+    <References>
+      <Reference>
+        <PORef />
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU>077324</SupplierSKU>
+          <EAN />
+          <Item>Exhibidor FRH12T3KPW 12 pies cub. Blanco Frigidaire</Item>
+          <Qty>1.000000</Qty>
+          <MU>UND</MU>
+          <UP>39276.490000</UP>
+          <CU>1.000000</CU>
+          <Total>39276.49</Total>
+          <NetAmount>39276.490000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaGubernamentalDOM</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>ITBIS18</Type>
+                <Rate>18.000000</Rate>
+                <Base>39276.490000</Base>
+                <Amount>7069.770000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>C-Contado</PaymentID>
+        <Amount>0.000000</Amount>
+        <Date>2024-08-28</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>ITBIS18</Type>
+          <Rate>18.000000</Rate>
+          <Base>39276.490000</Base>
+          <Amount>7069.770000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>39276.490000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>39276.490000</SubTotal>
+      <Tax>7069.770000</Tax>
+      <Total>46346.260000</Total>
+    </TotalSummary>
+  </Transaction>
+</Root>

@@ -1,0 +1,6 @@
+@* Componente raíz que carga el BlazorWebView de la caja *@
+<Router AppAssembly="typeof(Raiz).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(CajaLayout)" />
+    </Found>
+</Router>

@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Pruebas/">
+    <Project Path="Pruebas/ConPOS.Pruebas.Caja/ConPOS.Pruebas.Caja.csproj" />
+    <Project Path="Pruebas/ConPOS.Pruebas.Dominio/ConPOS.Pruebas.Dominio.csproj" />
+    <Project Path="Pruebas/ConPOS.Pruebas.Integracion/ConPOS.Pruebas.Integracion.csproj" />
+    <Project Path="Pruebas/ConPOS.Pruebas.Servidor/ConPOS.Pruebas.Servidor.csproj" />
+  </Folder>
+  <Project Path="ConPOS.Caja.Aplicacion/ConPOS.Caja.Aplicacion.csproj" />
+  <Project Path="ConPOS.Caja.Escritorio/ConPOS.Caja.Escritorio.csproj" />
+  <Project Path="ConPOS.Caja.Infraestructura/ConPOS.Caja.Infraestructura.csproj" />
+  <Project Path="ConPOS.Caja.Interfaz/ConPOS.Caja.Interfaz.csproj" />
+  <Project Path="ConPOS.Comun.Contratos/ConPOS.Comun.Contratos.csproj" />
+  <Project Path="ConPOS.Comun.Dominio/ConPOS.Comun.Dominio.csproj" />
+  <Project Path="ConPOS.Comun.Fiscal/ConPOS.Comun.Fiscal.csproj" />
+  <Project Path="ConPOS.Servidor.Aplicacion/ConPOS.Servidor.Aplicacion.csproj" />
+  <Project Path="ConPOS.Servidor.Infraestructura/ConPOS.Servidor.Infraestructura.csproj" />
+  <Project Path="ConPOS.Servidor.Interfaz/ConPOS.Servidor.Interfaz.csproj" />
+  <Project Path="ConPOS.Servidor.WebApi/ConPOS.Servidor.WebApi.csproj" />
+</Solution>

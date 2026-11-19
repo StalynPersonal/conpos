@@ -1,0 +1,276 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>524850</Ref>
+      <Type>RegimenEspecial</Type>
+      <Date>2024-10-10</Date>
+      <Currency>DOP</Currency>
+      <NCF>E440000000500</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>1</Vendor>
+      <Contact>001 - Oficina</Contact>
+      <Contact2>Yirenni Liriano Abreu</Contact2>
+      <Customer>CRKEN</Customer>
+    </Supplier>
+    <Client>
+      <CIF>401048477</CIF>
+      <Email>info@almacenesunidos.net</Email>
+      <Company>COLEGIO SAN JUDAS TADEO</Company>
+      <Address>CALLE FANTINO FALCO NO.18</Address>
+      <City>CIUDAD.-</City>
+      <PC>08012</PC>
+      <Province>CIUDAD.-</Province>
+      <Country>DO</Country>
+      <ClientID>C002793</ClientID>
+      <Comment>Basado en Pedidos de cliente 131936.</Comment>
+      <Addres2>101-SANTO DOMINGO- ZONA OCCIDENTAL</Addres2>
+      <Phone>(809) 368-0055</Phone>
+    </Client>
+    <References>
+      <Reference>
+        <PORef>1596</PORef>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU>077300</SupplierSKU>
+          <EAN />
+          <Item>Set Bandeja y rollo 4" #422304 Hoteche</Item>
+          <Qty>2.000000</Qty>
+          <MU>UND</MU>
+          <UP>134.000000</UP>
+          <CU>1.000000</CU>
+          <Total>268</Total>
+          <NetAmount>268.000000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>268.000000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+        <Product>
+          <SupplierSKU>040564</SupplierSKU>
+          <EAN />
+          <Item>Pintura acrilica 1 gln. Positivo Negro 35 King</Item>
+          <Qty>2.000000</Qty>
+          <MU>UND</MU>
+          <UP>1016.100000</UP>
+          <CU>1.000000</CU>
+          <Total>2032.2</Total>
+          <NetAmount>2032.200000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>2032.200000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+        <Product>
+          <SupplierSKU>040511</SupplierSKU>
+          <EAN />
+          <Item>Pintura Proyecto 1 gln. Blanco Reina 80 King</Item>
+          <Qty>1.000000</Qty>
+          <MU>UND</MU>
+          <UP>758.470000</UP>
+          <CU>1.000000</CU>
+          <Total>758.47</Total>
+          <NetAmount>758.470000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>758.470000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+        <Product>
+          <SupplierSKU>037508</SupplierSKU>
+          <EAN />
+          <Item>Masking tape 3/4"x 50 Yds. verde automotriz</Item>
+          <Qty>2.000000</Qty>
+          <MU>UND</MU>
+          <UP>49.000000</UP>
+          <CU>1.000000</CU>
+          <Total>98</Total>
+          <NetAmount>98.000000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>98.000000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+        <Product>
+          <SupplierSKU>060815</SupplierSKU>
+          <EAN />
+          <Item>Brocha gris cerda nat. 1/2" #302.001 Roma</Item>
+          <Qty>2.000000</Qty>
+          <MU>UND</MU>
+          <UP>17.000000</UP>
+          <CU>1.000000</CU>
+          <Total>34</Total>
+          <NetAmount>34.000000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>34.000000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+        <Product>
+          <SupplierSKU>050084</SupplierSKU>
+          <EAN />
+          <Item>Brocha gris cerda nat. 3" #302.007 Roma</Item>
+          <Qty>2.000000</Qty>
+          <MU>UND</MU>
+          <UP>78.000000</UP>
+          <CU>1.000000</CU>
+          <Total>156</Total>
+          <NetAmount>156.000000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>RegimenEspecial</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>156.000000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>C-30 Días</PaymentID>
+        <Amount>3346.670000</Amount>
+        <Date>2024-11-09</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>EXE</Type>
+          <Rate>0.000000</Rate>
+          <Base>3346.670000</Base>
+          <Amount>0.000000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>3346.670000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>3346.670000</SubTotal>
+      <Tax>0.000000</Tax>
+      <Total>3346.670000</Total>
+    </TotalSummary>
+  </Transaction>
+</Root>

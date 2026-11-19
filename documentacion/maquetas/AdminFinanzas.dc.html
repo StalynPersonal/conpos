@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Finanzas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="AdminUsuarios.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 500">Finanzas</h1>
+
+    <div role="tablist" style="display: flex; gap: 4px; border-bottom: 1px solid #D8DEE8">
+      <button role="tab" aria-selected="true" style="border: 0; border-bottom: 3px solid #1F4E9E; background: transparent; color: #1F4E9E; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Cuentas por cobrar</button>
+      <button role="tab" aria-selected="false" style="border: 0; border-bottom: 3px solid transparent; background: transparent; color: #4B5563; padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer">Cuentas por pagar</button>
+      <button role="tab" aria-selected="false" style="border: 0; border-bottom: 3px solid transparent; background: transparent; color: #4B5563; padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer">Gastos</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px"><div style="font-size: 12px; color: #4B5563">Total por cobrar</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px">239,200</div></section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px"><div style="font-size: 12px; color: #4B5563">0–30 días</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px; color: #166534">182,400</div></section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px"><div style="font-size: 12px; color: #4B5563">31–60 días</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px; color: #92400E">34,200</div></section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px"><div style="font-size: 12px; color: #4B5563">61–90 días</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px; color: #C2410C">12,100</div></section>
+      <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px"><div style="font-size: 12px; color: #4B5563">Más de 90 días</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px; color: #B91C1C">10,500</div></section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px">
+          <thead>
+            <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+              <th style="padding: 12px 16px; font-weight: 500">Cliente</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Límite</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Saldo</th>
+              <th style="padding: 12px 8px; font-weight: 500; text-align: right">Vencido</th>
+              <th style="padding: 12px 16px; font-weight: 500">Último pago</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6; background: #E8EEF9">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">Constructora [NOMBRE]</div><div style="font-size: 12px; color: #4B5563">RNC [RNC] · 30 días</div></td>
+              <td style="padding: 12px 8px; text-align: right">150,000</td>
+              <td style="padding: 12px 8px; text-align: right; font-weight: 500">96,580</td>
+              <td style="padding: 12px 8px; text-align: right; color: #B91C1C; font-weight: 500">22,400</td>
+              <td style="padding: 12px 16px">02/11 · 30,000</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">Ing. [NOMBRE] (contratista)</div><div style="font-size: 12px; color: #4B5563">Cédula · 15 días</div></td>
+              <td style="padding: 12px 8px; text-align: right">50,000</td>
+              <td style="padding: 12px 8px; text-align: right; font-weight: 500">41,300</td>
+              <td style="padding: 12px 8px; text-align: right; color: #B91C1C; font-weight: 500">18,900</td>
+              <td style="padding: 12px 16px">20/10 · 5,000</td>
+            </tr>
+            <tr style="border-top: 1px solid #EEF1F6">
+              <td style="padding: 12px 16px"><div style="font-weight: 500">Ayuntamiento [NOMBRE]</div><div style="font-size: 12px; color: #4B5563">Gubernamental · 60 días</div></td>
+              <td style="padding: 12px 8px; text-align: right">300,000</td>
+              <td style="padding: 12px 8px; text-align: right; font-weight: 500">126,780</td>
+              <td style="padding: 12px 8px; text-align: right">0</td>
+              <td style="padding: 12px 16px">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section style="flex: 2 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Estado de cuenta · Constructora [NOMBRE]</h2>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+          <thead><tr style="text-align: left; font-size: 11px; color: #4B5563; text-transform: uppercase"><th style="padding: 6px 0; font-weight: 500">Fecha</th><th style="padding: 6px 4px; font-weight: 500">Documento</th><th style="padding: 6px 4px; font-weight: 500; text-align: right">Cargo</th><th style="padding: 6px 4px; font-weight: 500; text-align: right">Abono</th><th style="padding: 6px 0; font-weight: 500; text-align: right">Saldo</th></tr></thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">05/10</td><td style="padding: 8px 4px">E31…0188 <span style="color: #B91C1C">(vencida)</span></td><td style="padding: 8px 4px; text-align: right">52,400</td><td style="padding: 8px 4px; text-align: right"></td><td style="padding: 8px 0; text-align: right">52,400</td></tr>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">02/11</td><td style="padding: 8px 4px">Recibo REC-2-0091</td><td style="padding: 8px 4px; text-align: right"></td><td style="padding: 8px 4px; text-align: right; color: #166534">30,000</td><td style="padding: 8px 0; text-align: right">22,400</td></tr>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">06/11</td><td style="padding: 8px 4px">E31…0203</td><td style="padding: 8px 4px; text-align: right">25,880</td><td style="padding: 8px 4px; text-align: right"></td><td style="padding: 8px 0; text-align: right">48,280</td></tr>
+            <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 8px 0">18/11</td><td style="padding: 8px 4px">E31…0215 <span style="color: #4B5563">(rechazada, ver NC)</span></td><td style="padding: 8px 4px; text-align: right">48,300</td><td style="padding: 8px 4px; text-align: right"></td><td style="padding: 8px 0; text-align: right; font-weight: 700">96,580</td></tr>
+          </tbody>
+        </table>
+        <p style="margin: 0; font-size: 12px; color: #4B5563">Los abonos generan un recibo de ingreso; no emiten un nuevo e-CF.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Registrar abono</button>
+          <button style="border: 1px solid #1F4E9E; background: #FFFFFF; color: #1F4E9E; border-radius: 6px; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Imprimir estado de cuenta</button>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 1 1 320px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+        <div><div style="font-size: 13px; color: #4B5563">Cuentas por pagar · vencen en 7 días</div><div style="font-size: 20px; font-weight: 700">RD$ 148,900 · 3 facturas</div></div>
+        <a href="#" style="font-size: 14px">Ver CxP</a>
+      </section>
+      <section style="flex: 1 1 320px; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+        <div><div style="font-size: 13px; color: #4B5563">Gastos de noviembre</div><div style="font-size: 20px; font-weight: 700">RD$ 87,450 · 2 con E43</div></div>
+        <a href="#" style="font-size: 14px">Ver gastos</a>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

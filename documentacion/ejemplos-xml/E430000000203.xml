@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>1145289</Ref>
+      <Type>FacturaGastosMenores</Type>
+      <Date>2024-09-20</Date>
+      <Currency>DOP</Currency>
+      <NCF>E430000000203</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>-1</Vendor>
+      <Contact>-Ningún empleado del departamento de ventas-</Contact>
+      <Contact2>2Stephanie Mercedes Reyes</Contact2>
+      <Customer>FP11</Customer>
+    </Supplier>
+    <Client>
+      <CIF>101013834</CIF>
+      <Email>info@almacenesunidos.net</Email>
+      <Company>CAJA CHICA - ADUANA KENNEDY</Company>
+      <Address>AV. JOHN F. KENNEDY ESQ. W. CHURCHILL</Address>
+      <City>STO. DGO.</City>
+      <PC>08012</PC>
+      <Province>STO. DGO.</Province>
+      <Country>DO</Country>
+      <ClientID>L001511</ClientID>
+      <Comment>CAJA CHICA ADUANA20092024</Comment>
+      <Addres2 />
+      <Phone>809 472-6911</Phone>
+    </Client>
+    <References>
+      <Reference>
+        <PORef>CAJA CHICA ADUANA20092024</PORef>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU />
+          <EAN />
+          <Item>MANEJO DE MERCANCIA</Item>
+          <Qty>1.000000</Qty>
+          <MU />
+          <UP>14479.720000</UP>
+          <CU>0.000000</CU>
+          <Total>14479.72</Total>
+          <NetAmount>14479.720000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaGastosMenores</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>14479.720000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>P-Contado/Anticipo</PaymentID>
+        <Amount>14479.720000</Amount>
+        <Date>2024-09-23</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>EXE</Type>
+          <Rate>0.000000</Rate>
+          <Base>14479.720000</Base>
+          <Amount>0.000000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>14479.720000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>14479.720000</SubTotal>
+      <Tax>0.000000</Tax>
+      <Total>14479.720000</Total>
+      <PublicAdministration>
+        <DOM>
+          <TotalITBISRetenido />
+          <TotalISRRetenido />
+        </DOM>
+      </PublicAdministration>
+    </TotalSummary>
+  </Transaction>
+</Root>

@@ -1,0 +1,6 @@
+@servidor = http://localhost:5080
+
+GET {{servidor}}/api/sistema/estado
+Accept: application/json
+
+###

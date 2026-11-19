@@ -1,0 +1,66 @@
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+@inject IMonitorConexion MonitorConexion
+
+<MudThemeProvider Theme="TemaCaja.Tema" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudText Typo="Typo.h6"><b>ConPOS</b></MudText>
+        <MudText Typo="Typo.body1" Class="ml-3">Caja</MudText>
+        <MudSpacer />
+        @if (_estado is not null)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit"
+                     Icon="@(_estado.ServidorDisponible ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)">
+                @(_estado.ServidorDisponible ? "Servidor en línea" : "Sin conexión con el servidor")
+            </MudChip>
+        }
+    </MudAppBar>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
+    private readonly CancellationTokenSource _cancelacion = new();
+    private EstadoConexionDto? _estado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await VerificarAsync();
+        _ = RevisarPeriodicamenteAsync();
+    }
+
+    private async Task RevisarPeriodicamenteAsync()
+    {
+        using var temporizador = new PeriodicTimer(Intervalo);
+        try
+        {
+            while (await temporizador.WaitForNextTickAsync(_cancelacion.Token))
+            {
+                await VerificarAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task VerificarAsync() =>
+        _estado = await MonitorConexion.VerificarAsync(_cancelacion.Token);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _cancelacion.CancelAsync();
+        _cancelacion.Dispose();
+    }
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.0.2" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConPOS.Servidor.Aplicacion\ConPOS.Servidor.Aplicacion.csproj" />
+    <ProjectReference Include="..\ConPOS.Servidor.Infraestructura\ConPOS.Servidor.Infraestructura.csproj" />
+    <ProjectReference Include="..\ConPOS.Comun.Contratos\ConPOS.Comun.Contratos.csproj" />
+    <ProjectReference Include="..\ConPOS.Servidor.Interfaz\ConPOS.Servidor.Interfaz.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,125 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>5568075</Ref>
+      <Type>FacturaAbono</Type>
+      <Date>2024-10-10</Date>
+      <Currency>DOP</Currency>
+      <NCF>E340000008058</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>12</Vendor>
+      <Contact>012 - Alejandro Peña – Ciudad</Contact>
+      <Contact2>Lisett Maria Plasencia Caba</Contact2>
+      <Customer>NCPPK</Customer>
+    </Supplier>
+    <Client>
+      <CIF>130400261</CIF>
+      <Email>info@almacenesunidos.net</Email>
+      <Company>INVERSIONES SABORIA S R L</Company>
+      <Address>AV. CHARLES DE GAULLE NO. 14</Address>
+      <City>SANTO DOMINGO</City>
+      <PC>08012</PC>
+      <Province>SANTO DOMINGO</Province>
+      <Country>DO</Country>
+      <ClientID>C003979</ClientID>
+      <Comment>PRONTO PAGO 522813 10-10-2024</Comment>
+      <Addres2>102-ZONA 2, SANTO DOMINGO ORIENTAL</Addres2>
+      <Phone>(809) 547-0321</Phone>
+    </Client>
+    <References>
+      <Reference>
+        <PORef />
+        <InvoiceRef>522813</InvoiceRef>
+        <InvoiceRefDate>2024-08-31</InvoiceRefDate>
+        <InvoiceNCF>E310000009913</InvoiceNCF>
+        <PublicAdministration>
+          <DOM>
+            <CodigoModificacion>3</CodigoModificacion>
+            <IndicadorNotaCredito />
+          </DOM>
+        </PublicAdministration>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU />
+          <EAN />
+          <Item>Notas de credito por Pronto Pago</Item>
+          <Qty>1.000000</Qty>
+          <MU />
+          <UP>10657.010000</UP>
+          <CU>0.000000</CU>
+          <Total>10657.01</Total>
+          <NetAmount>10657.010000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaAbono</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>EXE</Type>
+                <Rate>0.000000</Rate>
+                <Base>10657.010000</Base>
+                <Amount>0.000000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>C-30 Días</PaymentID>
+        <Amount>0.000000</Amount>
+        <Date>2024-10-10</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>EXE</Type>
+          <Rate>0.000000</Rate>
+          <Base>10657.010000</Base>
+          <Amount>0.000000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>10657.010000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>10657.010000</SubTotal>
+      <Tax>0.000000</Tax>
+      <Total>10657.010000</Total>
+    </TotalSummary>
+  </Transaction>
+</Root>

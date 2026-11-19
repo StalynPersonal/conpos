@@ -1,0 +1,702 @@
+PLAN — CONPOS (Prompt Maestro v2 + Arquitectura + Flujos)
+Documento de consulta. Generado: 2026-11-18.
+
+================================================================================
+0. CONTEXTO
+================================================================================
+Producto POS de escritorio para ferreterías pequeñas y medianas (se vende a
+varios negocios). Cada instalación = 1 empresa con 1 o más sucursales.
+Funciona sin conexión (offline-first), sincroniza con un servidor central
+on-premise y emite e-CF directamente con la DGII.
+Prioridades: integridad de datos, continuidad, seguridad fiscal, sync confiable.
+
+================================================================================
+1. DECISIONES TOMADAS
+================================================================================
+- Interfaz: WinForms como contenedor + BlazorWebView + MudBlazor (.razor).
+  NO MAUI, NO WPF. WinForms solo maneja ventana, bandeja, impresoras, gaveta.
+- .NET 10 LTS, C#. Servidor: ASP.NET Core (Minimal APIs, Clean Architecture,
+  sin CQRS) como servicio de Windows. PostgreSQL (servicio Windows).
+  SQLite por caja. EF Core, Serilog, FluentValidation, xUnit. Sin Docker.
+- Comunicación cajas <-> servidor: HTTP en LAN (on-premise).
+  Servidor -> DGII: HTTPS saliente por internet.
+- Integración DIRECTA con DGII (sin proveedor). Interfaz IFiscalGateway.
+- NO se implementa la recepción de e-CF de suplidores (módulo receptor).
+- Firma digital en CADA caja: certificado en almacén de Windows, no exportable.
+- El SERVIDOR envía los e-CF a DGII (la caja firma y sube el XML).
+  Si el servidor está apagado, los documentos esperan en la caja.
+- Licencia POR CAJA: archivo de licencia firmado con N cajas; cada registro
+  de caja consume un puesto; validable sin internet.
+- Modo 1 sola PC: servidor + PostgreSQL + caja en el mismo equipo
+  (misma arquitectura). Mínimo sugerido: 8 GB RAM, SSD.
+- Sucursales: modelo con BranchId en todo; conectividad remota se decide luego.
+- Impresión configurable: Térmica 77 mm | Carta 8½x11 | No imprimir (PDF).
+- Devolución de venta que no está en la caja: solo si se consulta al
+  servidor; sin servidor NO se permite.
+- Finanzas = Cuentas por cobrar + Cuentas por pagar + Gastos.
+  Fuera de alcance: bancos, flujo de caja, contabilidad completa.
+- Nombre del proceso: "Asignación de secuencia e-NCF".
+- Nombre del sistema: ConPOS.
+- Servidor con UI web Blazor + MudBlazor (/admin) en el mismo servicio que
+  la API; se abre desde el servidor o cualquier PC de la LAN. Toda la
+  administración y los reportes consolidados viven ahí; la caja solo opera.
+
+================================================================================
+2. MEJORAS AL PROMPT ORIGINAL (se integran en la v2)
+================================================================================
+Fiscal (marcado "verificar" = confirmar en documentación vigente DGII):
+- E32 bajo el umbral (RD$250,000, verificar): se envía RFCE (resumen), no el
+  e-CF completo.
+- Representación impresa con código de seguridad + QR + fecha de firma.
+- "Anulado" no aplica a e-CF emitidos: se corrige con E34 (NC). Lo que se
+  anula ante DGII son secuencias NO usadas (ANECF).
+- Certificación DGII (set de pruebas, ambientes) toma semanas: iniciarla en
+  paralelo, con un spike fiscal temprano.
+- Tipos aplicables: E31, E32, E33, E34, E41, E43, E45 (gobierno);
+  E44 posible; E46/E47 no.
+- Tamaño de asignación y umbral configurables por tipo y por caja
+  (las secuencias vencen; evitar desperdicio).
+- Plazos de NC/ITBIS, vencimiento de secuencias, 606/607/608 (verificar).
+
+Arquitectura / sincronización:
+- Actualizaciones automáticas de las cajas (Velopack o MSI), versión mínima
+  de cliente exigida por el servidor, migraciones SQLite al actualizar.
+- WebView2 Runtime: incluido en Windows 11; el instalador lo instala en Win10.
+- Reloj: NTP, guardar hora local y del servidor, bloquear emisión si el
+  desfase supera X minutos.
+- Outbox con UUID + número secuencial por terminal (detectar huecos).
+- Pull incremental por ChangeVersion (contador global PostgreSQL) y cursor
+  por entidad en cada caja; borrados lógicos (tombstones).
+- Conflictos: catálogo = gana el servidor; clientes creados offline =
+  deduplicar por RNC/cédula.
+- Heartbeat de la caja (versión, pendientes, reloj, disco).
+- Respaldos: SQLite automático local + al servidor; PostgreSQL pg_dump
+  programado + copia fuera del sitio.
+- Retención/purga en SQLite de datos ya sincronizados.
+- Caja reinstalada: UUID nuevo, secuencias anteriores congeladas y conciliadas.
+
+Funcional:
+- Nuevos flujos: Cotizaciones, Despachos/conduces, Compras/recepción, Gastos.
+- Venta fraccionada (m, lb, pie) con decimales.
+- Costeo: costo promedio ponderado calculado en servidor; costo guardado en
+  cada línea de venta.
+- Stock negativo permitido con alerta (stock central = suma de movimientos).
+- Crédito offline con tope por caja/cliente o PIN de supervisor.
+- Hardware: impresora térmica ESC/POS, gaveta, lector de barras, balanza opc.
+- Precios con/sin ITBIS incluido y regla de redondeo definida.
+
+Técnico:
+- Decimal en SQLite: EF lo guarda como TEXT; decidir enteros escalados o
+  agregación en memoria (fase BD).
+- UUID v7 (Guid.CreateVersion7) para claves.
+- xmin como control de concurrencia en PostgreSQL.
+- Auth de terminal (secreto DPAPI + JWT) separada de auth de usuario
+  (hash PBKDF2/Argon2 replicado local).
+
+Metodología:
+- Requisitos no funcionales medibles (búsqueda < 200 ms con 50k productos,
+  venta < 2 s, etc.).
+- Definition of Done por fase + docs/ESTADO.md + ADR por decisión.
+- MVP vertical antes de completar todo: 1 caja + servidor, venta offline,
+  sync, inventario central.
+- Seguridad, auditoría e instalador desde el inicio (no al final).
+
+================================================================================
+2B. ARQUITECTURA DEL PROYECTO CONPOS
+================================================================================
+Servidor = Clean Architecture de 4 capas (skill dotnet-clean-api, sin CQRS,
+servicios de aplicación por entidad, Minimal APIs, Mapster, FluentValidation,
+provider EF = PostgreSQL). La caja replica el mismo patrón con SQLite.
+
+Convención de nombres: ConPOS.Comun.<x> (compartido), ConPOS.Servidor.<x>,
+ConPOS.Caja.<x>; las pruebas van en la carpeta Pruebas/.
+(Estructura implementada en la fase 2.)
+
+conpos/
+├── ConPOS.slnx                    solución (.NET 10, global.json fija SDK 10)
+├── Directory.Build.props          propiedades comunes (net10, nullable, versión)
+├── documentacion/                 PLAN_CONPOS.txt, ESTADO.md, ADR/, maquetas/
+│
+├── ConPOS.Comun.Dominio/          Entidades + reglas puras (precio, ITBIS,
+│                                  conversiones, estados). Lo usan servidor Y caja.
+├── ConPOS.Comun.Contratos/        JSON público de la API (Request/Response).
+│                                  Compartido WebApi <-> Caja. (Desviación del
+│                                  skill: los contratos salen de WebApi porque
+│                                  el cliente también los necesita.)
+├── ConPOS.Comun.Fiscal/           e-CF: formato e-NCF, XML, XSD, firma
+│                                  XMLDSig, código de seguridad, QR.
+│
+├── ConPOS.Servidor.Aplicacion/    servicios (ProductoService, SecuenciaService,
+│                                  SyncService, LicenciaService...)
+├── ConPOS.Servidor.Infraestructura/ EF PostgreSQL, repositorios, migraciones,
+│                                  DgiiGateway, respaldos
+├── ConPOS.Servidor.Interfaz/      Razor Class Library: panel /admin (MudBlazor)
+├── ConPOS.Servidor.WebApi/        Minimal APIs, middlewares, servicio de
+│                                  Windows, workers (envío DGII), aloja /admin
+│
+├── ConPOS.Caja.Aplicacion/        servicios locales (VentaService, TurnoService,
+│                                  OutboxService, EstadoConexion...)
+├── ConPOS.Caja.Infraestructura/   EF SQLite, cliente HTTP, impresión (ESC/POS
+│                                  77 mm, carta), firma con certificado de
+│                                  Windows, respaldo local, actualizador Velopack
+├── ConPOS.Caja.Interfaz/          Razor Class Library: pantallas de la caja
+├── ConPOS.Caja.Escritorio/        ejecutable WinForms (BlazorWebView, gaveta,
+│                                  arranque, eventos de Velopack)
+│
+├── Pruebas/
+│   ├── ConPOS.Pruebas.Dominio/    xUnit (dominio y fiscal)
+│   ├── ConPOS.Pruebas.Servidor/   xUnit (servicios + API)
+│   ├── ConPOS.Pruebas.Caja/       xUnit (venta offline, outbox)
+│   └── ConPOS.Pruebas.Integracion/ caja + servidor reales (4 cajas en fase 13)
+└── instaladores/                  scripts de publicación e instalación
+
+Dependencias (flecha = "referencia a"):
+  Comun.Dominio -> (nada)
+  Comun.Fiscal -> Comun.Dominio
+  Servidor.Aplicacion -> Comun.Dominio
+  Servidor.Infraestructura -> Servidor.Aplicacion, Comun.Dominio, Comun.Fiscal
+  Servidor.Interfaz -> Servidor.Aplicacion
+  Servidor.WebApi -> Servidor.Aplicacion, Servidor.Infraestructura,
+                     Servidor.Interfaz, Comun.Contratos
+  Caja.Aplicacion -> Comun.Dominio, Comun.Contratos
+  Caja.Infraestructura -> Caja.Aplicacion, Comun.Dominio, Comun.Fiscal,
+                          Comun.Contratos
+  Caja.Interfaz -> Caja.Aplicacion
+  Caja.Escritorio -> Caja.Interfaz, Caja.Infraestructura
+
+INTERFAZ DEL SERVIDOR (administración central — "ahí se ve todo"):
+  ConPOS.Servidor.Interfaz se aloja en el mismo proceso que
+  ConPOS.Servidor.WebApi (Blazor Server interactivo). Un solo servicio de
+  Windows, un puerto (5080): /api/... para las cajas, /admin para la UI y
+  /actualizaciones para las versiones de la caja.
+
+Reparto de módulos:
+  SERVIDOR (UI admin): Dashboard consolidado, Productos/Categorías/Marcas/
+    Unidades/Precios, Inventario central (ajustes, transferencias, conteos),
+    Compras y recepción, Clientes, Suplidores, CxC/CxP/Gastos consolidados,
+    Secuencias e-NCF (rangos, asignaciones, conciliación, ANECF),
+    Facturación electrónica (estados DGII, rechazos, reenvíos), Usuarios/
+    Roles, Terminales y Licencias, Monitor de sincronización, Reportes
+    consolidados, Configuración, Respaldos, Auditoría.
+  CAJA: POS, Cotizaciones, Apertura/Movimientos/Cierre, Devoluciones,
+    Abonos de CxC, Despachos/conduces, Consultas locales, Estado de sync.
+  La venta nunca depende del servidor.
+
+================================================================================
+3. FLUJOS DE TODOS LOS MÓDULOS (en orden de uso)
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 INSTALACIÓN DEL SERVIDOR
+--------------------------------------------------------------------------------
+Ejecutar instalador del servidor
+        |
+Instala PostgreSQL (servicio) + API (servicio Windows, arranque automático)
+        |
+Cargar archivo de licencia firmado  (ej: "Ferretería X - 3 cajas")
+        |
+Asistente: Empresa + RNC -> Sucursales -> Almacenes -> Impuestos (ITBIS)
+        |
+Crear usuario administrador, roles y permisos
+        |
+Registrar rangos e-NCF autorizados por DGII (tipo, desde, hasta, vence)
+        |
+Configurar tamaño de asignación y umbral por tipo
+        |
+Instalar certificado digital (para pruebas/servidor) + datos DGII
+        |
+Configurar respaldos automáticos
+        |
+Servidor listo
+
+--------------------------------------------------------------------------------
+3.2 INSTALACIÓN Y REGISTRO DE UNA CAJA (licencia por caja)
+--------------------------------------------------------------------------------
+Instalar app de caja -> crea SQLite -> genera UUID de terminal
+        |
+Ingresar IP:puerto del servidor + código de registro
+        |
+Servidor: ¿quedan puestos de licencia libres?
+   |-- No --> "Licencia agotada: 3 de 3 cajas en uso" -> FIN
+   |-- Sí
+        |
+Consume 1 puesto -> registra terminal -> asigna sucursal y número de caja
+        |
+Descarga inicial: config, productos, precios, unidades, clientes,
+usuarios/permisos, impuestos
+        |
+Asignación de secuencia e-NCF por cada tipo habilitado (ver 3.12)
+        |
+Instalar certificado en la caja (no exportable)
+        |
+Configurar impresora: Térmica 77 mm | Carta 8½x11 | No imprimir
+        |
+¿Todo completo?
+   |-- No --> indicar qué comprobantes NO puede emitir
+   |-- Sí --> POS habilitado
+
+Dar de baja una caja -> libera el puesto -> sus secuencias se concilian
+
+--------------------------------------------------------------------------------
+3.3 USUARIOS, LOGIN Y PERMISOS
+--------------------------------------------------------------------------------
+Admin crea usuario en servidor -> asigna rol (Cajero, Supervisor, Almacén,
+Administrador) + permisos específicos + PIN de supervisor si aplica
+        |
+Sync: usuario y hash de contraseña bajan a las cajas
+        |
+Login en caja (valida contra SQLite, funciona offline)
+        |
+¿Credenciales válidas y usuario activo?
+   |-- No --> denegar + registrar intento
+   |-- Sí --> cargar permisos -> menú según permisos
+        |
+Acciones sensibles (descuento alto, anulación, devolución, cierre con
+diferencia) -> pedir PIN de supervisor -> auditar
+
+Usuario desactivado en servidor -> se bloquea en la caja al siguiente pull
+
+--------------------------------------------------------------------------------
+3.4 PRODUCTOS, UNIDADES Y PRECIOS (en servidor)
+--------------------------------------------------------------------------------
+Crear/editar producto: código, barra, nombre, categoría, marca, ITBIS,
+unidad base, stock mínimo
+        |
+Definir conversiones (ej: 1 caja = 50 und; 1 rollo = 100 m)
+        |
+Definir precios: detalle, mayorista, por volumen (desde X unidades),
+listas por cliente
+        |
+Guardar -> ChangeVersion = siguiente número del contador global
+        |
+Auditoría (valor anterior / nuevo / usuario)
+        |
+Las cajas lo reciben en su próximo pull (solo los cambiados, ver 3.13)
+
+--------------------------------------------------------------------------------
+3.5 APERTURA DE CAJA
+--------------------------------------------------------------------------------
+Login cajero -> ¿tiene turno abierto?
+   |-- Sí --> ir al POS
+   |-- No
+        |
+Registrar fondo inicial -> abrir turno (fecha, usuario, terminal)
+        |
+Movimiento de caja "Apertura" -> Outbox -> POS habilitado
+
+--------------------------------------------------------------------------------
+3.6 COTIZACIONES
+--------------------------------------------------------------------------------
+Crear cotización (cliente, productos, cantidades, precio según lista)
+   [NO mueve inventario, NO usa e-NCF]
+        |
+Vigencia configurable (ej: 15 días) -> imprimir / enviar PDF -> Outbox
+        |
+Cliente regresa -> cargar cotización en el POS (cualquier caja conectada)
+        |
+¿Vencida?
+   |-- Sí --> recotizar
+   |-- No
+        |
+¿Cambiaron precios?
+   |-- Sí --> elegir: precio cotizado | precio actual
+        |
+Flujo de venta (3.7) -> cotización = "Facturada"
+
+--------------------------------------------------------------------------------
+3.7 VENTA EN EL POS
+--------------------------------------------------------------------------------
+Buscar producto (código / barra / nombre) en SQLite
+        |
+Cantidad + unidad (m, lb, pie, caja) -> convertir a unidad base
+        |
+Precio automático: detalle | mayorista | volumen | lista del cliente
+        |
+¿Descuento supera límite del cajero? -- Sí --> PIN supervisor
+        |
+Seleccionar cliente -> tipo de comprobante:
+   con RNC -> E31 | consumidor -> E32 | gobierno -> E45
+        |
+¿Hay secuencia e-NCF disponible del tipo?
+   |-- No --> ese tipo bloqueado (elegir otro o detener)
+   |-- Sí
+        |
+Forma de pago: efectivo | tarjeta | transferencia | crédito | mixto
+   (la venta guarda una LISTA de pagos; se puede repetir el mismo método,
+    ej. dos tarjetas, cada una con su monto y su referencia de aprobación;
+    la suma de pagos debe igualar el total, el cambio solo sale de efectivo)
+        |
+¿Crédito? -- Sí --> flujo 3.8
+        |
++------ TRANSACCIÓN SQLITE (todo o nada) ------+
+| Venta + detalle (snapshot precio, ITBIS,     |
+| descripción, costo) + pagos + movimiento de  |
+| inventario + movimiento de caja + CxC si     |
+| crédito + consumo de e-NCF + Outbox          |
++----------------------------------------------+
+        |
+Generar XML -> validar XSD -> FIRMAR en la caja -> cola fiscal (3.10)
+        |
+Imprimir (3.9)
+        |
+¿Quedan artículos por entregar? -- Sí --> conduce (3.15)
+        |
+Venta completada
+
+--------------------------------------------------------------------------------
+3.8 FACTURA A CRÉDITO
+--------------------------------------------------------------------------------
+Forma de pago = CRÉDITO -> cliente obligatorio
+        |
+¿Cliente con crédito habilitado?
+   |-- No --> no permitir (o PIN supervisor)
+   |-- Sí
+        |
+¿Saldo conocido + venta <= límite?
+   |-- No --> PIN supervisor o rechazar
+   |-- Sí
+        |
+¿Caja offline y supera tope offline (ej: RD$20,000)?
+   |-- Sí --> PIN supervisor
+        |
+Venta + e-CF (E31/E32) con condición de pago = crédito y fecha límite
+(verificar campos XSD)
+        |
+Crear cuenta por cobrar (cliente, venta, monto, vencimiento)
+        |
+Imprimir -> Outbox -> servidor consolida saldo real del cliente
+        |
+Cobro posterior -> ver 3.18 (abonos: recibo, NO nuevo e-CF)
+
+--------------------------------------------------------------------------------
+3.9 IMPRESIÓN
+--------------------------------------------------------------------------------
+Formato por defecto de la caja: Térmica 77 mm | Carta 8½x11 | No imprimir
+        |
+Al cobrar: usar el defecto; el cajero puede cambiarlo para esa venta
+        |
+   |-- Térmica 77 mm --> ticket compacto + QR + código de seguridad
+   |-- Carta 8½x11  --> factura completa + logo + QR + código de seguridad
+   |-- No imprimir  --> PDF guardado / enviado por correo
+        |
+Reimpresión posterior -> marcada como "COPIA" + auditada
+
+--------------------------------------------------------------------------------
+3.10 CICLO FISCAL e-CF (DGII)
+--------------------------------------------------------------------------------
+Venta confirmada -> XML -> XSD OK -> firmado en caja -> estado FIRMADO
+        |
+¿Servidor disponible?
+   |-- No --> queda en cola de la caja (se sigue vendiendo) -> reintentar
+   |-- Sí
+        |
+Caja sube XML al servidor -> PENDIENTE DE ENVÍO
+        |
+¿Internet / DGII disponible?
+   |-- No --> reintento con espera progresiva (vigilar plazo - verificar)
+   |-- Sí
+        |
+Servidor autentica con DGII (semilla) -> token
+        |
+¿E32 bajo el umbral?
+   |-- Sí --> enviar RFCE
+   |-- No --> enviar e-CF completo
+        |
+Recibir TrackID -> EN PROCESAMIENTO -> consultar estado
+        |
+   |-- Aceptado / Aceptado condicional --> ACEPTADO
+   |-- Rechazado --> RECHAZADO -> alerta admin -> corregir con NC/ND
+   |                  (el e-NCF NUNCA se reutiliza)
+   |-- Error de red --> ERROR DE COMUNICACIÓN -> reintento
+        |
+Estado fiscal baja a la caja en el siguiente pull
+
+--------------------------------------------------------------------------------
+3.11 DEVOLUCIONES (Nota de crédito E34)
+--------------------------------------------------------------------------------
+Escanear ticket / buscar venta
+        |
+¿Venta existe en esta caja?
+   |-- No --> ¿servidor disponible?
+   |            |-- No --> NO se permite -> FIN
+   |            |-- Sí --> consultar venta al servidor
+   |-- Sí
+        |
+Seleccionar artículos y cantidades (no más de lo vendido menos lo ya devuelto)
+        |
+PIN supervisor + motivo
+        |
+Emitir E34 referenciando el e-NCF original -> firmar -> cola fiscal
+        |
+Reingreso a inventario
+        |
+Reembolso (movimiento de caja) | saldo a favor | rebaja de CxC
+
+--------------------------------------------------------------------------------
+3.12 ASIGNACIÓN DE SECUENCIA e-NCF
+--------------------------------------------------------------------------------
+Admin registra rango autorizado DGII (tipo, desde, hasta, vencimiento)
+        |
+Pool por tipo: [E31] [E32] [E33] [E34] [E41] [E43] [E45]  (nunca se mezclan)
+        |
+Caja: "me quedan <= umbral de E32" -> solicita asignación
+        |
+Servidor: TRANSACCIÓN + bloqueo de fila
+        |
+¿Hay secuencias vigentes libres del tipo?
+   |-- No --> rechazar + alerta "solicitar nuevo rango a DGII"
+   |-- Sí
+        |
+Asigna las siguientes N EXCLUSIVAS a esa caja -> registra la asignación
+        |
+Caja guarda la secuencia en SQLite -> consume una por documento
+        |
+Cada uso se reporta por sync -> panel: usadas, restantes, % consumo
+        |
+Caja perdida / dada de baja -> secuencia congelada -> conciliación:
+   usadas confirmadas | inciertas (NO reutilizar) | libres -> ANECF a DGII
+
+--------------------------------------------------------------------------------
+3.13 SINCRONIZACIÓN (siempre la inicia la caja)
+--------------------------------------------------------------------------------
+Timer configurable / botón manual
+        |
+¿Servidor responde?
+   |-- No --> espera progresiva -> reintentar
+   |-- Sí
+        |
+Autenticar terminal (+ verificar versión mínima de la app)
+        |
+PUSH: enviar lote del Outbox (UUID + nº secuencial de terminal)
+        |
+Servidor por cada operación: ¿UUID ya procesado?
+   |-- Sí --> "OK, ya estaba" (idempotente, no duplica)
+   |-- No --> procesar en transacción -> Inbox -> confirmar
+        |
+Caja marca como sincronizadas SOLO las confirmadas
+        |
+PULL: "dame cambios con ChangeVersion > mi cursor" (por entidad, paginado)
+        |
+Aplicar en transacción SQLite -> actualizar cursor
+        |
+¿e-NCF restantes <= umbral? -- Sí --> asignación de secuencia (3.12)
+        |
+Subir XML fiscales pendientes (3.10)
+        |
+Heartbeat (versión, pendientes, reloj, disco) -> registrar resultado
+
+Cómo sabe la caja qué producto cambió (ejemplo):
+  Servidor: Martillo v1049, Cemento v1050. Caja1 cursor=1050, Caja2 cursor=1048
+  Admin cambia precio Cemento -> v1051
+  Caja1 pide > 1050 -> recibe SOLO Cemento -> cursor 1051
+  Caja2 pide > 1048 -> recibe Martillo + Cemento -> cursor 1051
+  Borrado = Eliminado=true con versión nueva (la caja también se entera).
+
+--------------------------------------------------------------------------------
+3.14 INVENTARIO
+--------------------------------------------------------------------------------
+Toda variación = MOVIMIENTO (nunca se sobrescribe el stock):
+  venta (-) | devolución (+) | compra (+) | ajuste (+/-) | transferencia
+        |
+Caja: stock local conocido = último stock del servidor + movimientos locales
+pendientes (se muestra con fecha de última actualización)
+        |
+Servidor: stock central = suma de todos los movimientos confirmados
+        |
+¿Stock <= mínimo? -- Sí --> alerta / reporte de reposición
+¿Stock negativo?  -- Sí --> se permite vender + alerta para revisar
+
+Ajuste / conteo físico:
+  Seleccionar almacén -> contar -> sistema calcula diferencia
+  -> motivo + autorización -> movimiento de ajuste -> auditoría
+
+Transferencia entre almacenes/sucursales:
+  Origen crea transferencia (salida en tránsito) -> destino recibe
+  -> confirma cantidades -> entrada -> diferencias se reportan
+
+--------------------------------------------------------------------------------
+3.15 DESPACHOS / CONDUCES
+--------------------------------------------------------------------------------
+Venta facturada -> ¿cliente se lleva todo? -- Sí --> FIN
+        |No
+Generar conduce: artículos pendientes + destino (almacén / domicilio / obra)
+        |
+Almacén ve conduces pendientes de su sucursal
+        |
+Entregar -> registrar cantidad, quién recibe, fecha
+        |
+¿Entregó todo?
+   |-- No --> conduce abierto con saldo pendiente -> volver a "Entregar"
+   |-- Sí --> conduce cerrado
+        |
+Reporte: mercancía vendida pendiente de entregar
+(Inventario: salida al facturar; el conduce controla lo físico pendiente)
+
+--------------------------------------------------------------------------------
+3.16 COMPRAS Y RECEPCIÓN
+--------------------------------------------------------------------------------
+Orden de compra (suplidor, productos, cantidades, costo esperado)
+        |
+Enviar al suplidor -> estado PENDIENTE
+        |
+Llega mercancía -> recepción contra la OC (total o parcial)
+        |
+¿Difieren cantidad o costo? -- Sí --> autorización
+        |
+Registrar factura del suplidor (su NCF/e-NCF)
+   ó emitir E41 si el suplidor es informal
+        |
+Entrada de inventario -> servidor recalcula costo promedio ponderado
+        |
+¿A crédito? -- Sí --> crear cuenta por pagar (3.19)
+        |
+Incluir en reporte 606 (verificar formato vigente)
+
+--------------------------------------------------------------------------------
+3.17 MOVIMIENTOS DE CAJA DURANTE EL TURNO
+--------------------------------------------------------------------------------
+Entrada de efectivo (ej: cambio) | Salida | Retiro parcial a bóveda
+        |
+Monto + motivo -> ¿requiere supervisor? -- Sí --> PIN
+        |
+Movimiento de caja -> imprimir comprobante interno -> Outbox
+
+--------------------------------------------------------------------------------
+3.18 FINANZAS - CUENTAS POR COBRAR
+--------------------------------------------------------------------------------
+Origen: ventas a crédito (3.8)
+        |
+Cliente paga en cualquier caja -> buscar cliente -> ver facturas pendientes
+        |
+Aplicar abono (total o parcial) a una o varias facturas
+        |
+Recibo de ingreso (NO es e-CF) -> movimiento de caja -> Outbox
+        |
+¿Saldo de la factura = 0? -- Sí --> factura saldada
+        |
+Servidor consolida saldos de todas las cajas
+        |
+Consultas: saldo por cliente, estado de cuenta,
+antigüedad de saldos (0-30, 31-60, 61-90, +90 días)
+
+--------------------------------------------------------------------------------
+3.19 FINANZAS - CUENTAS POR PAGAR
+--------------------------------------------------------------------------------
+Origen: compras a crédito (3.16)
+        |
+Factura del suplidor con fecha de vencimiento
+        |
+Registrar pago (total o parcial) -> método (efectivo, transferencia, cheque)
+        |
+¿Pago en efectivo desde caja? -- Sí --> movimiento de caja
+        |
+Actualizar saldo -> ¿saldo = 0? -- Sí --> factura pagada
+        |
+Consultas: saldo por suplidor, facturas por vencer, estado de cuenta
+
+--------------------------------------------------------------------------------
+3.20 FINANZAS - GASTOS
+--------------------------------------------------------------------------------
+Registrar gasto: categoría (luz, alquiler, agua, transporte, compras menores)
+        |
+¿El proveedor dio comprobante fiscal?
+   |-- Sí --> registrar su NCF/e-NCF (entra al 606)
+   |-- No, y aplica gasto menor --> emitir E43 -> firmar -> cola fiscal
+        |
+Método de pago -> ¿efectivo desde caja? -- Sí --> movimiento de caja
+        |
+Auditoría -> Outbox -> reporte de gastos por categoría y período
+
+--------------------------------------------------------------------------------
+3.21 CIERRE DE CAJA
+--------------------------------------------------------------------------------
+Cajero solicita cierre
+        |
+Sistema calcula ventas, abonos, devoluciones y cobros por método
+        |
+Efectivo esperado = fondo + ventas efectivo + abonos + entradas
+                    - salidas - retiros - reembolsos
+        |
+Conteo físico (por denominación opcional) -> diferencia
+        |
+¿Diferencia > tolerancia? -- Sí --> PIN supervisor + motivo
+        |
+Registrar cierre -> Outbox -> imprimir cuadre -> turno cerrado
+
+--------------------------------------------------------------------------------
+3.22 REPORTES
+--------------------------------------------------------------------------------
+Elegir reporte -> ¿dónde se consulta?
+   |-- En caja  --> datos LOCALES (marcado "solo esta caja")
+   |-- Servidor --> datos CONSOLIDADOS
+        |
+¿Hay cajas con operaciones pendientes de sincronizar?
+   |-- Sí --> aviso: "Faltan datos de Caja 2 (última sync: hace 3 h)"
+        |
+Reportes: ventas (día, mes, cajero, producto, detalle vs mayor),
+ganancias y márgenes, compras, inventario, stock mínimo, movimientos,
+caja, CxC, CxP, gastos, fiscales (e-CF por estado, 606/607), sync.
+        |
+Exportar PDF / Excel
+
+--------------------------------------------------------------------------------
+3.23 RESPALDOS Y RECUPERACIÓN
+--------------------------------------------------------------------------------
+Respaldo automático:
+  Servidor: pg_dump programado -> copia en otro disco / fuera del sitio
+  Caja: copia en caliente de SQLite -> otra ruta local + al servidor
+
+Escenarios:
+  A) Cae internet   -> cajas venden y sincronizan por LAN; DGII espera
+  B) Cae servidor   -> cajas venden offline; colas crecen; al volver, sync
+  C) Cae una caja   -> las demás siguen; al reiniciar, retoma su Outbox
+  D) Se corta sync  -> nada se marca sin confirmación; reintento idempotente
+  E) Caja pierde BD -> restaurar último respaldo local
+        |
+     ¿Respaldo disponible?
+        |-- Sí --> restaurar -> sync (lo ya confirmado no se duplica)
+        |-- No --> reinstalar con UUID nuevo -> secuencias viejas congeladas
+                   -> conciliación / ANECF -> operaciones no sincronizadas
+                   se consideran perdidas y se documentan
+
+--------------------------------------------------------------------------------
+3.24 ACTUALIZACIONES DE LA APLICACIÓN
+--------------------------------------------------------------------------------
+Nueva versión publicada en el servidor
+        |
+Caja en sync detecta versión nueva -> descarga en segundo plano
+        |
+Aplicar al cerrar turno / al reiniciar (nunca en medio de una venta)
+        |
+Migración SQLite automática -> verificación -> continuar
+        |
+¿Versión de la caja < mínima exigida por el servidor?
+   |-- Sí --> sync bloqueada hasta actualizar (la caja sigue vendiendo)
+
+================================================================================
+4. FASES DE DESARROLLO (revisadas)
+================================================================================
+ 1. Análisis y arquitectura (este documento) + spike fiscal DGII en paralelo
+ 2. Solución .NET 10, estructura, instalador básico, auto-actualización base
+ 3. PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja
+ 4. Productos, unidades, conversiones y precios
+ 5. Inventario
+ 6. POS offline: apertura, venta, impresión, movimientos, cierre
+ 7. Sincronización Push/Pull       <-- MVP: 1 caja + servidor funcionando
+ 8. Asignación de secuencia e-NCF
+ 9. Facturación electrónica DGII + certificación
+10. Crédito/CxC, cotizaciones, despachos, devoluciones
+11. Compras, CxP y gastos
+12. Reportes
+13. Pruebas de integración (4 cajas offline vendiendo el mismo producto)
+14. Instaladores finales y despliegue
+
+Cada fase: compilar, pruebas verdes, documentar, actualizar docs/ESTADO.md.
+
+================================================================================
+5. VERIFICACIÓN
+================================================================================
+- El archivo documentacion\PLAN_CONPOS.txt existe y se abre
+  correctamente (UTF-8, diagramas alineados en fuente monoespaciada).
+- Los puntos marcados "verificar" se confirman con la documentación oficial
+  DGII antes de cerrar la fase 9.

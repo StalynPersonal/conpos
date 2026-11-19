@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Servidor · Usuarios y permisos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#F4F6FA;color:#1F2937}
+a{color:#1F4E9E}a:hover{color:#163A78}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1F2937; background: #F4F6FA">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #D8DEE8; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px">
+  <span style="font-size: 20px; font-weight: 700; color: #1F4E9E">ConPOS <span style="font-weight: 400; color: #4B5563; font-size: 15px">Administración</span></span>
+  <span style="font-size: 14px; color: #4B5563">Ferretería [NOMBRE] · RNC [RNC]</span>
+  <div style="flex: 1 1 auto"></div>
+  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #DCFCE7; padding: 6px 12px; border-radius: 16px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>DGII conectada</span>
+  <span style="font-size: 14px">Admin</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1 1 auto">
+  <nav aria-label="Menú principal" style="flex: 0 0 232px; background: #1F2937; color: #E5E7EB; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+    <a href="AdminDashboard.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Dashboard</a>
+    <a href="AdminProductos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Productos y precios</a>
+    <a href="AdminInventario.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Inventario</a>
+    <a href="AdminCompras.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Compras</a>
+    <a href="AdminClientes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Clientes</a>
+    <a href="AdminSuplidores.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Suplidores</a>
+    <a href="AdminFinanzas.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Finanzas (CxC · CxP · Gastos)</a>
+    <a href="AdminDespachos.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Despachos</a>
+    <a href="AdminSecuencias.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Secuencias e-NCF</a>
+    <a href="AdminFacturacion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Facturación electrónica</a>
+    <a href="AdminSync.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Cajas y sincronización</a>
+    <a href="AdminReportes.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Reportes</a>
+    <a href="#" style="color: #FFFFFF; background: #1F4E9E; padding: 10px 20px; text-decoration: none; font-weight: 500">Usuarios y permisos</a>
+    <a href="AdminConfiguracion.dc.html" style="color: #E5E7EB; padding: 10px 20px; text-decoration: none">Configuración</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 500">Usuarios y permisos</h1>
+      <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">+ Nuevo usuario</button>
+    </div>
+
+    <div role="tablist" style="display: flex; gap: 4px; border-bottom: 1px solid #D8DEE8">
+      <button role="tab" aria-selected="true" style="border: 0; border-bottom: 3px solid #1F4E9E; background: transparent; color: #1F4E9E; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Usuarios y roles</button>
+      <button role="tab" aria-selected="false" style="border: 0; border-bottom: 3px solid transparent; background: transparent; color: #4B5563; padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer">Auditoría</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px">
+            <thead>
+              <tr style="background: #F0F4FB; text-align: left; font-size: 12px; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px">
+                <th style="padding: 12px 16px; font-weight: 500">Usuario</th>
+                <th style="padding: 12px 8px; font-weight: 500">Rol</th>
+                <th style="padding: 12px 8px; font-weight: 500">Sucursal</th>
+                <th style="padding: 12px 8px; font-weight: 500">Último acceso</th>
+                <th style="padding: 12px 16px; font-weight: 500">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px"><div style="font-weight: 500">Juan Pérez</div><div style="font-size: 12px; color: #4B5563">jperez</div></td><td style="padding: 12px 8px; color: #1F4E9E; font-weight: 500">Cajero</td><td style="padding: 12px 8px">Centro</td><td style="padding: 12px 8px">Hoy 08:02 · Caja 2</td><td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Activo</span></td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px"><div style="font-weight: 500">María R.</div><div style="font-size: 12px; color: #4B5563">mrodriguez</div></td><td style="padding: 12px 8px">Supervisor</td><td style="padding: 12px 8px">Centro</td><td style="padding: 12px 8px">Hoy 07:55 · Caja 1</td><td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Activo</span></td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px"><div style="font-weight: 500">Pedro M.</div><div style="font-size: 12px; color: #4B5563">pmartinez</div></td><td style="padding: 12px 8px">Almacén</td><td style="padding: 12px 8px">Centro</td><td style="padding: 12px 8px">Hoy 09:10 · Web</td><td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 10px">Activo</span></td></tr>
+              <tr style="border-top: 1px solid #EEF1F6"><td style="padding: 12px 16px"><div style="font-weight: 500">[NOMBRE]</div><div style="font-size: 12px; color: #4B5563">usuario_anterior</div></td><td style="padding: 12px 8px">Cajero</td><td style="padding: 12px 8px">Centro</td><td style="padding: 12px 8px">02/11 · Caja 3</td><td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 500; color: #374151; background: #F3F4F6; padding: 3px 10px; border-radius: 10px">Desactivado · se bloquea en cajas al sincronizar</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 14px 16px">
+          <h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 500">Auditoría reciente</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 6px">
+            <li style="display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #EEF1F6"><span style="color: #4B5563; width: 90px; flex: none">Hoy 10:58</span><span>María R. autorizó con PIN un descuento de 8% en Caja 1 (venta E31…0214). Motivo: cliente contratista.</span></li>
+            <li style="display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #EEF1F6"><span style="color: #4B5563; width: 90px; flex: none">Hoy 10:15</span><span>Admin cambió el precio de Cemento gris: 535.00 → 545.00 (detalle).</span></li>
+            <li style="display: flex; gap: 12px; padding: 6px 0"><span style="color: #4B5563; width: 90px; flex: none">Hoy 09:40</span><span>María R. autorizó una devolución en Caja 4 (E34…0016). Motivo: producto defectuoso.</span></li>
+          </ul>
+        </section>
+      </div>
+
+      <section style="flex: 2 1 380px; min-width: 0; background: #FFFFFF; border: 1px solid #D8DEE8; border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Permisos del rol</h2>
+          <select aria-label="Rol" style="border: 1px solid #9CA3AF; border-radius: 6px; font: inherit; font-size: 14px; padding: 8px; background: #FFFFFF"><option>Cajero</option><option>Supervisor</option><option>Almacén</option><option>Administrador</option></select>
+        </div>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+          <legend style="font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px; padding: 0; margin-bottom: 6px">Ventas</legend>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Vender y cobrar</label>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Crear cotizaciones</label>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Descuento sin autorización hasta <input aria-label="Descuento máximo" type="text" value="5" style="width: 40px; border: 1px solid #9CA3AF; border-radius: 4px; font: inherit; padding: 2px 4px; text-align: right">%</label>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Vender a crédito (dentro del límite)</label>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Devoluciones sin supervisor</label>
+        </fieldset>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+          <legend style="font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px; padding: 0; margin-bottom: 6px">Caja</legend>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Abrir y cerrar su turno</label>
+          <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked> Registrar abonos de clientes</label>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Retiros y salidas de efectivo sin supervisor</label>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Cerrar con diferencia sin supervisor</label>
+        </fieldset>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+          <legend style="font-size: 12px; font-weight: 500; color: #4B5563; text-transform: uppercase; letter-spacing: 0.4px; padding: 0; margin-bottom: 6px">Administración (servidor)</legend>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Productos y precios</label>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Secuencias e-NCF y facturación electrónica</label>
+          <label style="display: flex; align-items: center; gap: 8px; color: #4B5563"><input type="checkbox"> Reportes consolidados</label>
+        </fieldset>
+        <p style="margin: 0; font-size: 12px; color: #4B5563">Los cambios llegan a las cajas en la próxima sincronización. Toda acción que requiere PIN de supervisor queda en la auditoría.</p>
+        <div style="display: flex; justify-content: flex-end">
+          <button style="border: 0; background: #1F4E9E; color: #FFFFFF; border-radius: 6px; padding: 10px 20px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px">Guardar permisos</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

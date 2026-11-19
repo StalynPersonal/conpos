@@ -1,0 +1,125 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Transaction>
+    <GeneralData>
+      <Ref>4002434</Ref>
+      <Type>FacturaAbono</Type>
+      <Date>2024-10-11</Date>
+      <Currency>DOP</Currency>
+      <NCF>E340000003143</NCF>
+      <NCFExpirationDate>2025-12-31</NCFExpirationDate>
+      <TaxIncluded>false</TaxIncluded>
+      <ExchangeRate>1.000000</ExchangeRate>
+      <PublicAdministration>
+        <DOM>
+          <TipoIngreso>01</TipoIngreso>
+          <TipoPago>2</TipoPago>
+          <LinesPerPrintedPage>25</LinesPerPrintedPage>
+        </DOM>
+      </PublicAdministration>
+    </GeneralData>
+    <Supplier>
+      <SupplierID>101013834</SupplierID>
+      <Email>info@almacenesunidos.net</Email>
+      <CIF>101013834</CIF>
+      <Company>ALMACENES UNIDOS S.A.S.</Company>
+      <Address>Ave. John F. Kennedy esq Prol Winston Churchill.  DO</Address>
+      <City>Santo Domingo</City>
+      <PC>08012</PC>
+      <Province>Distrito Nacional</Province>
+      <Country>DO</Country>
+      <Vendor>14</Vendor>
+      <Contact>014 - Edwin Rafael García García</Contact>
+      <Contact2>3Hamle Jimenez Peña</Contact2>
+      <Customer>NCDEVS</Customer>
+    </Supplier>
+    <Client>
+      <CIF>131417124</CIF>
+      <Email>info@almacenesunidos.net</Email>
+      <Company>ANACAONA 5, S.A #003247</Company>
+      <Address>GUSTAVO MEJIA RICART NO.15</Address>
+      <City>SANTO DOMINGO</City>
+      <PC>08012</PC>
+      <Province>SANTO DOMINGO</Province>
+      <Country>DO</Country>
+      <ClientID>C004059</ClientID>
+      <Comment>Basado en Pedidos de cliente 1013510. Basado en Facturas clientes 1056501.CAMBIO DE COLOR Basado en Solicitud de devolución 1001067.</Comment>
+      <Addres2>101-SANTO DOMINGO- ZONA OCCIDENTAL</Addres2>
+      <Phone>(809) 566-1088</Phone>
+    </Client>
+    <References>
+      <Reference>
+        <PORef>6071</PORef>
+        <InvoiceRef>1056501</InvoiceRef>
+        <InvoiceRefDate>2024-10-08</InvoiceRefDate>
+        <InvoiceNCF>E310000013224</InvoiceNCF>
+        <PublicAdministration>
+          <DOM>
+            <CodigoModificacion>3</CodigoModificacion>
+            <IndicadorNotaCredito />
+          </DOM>
+        </PublicAdministration>
+      </Reference>
+    </References>
+    <ProductList>
+      <Product>
+        <Product>
+          <SupplierSKU>116981</SupplierSKU>
+          <EAN />
+          <Item>Sellador Metal Roof 10.1 oz Gris CK0036 Titebond</Item>
+          <Qty>24.000000</Qty>
+          <MU>UND</MU>
+          <UP>478.810000</UP>
+          <CU>1.000000</CU>
+          <Total>11491.44</Total>
+          <NetAmount>11491.440000</NetAmount>
+          <SysLineType>Purchase</SysLineType>
+          <Discounts>
+            <Discount>
+              <Discount>
+                <Qualifier>Descuento</Qualifier>
+                <Type>FacturaAbono</Type>
+                <Rate>0.000000</Rate>
+                <Amount>0</Amount>
+              </Discount>
+            </Discount>
+          </Discounts>
+          <Taxes>
+            <Tax>
+              <Tax>
+                <Type>ITBIS18</Type>
+                <Rate>18.000000</Rate>
+                <Base>11491.440000</Base>
+                <Amount>2068.460000</Amount>
+              </Tax>
+            </Tax>
+          </Taxes>
+        </Product>
+      </Product>
+    </ProductList>
+    <DueDates>
+      <DueDate>
+        <PaymentID>C-30 Días</PaymentID>
+        <Amount>0.000000</Amount>
+        <Date>2024-10-11</Date>
+      </DueDate>
+    </DueDates>
+    <TaxSummary>
+      <Tax>
+        <Tax>
+          <Type>ITBIS18</Type>
+          <Rate>18.000000</Rate>
+          <Base>11491.440000</Base>
+          <Amount>2068.460000</Amount>
+        </Tax>
+      </Tax>
+    </TaxSummary>
+    <TotalSummary>
+      <GrossAmount>11491.440000</GrossAmount>
+      <Discounts>0.000000</Discounts>
+      <SubTotal>11491.440000</SubTotal>
+      <Tax>2068.460000</Tax>
+      <Total>13559.900000</Total>
+    </TotalSummary>
+  </Transaction>
+</Root>
