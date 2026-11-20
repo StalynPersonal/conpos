@@ -1,0 +1,77 @@
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Inventario;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Caja.Infraestructura.Persistencia;
+
+internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) : IInventarioLocal
+{
+    public async Task<ExistenciaLocalDto> ObtenerExistenciaAsync(Guid productoId, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var almacenId = await AlmacenDeLaCajaAsync(db, cancellationToken);
+        return (await CalcularAsync(db, almacenId, [productoId], cancellationToken))[productoId];
+    }
+
+    public async Task RegistrarMovimientoAsync(MovimientoLocalDto movimiento, CancellationToken cancellationToken)
+    {
+        if (movimiento.Cantidad <= 0)
+        {
+            throw new DominioException("La cantidad del movimiento debe ser mayor que cero.");
+        }
+
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        db.MovimientosInventario.Add(new MovimientoInventarioLocal
+        {
+            Id = movimiento.Id,
+            ProductoId = movimiento.ProductoId,
+            AlmacenId = await AlmacenDeLaCajaAsync(db, cancellationToken),
+            Tipo = movimiento.Tipo,
+            Cantidad = movimiento.Cantidad,
+            Referencia = movimiento.Referencia,
+            Usuario = movimiento.Usuario,
+            Fecha = movimiento.Fecha,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MovimientoLocalDto>> ObtenerPendientesAsync(int maximo, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.MovimientosInventario.AsNoTracking()
+            .Where(m => !m.Sincronizado)
+            .OrderBy(m => m.Fecha)
+            .Take(maximo)
+            .Select(m => new MovimientoLocalDto(m.Id, m.ProductoId, m.Tipo, m.Cantidad, m.Referencia, m.Usuario, m.Fecha))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Existencia estimada de varios productos: saldo del servidor + movimientos locales pendientes.</summary>
+    internal static async Task<Dictionary<Guid, ExistenciaLocalDto>> CalcularAsync(
+        CajaDbContext db, Guid almacenId, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        var conocidas = await db.ExistenciasConocidas.AsNoTracking()
+            .Where(e => e.AlmacenId == almacenId && productoIds.Contains(e.ProductoId))
+            .ToDictionaryAsync(e => e.ProductoId, cancellationToken);
+
+        var pendientes = await db.MovimientosInventario.AsNoTracking()
+            .Where(m => m.AlmacenId == almacenId && !m.Sincronizado && productoIds.Contains(m.ProductoId))
+            .Select(m => new { m.ProductoId, m.Tipo, m.Cantidad })
+            .ToListAsync(cancellationToken);
+
+        return productoIds.Distinct().ToDictionary(id => id, id =>
+        {
+            var servidor = conocidas.TryGetValue(id, out var conocida) ? conocida.CantidadServidor : 0m;
+            var pendiente = pendientes.Where(p => p.ProductoId == id)
+                .Sum(p => TiposMovimiento.EsEntrada(p.Tipo) ? p.Cantidad : -p.Cantidad);
+            return new ExistenciaLocalDto(servidor, pendiente, servidor + pendiente, conocida?.ActualizadaEn);
+        });
+    }
+
+    internal static async Task<Guid> AlmacenDeLaCajaAsync(CajaDbContext db, CancellationToken cancellationToken) =>
+        await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken)
+        ?? throw new DominioException("La caja no está registrada.");
+}

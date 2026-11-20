@@ -1,6 +1,7 @@
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Empresas;
+using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Terminales;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,11 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();
     public DbSet<PrecioProducto> PreciosProducto => Set<PrecioProducto>();
+
+    public DbSet<Existencia> Existencias => Set<Existencia>();
+    public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<ConteoInventario> ConteosInventario => Set<ConteoInventario>();
+    public DbSet<Transferencia> Transferencias => Set<Transferencia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

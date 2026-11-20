@@ -12,6 +12,9 @@ public sealed class ConfiguracionLocal
     public string EmpresaRnc { get; set; } = string.Empty;
     public Guid SucursalId { get; set; }
     public string SucursalNombre { get; set; } = string.Empty;
+
+    /// <summary>Almacén principal de la sucursal: de aquí descuenta la caja lo que vende.</summary>
+    public Guid AlmacenId { get; set; }
     public string UrlServidor { get; set; } = string.Empty;
 
     /// <summary>Secreto de la caja cifrado con DPAPI (nunca en texto plano).</summary>

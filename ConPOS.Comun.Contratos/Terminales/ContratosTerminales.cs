@@ -24,6 +24,7 @@ public sealed record ConfiguracionTerminalResponse(
     EmpresaResponse Empresa,
     SucursalResponse Sucursal,
     int NumeroCaja,
+    Guid AlmacenId,
     IReadOnlyList<RolCajaResponse> Roles,
     IReadOnlyList<UsuarioCajaResponse> Usuarios);
 

@@ -15,11 +15,25 @@ public sealed class ConvertidorDecimalEntero() : ValueConverter<decimal, long>(
     public const decimal Escala = 10_000m;
 }
 
+/// <summary>
+/// SQLite tampoco ordena ni compara DateTimeOffset (EF lo guarda como TEXT). Se guarda como INTEGER
+/// con los ticks UTC: ordenable y exacto. ConPOS siempre usa UTC, así que no se pierde información.
+/// </summary>
+public sealed class ConvertidorFechaUtc() : ValueConverter<DateTimeOffset, long>(
+    valor => valor.UtcTicks,
+    guardado => new DateTimeOffset(guardado, TimeSpan.Zero));
+
 public static class ConvencionesCaja
 {
     public static void GuardarDecimalesComoEnteros(this ModelConfigurationBuilder configuracion)
     {
         configuracion.Properties<decimal>().HaveConversion<ConvertidorDecimalEntero>();
         configuracion.Properties<decimal?>().HaveConversion<ConvertidorDecimalEntero>();
+    }
+
+    public static void GuardarFechasComoTicksUtc(this ModelConfigurationBuilder configuracion)
+    {
+        configuracion.Properties<DateTimeOffset>().HaveConversion<ConvertidorFechaUtc>();
+        configuracion.Properties<DateTimeOffset?>().HaveConversion<ConvertidorFechaUtc>();
     }
 }

@@ -1,0 +1,100 @@
+@page "/admin/inventario/conteos"
+@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Inventario
+@inject IConteoService ServicioConteos
+@inject IInventarioService ServicioInventario
+@inject ICatalogoService Catalogo
+@inject NavigationManager Navegacion
+
+<PageTitle>Conteos físicos · ConPOS</PageTitle>
+
+<MudLink Href="/admin/inventario" Typo="Typo.body2">← Inventario</MudLink>
+<MudText Typo="Typo.h4" Class="mb-4">Conteos físicos</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudText Typo="Typo.h6" Class="mb-3">Nuevo conteo</MudText>
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudSelect T="Guid" @bind-Value="_almacenId" Label="Almacén" Variant="Variant.Outlined" Style="min-width: 200px;">
+            @foreach (var a in _almacenes)
+            {
+                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="Guid?" @bind-Value="_categoriaId" Label="Categoría (vacío = todos los productos)" Variant="Variant.Outlined" Clearable="true" Style="min-width: 260px;">
+            @foreach (var c in _categorias)
+            {
+                <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_descripcion" Label="Descripción" Variant="Variant.Outlined" Style="min-width: 260px;" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear conteo</MudButton>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Outlined="true">
+    <MudSimpleTable Hover="true">
+        <thead><tr><th>N.º</th><th>Descripción</th><th>Almacén</th><th>Productos</th><th>Estado</th><th>Creado</th></tr></thead>
+        <tbody>
+            @if (_conteos.Count == 0)
+            {
+                <tr><td colspan="6">No hay conteos.</td></tr>
+            }
+            @foreach (var c in _conteos)
+            {
+                <tr>
+                    <td><MudLink Href="@($"/admin/inventario/conteos/{c.Id}")"><b>#@c.Numero</b></MudLink></td>
+                    <td>@c.Descripcion</td>
+                    <td>@c.Almacen</td>
+                    <td>@c.Contadas de @c.Lineas.Count contados</td>
+                    <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(c.Estado)">@c.Estado</MudChip></td>
+                    <td>@c.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    private IReadOnlyList<ConteoDto> _conteos = [];
+    private IReadOnlyList<AlmacenDto> _almacenes = [];
+    private IReadOnlyList<CategoriaDto> _categorias = [];
+    private Guid _almacenId;
+    private Guid? _categoriaId;
+    private string _descripcion = "";
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
+        _almacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
+        _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
+        _conteos = await ServicioConteos.ListarAsync(CancellationToken.None);
+    }
+
+    private async Task CrearAsync()
+    {
+        _error = null;
+        try
+        {
+            var id = await ServicioConteos.CrearAsync(new CrearConteoDto(_almacenId, _descripcion, _categoriaId, null), CancellationToken.None);
+            Navegacion.NavigateTo($"/admin/inventario/conteos/{id}");
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static Color ColorEstado(EstadoConteo estado) => estado switch
+    {
+        EstadoConteo.Abierto => Color.Info,
+        EstadoConteo.Aplicado => Color.Success,
+        _ => Color.Default,
+    };
+}

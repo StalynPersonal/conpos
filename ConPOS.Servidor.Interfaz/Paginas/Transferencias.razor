@@ -1,0 +1,187 @@
+@page "/admin/inventario/transferencias"
+@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Inventario
+@inject ITransferenciaService ServicioTransferencias
+@inject IInventarioService ServicioInventario
+
+<PageTitle>Transferencias · ConPOS</PageTitle>
+
+<MudLink Href="/admin/inventario" Typo="Typo.body2">← Inventario</MudLink>
+<MudText Typo="Typo.h4" Class="mb-4">Transferencias entre almacenes</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+@if (_ok is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-4">@_ok</MudAlert>
+}
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudText Typo="Typo.h6" Class="mb-3">Nueva transferencia</MudText>
+    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="mb-3">
+        <MudSelect T="Guid" @bind-Value="_origenId" Label="Desde" Variant="Variant.Outlined" Style="min-width: 200px;">
+            @foreach (var a in _almacenes)
+            {
+                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="Guid" @bind-Value="_destinoId" Label="Hacia" Variant="Variant.Outlined" Style="min-width: 200px;">
+            @foreach (var a in _almacenes)
+            {
+                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+    </MudStack>
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <SelectorProducto @bind-Valor="_producto" />
+        <MudNumericField @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" Style="max-width: 160px;" />
+        <MudButton Variant="Variant.Outlined" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0">Agregar</MudButton>
+    </MudStack>
+    @if (_lineas.Count > 0)
+    {
+        <MudSimpleTable Dense="true" Class="mt-3">
+            <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var l in _lineas)
+                {
+                    <tr>
+                        <td>@l.Producto.Codigo · @l.Producto.Nombre</td>
+                        <td style="text-align:right">@l.Cantidad.ToString("#,0.####")</td>
+                        <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" OnClick="EnviarAsync">Enviar transferencia</MudButton>
+    }
+</MudPaper>
+
+<MudPaper Outlined="true">
+    <MudSimpleTable Hover="true">
+        <thead><tr><th>N.º</th><th>Desde → hacia</th><th>Productos</th><th>Estado</th><th>Enviada</th><th></th></tr></thead>
+        <tbody>
+            @if (_transferencias.Count == 0)
+            {
+                <tr><td colspan="6">No hay transferencias.</td></tr>
+            }
+            @foreach (var t in _transferencias)
+            {
+                <tr>
+                    <td><b>#@t.Numero</b></td>
+                    <td>@t.Origen → @t.Destino</td>
+                    <td>
+                        @foreach (var l in t.Lineas)
+                        {
+                            <div>
+                                @l.Codigo: @l.CantidadEnviada.ToString("#,0.####")
+                                @if (l.CantidadRecibida is not null && l.Diferencia != 0)
+                                {
+                                    <span style="color: #B91C1C;"> (recibido @l.CantidadRecibida?.ToString("#,0.####"), diferencia @l.Diferencia.ToString("#,0.####"))</span>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td><MudChip T="string" Size="Size.Small" Color="@(t.Estado == EstadoTransferencia.EnTransito ? Color.Info : t.Estado == EstadoTransferencia.Recibida ? Color.Success : Color.Default)">@Nombre(t.Estado)</MudChip></td>
+                    <td>@t.EnviadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        @if (t.Estado == EstadoTransferencia.EnTransito)
+                        {
+                            @if (_recibiendo == t.Id)
+                            {
+                                <MudStack Spacing="1">
+                                    @foreach (var l in t.Lineas)
+                                    {
+                                        <MudNumericField T="decimal" Label="@($"{l.Codigo} recibido")" Value="_recibido.GetValueOrDefault(l.ProductoId, l.CantidadEnviada)"
+                                                         ValueChanged="v => _recibido[l.ProductoId] = v" Variant="Variant.Text" Min="0" Max="l.CantidadEnviada" />
+                                    }
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => RecibirAsync(t.Id)">Confirmar recepción</MudButton>
+                                </MudStack>
+                            }
+                            else
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => { _recibiendo = t.Id; _recibido = []; }">Recibir</MudButton>
+                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(t.Id)">Anular</MudButton>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    private sealed record Linea(ProductoResumenDto Producto, decimal Cantidad);
+
+    private IReadOnlyList<AlmacenDto> _almacenes = [];
+    private IReadOnlyList<TransferenciaDto> _transferencias = [];
+    private Guid _origenId, _destinoId;
+    private ProductoResumenDto? _producto;
+    private decimal _cantidad;
+    private readonly List<Linea> _lineas = [];
+    private Guid? _recibiendo;
+    private Dictionary<Guid, decimal> _recibido = [];
+    private string? _error, _ok;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
+        _origenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
+        _destinoId = _almacenes.FirstOrDefault(a => a.Id != _origenId)?.Id ?? Guid.Empty;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync() => _transferencias = await ServicioTransferencias.ListarAsync(CancellationToken.None);
+
+    private void AgregarLinea()
+    {
+        _lineas.RemoveAll(l => l.Producto.Id == _producto!.Id);
+        _lineas.Add(new Linea(_producto!, _cantidad));
+        _producto = null;
+        _cantidad = 0;
+    }
+
+    private Task EnviarAsync() => Ejecutar(async () =>
+    {
+        await ServicioTransferencias.CrearAsync(new CrearTransferenciaDto(_origenId, _destinoId, _lineas.Select(l => (l.Producto.Id, l.Cantidad)).ToList()), CancellationToken.None);
+        _lineas.Clear();
+        _ok = "Transferencia enviada: la mercancía salió del almacén de origen y está en tránsito.";
+    });
+
+    private Task RecibirAsync(Guid id) => Ejecutar(async () =>
+    {
+        await ServicioTransferencias.RecibirAsync(id, _recibido, CancellationToken.None);
+        _recibiendo = null;
+        _ok = "Transferencia recibida.";
+    });
+
+    private Task CancelarAsync(Guid id) => Ejecutar(async () =>
+    {
+        await ServicioTransferencias.CancelarAsync(id, CancellationToken.None);
+        _ok = "Transferencia anulada: la mercancía volvió al almacén de origen.";
+    });
+
+    private async Task Ejecutar(Func<Task> accion)
+    {
+        _error = _ok = null;
+        try
+        {
+            await accion();
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static string Nombre(EstadoTransferencia estado) => estado switch
+    {
+        EstadoTransferencia.EnTransito => "En tránsito",
+        EstadoTransferencia.Recibida => "Recibida",
+        _ => "Anulada",
+    };
+}

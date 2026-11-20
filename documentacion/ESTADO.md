@@ -1,15 +1,69 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 4)
+Última actualización: 20/11/2026 (fase 5)
 
 | Fase | Descripción | Estado |
 |---|---|---|
 | 1 | Análisis y arquitectura (`PLAN_CONPOS.txt`, maquetas) | Completa |
 | 2 | Solución .NET 10, estructura, instalador básico, actualización base | Completa |
 | 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | Completa |
-| 4 | Productos, unidades, conversiones y precios | **Completa** |
-| 5 | Inventario | Pendiente |
-| 6 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 4 | Productos, unidades, conversiones y precios | Completa |
+| 5 | Inventario | **Completa** |
+| 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Pendiente |
+| 7 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 5 — qué quedó hecho
+
+**Dominio común** (`Inventario`)
+- `MovimientoInventario`: inmutable, con Id del origen para ser idempotente. Tipos: inventario inicial,
+  compra, devolución a suplidor, venta, devolución de cliente, ajuste +/− y transferencia salida/entrada.
+- `Existencia`: saldo por producto y almacén y costo promedio ponderado. Permite negativos.
+- `ConteoInventario` (con sus líneas) y `Transferencia` (con sus líneas).
+- `INoAuditable`: los movimientos y existencias no llenan la auditoría, pero sí suben de versión.
+
+**Servidor**
+- Migración `Inventario`.
+- `MotorInventario`: bloqueo `FOR UPDATE`, creación de la fila sin carreras e idempotencia verificada
+  bajo bloqueo (ADR 0007).
+- `InventarioService`:
+  - Existencias con filtros (texto, almacén, bajo mínimo, negativas) y kárdex.
+  - Punto único de registro de movimientos, que usarán compras y la sincronización de ventas.
+  - Ajustes con motivo obligatorio, almacenes y alertas.
+- `ConteoService`: crear (todos los productos o por categoría), contar, aplicar contra la existencia
+  del momento y cancelar.
+- `TransferenciaService`: enviar (exige existencia), recibir con diferencias y anular (vuelve al origen).
+- Panel:
+  - **Inventario:** existencias con kárdex, ajuste y almacenes.
+  - **Conteos físicos:** lista y detalle con captura de lo contado.
+  - **Transferencias:** crear, recibir y anular.
+  - Selector de productos con búsqueda mientras se escribe.
+  - Alertas de inventario en el Dashboard.
+- La configuración de la caja incluye el almacén principal de su sucursal.
+
+**Caja**
+- `existencias_conocidas` y `movimientos_inventario` locales.
+- `IInventarioLocal`: existencia estimada (servidor + pendientes), registro de movimientos y lista de
+  pendientes para la fase 7.
+- La búsqueda del catálogo muestra la existencia estimada.
+- **Fechas en SQLite como ticks UTC**: corrige un defecto real, ya que SQLite no ordenaba por
+  `DateTimeOffset`. Las migraciones de la caja se regeneraron en una sola `Inicial` (ADR 0004).
+
+## Verificación (fase 5)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **131 pruebas correctas** (68 Dominio, 23 Caja, 37 Servidor, 3 Integración). Destacadas:
+  - **20 ventas simultáneas** del mismo producto contra PostgreSQL: saldo final exacto, ninguna perdida.
+  - Reenvío del mismo movimiento: se aplica una sola vez.
+  - Costo promedio ponderado, salidas al costo vigente y existencia negativa seguida de una compra.
+  - Conteo con una venta intermedia, transferencia con diferencia y existencia insuficiente.
+  - Las pantallas nuevas del panel se renderizan.
+- Ejecución real: el servidor creó las 6 tablas de inventario y la caja creó su base nueva y arrancó.
+
+## Pendiente del inventario para fases posteriores
+
+- Mostrar costo y margen en la ficha de producto y en los reportes (fase 12).
+- Las cajas reciben la existencia del servidor en la sincronización (fase 7).
+- Configurar si se permite vender con existencia negativa (hoy siempre se permite y se alerta).
 
 ## Fase 4 — qué quedó hecho
 

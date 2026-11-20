@@ -1,0 +1,263 @@
+@page "/admin/inventario"
+@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IInventarioService ServicioInventario
+@inject ITerminalService Terminales
+
+<PageTitle>Inventario · ConPOS</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4" Wrap="Wrap.Wrap">
+    <MudText Typo="Typo.h4">Inventario</MudText>
+    <MudStack Row="true" Spacing="2">
+        <MudButton Href="/admin/inventario/conteos" Variant="Variant.Outlined" Color="Color.Primary">Conteos físicos</MudButton>
+        <MudButton Href="/admin/inventario/transferencias" Variant="Variant.Outlined" Color="Color.Primary">Transferencias</MudButton>
+    </MudStack>
+</MudStack>
+
+@if (_alertas is { } a && (a.BajoMinimo > 0 || a.Negativas > 0))
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">
+        @a.BajoMinimo producto(s) bajo el stock mínimo · @a.Negativas existencia(s) negativa(s).
+        Las existencias negativas aparecen cuando las cajas venden sin conexión más de lo registrado: revise con un conteo.
+    </MudAlert>
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+@if (_ok is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-4">@_ok</MudAlert>
+}
+
+<MudTabs Outlined="true" Rounded="true" Class="pa-2">
+    <MudTabPanel Text="Existencias">
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="my-3">
+            <MudTextField @bind-Value="_texto" Label="Producto" Variant="Variant.Outlined" Style="min-width: 260px;" OnKeyUp="AlPresionarTecla" Immediate="true" />
+            <MudSelect T="Guid?" @bind-Value="_almacenId" Label="Almacén" Variant="Variant.Outlined" Clearable="true" Style="min-width: 200px;">
+                @foreach (var al in _almacenes)
+                {
+                    <MudSelectItem T="Guid?" Value="@al.Id">@al.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudCheckBox T="bool" @bind-Value="_soloBajoMinimo" Label="Bajo mínimo" />
+            <MudCheckBox T="bool" @bind-Value="_soloNegativas" Label="Negativas" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => BuscarAsync(1)">Buscar</MudButton>
+        </MudStack>
+
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead>
+                <tr><th>Producto</th><th>Almacén</th><th style="text-align:right">Existencia</th><th style="text-align:right">Mínimo</th><th style="text-align:right">Costo prom.</th><th style="text-align:right">Valor</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (_pagina is { Total: 0 })
+                {
+                    <tr><td colspan="8">Sin existencias que coincidan. Los productos aparecen aquí con su primer movimiento.</td></tr>
+                }
+                @foreach (var e in _pagina?.Elementos ?? [])
+                {
+                    <tr style="@(e.ProductoId == _kardexProducto?.ProductoId && e.AlmacenId == _kardexProducto?.AlmacenId ? "background: #E8EEF9;" : "")">
+                        <td><b>@e.Producto</b><br /><span style="font-family: monospace; font-size: 12px; color: #4B5563;">@e.Codigo · @e.Unidad</span></td>
+                        <td>@e.Almacen</td>
+                        <td style="text-align:right; font-weight: 500; color: @(e.Negativa ? "#B91C1C" : "inherit");">@e.Cantidad.ToString("#,0.####")</td>
+                        <td style="text-align:right">@e.StockMinimo.ToString("#,0.####")</td>
+                        <td style="text-align:right">@e.CostoPromedio.ToString("N2")</td>
+                        <td style="text-align:right">@e.Valor.ToString("N2")</td>
+                        <td>
+                            @if (e.Negativa)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error">Negativa</MudChip>
+                            }
+                            else if (e.BajoMinimo)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning">Bajo mínimo</MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success">Normal</MudChip>
+                            }
+                        </td>
+                        <td><MudButton Size="Size.Small" OnClick="() => VerKardexAsync(e)">Kárdex</MudButton></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        @if (_pagina is { TotalPaginas: > 1 })
+        {
+            <MudPagination Class="mt-3" Count="_pagina.TotalPaginas" Selected="_pagina.Pagina" SelectedChanged="BuscarAsync" />
+        }
+
+        @if (_kardexProducto is not null)
+        {
+            <MudPaper Outlined="true" Class="pa-4 mt-4">
+                <MudText Typo="Typo.h6">Kárdex · @_kardexProducto.Producto (@_kardexProducto.Almacen)</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">Cada movimiento suma o resta; el saldo nunca se sobrescribe. Más reciente primero.</MudText>
+                <MudSimpleTable Dense="true">
+                    <thead><tr><th>Fecha</th><th>Tipo</th><th>Referencia</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Costo</th><th style="text-align:right">Saldo</th><th>Usuario</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in _kardex)
+                        {
+                            <tr>
+                                <td>@m.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@m.TipoNombre</td>
+                                <td>@m.Referencia@(m.Motivo is null ? "" : $" · {m.Motivo}")</td>
+                                <td style="text-align:right; color: @(m.CantidadConSigno < 0 ? "#B91C1C" : "#15803D");">@m.CantidadConSigno.ToString("+#,0.####;-#,0.####")</td>
+                                <td style="text-align:right">@m.CostoUnitario.ToString("N2")</td>
+                                <td style="text-align:right; font-weight: 500;">@m.SaldoDespues.ToString("#,0.####")</td>
+                                <td>@m.Usuario</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Ajuste">
+        <MudText Typo="Typo.body2" Class="my-3">
+            Para mercancía encontrada, mermas o el inventario inicial. Cada ajuste queda en el kárdex con su motivo y usuario.
+        </MudText>
+        <MudStack Spacing="3" Style="max-width: 640px;">
+            <SelectorProducto @bind-Valor="_ajusteProducto" />
+            <MudSelect T="Guid" @bind-Value="_ajusteAlmacenId" Label="Almacén" Variant="Variant.Outlined">
+                @foreach (var al in _almacenes)
+                {
+                    <MudSelectItem T="Guid" Value="@al.Id">@al.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudRadioGroup T="bool" @bind-Value="_ajusteEsEntrada">
+                <MudRadio T="bool" Value="true">Entrada (+)</MudRadio>
+                <MudRadio T="bool" Value="false">Salida (−)</MudRadio>
+            </MudRadioGroup>
+            <MudStack Row="true" Spacing="2">
+                <MudNumericField @bind-Value="_ajusteCantidad" Label="Cantidad (unidad base)" Variant="Variant.Outlined" Min="0" />
+                @if (_ajusteEsEntrada)
+                {
+                    <MudNumericField T="decimal?" @bind-Value="_ajusteCosto" Label="Costo unitario (opcional)" Variant="Variant.Outlined" Min="0"
+                                     HelperText="Si se indica, ajusta el costo promedio" />
+                }
+            </MudStack>
+            <MudTextField @bind-Value="_ajusteMotivo" Label="Motivo" Variant="Variant.Outlined" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AjustarAsync" Disabled="_ajusteProducto is null">Registrar ajuste</MudButton>
+        </MudStack>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Almacenes">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3" Wrap="Wrap.Wrap">
+            <MudSelect T="Guid" @bind-Value="_nuevoAlmacenSucursal" Label="Sucursal" Variant="Variant.Outlined" Style="min-width: 200px;">
+                @foreach (var s in _sucursales)
+                {
+                    <MudSelectItem T="Guid" Value="@s.Id">@s.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField @bind-Value="_nuevoAlmacenNombre" Label="Nombre del almacén (ej. Patio)" Variant="Variant.Outlined" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAlmacenAsync">Agregar</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true">
+            <thead><tr><th>Almacén</th><th>Sucursal</th><th>Tipo</th></tr></thead>
+            <tbody>
+                @foreach (var al in _almacenes)
+                {
+                    <tr><td>@al.Nombre</td><td>@al.Sucursal</td><td>@(al.EsPrincipal ? "Principal (vende la caja)" : "Secundario")</td></tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private AlertasInventarioDto? _alertas;
+    private IReadOnlyList<AlmacenDto> _almacenes = [];
+    private IReadOnlyList<SucursalDto> _sucursales = [];
+    private PaginaDto<ExistenciaDto>? _pagina;
+    private string? _texto, _error, _ok;
+    private Guid? _almacenId;
+    private bool _soloBajoMinimo, _soloNegativas;
+
+    private ExistenciaDto? _kardexProducto;
+    private IReadOnlyList<MovimientoDto> _kardex = [];
+
+    private ProductoResumenDto? _ajusteProducto;
+    private Guid _ajusteAlmacenId;
+    private bool _ajusteEsEntrada = true;
+    private decimal _ajusteCantidad;
+    private decimal? _ajusteCosto;
+    private string _ajusteMotivo = "";
+
+    private Guid _nuevoAlmacenSucursal;
+    private string _nuevoAlmacenNombre = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        _nuevoAlmacenSucursal = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
+        if (_ajusteAlmacenId == Guid.Empty)
+        {
+            _ajusteAlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
+        }
+
+        _alertas = await ServicioInventario.ObtenerAlertasAsync(CancellationToken.None);
+        await BuscarAsync(_pagina?.Pagina ?? 1);
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await BuscarAsync(1);
+        }
+    }
+
+    private async Task BuscarAsync(int pagina) =>
+        _pagina = await ServicioInventario.BuscarExistenciasAsync(
+            new FiltroExistenciasDto(_texto, _almacenId, _soloBajoMinimo, _soloNegativas, pagina, 25), CancellationToken.None);
+
+    private async Task VerKardexAsync(ExistenciaDto existencia)
+    {
+        _kardexProducto = existencia;
+        _kardex = await ServicioInventario.KardexAsync(existencia.ProductoId, existencia.AlmacenId, CancellationToken.None);
+    }
+
+    private async Task AjustarAsync()
+    {
+        _error = _ok = null;
+        try
+        {
+            var diferencia = _ajusteEsEntrada ? _ajusteCantidad : -_ajusteCantidad;
+            var resultado = await ServicioInventario.AjustarAsync(
+                new AjusteInventarioDto(_ajusteProducto!.Id, _ajusteAlmacenId, diferencia, _ajusteEsEntrada ? _ajusteCosto : null, _ajusteMotivo),
+                CancellationToken.None);
+            _ok = $"Ajuste registrado. Nueva existencia de {_ajusteProducto.Codigo}: {resultado.Saldo:#,0.####}.";
+            _ajusteCantidad = 0;
+            _ajusteCosto = null;
+            _ajusteMotivo = "";
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CrearAlmacenAsync()
+    {
+        _error = _ok = null;
+        try
+        {
+            await ServicioInventario.CrearAlmacenAsync(_nuevoAlmacenSucursal, _nuevoAlmacenNombre, CancellationToken.None);
+            _nuevoAlmacenNombre = "";
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

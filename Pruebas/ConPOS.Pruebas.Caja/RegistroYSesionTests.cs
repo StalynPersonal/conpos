@@ -14,6 +14,7 @@ public sealed class RegistroYSesionTests
 {
     private static readonly Guid RolCajero = Guid.CreateVersion7();
     private static readonly Guid UsuarioActivo = Guid.CreateVersion7();
+    private static readonly Guid AlmacenPrincipal = Guid.CreateVersion7();
     private const string Secreto = "secreto-de-la-caja-1234567890";
 
     [Fact]
@@ -57,6 +58,7 @@ public sealed class RegistroYSesionTests
         Assert.NotNull(configuracion);
         Assert.Equal(servidor.UltimaSolicitud.TerminalId, configuracion.TerminalId);
         Assert.Equal(3, configuracion.NumeroCaja);
+        Assert.Equal(AlmacenPrincipal, configuracion.AlmacenId);
         Assert.Equal("Ferretería X", configuracion.EmpresaNombre);
         Assert.Equal(new Uri("http://192.168.1.10:5080"), caja.Obtener<IUbicacionServidor>().Url);
 
@@ -123,6 +125,7 @@ public sealed class RegistroYSesionTests
                 new EmpresaResponse("Ferretería X SRL", "101000000", "Ferretería X", null, null),
                 new SucursalResponse(Guid.CreateVersion7(), "Principal", null),
                 3,
+                AlmacenPrincipal,
                 [new RolCajaResponse(RolCajero, Rol.Cajero, [Permisos.Vender, Permisos.AbrirCerrarTurno], 5, false)],
                 [
                     new UsuarioCajaResponse(UsuarioActivo, "cajero", "Cajero Uno", HasherContrasena.Hash("clave123"), null, RolCajero, true, 6, false),

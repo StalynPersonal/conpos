@@ -1,0 +1,133 @@
+@page "/admin/inventario/conteos/{Id:guid}"
+@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Inventario
+@inject IConteoService ServicioConteos
+
+<PageTitle>Conteo · ConPOS</PageTitle>
+
+<MudLink Href="/admin/inventario/conteos" Typo="Typo.body2">← Conteos</MudLink>
+
+@if (_conteo is null)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4" Wrap="Wrap.Wrap">
+        <div>
+            <MudText Typo="Typo.h4">Conteo #@_conteo.Numero · @_conteo.Descripcion</MudText>
+            <MudText Typo="Typo.body2">@_conteo.Almacen · @_conteo.Contadas de @_conteo.Lineas.Count contados · @_conteo.Estado</MudText>
+        </div>
+        @if (EsAbierto)
+        {
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Outlined" OnClick="GuardarAsync">Guardar conteo</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="CancelarAsync">Cancelar conteo</MudButton>
+            </MudStack>
+        }
+    </MudStack>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+    }
+    @if (_ok is not null)
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@_ok</MudAlert>
+    }
+
+    @if (EsAbierto)
+    {
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.body2" Class="mb-2">
+                Al aplicar, cada producto contado queda con la cantidad contada: la diferencia se calcula contra la existencia
+                de ese momento (si hubo ventas mientras contaban, se respetan) y se registra como ajuste en el kárdex.
+            </MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                <MudTextField @bind-Value="_motivo" Label="Motivo del ajuste" Variant="Variant.Outlined" Style="min-width: 320px;" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AplicarAsync">Guardar y aplicar</MudButton>
+            </MudStack>
+        </MudPaper>
+    }
+
+    <MudPaper Outlined="true">
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Código</th><th>Producto</th><th style="text-align:right">Sistema (al crear)</th><th style="text-align:right">Contado</th><th style="text-align:right">Diferencia aplicada</th></tr></thead>
+            <tbody>
+                @foreach (var l in _conteo.Lineas)
+                {
+                    <tr>
+                        <td style="font-family: monospace;">@l.Codigo</td>
+                        <td>@l.Producto</td>
+                        <td style="text-align:right">@l.CantidadSistema.ToString("#,0.####")</td>
+                        <td style="text-align:right; width: 160px;">
+                            @if (EsAbierto)
+                            {
+                                <MudNumericField T="decimal?" Value="_contados.GetValueOrDefault(l.ProductoId)" ValueChanged="v => _contados[l.ProductoId] = v"
+                                                 Variant="Variant.Text" Min="0" />
+                            }
+                            else
+                            {
+                                @(l.CantidadContada?.ToString("#,0.####") ?? "—")
+                            }
+                        </td>
+                        <td style="text-align:right; color: @(l.DiferenciaAplicada < 0 ? "#B91C1C" : "inherit");">@(l.DiferenciaAplicada?.ToString("+#,0.####;-#,0.####;0") ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private ConteoDto? _conteo;
+    private Dictionary<Guid, decimal?> _contados = [];
+    private string _motivo = "Conteo físico";
+    private string? _error, _ok;
+
+    private bool EsAbierto => _conteo?.Estado == EstadoConteo.Abierto;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _conteo = await ServicioConteos.ObtenerAsync(Id, CancellationToken.None);
+        _contados = _conteo?.Lineas.ToDictionary(l => l.ProductoId, l => l.CantidadContada) ?? [];
+    }
+
+    private Dictionary<Guid, decimal> Contados() =>
+        _contados.Where(c => c.Value is not null).ToDictionary(c => c.Key, c => c.Value!.Value);
+
+    private Task GuardarAsync() => Ejecutar(async () =>
+    {
+        await ServicioConteos.ContarAsync(Id, Contados(), CancellationToken.None);
+        _ok = "Conteo guardado.";
+    });
+
+    private Task AplicarAsync() => Ejecutar(async () =>
+    {
+        await ServicioConteos.ContarAsync(Id, Contados(), CancellationToken.None);
+        await ServicioConteos.AplicarAsync(Id, _motivo, CancellationToken.None);
+        _ok = "Conteo aplicado: las diferencias quedaron registradas como ajustes.";
+    });
+
+    private Task CancelarAsync() => Ejecutar(() => ServicioConteos.CancelarAsync(Id, CancellationToken.None));
+
+    private async Task Ejecutar(Func<Task> accion)
+    {
+        _error = _ok = null;
+        try
+        {
+            await accion();
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

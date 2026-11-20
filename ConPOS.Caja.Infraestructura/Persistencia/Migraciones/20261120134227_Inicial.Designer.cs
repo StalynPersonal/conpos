@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 {
     [DbContext(typeof(CajaDbContext))]
-    [Migration("20261120130730_Catalogo")]
-    partial class Catalogo
+    [Migration("20261120134227_Inicial")]
+    partial class Inicial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,6 +24,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                 {
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("AlmacenId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("EmpresaNombre")
                         .IsRequired()
@@ -38,8 +41,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("RegistradaEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("RegistradaEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<byte[]>("SecretoProtegido")
                         .IsRequired()
@@ -66,6 +69,71 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("configuracion", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ExistenciaConocida", b =>
+                {
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AlmacenId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ActualizadaEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CantidadServidor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("VersionServidor")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProductoId", "AlmacenId");
+
+                    b.ToTable("existencias_conocidas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.MovimientoInventarioLocal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AlmacenId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Sincronizado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("SincronizadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId", "AlmacenId", "Sincronizado");
+
+                    b.ToTable("movimientos_inventario", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Auditoria.RegistroAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -79,8 +147,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid?>("EntidadId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("Fecha")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Motivo")
                         .HasColumnType("TEXT");
@@ -120,8 +188,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -129,8 +197,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("Eliminado")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -155,8 +223,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("CodigoBarras")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -167,8 +235,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Factor")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -199,8 +267,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -211,8 +279,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("EsPredeterminada")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -237,8 +305,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -246,8 +314,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("Eliminado")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -272,8 +340,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -287,8 +355,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("ListaPrecioId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -329,8 +397,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -344,8 +412,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid?>("MarcaId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -391,8 +459,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(10)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -400,8 +468,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("Eliminado")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -427,8 +495,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -442,8 +510,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("EsSistema")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");
@@ -474,8 +542,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
@@ -490,8 +558,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("HashPin")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("ModificadoEn")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("TEXT");

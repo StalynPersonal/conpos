@@ -1,5 +1,6 @@
 @page "/admin"
 @inject ISistemaService SistemaService
+@inject IInventarioService Inventario
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
@@ -38,16 +39,35 @@ else
         </MudItem>
     </MudGrid>
 
-    <MudAlert Severity="Severity.Info" Class="mt-6">
-        Fase 2: estructura base del sistema. Los módulos se irán habilitando en las siguientes fases.
-    </MudAlert>
+    @if (_alertas is { } a)
+    {
+        <MudText Typo="Typo.h6" Class="mt-6 mb-2">Alertas</MudText>
+        @if (a.BajoMinimo == 0 && a.Negativas == 0)
+        {
+            <MudAlert Severity="Severity.Success">Inventario sin alertas.</MudAlert>
+        }
+        @if (a.BajoMinimo > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-2">
+                @a.BajoMinimo producto(s) bajo el stock mínimo. <MudLink Href="/admin/inventario">Ver inventario</MudLink>
+            </MudAlert>
+        }
+        @if (a.Negativas > 0)
+        {
+            <MudAlert Severity="Severity.Error">
+                @a.Negativas existencia(s) negativa(s): revise con un conteo físico. <MudLink Href="/admin/inventario/conteos">Ir a conteos</MudLink>
+            </MudAlert>
+        }
+    }
 }
 
 @code {
     private EstadoSistemaDto? _estado;
+    private AlertasInventarioDto? _alertas;
 
     protected override async Task OnInitializedAsync()
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
+        _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
     }
 }

@@ -22,9 +22,13 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();
     public DbSet<PrecioProducto> PreciosProducto => Set<PrecioProducto>();
 
+    public DbSet<ExistenciaConocida> ExistenciasConocidas => Set<ExistenciaConocida>();
+    public DbSet<MovimientoInventarioLocal> MovimientosInventario => Set<MovimientoInventarioLocal>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.GuardarDecimalesComoEnteros();
+        configurationBuilder.GuardarFechasComoTicksUtc();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

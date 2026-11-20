@@ -109,6 +109,11 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
         await db.Productos.AnyAsync(p => p.CodigoBarras == codigoBarras && !p.Eliminado && p.Id != excluirProductoId, cancellationToken)
         || await db.ConversionesUnidad.AnyAsync(c => c.CodigoBarras == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, (string Codigo, string Nombre)>> ObtenerNombresAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await db.Productos.AsNoTracking().Where(p => ids.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => (p.Codigo, p.Nombre), cancellationToken);
+
     public void Agregar(Producto producto) => db.Productos.Add(producto);
 
     private static string EscaparLike(string texto) =>

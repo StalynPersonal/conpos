@@ -21,7 +21,7 @@ internal sealed class AlmacenLocal(
         var c = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         return c is null
             ? null
-            : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn);
+            : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId);
     }
 
     public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)
@@ -38,6 +38,7 @@ internal sealed class AlmacenLocal(
             EmpresaRnc = configuracion.Empresa.Rnc,
             SucursalId = configuracion.Sucursal.Id,
             SucursalNombre = configuracion.Sucursal.Nombre,
+            AlmacenId = configuracion.AlmacenId,
             UrlServidor = servidor.ToString(),
             SecretoProtegido = protector.Proteger(respuesta.Secreto),
             RegistradaEn = reloj.GetUtcNow(),

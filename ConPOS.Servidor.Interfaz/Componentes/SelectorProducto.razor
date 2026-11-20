@@ -1,0 +1,35 @@
+@* Busca productos mientras se escribe (nombre, código o código de barras). *@
+@inject IProductoService ServicioProductos
+
+<MudAutocomplete T="ProductoResumenDto"
+                 Label="@Etiqueta"
+                 Value="Valor"
+                 ValueChanged="AlCambiarAsync"
+                 SearchFunc="BuscarAsync"
+                 ToStringFunc="@(p => p is null ? null : $"{p.Codigo} · {p.Nombre}")"
+                 Variant="Variant.Outlined"
+                 Clearable="true"
+                 DebounceInterval="300"
+                 MinCharacters="2"
+                 ResetValueOnEmptyText="true"
+                 Style="min-width: 320px;" />
+
+@code {
+    [Parameter]
+    public ProductoResumenDto? Valor { get; set; }
+
+    [Parameter]
+    public EventCallback<ProductoResumenDto?> ValorChanged { get; set; }
+
+    [Parameter]
+    public string Etiqueta { get; set; } = "Producto";
+
+    private async Task<IEnumerable<ProductoResumenDto>> BuscarAsync(string? texto, CancellationToken cancellationToken) =>
+        (await ServicioProductos.BuscarAsync(new FiltroProductosDto(texto, SoloActivos: true, TamanoPagina: 15), cancellationToken)).Elementos;
+
+    private async Task AlCambiarAsync(ProductoResumenDto? producto)
+    {
+        Valor = producto;
+        await ValorChanged.InvokeAsync(producto);
+    }
+}

@@ -8,7 +8,8 @@ public sealed record ConfiguracionCajaDto(
     Guid SucursalId,
     string SucursalNombre,
     string UrlServidor,
-    DateTimeOffset RegistradaEn);
+    DateTimeOffset RegistradaEn,
+    Guid AlmacenId);
 
 public sealed record UsuarioLocalDto(
     Guid Id,

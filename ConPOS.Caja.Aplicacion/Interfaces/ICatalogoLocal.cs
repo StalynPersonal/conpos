@@ -8,7 +8,8 @@ public sealed record ProductoEncontradoDto(
     string? CodigoBarras,
     string Nombre,
     string UnidadBase,
-    decimal? PrecioDetalle);
+    decimal? PrecioDetalle,
+    decimal? ExistenciaEstimada);
 
 public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre, decimal Factor, bool PermiteDecimales, string? CodigoBarras);
 

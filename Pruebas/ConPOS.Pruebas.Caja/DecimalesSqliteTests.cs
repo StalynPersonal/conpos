@@ -59,17 +59,40 @@ public sealed class DecimalesSqliteTests : IAsyncLifetime
         Assert.Equal("integer:255000", await comando.ExecuteScalarAsync());
     }
 
+    [Fact]
+    public async Task Las_fechas_se_ordenan_y_filtran_en_SQL()
+    {
+        var baseUtc = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        _db.Lineas.AddRange(
+            new Linea { Monto = 1, Fecha = baseUtc.AddMinutes(5) },
+            new Linea { Monto = 2, Fecha = baseUtc },
+            new Linea { Monto = 3, Fecha = baseUtc.AddHours(-4).ToOffset(TimeSpan.FromHours(-4)) }); // misma hora, otra zona
+        await _db.SaveChangesAsync();
+
+        var orden = await _db.Lineas.OrderBy(l => l.Fecha).ThenBy(l => l.Monto).Select(l => l.Monto).ToListAsync();
+        var posteriores = await _db.Lineas.CountAsync(l => l.Fecha > baseUtc);
+        var leida = await _db.Lineas.Where(l => l.Monto == 1).Select(l => l.Fecha).SingleAsync();
+
+        Assert.Equal([3m, 2m, 1m], orden);
+        Assert.Equal(1, posteriores);
+        Assert.Equal(baseUtc.AddMinutes(5), leida);
+    }
+
     private sealed class Linea
     {
         public int Id { get; set; }
         public decimal Monto { get; set; }
+        public DateTimeOffset Fecha { get; set; }
     }
 
     private sealed class ContextoPrueba(DbContextOptions<ContextoPrueba> opciones) : DbContext(opciones)
     {
         public DbSet<Linea> Lineas => Set<Linea>();
 
-        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
             configurationBuilder.GuardarDecimalesComoEnteros();
+            configurationBuilder.GuardarFechasComoTicksUtc();
+        }
     }
 }

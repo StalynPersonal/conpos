@@ -32,9 +32,17 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             .ToListAsync(cancellationToken);
 
         var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Codigo, cancellationToken);
+
+        // Existencia estimada (solo si la caja ya está registrada y sabe de qué almacén vende).
+        var almacenId = await db.Configuracion.Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken);
+        var existencias = almacenId is { } almacen
+            ? await InventarioLocal.CalcularAsync(db, almacen, productos.Select(p => p.Id).ToList(), cancellationToken)
+            : [];
+
         return productos.Select(p => new ProductoEncontradoDto(
             p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId, "—"),
-            p.Precios.FirstOrDefault()?.Precio)).ToList();
+            p.Precios.FirstOrDefault()?.Precio,
+            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null)).ToList();
     }
 
     public async Task<ProductoVentaDto?> ObtenerParaVentaAsync(string codigo, CancellationToken cancellationToken)

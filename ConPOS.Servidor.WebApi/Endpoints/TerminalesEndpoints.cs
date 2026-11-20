@@ -63,6 +63,7 @@ public sealed class TerminalesEndpoints : IEndpointModule
         new EmpresaResponse(c.Empresa.Nombre, c.Empresa.Rnc, c.Empresa.NombreComercial, c.Empresa.Direccion, c.Empresa.Telefono),
         new SucursalResponse(c.Sucursal.Id, c.Sucursal.Nombre, c.Sucursal.Direccion),
         c.NumeroCaja,
+        c.AlmacenId,
         c.Roles.Select(r => new RolCajaResponse(r.Id, r.Nombre, r.Permisos, r.ChangeVersion, r.Eliminado)).ToList(),
         c.Usuarios.Select(u => new UsuarioCajaResponse(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
             u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)).ToList());

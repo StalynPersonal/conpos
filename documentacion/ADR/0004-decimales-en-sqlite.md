@@ -13,6 +13,14 @@ SQLite no tiene tipo decimal. EF Core guarda `decimal` como TEXT, y entonces:
 - El redondeo al guardar es `MidpointRounding.AwayFromZero`.
 - En PostgreSQL (servidor) se usa `numeric` normal.
 
+## Fechas (agregado en la fase 5)
+- SQLite tampoco ordena ni compara `DateTimeOffset`: EF lo guarda como TEXT y un `ORDER BY` falla.
+  Lo detectaron las pruebas al ordenar movimientos por fecha.
+- En la caja, todo `DateTimeOffset` se guarda como INTEGER con los **ticks UTC**
+  (convención `GuardarFechasComoTicksUtc`). ConPOS trabaja siempre en UTC.
+- Como todavía no había cajas en producción, las migraciones de la caja se regeneraron en una sola
+  `Inicial` con los tipos correctos.
+
 ## Consecuencias
 - Las sumas y comparaciones en SQL son exactas (lo verifican las pruebas de `DecimalesSqliteTests`).
 - 4 decimales alcanzan para precios (2) y cantidades fraccionadas (metros, libras). Si algún dato

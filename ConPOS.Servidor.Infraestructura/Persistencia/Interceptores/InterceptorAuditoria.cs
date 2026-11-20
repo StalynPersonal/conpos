@@ -73,6 +73,11 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
             }
 
             var registro = CrearRegistro(entrada, ahora, autor, info.TerminalId);
+            var huboCambio = registro is not null;
+            if (entrada.Entity is INoAuditable)
+            {
+                registro = null;
+            }
 
             if (entrada.Entity is EntidadAuditable)
             {
@@ -88,7 +93,7 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
                 }
             }
 
-            if (entrada.Entity is EntidadSincronizable && entrada.State is EntityState.Added or EntityState.Modified && registro is not null)
+            if (entrada.Entity is EntidadSincronizable && entrada.State is EntityState.Added or EntityState.Modified && huboCambio)
             {
                 entrada.Property(nameof(EntidadSincronizable.ChangeVersion)).CurrentValue =
                     await SiguienteVersionAsync(contexto, cancellationToken);

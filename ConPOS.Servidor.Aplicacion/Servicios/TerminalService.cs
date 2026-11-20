@@ -14,6 +14,7 @@ public sealed class TerminalService(
     IEmpresaRepository empresas,
     IRolRepository roles,
     IUsuarioRepository usuarios,
+    IAlmacenConsultaRepository almacenes,
     IProveedorLicencia proveedorLicencia,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<RegistrarTerminalDto> validador,
@@ -127,6 +128,8 @@ public sealed class TerminalService(
             ?? throw new DominioException("El servidor no tiene la empresa configurada.");
         var sucursal = await sucursales.ObtenerPorIdAsync(terminal.SucursalId, cancellationToken)
             ?? throw new DominioException("La sucursal de la caja no existe.");
+        var almacen = await almacenes.ObtenerPrincipalAsync(sucursal.Id, cancellationToken)
+            ?? throw new DominioException("La sucursal de la caja no tiene almacén principal.");
         var listaRoles = await roles.ListarAsync(cancellationToken);
         var listaUsuarios = await usuarios.ListarAsync(cancellationToken);
 
@@ -134,6 +137,7 @@ public sealed class TerminalService(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono),
             new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion),
             terminal.Numero,
+            almacen.Id,
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
             listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
                 u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)).ToList());
