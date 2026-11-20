@@ -3,6 +3,8 @@ using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConPOS.Caja.Infraestructura.Persistencia.Contextos;
@@ -24,6 +26,14 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
 
     public DbSet<ExistenciaConocida> ExistenciasConocidas => Set<ExistenciaConocida>();
     public DbSet<MovimientoInventarioLocal> MovimientosInventario => Set<MovimientoInventarioLocal>();
+
+    public DbSet<Turno> Turnos => Set<Turno>();
+    public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
+    public DbSet<Venta> Ventas => Set<Venta>();
+    public DbSet<LineaVenta> LineasVenta => Set<LineaVenta>();
+    public DbSet<PagoVenta> PagosVenta => Set<PagoVenta>();
+    public DbSet<OperacionPendiente> OperacionesPendientes => Set<OperacionPendiente>();
+    public DbSet<ParametrosLocales> Parametros => Set<ParametrosLocales>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

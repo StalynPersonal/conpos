@@ -1,5 +1,6 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Configuracion;
+using ConPOS.Caja.Infraestructura.Impresion;
 using ConPOS.Caja.Infraestructura.Persistencia;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
@@ -35,6 +36,12 @@ public static class DependencyInjection
         services.AddSingleton<IInventarioLocal, InventarioLocal>();
         services.AddSingleton<IInformacionCaja, InformacionCaja>();
         services.AddSingleton<IActualizadorAplicacion, ActualizadorVelopack>();
+
+        services.AddSingleton<IPosLocal, PosLocal>();
+        services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
+        services.AddSingleton<IImpresoraTermica, ImpresoraTermicaWindows>();
+        // La aplicación de escritorio lo reemplaza por la impresión con GDI+ (carta y PDF).
+        services.AddSingleton<IImpresoraPaginas, ImpresoraPaginasNoDisponible>();
 
         return services;
     }

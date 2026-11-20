@@ -1,0 +1,109 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Caja.Aplicacion.Servicios;
+
+/// <summary>Descuentos y cobro de la venta en curso (flujo 3.7). Funciona sin conexión con el servidor.</summary>
+public sealed class PuntoVentaService(
+    IVentaEnCurso venta,
+    IPosLocal pos,
+    IAlmacenLocal almacenLocal,
+    IParametrosLocales parametros,
+    IAutorizacionService autorizacion,
+    IServicioImpresion impresion,
+    ISesionCaja sesion,
+    TimeProvider reloj) : IPuntoVentaService
+{
+    public async Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
+        porcentaje > 0
+        && (!sesion.TienePermiso(Permisos.AplicarDescuento)
+            || porcentaje > (await parametros.ObtenerAsync(cancellationToken)).DescuentoMaximoSinAutorizacion);
+
+    public async Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken)
+    {
+        if (porcentaje is < 0 or > 100)
+        {
+            return ResultadoOperacion.Falla("El descuento debe estar entre 0% y 100%.");
+        }
+
+        if (venta.EstaVacia)
+        {
+            return ResultadoOperacion.Falla("La venta no tiene artículos.");
+        }
+
+        string? autorizadoPor = null;
+        if (await DescuentoRequiereAutorizacionAsync(porcentaje, cancellationToken))
+        {
+            var resultado = await autorizacion.AutorizarAsync(pinSupervisor, "Descuento", $"{porcentaje:0.##}%", cancellationToken);
+            if (!resultado.Exitoso)
+            {
+                return ResultadoOperacion.Falla(resultado.Error!);
+            }
+
+            autorizadoPor = resultado.Valor;
+        }
+
+        venta.AplicarDescuento(lineaId, porcentaje, autorizadoPor);
+        return ResultadoOperacion.Ok();
+    }
+
+    public async Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } usuario)
+        {
+            return Resultado<VentaRegistradaDto>.Falla("Inicie sesión.");
+        }
+
+        if (!sesion.TienePermiso(Permisos.Vender))
+        {
+            return Resultado<VentaRegistradaDto>.Falla("Su usuario no tiene permiso para vender.");
+        }
+
+        if (venta.EstaVacia)
+        {
+            return Resultado<VentaRegistradaDto>.Falla("La venta no tiene artículos.");
+        }
+
+        var turno = await pos.ObtenerTurnoAbiertoAsync(cancellationToken);
+        if (turno is null)
+        {
+            return Resultado<VentaRegistradaDto>.Falla("Abra un turno antes de vender.");
+        }
+
+        if (turno.UsuarioId != usuario.UsuarioId)
+        {
+            return Resultado<VentaRegistradaDto>.Falla($"El turno abierto es de {turno.NombreUsuario}. Debe cerrarlo antes de vender con otro usuario.");
+        }
+
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken)
+            ?? throw new DominioException("La caja no está registrada.");
+
+        var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
+            l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
+            l.Cantidad, l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje,
+            l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor)).ToList();
+
+        Venta registrada;
+        try
+        {
+            registrada = await pos.GuardarVentaAsync(numero => Venta.Registrar(
+                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
+                usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos), cancellationToken);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<VentaRegistradaDto>.Falla(ex.Message);
+        }
+
+        venta.Limpiar();
+
+        var conEfectivo = registrada.Pagos.Any(p => p.Metodo == MetodoPago.Efectivo);
+        var resultadoImpresion = await impresion.ImprimirVentaAsync(registrada.Id, formato, esCopia: false, abrirGaveta: conEfectivo, cancellationToken);
+
+        return Resultado<VentaRegistradaDto>.Ok(new VentaRegistradaDto(
+            registrada.Id, registrada.NumeroTexto, registrada.Total, registrada.Cambio, resultadoImpresion));
+    }
+}

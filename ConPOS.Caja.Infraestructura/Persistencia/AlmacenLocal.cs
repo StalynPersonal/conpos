@@ -21,7 +21,8 @@ internal sealed class AlmacenLocal(
         var c = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         return c is null
             ? null
-            : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId);
+            : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId,
+                c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalDireccion);
     }
 
     public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)
@@ -38,6 +39,9 @@ internal sealed class AlmacenLocal(
             EmpresaRnc = configuracion.Empresa.Rnc,
             SucursalId = configuracion.Sucursal.Id,
             SucursalNombre = configuracion.Sucursal.Nombre,
+            EmpresaDireccion = configuracion.Empresa.Direccion,
+            EmpresaTelefono = configuracion.Empresa.Telefono,
+            SucursalDireccion = configuracion.Sucursal.Direccion,
             AlmacenId = configuracion.AlmacenId,
             UrlServidor = servidor.ToString(),
             SecretoProtegido = protector.Proteger(respuesta.Secreto),
@@ -76,6 +80,23 @@ internal sealed class AlmacenLocal(
         return new UsuarioLocalDto(
             usuario.Id, usuario.NombreUsuario, usuario.NombreCompleto, usuario.HashContrasena, usuario.Activo,
             rol?.Nombre ?? string.Empty, rol?.Permisos.ToList() ?? []);
+    }
+
+    public async Task<IReadOnlyList<SupervisorLocalDto>> ObtenerSupervisoresAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var roles = (await db.Roles.AsNoTracking().Where(r => !r.Eliminado).ToListAsync(cancellationToken))
+            .Where(r => r.TienePermiso(Permisos.Autorizar))
+            .ToDictionary(r => r.Id);
+
+        var usuarios = await db.Usuarios.AsNoTracking()
+            .Where(u => u.Activo && !u.Eliminado && u.HashPin != null)
+            .ToListAsync(cancellationToken);
+
+        return usuarios
+            .Where(u => roles.ContainsKey(u.RolId))
+            .Select(u => new SupervisorLocalDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashPin!, roles[u.RolId].Permisos.ToList()))
+            .ToList();
     }
 
     public async Task RegistrarAuditoriaAsync(

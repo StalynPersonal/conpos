@@ -16,6 +16,13 @@ public static class DependencyInjection
         services.AddScoped<IRegistroCajaService, RegistroCajaService>();
         services.AddScoped<IAutenticacionLocalService, AutenticacionLocalService>();
 
+        // Punto de venta. La venta en curso y el bloqueo de PIN son únicos por caja.
+        services.AddSingleton<IVentaEnCurso, VentaEnCurso>();
+        services.AddSingleton<IAutorizacionService, AutorizacionService>();
+        services.AddScoped<ITurnoService, TurnoService>();
+        services.AddScoped<IPuntoVentaService, PuntoVentaService>();
+        services.AddScoped<IServicioImpresion, ServicioImpresion>();
+
         return services;
     }
 }

@@ -8,6 +8,7 @@ namespace ConPOS.Caja.Aplicacion.Servicios;
 public sealed class AutenticacionLocalService(
     IAlmacenLocal almacenLocal,
     ISesionCaja sesion,
+    IVentaEnCurso ventaEnCurso,
     TimeProvider reloj) : IAutenticacionLocalService
 {
     private const string Incorrecto = "Usuario o contraseña incorrectos.";
@@ -44,6 +45,8 @@ public sealed class AutenticacionLocalService(
             await almacenLocal.RegistrarAuditoriaAsync("CierreSesion", "Usuario", actual.UsuarioId, null, actual.NombreUsuario, cancellationToken);
         }
 
+        // Una venta a medio armar no pasa al siguiente usuario.
+        ventaEnCurso.Limpiar();
         sesion.Cerrar();
     }
 }

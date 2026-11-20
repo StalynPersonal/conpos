@@ -1,0 +1,63 @@
+using System.Text;
+using ConPOS.Caja.Aplicacion.Dtos;
+
+namespace ConPOS.Caja.Infraestructura.Impresion;
+
+/// <summary>
+/// Convierte un documento de texto en comandos ESC/POS (estándar de impresoras térmicas Epson y compatibles).
+/// Usa la página de códigos PC850 para que salgan las tildes y la ñ.
+/// </summary>
+public static class CodificadorEscPos
+{
+    private const byte Esc = 0x1B;
+    private const byte Gs = 0x1D;
+
+    /// <summary>ESC p 0 25 250: pulso al pin 2 del conector de la gaveta.</summary>
+    public static readonly byte[] PulsoGaveta = [Esc, (byte)'p', 0, 25, 250];
+
+    private static readonly Encoding Pc850 = CrearCodificacion();
+
+    public static byte[] Codificar(DocumentoTexto documento, bool abrirGaveta)
+    {
+        using var salida = new MemoryStream();
+        Escribir(salida, Esc, (byte)'@');        // Inicializar
+        Escribir(salida, Esc, (byte)'t', 2);     // Página de códigos PC850
+
+        if (abrirGaveta)
+        {
+            salida.Write(PulsoGaveta);
+        }
+
+        foreach (var linea in documento.Lineas)
+        {
+            Escribir(salida, Esc, (byte)'E', (byte)(linea.Negrita ? 1 : 0));
+            Escribir(salida, Gs, (byte)'!', (byte)(linea.Grande ? 0x11 : 0x00));
+            salida.Write(Pc850.GetBytes(linea.Texto.TrimEnd()));
+            salida.WriteByte(0x0A);
+        }
+
+        Escribir(salida, Esc, (byte)'E', 0);
+        Escribir(salida, Gs, (byte)'!', 0);
+        Escribir(salida, Esc, (byte)'d', 4);     // Avanzar 4 líneas
+        Escribir(salida, Gs, (byte)'V', 66, 0);  // Corte parcial
+        return salida.ToArray();
+    }
+
+    public static byte[] SoloGaveta()
+    {
+        using var salida = new MemoryStream();
+        Escribir(salida, Esc, (byte)'@');
+        salida.Write(PulsoGaveta);
+        return salida.ToArray();
+    }
+
+    public static Encoding Codificacion => Pc850;
+
+    private static void Escribir(Stream salida, params byte[] bytes) => salida.Write(bytes);
+
+    private static Encoding CrearCodificacion()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return Encoding.GetEncoding(850, EncoderFallback.ReplacementFallback, DecoderFallback.ReplacementFallback);
+    }
+}

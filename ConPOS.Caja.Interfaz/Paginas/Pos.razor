@@ -1,0 +1,450 @@
+@page "/pos"
+@implements IAsyncDisposable
+@inject ICatalogoLocal Catalogo
+@inject IVentaEnCurso Venta
+@inject ITurnoService Turnos
+@inject IParametrosLocales Parametros
+@inject ISesionCaja Sesion
+@inject IDialogService Dialogos
+@inject ISnackbar Avisos
+@inject IJSRuntime JS
+@inject NavigationManager Navegacion
+
+<PageTitle>Punto de venta · ConPOS</PageTitle>
+
+@if (_bloqueo is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">@_bloqueo</MudAlert>
+    <MudButton Href="/cierre" Variant="Variant.Outlined" Color="Color.Primary">Ir al cierre</MudButton>
+}
+else if (_listo)
+{
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="8">
+            <MudPaper Class="pa-3 mb-3" Elevation="1">
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+                    <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Buscar producto (código, código de barras o nombre) · F2"
+                                  Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" Style="flex: 1;"
+                                  HelperText="Puede escribir 3*código para 3 unidades." />
+                    <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
+                                     Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" Style="width: 120px;" />
+                    <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined" Disabled="_seleccionado is null" Style="width: 170px;">
+                        @if (_seleccionado is not null)
+                        {
+                            @foreach (var u in _seleccionado.Unidades)
+                            {
+                                <MudSelectItem Value="u.UnidadId">@(u.Factor == 1 ? u.Codigo : $"{u.Codigo} ({u.Factor:0.####})")</MudSelectItem>
+                            }
+                        }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
+                               Disabled="_seleccionado is null" Style="height: 56px;">Agregar</MudButton>
+                </MudStack>
+
+                @if (_seleccionado is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-1">Seleccionado: <b>@_seleccionado.Codigo · @_seleccionado.Nombre</b></MudText>
+                }
+
+                @if (_resultados.Count > 0)
+                {
+                    <MudSimpleTable Dense="true" Hover="true" Class="mt-2" Style="max-height: 240px; overflow-y: auto;">
+                        <tbody>
+                            @foreach (var p in _resultados)
+                            {
+                                <tr style="cursor:pointer" @onclick="() => SeleccionarAsync(p.Codigo)">
+                                    <td style="width:120px">@p.Codigo</td>
+                                    <td>@p.Nombre</td>
+                                    <td style="width:60px">@p.UnidadBase</td>
+                                    <td style="width:110px; color:@(p.ExistenciaEstimada is <= 0 ? "#B91C1C" : "inherit")">
+                                        Exist.: @(p.ExistenciaEstimada?.ToString("0.##") ?? "—")
+                                    </td>
+                                    <td style="width:110px; text-align:right">@(p.PrecioDetalle is { } precio ? $"RD$ {precio:N2}" : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+
+            <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px;">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-2">
+                    <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
+                    <MudText Typo="Typo.caption">Precios incluyen ITBIS</MudText>
+                </MudStack>
+
+                @if (Venta.EstaVacia)
+                {
+                    <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">Escanee o busque un producto para empezar.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Producto</th>
+                                <th style="width:130px">Cant.</th>
+                                <th>Und</th>
+                                <th style="text-align:right">Precio</th>
+                                <th style="text-align:right">Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var numero = 1; }
+                            @foreach (var l in Venta.Lineas)
+                            {
+                                var linea = l;
+                                <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
+                                    <td>@(numero++)</td>
+                                    <td>
+                                        <div>@linea.Producto.Nombre</div>
+                                        <MudText Typo="Typo.caption">
+                                            @linea.Producto.Codigo
+                                            @if (linea.Precio.Etiqueta is { } etiqueta)
+                                            {
+                                                <span> · @etiqueta</span>
+                                            }
+                                            @if (linea.DescuentoPorcentaje > 0)
+                                            {
+                                                <span style="color:#C2410C"> · Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.Descuento.ToString("N2"))</span>
+                                            }
+                                        </MudText>
+                                    </td>
+                                    <td>
+                                        <MudNumericField T="decimal" Value="linea.Cantidad" ValueChanged="v => CambiarCantidadAsync(linea.Id, v)"
+                                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" HideSpinButtons="false" />
+                                    </td>
+                                    <td>@linea.Unidad.Codigo</td>
+                                    <td style="text-align:right">@linea.Precio.PrecioUnidadVendida.ToString("N2")</td>
+                                    <td style="text-align:right"><b>@linea.Total.ToString("N2")</b></td>
+                                    <td>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                                       OnClick="() => Venta.Quitar(linea.Id)" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-3 mb-3" Elevation="1">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                    <div>
+                        <MudText Typo="Typo.caption">Cliente (F3)</MudText>
+                        <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
+                        @if (Venta.Cliente.Documento is { } documento)
+                        {
+                            <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
+                        }
+                    </div>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
+                </MudStack>
+                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal</MudText>
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled">
+                    @TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)
+                </MudChip>
+            </MudPaper>
+
+            <MudPaper Class="pa-4 mb-3" Elevation="1">
+                @{ var totales = Venta.Totales; }
+                <MudStack Spacing="1">
+                    <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>Subtotal (sin ITBIS)</MudText><MudText>@totales.Subtotal.ToString("N2")</MudText></MudStack>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween">
+                        <MudLink OnClick="AbrirDescuentoAsync">Descuento (F4)</MudLink>
+                        <MudText>@totales.Descuento.ToString("N2")</MudText>
+                    </MudStack>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>ITBIS</MudText><MudText>@totales.Itbis.ToString("N2")</MudText></MudStack>
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.caption">TOTAL</MudText>
+                    <span class="pos-total">RD$ @totales.Total.ToString("N2")</span>
+                </MudStack>
+                <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" FullWidth="true" Class="mt-4" Style="height: 64px; font-size: 1.2rem;"
+                           OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
+                    F12 · COBRAR
+                </MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
+                    Cancelar venta
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <div class="pos-atajos mt-2">
+        <span><b>F2</b>Buscar</span>
+        <span><b>F3</b>Cliente</span>
+        <span><b>F4</b>Descuento</span>
+        <span><b>F7</b>Movimiento de caja</span>
+        <span><b>F9</b>Ventas del turno</span>
+        <span><b>F10</b>Cerrar turno</span>
+        <span><b>F12</b>Cobrar</span>
+    </div>
+}
+
+@code {
+    private MudTextField<string>? _campoBusqueda;
+    private MudNumericField<decimal>? _campoCantidad;
+    private DotNetObjectReference<Pos>? _referencia;
+
+    private string? _texto;
+    private decimal _cantidad = 1;
+    private Guid _unidadId;
+    private ProductoVentaDto? _seleccionado;
+    private IReadOnlyList<ProductoEncontradoDto> _resultados = [];
+    private Guid? _lineaSeleccionada;
+    private string? _bloqueo;
+    private bool _listo, _dialogoAbierto;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var turno = await Turnos.ObtenerAbiertoAsync(CancellationToken.None);
+        if (turno is null)
+        {
+            Navegacion.NavigateTo("/apertura", replace: true);
+            return;
+        }
+
+        if (turno.UsuarioId != Sesion.Actual?.UsuarioId)
+        {
+            _bloqueo = $"El turno abierto es de {turno.NombreUsuario}. Debe cerrarse antes de vender con otro usuario.";
+            return;
+        }
+
+        if (!Sesion.TienePermiso(Permisos.Vender))
+        {
+            _bloqueo = "Su usuario no tiene permiso para vender.";
+            return;
+        }
+
+        Venta.Cambio += AlCambiarVenta;
+        _listo = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _listo)
+        {
+            _referencia = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("conposCaja.activarAtajos", _referencia);
+        }
+    }
+
+    private void AlCambiarVenta() => _ = InvokeAsync(StateHasChanged);
+
+    [JSInvokable]
+    public async Task AlPresionarAtajo(string tecla)
+    {
+        if (_dialogoAbierto)
+        {
+            return;
+        }
+
+        switch (tecla)
+        {
+            case "F2": await EnfocarBusquedaAsync(); break;
+            case "F3": await ElegirClienteAsync(); break;
+            case "F4": await AbrirDescuentoAsync(); break;
+            case "F7": Navegacion.NavigateTo("/movimientos"); break;
+            case "F9": Navegacion.NavigateTo("/ventas"); break;
+            case "F10": Navegacion.NavigateTo("/cierre"); break;
+            case "F12": await CobrarAsync(); break;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task AlTeclearBusqueda(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_texto))
+        {
+            return;
+        }
+
+        var texto = _texto.Trim();
+        var cantidad = _cantidad;
+
+        // "3*7460000000011" = 3 unidades de ese código (lo habitual al escanear varias iguales).
+        var asterisco = texto.IndexOf('*');
+        if (asterisco > 0 && decimal.TryParse(texto[..asterisco], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var prefijo) && prefijo > 0)
+        {
+            cantidad = prefijo;
+            texto = texto[(asterisco + 1)..].Trim();
+        }
+
+        var producto = await Catalogo.ObtenerParaVentaAsync(texto, CancellationToken.None);
+        if (producto is not null)
+        {
+            // Código exacto (lo normal con el escáner): se agrega de inmediato.
+            await AgregarAsync(producto, cantidad, producto.UnidadSugeridaId);
+            return;
+        }
+
+        _resultados = await Catalogo.BuscarAsync(texto, 30, CancellationToken.None);
+        if (_resultados.Count == 0)
+        {
+            Avisos.Add($"No se encontró \"{texto}\".", Severity.Warning);
+        }
+        else if (_resultados.Count == 1)
+        {
+            await SeleccionarAsync(_resultados[0].Codigo);
+        }
+    }
+
+    private async Task SeleccionarAsync(string codigo)
+    {
+        _seleccionado = await Catalogo.ObtenerParaVentaAsync(codigo, CancellationToken.None);
+        if (_seleccionado is null)
+        {
+            return;
+        }
+
+        _unidadId = _seleccionado.UnidadSugeridaId;
+        _resultados = [];
+        if (_campoCantidad is not null)
+        {
+            await _campoCantidad.SelectAsync();
+        }
+    }
+
+    private async Task AlTeclearCantidad(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AgregarSeleccionadoAsync();
+        }
+    }
+
+    private async Task AgregarSeleccionadoAsync()
+    {
+        if (_seleccionado is not null)
+        {
+            await AgregarAsync(_seleccionado, _cantidad, _unidadId);
+        }
+    }
+
+    private async Task AgregarAsync(ProductoVentaDto producto, decimal cantidad, Guid unidadId)
+    {
+        var resultado = await Venta.AgregarAsync(producto, cantidad, unidadId, CancellationToken.None);
+        if (!resultado.Exitoso)
+        {
+            Avisos.Add(resultado.Error!, Severity.Error);
+            return;
+        }
+
+        _lineaSeleccionada = Venta.Lineas.FirstOrDefault(l => l.Producto.Id == producto.Id && l.Unidad.UnidadId == unidadId)?.Id;
+        _texto = null;
+        _cantidad = 1;
+        _seleccionado = null;
+        _resultados = [];
+        await EnfocarBusquedaAsync();
+    }
+
+    private async Task CambiarCantidadAsync(Guid lineaId, decimal cantidad)
+    {
+        var resultado = cantidad <= 0
+            ? ResultadoOperacion.Falla("La cantidad debe ser mayor que cero. Para quitar el artículo use el botón de borrar.")
+            : await Venta.CambiarCantidadAsync(lineaId, cantidad, CancellationToken.None);
+        if (!resultado.Exitoso)
+        {
+            Avisos.Add(resultado.Error!, Severity.Error);
+        }
+    }
+
+    private async Task EnfocarBusquedaAsync()
+    {
+        if (_campoBusqueda is not null)
+        {
+            await _campoBusqueda.FocusAsync();
+        }
+    }
+
+    private async Task ElegirClienteAsync()
+    {
+        await MostrarAsync<DialogoCliente>("Cliente", new DialogParameters(), MaxWidth.Small);
+    }
+
+    private async Task AbrirDescuentoAsync()
+    {
+        if (Venta.EstaVacia)
+        {
+            Avisos.Add("Agregue artículos antes de aplicar un descuento.", Severity.Info);
+            return;
+        }
+
+        var linea = Venta.Lineas.FirstOrDefault(l => l.Id == _lineaSeleccionada);
+        var parametros = new DialogParameters<DialogoDescuento>
+        {
+            { d => d.LineaId, linea?.Id },
+            { d => d.Descripcion, linea?.Producto.Nombre },
+            { d => d.PorcentajeActual, linea?.DescuentoPorcentaje ?? 0 },
+        };
+        await MostrarAsync<DialogoDescuento>("Descuento", parametros, MaxWidth.Small);
+    }
+
+    private async Task CobrarAsync()
+    {
+        if (Venta.EstaVacia)
+        {
+            return;
+        }
+
+        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+        var resultado = await MostrarAsync<DialogoCobro>("Cobrar", new DialogParameters<DialogoCobro> { { d => d.FormatoPredeterminado, formato } }, MaxWidth.Medium);
+
+        if (resultado?.Data is VentaRegistradaDto registrada)
+        {
+            await MostrarAsync<DialogoVentaCompletada>("Venta registrada",
+                new DialogParameters<DialogoVentaCompletada> { { d => d.Venta, registrada } }, MaxWidth.Small);
+            await EnfocarBusquedaAsync();
+        }
+    }
+
+    private async Task CancelarVentaAsync()
+    {
+        _dialogoAbierto = true;
+        var confirmar = await Dialogos.ShowMessageBoxAsync("Cancelar venta", "¿Quitar todos los artículos de la venta en curso?", yesText: "Sí, cancelar", cancelText: "No");
+        _dialogoAbierto = false;
+        if (confirmar == true)
+        {
+            Venta.Limpiar();
+            await EnfocarBusquedaAsync();
+        }
+    }
+
+    private async Task<DialogResult?> MostrarAsync<TDialogo>(string titulo, DialogParameters parametros, MaxWidth ancho) where TDialogo : IComponent
+    {
+        _dialogoAbierto = true;
+        try
+        {
+            var referencia = await Dialogos.ShowAsync<TDialogo>(titulo, parametros,
+                new DialogOptions { MaxWidth = ancho, FullWidth = true, CloseOnEscapeKey = true, BackdropClick = false });
+            return await referencia.Result;
+        }
+        finally
+        {
+            _dialogoAbierto = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Venta.Cambio -= AlCambiarVenta;
+        if (_referencia is not null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("conposCaja.desactivarAtajos");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+
+            _referencia.Dispose();
+        }
+    }
+}

@@ -1,0 +1,80 @@
+@inject IPuntoVentaService PuntoVenta
+
+<MudDialog>
+    <TitleContent>Descuento</TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+        <MudStack Spacing="3" Style="min-width: 380px;">
+            @if (LineaId is not null)
+            {
+                <MudRadioGroup T="bool" @bind-Value="_todaLaVenta">
+                    <MudRadio Value="false" Color="Color.Primary">Solo: @Descripcion</MudRadio>
+                    <MudRadio Value="true" Color="Color.Primary">Toda la venta</MudRadio>
+                </MudRadioGroup>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">Se aplicará a toda la venta.</MudText>
+            }
+            <MudNumericField T="decimal" Value="_porcentaje" ValueChanged="CambiarPorcentajeAsync" Label="Descuento" Variant="Variant.Outlined"
+                             Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
+            @if (_requierePin)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">Este descuento requiere la autorización de un supervisor.</MudAlert>
+                <MudTextField @bind-Value="_pin" Label="PIN del supervisor" Variant="Variant.Outlined" InputType="InputType.Password" OnKeyUp="AlPresionarTecla" />
+            }
+            <MudText Typo="Typo.caption">Escriba 0 para quitar el descuento.</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AplicarAsync" Disabled="_aplicando">Aplicar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public Guid? LineaId { get; set; }
+    [Parameter] public string? Descripcion { get; set; }
+    [Parameter] public decimal PorcentajeActual { get; set; }
+
+    private bool _todaLaVenta, _requierePin, _aplicando;
+    private decimal _porcentaje;
+    private string? _pin, _error;
+
+    protected override async Task OnInitializedAsync() => await CambiarPorcentajeAsync(PorcentajeActual);
+
+    private async Task CambiarPorcentajeAsync(decimal valor)
+    {
+        _porcentaje = valor;
+        _requierePin = await PuntoVenta.DescuentoRequiereAutorizacionAsync(valor, CancellationToken.None);
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AplicarAsync();
+        }
+    }
+
+    private async Task AplicarAsync()
+    {
+        _aplicando = true;
+        var resultado = await PuntoVenta.AplicarDescuentoAsync(_todaLaVenta ? null : LineaId, _porcentaje, _pin, CancellationToken.None);
+        _aplicando = false;
+        if (resultado.Exitoso)
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        else
+        {
+            _error = resultado.Error;
+            _pin = null;
+        }
+    }
+}

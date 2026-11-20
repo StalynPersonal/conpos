@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 5)
+Última actualización: 20/11/2026 (fase 6)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -8,9 +8,91 @@
 | 2 | Solución .NET 10, estructura, instalador básico, actualización base | Completa |
 | 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | Completa |
 | 4 | Productos, unidades, conversiones y precios | Completa |
-| 5 | Inventario | **Completa** |
-| 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Pendiente |
+| 5 | Inventario | Completa |
+| 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | **Completa** |
 | 7 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 6 — qué quedó hecho
+
+**Dominio común**
+- `Venta`, con `LineaVenta` y `PagoVenta`:
+  - Copia de precio, descripción e ITBIS de cada línea; descuento por línea, con el ITBIS desglosado
+    sobre el total descontado.
+  - Pagos mixtos, incluso dos tarjetas. Solo el efectivo da cambio.
+  - E31 y E45 exigen un RNC o cédula válido.
+- `Turno`, con su cierre:
+  - Conteo por denominación de RD$.
+  - Si la diferencia supera la tolerancia, exige motivo y supervisor.
+- `MovimientoCaja` (entrada, salida, retiro a bóveda) y `CuadreTurno` (efectivo esperado).
+
+**Caja**
+- Migración `PuntoDeVenta`, con estas tablas nuevas:
+  - `turnos` y `turno_denominaciones`.
+  - `movimientos_caja`.
+  - `ventas`, `venta_lineas` y `venta_pagos`.
+  - `operaciones_pendientes` (outbox).
+  - `parametros`.
+- **Una transacción por venta:** número consecutivo, venta, salida de inventario por línea y operación
+  pendiente con su consecutivo sin huecos. El servidor la recibirá en la fase 7 (ADR 0008).
+- **PIN de supervisor sin conexión:**
+  - Lo piden los descuentos, los movimientos de efectivo y los cierres con diferencia.
+  - Se bloquea tras 5 intentos fallidos y todo queda auditado.
+- **Impresión:**
+  - Ticket térmico de 77 mm en ESC/POS (PC850) con apertura de gaveta.
+  - Carta 8½ × 11 y PDF con GDI+, sin librerías externas.
+  - Reimpresión marcada como COPIA.
+  - Un error de impresión nunca deshace la venta.
+- **Pantallas:**
+  - Apertura de turno.
+  - Punto de venta: escáner, `3*código`, unidades, escalones, cliente y comprobante, descuento con PIN y
+    atajos F2–F12.
+  - Cobro con pagos mixtos y cambio.
+  - Ventas del turno, con reimpresión térmica, en carta o en PDF.
+  - Movimientos de caja.
+  - Cierre por denominación.
+  - Configuración de la caja: impresoras, columnas, gaveta, carpeta de PDF, descuento máximo, tolerancia
+    y fondo sugerido; con impresión de prueba.
+  - Estado.
+- La barra superior muestra el turno abierto y las operaciones pendientes de enviar.
+- Al cerrar sesión se limpia la venta en curso.
+- La configuración local guarda la dirección y el teléfono de la empresa para los documentos.
+
+## Verificación (fase 6)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **156 pruebas correctas** (76 Dominio, 40 Caja, 37 Servidor, 3 Integración). Destacadas,
+  contra SQLite real:
+  - Venta completa sin conexión: escalón mayorista, metros fraccionados y pago con tarjeta y efectivo.
+    Verifica la venta, la salida de inventario por línea con el Id de la línea, el outbox consecutivo y
+    el ticket con la gaveta.
+  - Números de venta consecutivos y descuento con PIN, con su auditoría.
+  - Bloqueo tras 5 PIN incorrectos.
+  - Restricciones del turno: no se vende sin turno ni en el de otro usuario, y no se abren dos.
+  - Movimientos de caja: no se retira más de lo esperado.
+  - Cierre con faltante mayor que la tolerancia: exige motivo y PIN.
+  - Una impresora que falla no deshace la venta.
+  - La reimpresión sale como COPIA y queda auditada.
+  - El ticket respeta 32, 42 y 48 columnas y la codificación ESC/POS es correcta.
+- Ejecución real:
+  - La caja aplicó la migración `PuntoDeVenta` sobre la base de desarrollo y arrancó.
+  - Con el código de impresión real se generaron con "Microsoft Print to PDF" una factura en carta de 45
+    líneas (2 páginas, marca COPIA, totales en la última) y un cuadre, y se revisaron visualmente.
+- Corrección hecha al verificar:
+  - **Error:** las líneas de firma del cuadre perdían sus espacios al partir el texto en palabras.
+  - **Corrección:** ahora se escriben tal cual. Lo cubre una prueba.
+
+## Pendiente del POS para fases posteriores
+
+- El catálogo, los usuarios y las existencias llegan a la caja con la sincronización (fase 7). Hasta
+  entonces, una caja recién registrada no tiene productos para vender.
+- Asignación del e-NCF a cada venta (fase 8). Firma, QR y código de seguridad en el ticket (fase 9).
+- Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
+  conduces (fase 10).
+- Suspender y recuperar una venta en curso.
+- Los límites de operación (descuento máximo y tolerancia) son por caja. Más adelante pueden venir del
+  servidor.
+- Probar la impresión térmica con la impresora real del negocio. Hay una EPSON TM-T instalada en este
+  equipo; no se le envió nada para no imprimir sin aviso. Se prueba desde Configuración → Imprimir prueba.
 
 ## Fase 5 — qué quedó hecho
 

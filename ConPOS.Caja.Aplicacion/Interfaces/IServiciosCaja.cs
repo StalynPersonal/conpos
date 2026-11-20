@@ -15,6 +15,9 @@ public interface IAlmacenLocal
 
     Task<UsuarioLocalDto?> ObtenerUsuarioAsync(string nombreUsuario, CancellationToken cancellationToken);
 
+    /// <summary>Usuarios activos con PIN y permiso de autorizar.</summary>
+    Task<IReadOnlyList<SupervisorLocalDto>> ObtenerSupervisoresAsync(CancellationToken cancellationToken);
+
     Task RegistrarAuditoriaAsync(string operacion, string entidad, Guid? entidadId, string? detalle, string? usuario, CancellationToken cancellationToken);
 }
 

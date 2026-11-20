@@ -1,0 +1,127 @@
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ConPOS.Caja.Infraestructura.Persistencia.Configuraciones;
+
+internal sealed class TurnoCajaConfiguracion : IEntityTypeConfiguration<Turno>
+{
+    public void Configure(EntityTypeBuilder<Turno> builder)
+    {
+        builder.ToTable("turnos");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Usuario).HasMaxLength(50);
+        builder.Property(e => e.NombreUsuario).HasMaxLength(150);
+        builder.Property(e => e.CerradoPor).HasMaxLength(50);
+        builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
+        builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+
+        // Una caja tiene a lo sumo un turno abierto (índice parcial de SQLite).
+        builder.HasIndex(e => e.TerminalId).IsUnique().HasFilter("\"Estado\" = 1").HasDatabaseName("IX_turnos_abierto");
+        builder.HasIndex(e => e.AbiertoEn);
+
+        builder.OwnsMany(e => e.Denominaciones, d =>
+        {
+            d.ToTable("turno_denominaciones");
+            d.WithOwner().HasForeignKey("TurnoId");
+            d.HasKey(x => x.Id);
+            d.Property(x => x.Id).ValueGeneratedNever();
+        });
+        builder.Navigation(e => e.Denominaciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class MovimientoCajaConfiguracion : IEntityTypeConfiguration<MovimientoCaja>
+{
+    public void Configure(EntityTypeBuilder<MovimientoCaja> builder)
+    {
+        builder.ToTable("movimientos_caja");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Motivo).HasMaxLength(300);
+        builder.Property(e => e.Usuario).HasMaxLength(50);
+        builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+        builder.HasIndex(e => e.TurnoId);
+        builder.HasOne<Turno>().WithMany().HasForeignKey(e => e.TurnoId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class VentaCajaConfiguracion : IEntityTypeConfiguration<Venta>
+{
+    public void Configure(EntityTypeBuilder<Venta> builder)
+    {
+        builder.ToTable("ventas");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Usuario).HasMaxLength(50);
+        builder.Property(e => e.ClienteNombre).HasMaxLength(150);
+        builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
+        builder.Property(e => e.ENcf).HasMaxLength(13);
+
+        // El consecutivo de la caja no se repite: segunda defensa además de la transacción.
+        builder.HasIndex(e => new { e.TerminalId, e.Numero }).IsUnique();
+        builder.HasIndex(e => e.TurnoId);
+        builder.HasIndex(e => e.Fecha);
+        builder.HasOne<Turno>().WithMany().HasForeignKey(e => e.TurnoId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.VentaId);
+        builder.HasMany(e => e.Pagos).WithOne().HasForeignKey(p => p.VentaId);
+        builder.Navigation(e => e.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(e => e.Pagos).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class LineaVentaCajaConfiguracion : IEntityTypeConfiguration<LineaVenta>
+{
+    public void Configure(EntityTypeBuilder<LineaVenta> builder)
+    {
+        builder.ToTable("venta_lineas");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Codigo).HasMaxLength(30);
+        builder.Property(e => e.Descripcion).HasMaxLength(200);
+        builder.Property(e => e.Unidad).HasMaxLength(10);
+        builder.Property(e => e.Etiqueta).HasMaxLength(50);
+        builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+    }
+}
+
+internal sealed class PagoVentaCajaConfiguracion : IEntityTypeConfiguration<PagoVenta>
+{
+    public void Configure(EntityTypeBuilder<PagoVenta> builder)
+    {
+        builder.ToTable("venta_pagos");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Referencia).HasMaxLength(60);
+    }
+}
+
+internal sealed class OperacionPendienteConfiguracion : IEntityTypeConfiguration<OperacionPendiente>
+{
+    public void Configure(EntityTypeBuilder<OperacionPendiente> builder)
+    {
+        builder.ToTable("operaciones_pendientes");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Tipo).HasMaxLength(30);
+        builder.HasIndex(e => e.Secuencia).IsUnique();
+        builder.HasIndex(e => e.Enviada);
+    }
+}
+
+internal sealed class ParametrosLocalesConfiguracion : IEntityTypeConfiguration<ParametrosLocales>
+{
+    public void Configure(EntityTypeBuilder<ParametrosLocales> builder)
+    {
+        builder.ToTable("parametros");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.ImpresoraTermica).HasMaxLength(200);
+        builder.Property(e => e.ImpresoraCarta).HasMaxLength(200);
+        builder.Property(e => e.CarpetaPdf).HasMaxLength(400);
+    }
+}

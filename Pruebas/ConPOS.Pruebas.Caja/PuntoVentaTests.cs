@@ -1,0 +1,435 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Pruebas.Infraestructura;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Pruebas.Caja;
+
+/// <summary>Punto de venta sin conexión contra SQLite real: turno, venta, cobro, impresión, movimientos y cierre.</summary>
+public sealed class PuntoVentaTests : IAsyncLifetime
+{
+    private const string Clave = "Clave12345";
+    private const string PinSupervisor = "4321";
+    private const string Termica = "Termica Prueba";
+    private static readonly Guid Almacen = Guid.CreateVersion7();
+
+    private readonly TermicaFalsa _termica = new();
+    private readonly PaginasFalsas _paginas = new();
+
+    // Los PDF de prueba van a una carpeta temporal, nunca a Documentos del usuario.
+    private readonly string _carpetaPdf = Path.Combine(Path.GetTempPath(), "conpos-caja-pruebas", "pdf-" + Guid.NewGuid().ToString("N"));
+    private CajaPruebas _caja = null!;
+    private Unidad _und = null!, _metro = null!;
+    private Producto _clavo = null!, _cable = null!, _libro = null!;
+
+    public async Task InitializeAsync()
+    {
+        _caja = await CajaPruebas.CrearAsync(s =>
+        {
+            CajaPruebas.Reemplazar<IImpresoraTermica>(s, _termica);
+            CajaPruebas.Reemplazar<IImpresoraPaginas>(s, _paginas);
+        });
+
+        _und = new Unidad("UND", "Unidad", false);
+        _metro = new Unidad("M", "Metro", true);
+        var detalle = new ListaPrecio(ListaPrecio.Detalle, esPredeterminada: true);
+        var categoria = Guid.CreateVersion7();
+
+        _clavo = new Producto("CLV-3", "7460000000011", "Clavo corriente 3\"", null, categoria, null, _und.Id, TasaItbis.General, 100);
+        _clavo.ReemplazarPrecios([new DatosPrecio(detalle.Id, 0, 10m, null), new DatosPrecio(detalle.Id, 50, 8.5m, "Mayorista")], detalle.Id);
+        _cable = new Producto("CAB-12N", null, "Cable THHN #12 negro", null, categoria, null, _metro.Id, TasaItbis.General, 0);
+        _cable.ReemplazarPrecios([new DatosPrecio(detalle.Id, 0, 38m, null)], detalle.Id);
+        _libro = new Producto("MAN-01", null, "Manual de plomería", null, categoria, null, _und.Id, TasaItbis.Exento, 0);
+        _libro.ReemplazarPrecios([new DatosPrecio(detalle.Id, 0, 250m, null)], detalle.Id);
+
+        var roles = Rol.CrearRolesIniciales();
+        var cajero = new Usuario("cajero", "Juan Pérez", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Cajero).Id);
+        var otro = new Usuario("cajera2", "Ana Gómez", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Cajero).Id);
+        var supervisor = new Usuario("supervisor", "María Díaz", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Supervisor).Id);
+        supervisor.EstablecerPin(HasherContrasena.Hash(PinSupervisor));
+
+        await using var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync();
+        db.Configuracion.Add(new ConfiguracionLocal
+        {
+            TerminalId = Guid.CreateVersion7(), NumeroCaja = 2, EmpresaNombre = "Ferretería X", EmpresaRnc = "101000001",
+            SucursalNombre = "Centro", AlmacenId = Almacen, SecretoProtegido = [1], EmpresaTelefono = "809-555-0000",
+        });
+        db.AddRange(_und, _metro, detalle, _clavo, _cable, _libro);
+        db.Roles.AddRange(roles);
+        db.Usuarios.AddRange(cajero, otro, supervisor);
+        db.ExistenciasConocidas.Add(new ExistenciaConocida { ProductoId = _clavo.Id, AlmacenId = Almacen, CantidadServidor = 500, ActualizadaEn = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+
+        await _caja.Obtener<IParametrosLocales>().GuardarAsync(
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = Termica, CarpetaPdf = _carpetaPdf }, CancellationToken.None);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _caja.DisposeAsync();
+        if (Directory.Exists(_carpetaPdf))
+        {
+            Directory.Delete(_carpetaPdf, recursive: true);
+        }
+    }
+
+    private IVentaEnCurso Venta => _caja.Obtener<IVentaEnCurso>();
+    private ITurnoService Turnos => _caja.Obtener<ITurnoService>();
+    private IPuntoVentaService PuntoVenta => _caja.Obtener<IPuntoVentaService>();
+
+    private async Task EntrarAsync(string usuario = "cajero") =>
+        Assert.True((await _caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(usuario, Clave, CancellationToken.None)).Exitoso);
+
+    private async Task AbrirTurnoAsync(decimal fondo = 1000m) =>
+        Assert.True((await Turnos.AbrirAsync(fondo, CancellationToken.None)).Exitoso);
+
+    private async Task AgregarAsync(string codigo, decimal cantidad)
+    {
+        var producto = await _caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync(codigo, CancellationToken.None);
+        var resultado = await Venta.AgregarAsync(producto!, cantidad, producto!.UnidadSugeridaId, CancellationToken.None);
+        Assert.True(resultado.Exitoso, resultado.Error);
+    }
+
+    private async Task<VentaRegistradaDto> CobrarAsync(params DatosPago[] pagos)
+    {
+        var resultado = await PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica77, CancellationToken.None);
+        Assert.True(resultado.Exitoso, resultado.Error);
+        return resultado.Valor!;
+    }
+
+    private async Task<CajaDbContext> DbAsync() => await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync();
+
+    [Fact]
+    public async Task Venta_completa_sin_conexion_guarda_todo_en_una_transaccion_e_imprime()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("7460000000011", 60);   // escalón mayorista: 60 × 8.50 = 510.00
+        await AgregarAsync("CAB-12N", 2.5m);        // 2.5 m × 38 = 95.00
+
+        Assert.Equal(605m, Venta.Totales.Total);
+
+        var venta = await CobrarAsync(new DatosPago(MetodoPago.Tarjeta, 300m, "APR-77"), new DatosPago(MetodoPago.Efectivo, 400m, null));
+
+        Assert.Equal("C2-000001", venta.Numero);
+        Assert.Equal(95m, venta.Cambio);
+        Assert.True(venta.Impresion.Exitoso, venta.Impresion.Mensaje);
+        Assert.True(Venta.EstaVacia);
+
+        await using var db = await DbAsync();
+        var guardada = await db.Ventas.Include(v => v.Lineas).Include(v => v.Pagos).SingleAsync();
+        Assert.Equal(605m, guardada.Total);
+        Assert.Equal(2, guardada.Pagos.Count);
+        Assert.Equal("Mayorista", guardada.Lineas.Single(l => l.Codigo == "CLV-3").Etiqueta);
+
+        // Inventario: una salida por línea, en unidad base, pendiente de enviar; el Id es el de la línea.
+        var movimientos = await db.MovimientosInventario.OrderBy(m => m.Cantidad).ToListAsync();
+        Assert.Equal([2.5m, 60m], movimientos.Select(m => m.Cantidad));
+        Assert.All(movimientos, m => Assert.Equal(TipoMovimiento.Venta, m.Tipo));
+        Assert.All(movimientos, m => Assert.False(m.Sincronizado));
+        Assert.Equal(guardada.Lineas.Select(l => l.Id).Order(), movimientos.Select(m => m.Id).Order());
+        Assert.Equal(440m, (await _caja.Obtener<IInventarioLocal>().ObtenerExistenciaAsync(_clavo.Id, CancellationToken.None)).CantidadEstimada);
+
+        // Outbox con consecutivo sin huecos.
+        var operaciones = await db.OperacionesPendientes.OrderBy(o => o.Secuencia).ToListAsync();
+        Assert.Equal([OperacionPendiente.TurnoAbierto, OperacionPendiente.Venta], operaciones.Select(o => o.Tipo));
+        Assert.Equal([1L, 2L], operaciones.Select(o => o.Secuencia));
+
+        // Ticket ESC/POS y gaveta (pagó con efectivo).
+        var (impresora, ticket, gaveta) = Assert.Single(_termica.Tickets);
+        Assert.Equal(Termica, impresora);
+        Assert.True(gaveta);
+        var texto = ticket.ComoTexto();
+        Assert.Contains("C2-000001", texto);
+        Assert.Contains("FACTURA DE CONSUMO (E32)", texto);
+        Assert.Contains("Tarjeta (APR-77)", texto);
+        Assert.Contains("Cambio", texto);
+        Assert.All(ticket.Lineas, l => Assert.True(l.Texto.Length <= 42, $"Línea demasiado larga: '{l.Texto}'"));
+    }
+
+    [Fact]
+    public async Task Los_numeros_de_venta_son_consecutivos()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+
+        var numeros = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            await AgregarAsync("MAN-01", 1);
+            numeros.Add((await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null))).Numero);
+        }
+
+        Assert.Equal(["C2-000001", "C2-000002", "C2-000003"], numeros);
+        await using var db = await DbAsync();
+        Assert.Equal([1L, 2L, 3L, 4L], await db.OperacionesPendientes.OrderBy(o => o.Secuencia).Select(o => o.Secuencia).ToListAsync());
+        Assert.Equal(4, await _caja.Obtener<IPosLocal>().ContarOperacionesPendientesAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Agregar_el_mismo_producto_suma_y_recalcula_el_escalon()
+    {
+        await EntrarAsync();
+        await AgregarAsync("CLV-3", 30);
+        Assert.Equal(300m, Venta.Totales.Total);
+
+        await AgregarAsync("CLV-3", 25);
+
+        var linea = Assert.Single(Venta.Lineas);
+        Assert.Equal(55m, linea.Cantidad);
+        Assert.Equal(467.50m, linea.Total);
+        Assert.Equal("Mayorista", linea.Precio.Etiqueta);
+
+        var fraccion = await Venta.CambiarCantidadAsync(linea.Id, 1.5m, CancellationToken.None);
+        Assert.False(fraccion.Exitoso);
+        Assert.Contains("fracciones", fraccion.Error);
+    }
+
+    [Fact]
+    public async Task El_descuento_del_cajero_requiere_pin_de_supervisor_y_queda_registrado()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 2);
+
+        Assert.True(await PuntoVenta.DescuentoRequiereAutorizacionAsync(5, CancellationToken.None));
+
+        var sinPin = await PuntoVenta.AplicarDescuentoAsync(null, 10, null, CancellationToken.None);
+        var pinMalo = await PuntoVenta.AplicarDescuentoAsync(null, 10, "0000", CancellationToken.None);
+        Assert.False(sinPin.Exitoso);
+        Assert.Equal("PIN de supervisor incorrecto.", pinMalo.Error);
+        Assert.Equal(0m, Venta.Totales.Descuento);
+
+        var conPin = await PuntoVenta.AplicarDescuentoAsync(null, 10, PinSupervisor, CancellationToken.None);
+        Assert.True(conPin.Exitoso, conPin.Error);
+        Assert.Equal(50m, Venta.Totales.Descuento);
+        Assert.Equal(450m, Venta.Totales.Total);
+
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 450m, null));
+
+        await using var db = await DbAsync();
+        var linea = await db.LineasVenta.SingleAsync();
+        Assert.Equal("supervisor", linea.AutorizadoPor);
+        Assert.Equal(50m, linea.Descuento);
+        var auditoria = await db.RegistrosAuditoria.Select(r => r.Operacion).ToListAsync();
+        Assert.Contains("AutorizacionFallida", auditoria);
+        Assert.Contains("Autorizacion", auditoria);
+    }
+
+    [Fact]
+    public async Task Cinco_pin_incorrectos_bloquean_la_autorizacion()
+    {
+        await EntrarAsync();
+        var autorizacion = _caja.Obtener<IAutorizacionService>();
+        for (var i = 0; i < 5; i++)
+        {
+            await autorizacion.AutorizarAsync("9999", "Prueba", null, CancellationToken.None);
+        }
+
+        var bloqueado = await autorizacion.AutorizarAsync(PinSupervisor, "Prueba", null, CancellationToken.None);
+
+        Assert.False(bloqueado.Exitoso);
+        Assert.Contains("Espere un minuto", bloqueado.Error);
+    }
+
+    [Fact]
+    public async Task No_se_vende_sin_turno_ni_en_el_turno_de_otro_usuario()
+    {
+        await EntrarAsync();
+        await AgregarAsync("MAN-01", 1);
+
+        var sinTurno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        Assert.Contains("Abra un turno", sinTurno.Error);
+
+        await AbrirTurnoAsync();
+        Assert.False((await Turnos.AbrirAsync(0, CancellationToken.None)).Exitoso);
+
+        await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
+        Assert.True(Venta.EstaVacia); // la venta a medio armar no pasa al siguiente usuario
+
+        await EntrarAsync("cajera2");
+        await AgregarAsync("MAN-01", 1);
+        var ajeno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        Assert.Contains("Juan Pérez", ajeno.Error);
+
+        var cierreAjeno = await Turnos.CerrarAsync([], 1000m, null, null, CancellationToken.None);
+        Assert.Contains("solo ese usuario o un supervisor", cierreAjeno.Error);
+    }
+
+    [Fact]
+    public async Task Movimientos_de_caja_requieren_pin_y_no_retiran_mas_de_lo_que_hay()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync(1000m);
+
+        Assert.True(Turnos.MovimientoRequiereAutorizacion());
+        var sinPin = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Entrada, 500m, "Cambio", null, CancellationToken.None);
+        Assert.False(sinPin.Exitoso);
+
+        var entrada = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Entrada, 500m, "Cambio traído por el supervisor", PinSupervisor, CancellationToken.None);
+        Assert.True(entrada.Exitoso, entrada.Error);
+
+        var excesivo = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Retiro, 2000m, "Retiro", PinSupervisor, CancellationToken.None);
+        Assert.Contains("No hay suficiente efectivo", excesivo.Error);
+
+        var retiro = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Retiro, 1200m, "Retiro de mediodía", PinSupervisor, CancellationToken.None);
+        Assert.True(retiro.Exitoso, retiro.Error);
+
+        var resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+        Assert.Equal(300m, resumen!.Cuadre.EfectivoEsperado);
+        Assert.Equal(2, resumen.Movimientos.Count);
+        Assert.Equal("supervisor", resumen.Movimientos[1].AutorizadoPor);
+
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirMovimientoCajaAsync(retiro.Valor, CancellationToken.None);
+        Assert.True(impresion.Exitoso);
+        Assert.Contains("RETIRO A BÓVEDA", _termica.Tickets.Last().Documento.ComoTexto());
+    }
+
+    [Fact]
+    public async Task El_cierre_cuadra_el_efectivo_y_exige_autorizacion_si_supera_la_tolerancia()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync(1000m);
+        await AgregarAsync("MAN-01", 2);
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 1000m, null));                 // 500 + cambio 500
+        await AgregarAsync("CAB-12N", 10);
+        await CobrarAsync(new DatosPago(MetodoPago.Tarjeta, 380m, "APR-1"));
+
+        var resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+        Assert.Equal(1500m, resumen!.Cuadre.EfectivoEsperado);
+        Assert.Equal(880m, resumen.Cuadre.TotalVendido);
+        Assert.Equal(500m, resumen.Cuadre.VentasEfectivo);
+
+        // Faltan 100 (tolerancia 50): sin motivo ni PIN no cierra.
+        ConteoDenominacion[] conteo = [new(1000m, 1), new(200m, 2)];
+        var sinMotivo = await Turnos.CerrarAsync(conteo, null, null, null, CancellationToken.None);
+        Assert.Contains("escriba el motivo", sinMotivo.Error);
+        var sinPin = await Turnos.CerrarAsync(conteo, null, "Faltante", null, CancellationToken.None);
+        Assert.False(sinPin.Exitoso);
+
+        var cierre = await Turnos.CerrarAsync(conteo, null, "Faltante en cambio", PinSupervisor, CancellationToken.None);
+        Assert.True(cierre.Exitoso, cierre.Error);
+
+        await using var db = await DbAsync();
+        var turno = await db.Turnos.SingleAsync();
+        Assert.Equal(EstadoTurno.Cerrado, turno.Estado);
+        Assert.Equal(-100m, turno.Diferencia);
+        Assert.Equal("supervisor", turno.AutorizadoPor);
+        Assert.Equal(2, turno.Denominaciones.Count);
+        Assert.Equal(OperacionPendiente.TurnoCerrado, (await db.OperacionesPendientes.OrderBy(o => o.Secuencia).LastAsync()).Tipo);
+
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirCierreAsync(cierre.Valor, CancellationToken.None);
+        Assert.True(impresion.Exitoso, impresion.Mensaje);
+        var cuadre = _termica.Tickets.Last().Documento.ComoTexto();
+        Assert.Contains("CIERRE DE TURNO", cuadre);
+        Assert.Contains("Diferencia (faltante)", cuadre);
+        Assert.Contains("RD$ 1000 x 1", cuadre);
+
+        // Se puede abrir el turno siguiente.
+        Assert.Null(await Turnos.ObtenerAbiertoAsync(CancellationToken.None));
+        await AbrirTurnoAsync(1400m);
+    }
+
+    [Fact]
+    public async Task Si_la_impresora_falla_la_venta_queda_registrada()
+    {
+        _termica.Error = new InvalidOperationException("Impresora sin papel");
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+
+        var venta = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+
+        Assert.False(venta.Impresion.Exitoso);
+        Assert.Contains("Impresora sin papel", venta.Impresion.Mensaje);
+        await using var db = await DbAsync();
+        Assert.Equal(1, await db.Ventas.CountAsync());
+    }
+
+    [Fact]
+    public async Task Reimprimir_marca_copia_audita_y_permite_carta_o_pdf()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+        if (!Venta.EstablecerCliente("Constructora del Este", "131-00000-1", TipoComprobanteFiscal.CreditoFiscal).Exitoso)
+        {
+            Assert.Fail("No se pudo establecer el cliente");
+        }
+
+        var venta = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        var impresion = _caja.Obtener<IServicioImpresion>();
+
+        var copia = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica77, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        var carta = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.Carta, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        var pdf = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.NoImprimir, esCopia: false, abrirGaveta: false, CancellationToken.None);
+
+        Assert.True(copia.Exitoso && carta.Exitoso && pdf.Exitoso);
+        var ticket = _termica.Tickets.Last();
+        Assert.False(ticket.Gaveta);
+        Assert.Contains("*** COPIA ***", ticket.Documento.ComoTexto());
+        Assert.Contains("FACTURA DE CRÉDITO FISCAL (E31)", ticket.Documento.ComoTexto());
+        Assert.Contains("131000001", ticket.Documento.ComoTexto());
+
+        var pagina = Assert.IsType<PaginaVenta>(Assert.Single(_paginas.Impresas).Contenido);
+        Assert.True(pagina.Venta.EsCopia);
+        Assert.Equal(TasaItbis.Exento, Assert.Single(pagina.Venta.ItbisPorTasa).Tasa);
+        Assert.Equal(Path.Combine(_carpetaPdf, "Venta C2-000001.pdf"), pdf.ArchivoPdf);
+        Assert.Equal(pdf.ArchivoPdf, Assert.Single(_paginas.Pdfs));
+
+        await using var db = await DbAsync();
+        Assert.Equal(2, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion"));
+    }
+
+    private sealed class TermicaFalsa : IImpresoraTermica
+    {
+        public List<(string Impresora, DocumentoTexto Documento, bool Gaveta)> Tickets { get; } = [];
+        public int Gavetas { get; private set; }
+        public Exception? Error { get; set; }
+
+        public Task ImprimirAsync(string impresora, DocumentoTexto documento, bool abrirGaveta, CancellationToken cancellationToken)
+        {
+            if (Error is not null)
+            {
+                throw Error;
+            }
+
+            Tickets.Add((impresora, documento, abrirGaveta));
+            return Task.CompletedTask;
+        }
+
+        public Task AbrirGavetaAsync(string impresora, CancellationToken cancellationToken)
+        {
+            Gavetas++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class PaginasFalsas : IImpresoraPaginas
+    {
+        public List<(ContenidoPagina Contenido, string? Impresora)> Impresas { get; } = [];
+        public List<string> Pdfs { get; } = [];
+
+        public IReadOnlyList<string> ImpresorasInstaladas() => [Termica, "Carta Oficina"];
+
+        public Task ImprimirAsync(ContenidoPagina contenido, string? impresora, CancellationToken cancellationToken)
+        {
+            Impresas.Add((contenido, impresora));
+            return Task.CompletedTask;
+        }
+
+        public Task GuardarPdfAsync(ContenidoPagina contenido, string ruta, CancellationToken cancellationToken)
+        {
+            Pdfs.Add(ruta);
+            return Task.CompletedTask;
+        }
+    }
+}

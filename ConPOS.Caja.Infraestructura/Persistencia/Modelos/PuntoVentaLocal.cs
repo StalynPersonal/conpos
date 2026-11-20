@@ -1,0 +1,41 @@
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+
+/// <summary>
+/// Outbox de la caja: cada operación que el servidor debe recibir (venta, apertura, movimiento, cierre),
+/// con un consecutivo por caja para detectar huecos. Se escribe en la misma transacción que la operación
+/// y se envía en la sincronización (fase 7).
+/// </summary>
+public sealed class OperacionPendiente
+{
+    public const string TurnoAbierto = "TurnoAbierto";
+    public const string Venta = "Venta";
+    public const string MovimientoCaja = "MovimientoCaja";
+    public const string TurnoCerrado = "TurnoCerrado";
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public long Secuencia { get; set; }
+    public string Tipo { get; set; } = string.Empty;
+    public Guid EntidadId { get; set; }
+    public DateTimeOffset Fecha { get; set; }
+    public bool Enviada { get; set; }
+    public DateTimeOffset? EnviadaEn { get; set; }
+}
+
+/// <summary>Configuración local de la caja (una sola fila). Ver <c>ParametrosCajaDto</c>.</summary>
+public sealed class ParametrosLocales
+{
+    public const int IdUnico = 1;
+
+    public int Id { get; set; } = IdUnico;
+    public FormatoImpresion FormatoPredeterminado { get; set; }
+    public string? ImpresoraTermica { get; set; }
+    public string? ImpresoraCarta { get; set; }
+    public int ColumnasTicket { get; set; }
+    public bool AbrirGaveta { get; set; }
+    public string? CarpetaPdf { get; set; }
+    public decimal DescuentoMaximoSinAutorizacion { get; set; }
+    public decimal ToleranciaCierre { get; set; }
+    public decimal FondoSugerido { get; set; }
+}

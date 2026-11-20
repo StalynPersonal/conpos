@@ -25,6 +25,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("AlmacenId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("EmpresaDireccion")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("EmpresaNombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -33,6 +36,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("EmpresaRnc")
                         .IsRequired()
                         .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmpresaTelefono")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("NumeroCaja")
@@ -44,6 +50,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<byte[]>("SecretoProtegido")
                         .IsRequired()
                         .HasColumnType("BLOB");
+
+                    b.Property<string>("SucursalDireccion")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("SucursalId")
                         .HasColumnType("TEXT");
@@ -129,6 +138,81 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("ProductoId", "AlmacenId", "Sincronizado");
 
                     b.ToTable("movimientos_inventario", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.OperacionPendiente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EntidadId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enviada")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("EnviadaEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Secuencia")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Enviada");
+
+                    b.HasIndex("Secuencia")
+                        .IsUnique();
+
+                    b.ToTable("operaciones_pendientes", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ParametrosLocales", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AbrirGaveta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CarpetaPdf")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ColumnasTicket")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DescuentoMaximoSinAutorizacion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("FondoSugerido")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FormatoPredeterminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImpresoraCarta")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImpresoraTermica")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ToleranciaCierre")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("parametros", (string)null);
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Auditoria.RegistroAuditoria", b =>
@@ -581,6 +665,289 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.MovimientoCaja", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TurnoId");
+
+                    b.ToTable("movimientos_caja", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.Turno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("AbiertoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CerradoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CerradoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("Diferencia")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("EfectivoContado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("EfectivoEsperado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("FondoInicial")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MotivoDiferencia")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NombreUsuario")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("TotalVendido")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AbiertoEn");
+
+                    b.HasIndex("TerminalId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_turnos_abierto")
+                        .HasFilter("\"Estado\" = 1");
+
+                    b.ToTable("turnos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("BaseImponible")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CantidadBase")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Descuento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DescuentoPorcentaje")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Importe")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Itbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PrecioUnitario")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("venta_lineas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.PagoVenta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Metodo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("venta_pagos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cambio")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClienteDocumento")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Descuento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ENcf")
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Itbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NumeroCaja")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Subtotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TipoComprobante")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("TurnoId");
+
+                    b.HasIndex("TerminalId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("ventas", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
@@ -599,11 +966,83 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.MovimientoCaja", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Turnos.Turno", null)
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.Turno", b =>
+                {
+                    b.OwnsMany("ConPOS.Comun.Dominio.Turnos.DenominacionContada", "Denominaciones", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Cantidad")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("TurnoId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<long>("Valor")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("TurnoId");
+
+                            b1.ToTable("turno_denominaciones", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TurnoId");
+                        });
+
+                    b.Navigation("Denominaciones");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
+                        .WithMany("Lineas")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.PagoVenta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
+                        .WithMany("Pagos")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Turnos.Turno", null)
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
                 {
                     b.Navigation("Conversiones");
 
                     b.Navigation("Precios");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.Navigation("Lineas");
+
+                    b.Navigation("Pagos");
                 });
 #pragma warning restore 612, 618
         }

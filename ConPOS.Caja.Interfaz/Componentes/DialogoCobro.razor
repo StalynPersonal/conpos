@@ -1,0 +1,144 @@
+@inject IPuntoVentaService PuntoVenta
+@inject IVentaEnCurso Venta
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Cobrar venta</MudText>
+        <MudText Typo="Typo.body2">@Venta.Cliente.Nombre · @TiposComprobante.Codigo(Venta.TipoComprobante) · @FormateadorCantidad(Venta.Totales.Articulos) artículo(s)</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudPaper Class="pa-3 mb-4 d-flex justify-space-between align-center" Style="background:#EEF1F6;" Elevation="0">
+            <MudText Typo="Typo.subtitle1">Total a pagar</MudText>
+            <span class="pos-total">RD$ @Total.ToString("N2")</span>
+        </MudPaper>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Formas de pago (puede combinar varias)</MudText>
+        @foreach (var pago in _pagos)
+        {
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Style="width: 120px;"><b>@MetodosPago.Nombre(pago.Metodo)</b></MudText>
+                <MudNumericField T="decimal?" @bind-Value="pago.Monto" Label="@(pago.Metodo == MetodoPago.Efectivo ? "Recibido" : "Monto")"
+                                 Variant="Variant.Outlined" Format="N2" Min="0" Immediate="true" Margin="Margin.Dense"
+                                 OnKeyUp="AlPresionarTecla" Style="width: 170px;" />
+                @if (pago.Metodo != MetodoPago.Efectivo)
+                {
+                    <MudTextField @bind-Value="pago.Referencia" Label="Referencia / aprobación" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
+                else
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => Exacto(pago)">Exacto</MudButton>
+                }
+                <MudSpacer />
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _pagos.Remove(pago)" Disabled="_pagos.Count == 1" />
+            </MudStack>
+        }
+
+        <MudStack Row="true" Spacing="1" Class="mb-1">
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Efectivo)">+ Efectivo</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)">+ Tarjeta</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)">+ Transferencia</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)">+ Cheque</MudButton>
+        </MudStack>
+        <MudText Typo="Typo.caption">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia). La venta a crédito llega con cuentas por cobrar.</MudText>
+
+        <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
+            <tbody>
+                <tr><td>Pagado</td><td style="text-align:right">@Pagado.ToString("N2")</td></tr>
+                <tr><td>Pendiente</td><td style="text-align:right; color:@(Pendiente > 0 ? "#B91C1C" : "inherit")"><b>@Pendiente.ToString("N2")</b></td></tr>
+                <tr><td>Cambio a devolver</td><td style="text-align:right; font-size: 1.3rem;"><b>@Cambio.ToString("N2")</b></td></tr>
+            </tbody>
+        </MudSimpleTable>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4">Impresión</MudText>
+        <MudRadioGroup T="FormatoImpresion" @bind-Value="_formato">
+            <MudRadio Value="FormatoImpresion.Termica77" Color="Color.Primary">Térmica 77 mm</MudRadio>
+            <MudRadio Value="FormatoImpresion.Carta" Color="Color.Primary">Carta 8½ × 11</MudRadio>
+            <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>
+        </MudRadioGroup>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar (Esc)</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" OnClick="ConfirmarAsync" Disabled="_confirmando || Pendiente > 0">
+            Confirmar venta (Enter)
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public FormatoImpresion FormatoPredeterminado { get; set; }
+
+    private readonly List<PagoEditable> _pagos = [];
+    private FormatoImpresion _formato;
+    private string? _error;
+    private bool _confirmando;
+
+    private decimal Total => Venta.Totales.Total;
+    private decimal Pagado => _pagos.Sum(p => p.Monto ?? 0);
+    private decimal Pendiente => Math.Max(0, Total - Pagado);
+    private decimal Cambio => Math.Max(0, Pagado - Total);
+
+    protected override void OnInitialized()
+    {
+        _formato = FormatoPredeterminado;
+        _pagos.Add(new PagoEditable(MetodoPago.Efectivo));
+    }
+
+    private static string FormateadorCantidad(decimal valor) => valor.ToString("0.##");
+
+    private void Agregar(MetodoPago metodo)
+    {
+        // Lo que falta se propone en el pago nuevo (lo normal al combinar efectivo y tarjeta).
+        _pagos.Add(new PagoEditable(metodo) { Monto = Pendiente > 0 ? Pendiente : null });
+    }
+
+    private void Exacto(PagoEditable pago)
+    {
+        var otros = _pagos.Where(p => p != pago).Sum(p => p.Monto ?? 0);
+        pago.Monto = Math.Max(0, Total - otros);
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && Pendiente == 0)
+        {
+            await ConfirmarAsync();
+        }
+    }
+
+    private async Task ConfirmarAsync()
+    {
+        if (_confirmando)
+        {
+            return;
+        }
+
+        _confirmando = true;
+        _error = null;
+        var pagos = _pagos.Where(p => p.Monto > 0).Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Referencia)).ToList();
+        var resultado = await PuntoVenta.CobrarAsync(pagos, _formato, CancellationToken.None);
+        _confirmando = false;
+
+        if (resultado.Valor is { } registrada)
+        {
+            MudDialog.Close(DialogResult.Ok(registrada));
+        }
+        else
+        {
+            _error = resultado.Error;
+        }
+    }
+
+    private sealed class PagoEditable(MetodoPago metodo)
+    {
+        public MetodoPago Metodo { get; } = metodo;
+        public decimal? Monto { get; set; }
+        public string? Referencia { get; set; }
+    }
+}

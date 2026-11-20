@@ -14,3 +14,23 @@ public enum TipoComprobanteFiscal
     Exportaciones = 46,
     PagosExterior = 47,
 }
+
+public static class TiposComprobante
+{
+    public static string Codigo(TipoComprobanteFiscal tipo) => $"E{(int)tipo}";
+
+    public static string Nombre(TipoComprobanteFiscal tipo) => tipo switch
+    {
+        TipoComprobanteFiscal.CreditoFiscal => "Factura de crédito fiscal",
+        TipoComprobanteFiscal.Consumo => "Factura de consumo",
+        TipoComprobanteFiscal.NotaDebito => "Nota de débito",
+        TipoComprobanteFiscal.NotaCredito => "Nota de crédito",
+        TipoComprobanteFiscal.Compras => "Comprobante de compras",
+        TipoComprobanteFiscal.GastosMenores => "Gastos menores",
+        TipoComprobanteFiscal.RegimenesEspeciales => "Regímenes especiales",
+        TipoComprobanteFiscal.Gubernamental => "Comprobante gubernamental",
+        TipoComprobanteFiscal.Exportaciones => "Exportaciones",
+        TipoComprobanteFiscal.PagosExterior => "Pagos al exterior",
+        _ => tipo.ToString(),
+    };
+}

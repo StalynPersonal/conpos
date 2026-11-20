@@ -1,0 +1,125 @@
+@page "/movimientos"
+@inject ITurnoService Turnos
+@inject IServicioImpresion Impresion
+@inject ISnackbar Avisos
+@inject NavigationManager Navegacion
+
+<PageTitle>Movimientos de caja · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Movimientos de caja</MudText>
+
+@if (_resumen is null)
+{
+    <MudAlert Severity="Severity.Info">No hay un turno abierto. <MudLink Href="/apertura">Abrir turno</MudLink></MudAlert>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Nuevo movimiento</b></MudText>
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+                }
+                <MudRadioGroup T="TipoMovimientoCaja" @bind-Value="_tipo">
+                    <MudRadio Value="TipoMovimientoCaja.Entrada" Color="Color.Primary">Entrada de efectivo</MudRadio>
+                    <MudRadio Value="TipoMovimientoCaja.Salida" Color="Color.Primary">Salida (gasto)</MudRadio>
+                    <MudRadio Value="TipoMovimientoCaja.Retiro" Color="Color.Primary">Retiro a bóveda</MudRadio>
+                </MudRadioGroup>
+                <MudNumericField T="decimal" @bind-Value="_monto" Label="Monto" Variant="Variant.Outlined" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" Class="mt-3" AutoFocus="true" />
+                <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Class="mt-3"
+                              HelperText="Ej.: cambio traído por el supervisor, pago de transporte, retiro de mediodía" />
+                @if (_requierePin)
+                {
+                    <MudTextField @bind-Value="_pin" Label="PIN del supervisor" Variant="Variant.Outlined" InputType="InputType.Password" Class="mt-3"
+                                  HelperText="Su usuario necesita autorización para mover efectivo." />
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" OnClick="RegistrarAsync" Disabled="_guardando">
+                    Registrar e imprimir comprobante
+                </MudButton>
+                <MudText Typo="Typo.body2" Class="mt-3">Efectivo esperado ahora: <b>RD$ @_resumen.Cuadre.EfectivoEsperado.ToString("N2")</b></MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="7">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Movimientos del turno</b></MudText>
+                @if (_resumen.Movimientos.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">Todavía no hay movimientos en este turno.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead><tr><th>Hora</th><th>Tipo</th><th>Motivo</th><th>Usuario</th><th style="text-align:right">Monto</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var m in _resumen.Movimientos)
+                            {
+                                <tr>
+                                    <td>@m.Fecha.ToLocalTime().ToString("HH:mm")</td>
+                                    <td>@TiposMovimientoCaja.Nombre(m.Tipo)</td>
+                                    <td>@m.Motivo</td>
+                                    <td>@m.Usuario@(m.AutorizadoPor is { } a ? $" (autorizó {a})" : "")</td>
+                                    <td style="text-align:right">@(TiposMovimientoCaja.RestaEfectivo(m.Tipo) ? "−" : "+")@m.Monto.ToString("N2")</td>
+                                    <td><MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" OnClick="() => ImprimirAsync(m.Id)" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private ResumenTurnoDto? _resumen;
+    private TipoMovimientoCaja _tipo = TipoMovimientoCaja.Retiro;
+    private decimal _monto;
+    private string? _motivo, _pin, _error;
+    private bool _requierePin, _guardando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _requierePin = Turnos.MovimientoRequiereAutorizacion();
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync() => _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+
+    private async Task RegistrarAsync()
+    {
+        _guardando = true;
+        _error = null;
+        var resultado = await Turnos.RegistrarMovimientoAsync(_tipo, _monto, _motivo ?? "", _pin, CancellationToken.None);
+        _guardando = false;
+        _pin = null;
+
+        if (!resultado.Exitoso)
+        {
+            _error = resultado.Error;
+            return;
+        }
+
+        Avisos.Add($"{TiposMovimientoCaja.Nombre(_tipo)} de RD$ {_monto:N2} registrada.", Severity.Success);
+        _monto = 0;
+        _motivo = null;
+        await ImprimirAsync(resultado.Valor);
+        await CargarAsync();
+    }
+
+    private async Task ImprimirAsync(Guid movimientoId)
+    {
+        var impresion = await Impresion.ImprimirMovimientoCajaAsync(movimientoId, CancellationToken.None);
+        if (!impresion.Exitoso)
+        {
+            Avisos.Add(impresion.Mensaje!, Severity.Warning);
+        }
+        else if (impresion.ArchivoPdf is { } pdf)
+        {
+            Avisos.Add($"Comprobante guardado en {pdf}", Severity.Info);
+        }
+    }
+}

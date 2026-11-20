@@ -1,0 +1,162 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Pruebas.Dominio;
+
+public sealed class VentasYTurnosTests
+{
+    private static readonly Guid Terminal = Guid.CreateVersion7();
+    private static readonly Guid TurnoId = Guid.CreateVersion7();
+    private static readonly Guid Usuario = Guid.CreateVersion7();
+
+    private static DatosLineaVenta Linea(decimal importe, decimal descuento = 0, TasaItbis tasa = TasaItbis.General, decimal cantidad = 1) =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "COD", "Artículo", Guid.CreateVersion7(), "UND",
+            cantidad, cantidad, importe / cantidad, importe, descuento, tasa, null, null);
+
+    private static Venta Registrar(IReadOnlyCollection<DatosLineaVenta> lineas, IReadOnlyCollection<DatosPago> pagos,
+        ClienteVenta? cliente = null, TipoComprobanteFiscal tipo = TipoComprobanteFiscal.Consumo) =>
+        Venta.Registrar(Guid.CreateVersion7(), Terminal, 2, TurnoId, 45, DateTimeOffset.UtcNow, Usuario, "cajero",
+            cliente ?? ClienteVenta.Consumidor, tipo, lineas, pagos);
+
+    [Fact]
+    public void Calcula_totales_con_descuento_e_itbis_por_linea()
+    {
+        // 5,200.00 (18%) con 10% de descuento + 190.00 exento.
+        var venta = Registrar(
+            [Linea(5200m, 10), Linea(190m, tasa: TasaItbis.Exento)],
+            [new DatosPago(MetodoPago.Efectivo, 5000m, null)]);
+
+        var cemento = venta.Lineas.First();
+        Assert.Equal(520m, cemento.Descuento);
+        Assert.Equal(4680m, cemento.Total);
+        Assert.Equal(3966.10m, cemento.BaseImponible);
+        Assert.Equal(713.90m, cemento.Itbis);
+
+        Assert.Equal(4870m, venta.Total);
+        Assert.Equal(520m, venta.Descuento);
+        Assert.Equal(713.90m, venta.Itbis);
+        Assert.Equal(venta.Total, venta.Subtotal + venta.Itbis);
+        Assert.Equal(130m, venta.Cambio);
+        Assert.Equal("C2-000045", venta.NumeroTexto);
+        Assert.Equal([1, 2], venta.Lineas.Select(l => l.Orden));
+    }
+
+    [Fact]
+    public void Acepta_pagos_mixtos_con_dos_tarjetas_y_efectivo()
+    {
+        var venta = Registrar(
+            [Linea(7489m)],
+            [
+                new DatosPago(MetodoPago.Tarjeta, 3000m, "APR-1"),
+                new DatosPago(MetodoPago.Tarjeta, 2489m, "APR-2"),
+                new DatosPago(MetodoPago.Efectivo, 2500m, null),
+            ]);
+
+        Assert.Equal(3, venta.Pagos.Count);
+        Assert.Equal(500m, venta.Cambio);
+    }
+
+    [Fact]
+    public void Rechaza_pago_insuficiente_y_tarjeta_que_supera_el_total()
+    {
+        var falta = Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 60m, null)]));
+        Assert.Contains("Falta cobrar RD$ 40.00", falta.Message);
+
+        var tarjeta = Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Tarjeta, 120m, null)]));
+        Assert.Contains("solo el efectivo da cambio", tarjeta.Message);
+
+        Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Credito, 100m, null)]));
+        Assert.Throws<DominioException>(() => Registrar([], [new DatosPago(MetodoPago.Efectivo, 1m, null)]));
+        Assert.Throws<DominioException>(() => Registrar([Linea(100m, descuento: 120)], [new DatosPago(MetodoPago.Efectivo, 100m, null)]));
+    }
+
+    [Fact]
+    public void El_credito_fiscal_exige_rnc_o_cedula_valido()
+    {
+        Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],
+            new ClienteVenta("Constructora", null), TipoComprobanteFiscal.CreditoFiscal));
+
+        var invalido = Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],
+            new ClienteVenta("Constructora", "1234"), TipoComprobanteFiscal.CreditoFiscal));
+        Assert.Equal(Venta.DocumentoInvalido, invalido.Message);
+
+        var venta = Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],
+            new ClienteVenta("Constructora", "1-01-00000-1"), TipoComprobanteFiscal.CreditoFiscal);
+        Assert.Equal("101000001", venta.ClienteDocumento);
+
+        Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],
+            tipo: TipoComprobanteFiscal.NotaCredito));
+    }
+
+    [Fact]
+    public void El_cuadre_resta_el_cambio_y_los_retiros()
+    {
+        var cuadre = CuadreTurno.Calcular(
+            fondoInicial: 5000m,
+            cantidadVentas: 3,
+            totalVendido: 9000m,
+            pagosBrutos:
+            [
+                new CobroPorMetodo(MetodoPago.Efectivo, 2, 6500m),
+                new CobroPorMetodo(MetodoPago.Tarjeta, 1, 3000m),
+            ],
+            cambioEntregado: 500m,
+            movimientos:
+            [
+                (TipoMovimientoCaja.Entrada, 1000m),
+                (TipoMovimientoCaja.Salida, 200m),
+                (TipoMovimientoCaja.Retiro, 4000m),
+            ]);
+
+        Assert.Equal(6000m, cuadre.VentasEfectivo);
+        Assert.Equal(3000m, cuadre.Cobros.Single(c => c.Metodo == MetodoPago.Tarjeta).Monto);
+        Assert.Equal(5000m + 6000m + 1000m - 200m - 4000m, cuadre.EfectivoEsperado);
+        Assert.Equal(1, cuadre.CantidadRetiros);
+    }
+
+    [Fact]
+    public void El_cierre_con_diferencia_mayor_a_la_tolerancia_exige_motivo_y_supervisor()
+    {
+        var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 5000m, DateTimeOffset.UtcNow);
+        ConteoDenominacion[] conteo = [new(2000m, 12), new(500m, 2)]; // 25,000
+
+        var sinAutorizacion = Assert.Throws<DominioException>(() =>
+            turno.Cerrar(25100m, 30000m, conteo, null, 50m, null, null, "cajero", DateTimeOffset.UtcNow));
+        Assert.Contains("supera la tolerancia", sinAutorizacion.Message);
+        Assert.True(turno.EstaAbierto);
+
+        turno.Cerrar(25100m, 30000m, conteo, null, 50m, "Faltante en cambio", "supervisor", "cajero", DateTimeOffset.UtcNow);
+
+        Assert.False(turno.EstaAbierto);
+        Assert.Equal(25000m, turno.EfectivoContado);
+        Assert.Equal(-100m, turno.Diferencia);
+        Assert.Equal("supervisor", turno.AutorizadoPor);
+        Assert.Equal(2, turno.Denominaciones.Count);
+        Assert.Throws<DominioException>(() => turno.Cerrar(0, 0, [], 0, 50m, null, null, "cajero", DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void El_cierre_dentro_de_la_tolerancia_no_requiere_autorizacion()
+    {
+        var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 1000m, DateTimeOffset.UtcNow);
+
+        turno.Cerrar(1000m, 0m, [], 980m, 50m, null, "supervisor", "cajero", DateTimeOffset.UtcNow);
+
+        Assert.Equal(-20m, turno.Diferencia);
+        Assert.Null(turno.AutorizadoPor);
+        Assert.Empty(turno.Denominaciones);
+    }
+
+    [Fact]
+    public void Movimiento_de_caja_y_turno_validan_montos()
+    {
+        Assert.Throws<DominioException>(() => new Turno(Terminal, Usuario, "cajero", "Juan", -1m, DateTimeOffset.UtcNow));
+        Assert.Throws<DominioException>(() => new MovimientoCaja(TurnoId, Terminal, TipoMovimientoCaja.Retiro, 0m, "Retiro", "cajero", null, DateTimeOffset.UtcNow));
+        Assert.Throws<DominioException>(() => new MovimientoCaja(TurnoId, Terminal, TipoMovimientoCaja.Retiro, 10m, " ", "cajero", null, DateTimeOffset.UtcNow));
+        Assert.True(TiposMovimientoCaja.RestaEfectivo(TipoMovimientoCaja.Salida));
+        Assert.False(TiposMovimientoCaja.RestaEfectivo(TipoMovimientoCaja.Entrada));
+    }
+}

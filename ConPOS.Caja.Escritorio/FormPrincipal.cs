@@ -20,6 +20,10 @@ internal sealed class FormPrincipal : Form
         };
         blazor.RootComponents.Add<Raiz>("#app");
 
+        // F5 (recargar), Ctrl+P, F12... son del navegador: se desactivan para que las teclas de función
+        // lleguen al punto de venta (F12 = Cobrar) y un F5 no borre la venta en curso.
+        blazor.BlazorWebViewInitialized += (_, e) => e.WebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
+
         Controls.Add(blazor);
     }
 }

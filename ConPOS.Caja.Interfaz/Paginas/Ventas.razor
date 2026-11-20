@@ -1,0 +1,77 @@
+@page "/ventas"
+@inject ITurnoService Turnos
+@inject IPosLocal Pos
+@inject IServicioImpresion Impresion
+@inject ISnackbar Avisos
+
+<PageTitle>Ventas del turno · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Ventas del turno</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Solo esta caja. Las reimpresiones salen marcadas como COPIA y quedan registradas.</MudText>
+
+@if (_turno is null)
+{
+    <MudAlert Severity="Severity.Info">No hay un turno abierto.</MudAlert>
+}
+else if (_ventas.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Todavía no hay ventas en este turno.</MudAlert>
+}
+else
+{
+    <MudPaper Elevation="1" Class="pa-2">
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead>
+                <tr><th>Venta</th><th>Hora</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th><th>Reimprimir</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in _ventas)
+                {
+                    <tr>
+                        <td><b>@v.Numero</b></td>
+                        <td>@v.Fecha.ToLocalTime().ToString("HH:mm")</td>
+                        <td>@v.Cliente</td>
+                        <td>@TiposComprobante.Codigo(v.TipoComprobante)</td>
+                        <td>@v.FormasPago</td>
+                        <td style="text-align:right">@v.Total.ToString("N2")</td>
+                        <td>
+                            <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.Termica77)">Térmica</MudButton>
+                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.Carta)">Carta</MudButton>
+                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
+                            </MudButtonGroup>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudText Typo="Typo.body2" Class="pa-2">@_ventas.Count venta(s) · Total RD$ @_ventas.Sum(v => v.Total).ToString("N2")</MudText>
+    </MudPaper>
+}
+
+@code {
+    private Turno? _turno;
+    private IReadOnlyList<VentaResumenDto> _ventas = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _turno = await Turnos.ObtenerAbiertoAsync(CancellationToken.None);
+        if (_turno is not null)
+        {
+            _ventas = await Pos.ListarVentasAsync(_turno.Id, CancellationToken.None);
+        }
+    }
+
+    private async Task ReimprimirAsync(Guid ventaId, FormatoImpresion formato)
+    {
+        var resultado = await Impresion.ImprimirVentaAsync(ventaId, formato, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        if (!resultado.Exitoso)
+        {
+            Avisos.Add(resultado.Mensaje!, Severity.Warning);
+        }
+        else
+        {
+            Avisos.Add(resultado.ArchivoPdf is { } pdf ? $"Copia guardada en {pdf}" : "Copia enviada a la impresora.", Severity.Success);
+        }
+    }
+}

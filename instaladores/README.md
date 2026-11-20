@@ -59,6 +59,18 @@ Archivos de la caja en `C:\ProgramData\ConPOS\Caja\`:
 
 La caja necesita **WebView2 Runtime**: viene con Windows 11; en Windows 10 hay que instalarlo.
 
+### Impresora y gaveta de la caja
+
+1. Instale el driver de la impresora térmica (ESC/POS, 77-80 mm) en Windows. La gaveta se conecta a la
+   impresora.
+2. En la caja, entre con un supervisor o administrador → **Configuración**:
+   - **Impresora térmica:** elíjala de la lista y escriba los caracteres por línea (42 es lo normal).
+   - **Gaveta:** active "Abrir la gaveta al cobrar en efectivo".
+   - **Formato predeterminado:** térmica, carta o PDF.
+3. Pulse **Imprimir prueba**: la regla de números debe salir completa en una línea y las tildes, bien.
+4. Para PDF hace falta la impresora "Microsoft Print to PDF" de Windows (viene instalada en Windows 10
+   y 11). Los PDF se guardan en `Documentos\ConPOS\Documentos` o en la carpeta configurada.
+
 ### Publicar una actualización para las cajas
 
 ```powershell

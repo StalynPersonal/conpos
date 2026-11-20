@@ -1,0 +1,88 @@
+@page "/apertura"
+@inject ITurnoService Turnos
+@inject IParametrosLocales Parametros
+@inject ISesionCaja Sesion
+@inject NavigationManager Navegacion
+
+<PageTitle>Apertura de turno · ConPOS</PageTitle>
+
+<MudGrid Justify="Justify.Center" Class="mt-8">
+    <MudItem xs="12" sm="8" md="5">
+        <MudPaper Elevation="2" Class="pa-6">
+            <MudText Typo="Typo.h5" Class="mb-1">Apertura de turno</MudText>
+            <MudText Typo="Typo.body2" Class="mb-6">
+                Cajero: <b>@Sesion.Actual?.NombreCompleto</b> · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+            </MudText>
+
+            @if (!Sesion.TienePermiso(Permisos.AbrirCerrarTurno))
+            {
+                <MudAlert Severity="Severity.Warning">Su usuario no tiene permiso para abrir turnos.</MudAlert>
+            }
+            else
+            {
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+                }
+
+                <MudNumericField T="decimal" @bind-Value="_fondo" Label="Fondo inicial (efectivo en la gaveta)" Variant="Variant.Outlined"
+                                 Format="N2" Min="0" Adornment="Adornment.Start" AdornmentText="RD$" AutoFocus="true" Immediate="true"
+                                 OnKeyUp="AlPresionarTecla" Class="mb-4" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                           OnClick="AbrirAsync" Disabled="_abriendo">
+                    Abrir turno
+                </MudButton>
+                <MudText Typo="Typo.caption" Class="mt-3" Style="display:block;">
+                    Cuente el efectivo de la gaveta antes de abrir. Al cerrar el turno se compara con lo esperado.
+                </MudText>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private decimal _fondo;
+    private string? _error;
+    private bool _abriendo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Turnos.ObtenerAbiertoAsync(CancellationToken.None) is not null)
+        {
+            Navegacion.NavigateTo("/pos", replace: true);
+            return;
+        }
+
+        _fondo = (await Parametros.ObtenerAsync(CancellationToken.None)).FondoSugerido;
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AbrirAsync();
+        }
+    }
+
+    private async Task AbrirAsync()
+    {
+        if (_abriendo)
+        {
+            return;
+        }
+
+        _abriendo = true;
+        _error = null;
+        var resultado = await Turnos.AbrirAsync(_fondo, CancellationToken.None);
+        _abriendo = false;
+
+        if (resultado.Exitoso)
+        {
+            Navegacion.NavigateTo("/pos");
+        }
+        else
+        {
+            _error = resultado.Error;
+        }
+    }
+}

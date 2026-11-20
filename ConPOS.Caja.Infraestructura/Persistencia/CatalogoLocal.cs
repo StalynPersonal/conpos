@@ -1,5 +1,6 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Codigo, cancellationToken);
 
         // Existencia estimada (solo si la caja ya está registrada y sabe de qué almacén vende).
-        var almacenId = await db.Configuracion.Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken);
+        var almacenId = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken);
         var existencias = almacenId is { } almacen
             ? await InventarioLocal.CalcularAsync(db, almacen, productos.Select(p => p.Id).ToList(), cancellationToken)
             : [];

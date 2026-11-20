@@ -1,0 +1,108 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Caja.Aplicacion.Dtos;
+
+/// <summary>Resultado con valor: <see cref="Valor"/> si salió bien, o el mensaje para el usuario.</summary>
+public sealed record Resultado<T>(T? Valor, string? Error)
+{
+    public bool Exitoso => Error is null;
+
+    public static Resultado<T> Ok(T valor) => new(valor, null);
+    public static Resultado<T> Falla(string error) => new(default, error);
+}
+
+/// <summary>Configuración propia de esta caja (impresión y límites de operación).</summary>
+/// <param name="ColumnasTicket">Caracteres por línea de la impresora térmica (42 en 77-80 mm con letra normal).</param>
+/// <param name="DescuentoMaximoSinAutorizacion">Porcentaje que puede dar un usuario con permiso de descuento sin PIN de supervisor.</param>
+/// <param name="ToleranciaCierre">Diferencia de efectivo aceptada al cerrar sin autorización.</param>
+public sealed record ParametrosCajaDto(
+    FormatoImpresion FormatoPredeterminado,
+    string? ImpresoraTermica,
+    string? ImpresoraCarta,
+    int ColumnasTicket,
+    bool AbrirGaveta,
+    string? CarpetaPdf,
+    decimal DescuentoMaximoSinAutorizacion,
+    decimal ToleranciaCierre,
+    decimal FondoSugerido)
+{
+    public static ParametrosCajaDto Predeterminados { get; } = new(
+        FormatoImpresion.NoImprimir, null, null, 42, true, null, 10m, 50m, 0m);
+}
+
+public sealed record MovimientoCajaDto(
+    Guid Id, TipoMovimientoCaja Tipo, decimal Monto, string Motivo, string Usuario, string? AutorizadoPor, DateTimeOffset Fecha);
+
+public sealed record ResumenTurnoDto(Turno Turno, CuadreTurno Cuadre, IReadOnlyList<MovimientoCajaDto> Movimientos);
+
+public sealed record VentaResumenDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, TipoComprobanteFiscal TipoComprobante, decimal Total, string FormasPago);
+
+public sealed record VentaRegistradaDto(Guid Id, string Numero, decimal Total, decimal Cambio, ResultadoImpresion Impresion);
+
+/// <param name="ArchivoPdf">Ruta del PDF guardado (formato "No imprimir").</param>
+public sealed record ResultadoImpresion(bool Exitoso, string? Mensaje, string? ArchivoPdf = null)
+{
+    public static ResultadoImpresion Ok(string? archivoPdf = null) => new(true, null, archivoPdf);
+    public static ResultadoImpresion Falla(string mensaje) => new(false, mensaje);
+}
+
+/// <summary>Supervisor que autorizó una operación con su PIN.</summary>
+public sealed record SupervisorLocalDto(Guid Id, string NombreUsuario, string NombreCompleto, string HashPin, IReadOnlyList<string> Permisos);
+
+// ---------- Documentos para imprimir ----------
+
+public sealed record EncabezadoDocumento(
+    string Empresa, string Rnc, string? Direccion, string? Telefono, string Sucursal, int NumeroCaja);
+
+public sealed record LineaDocumentoDto(
+    string Codigo, string Descripcion, decimal Cantidad, string Unidad, decimal Precio,
+    decimal DescuentoPorcentaje, decimal Descuento, decimal Total, TasaItbis TasaItbis);
+
+public sealed record PagoDocumentoDto(string Metodo, decimal Monto, string? Referencia);
+
+public sealed record ItbisPorTasaDto(TasaItbis Tasa, decimal BaseImponible, decimal Itbis);
+
+public sealed record DocumentoVentaDto(
+    EncabezadoDocumento Encabezado,
+    string Numero,
+    DateTimeOffset Fecha,
+    string Cajero,
+    string Cliente,
+    string? ClienteDocumento,
+    TipoComprobanteFiscal TipoComprobante,
+    string? ENcf,
+    IReadOnlyList<LineaDocumentoDto> Lineas,
+    decimal Subtotal,
+    decimal Descuento,
+    IReadOnlyList<ItbisPorTasaDto> ItbisPorTasa,
+    decimal Itbis,
+    decimal Total,
+    IReadOnlyList<PagoDocumentoDto> Pagos,
+    decimal Cambio,
+    bool EsCopia);
+
+public enum Alineacion
+{
+    Izquierda,
+    Centro,
+    Derecha,
+}
+
+public sealed record LineaTexto(string Texto, Alineacion Alineacion = Alineacion.Izquierda, bool Negrita = false, bool Grande = false);
+
+/// <summary>Documento de texto de ancho fijo: ticket térmico, cuadre o comprobante de caja.</summary>
+public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<LineaTexto> Lineas)
+{
+    public string ComoTexto() => string.Join(Environment.NewLine, Lineas.Select(l => l.Texto));
+}
+
+/// <summary>Lo que se imprime en hoja carta o se guarda en PDF.</summary>
+public abstract record ContenidoPagina(string Titulo);
+
+public sealed record PaginaVenta(DocumentoVentaDto Venta) : ContenidoPagina($"Venta {Venta.Numero}");
+
+public sealed record PaginaTexto(DocumentoTexto Documento) : ContenidoPagina(Documento.Titulo);

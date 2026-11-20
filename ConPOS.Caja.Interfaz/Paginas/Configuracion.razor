@@ -1,0 +1,160 @@
+@page "/configuracion"
+@inject IParametrosLocales Parametros
+@inject IServicioImpresion Impresion
+@inject IAlmacenLocal Almacen
+@inject ISesionCaja Sesion
+@inject ISnackbar Avisos
+
+<PageTitle>Configuración de la caja · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Configuración de la caja</MudText>
+
+@if (!PuedeConfigurar)
+{
+    <MudAlert Severity="Severity.Warning">Solo un supervisor o un administrador puede cambiar la configuración de la caja.</MudAlert>
+}
+else if (_p is not null)
+{
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+    }
+
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Impresión</b></MudText>
+                <MudText Typo="Typo.caption">Formato predeterminado (el cajero puede cambiarlo al cobrar)</MudText>
+                <MudRadioGroup T="FormatoImpresion" @bind-Value="_p.Formato">
+                    <MudRadio Value="FormatoImpresion.Termica77" Color="Color.Primary">Térmica 77 mm</MudRadio>
+                    <MudRadio Value="FormatoImpresion.Carta" Color="Color.Primary">Carta 8½ × 11</MudRadio>
+                    <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>
+                </MudRadioGroup>
+
+                <MudSelect T="string" @bind-Value="_p.ImpresoraTermica" Label="Impresora térmica (ESC/POS)" Variant="Variant.Outlined" Class="mt-3" Clearable="true">
+                    @foreach (var i in _impresoras)
+                    {
+                        <MudSelectItem Value="i">@i</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudStack Row="true" Spacing="3" Class="mt-3" AlignItems="AlignItems.Center">
+                    <MudNumericField T="int" @bind-Value="_p.Columnas" Label="Caracteres por línea" Variant="Variant.Outlined" Min="32" Max="64"
+                                     HelperText="42 es lo normal en 77-80 mm" Style="max-width: 200px;" />
+                    <MudSwitch T="bool" @bind-Value="_p.AbrirGaveta" Color="Color.Primary" Label="Abrir la gaveta al cobrar en efectivo" />
+                </MudStack>
+
+                <MudSelect T="string" @bind-Value="_p.ImpresoraCarta" Label="Impresora de carta (vacío = predeterminada de Windows)" Variant="Variant.Outlined" Class="mt-3" Clearable="true">
+                    @foreach (var i in _impresoras)
+                    {
+                        <MudSelectItem Value="i">@i</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField @bind-Value="_p.CarpetaPdf" Label="Carpeta de los PDF (vacío = Documentos\ConPOS\Documentos)" Variant="Variant.Outlined" Class="mt-3" />
+
+                <MudStack Row="true" Spacing="2" Class="mt-4">
+                    <MudButton Variant="Variant.Outlined" OnClick="ProbarAsync" StartIcon="@Icons.Material.Filled.Print">Imprimir prueba</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="AbrirGavetaAsync" StartIcon="@Icons.Material.Filled.Inbox">Abrir gaveta</MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Límites de operación</b></MudText>
+                <MudNumericField T="decimal" @bind-Value="_p.DescuentoMaximo" Label="Descuento máximo sin PIN de supervisor" Variant="Variant.Outlined"
+                                 Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" Class="mb-3"
+                                 HelperText="Aplica a usuarios con permiso de descuento. Los demás siempre necesitan PIN." />
+                <MudNumericField T="decimal" @bind-Value="_p.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-3"
+                                 HelperText="Diferencia de efectivo aceptada sin autorización." />
+                <MudNumericField T="decimal" @bind-Value="_p.FondoSugerido" Label="Fondo inicial sugerido" Variant="Variant.Outlined" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" />
+            </MudPaper>
+
+            @if (_configuracion is not null)
+            {
+                <MudPaper Class="pa-4 mt-3" Elevation="1">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Datos de la caja</b></MudText>
+                    <MudText Typo="Typo.body2">@_configuracion.EmpresaNombre · RNC @_configuracion.EmpresaRnc</MudText>
+                    <MudText Typo="Typo.body2">Caja @_configuracion.NumeroCaja · @_configuracion.SucursalNombre</MudText>
+                    <MudText Typo="Typo.body2">Servidor: @_configuracion.UrlServidor</MudText>
+                </MudPaper>
+            }
+        </MudItem>
+    </MudGrid>
+
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="GuardarAsync">Guardar</MudButton>
+}
+
+@code {
+    private Editables? _p;
+    private IReadOnlyList<string> _impresoras = [];
+    private ConfiguracionCajaDto? _configuracion;
+    private string? _error;
+
+    private bool PuedeConfigurar => Sesion.TienePermiso(Permisos.Autorizar) || Sesion.TienePermiso(Permisos.AdminConfiguracion);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var p = await Parametros.ObtenerAsync(CancellationToken.None);
+        _p = new Editables
+        {
+            Formato = p.FormatoPredeterminado,
+            ImpresoraTermica = p.ImpresoraTermica,
+            ImpresoraCarta = p.ImpresoraCarta,
+            Columnas = p.ColumnasTicket,
+            AbrirGaveta = p.AbrirGaveta,
+            CarpetaPdf = p.CarpetaPdf,
+            DescuentoMaximo = p.DescuentoMaximoSinAutorizacion,
+            Tolerancia = p.ToleranciaCierre,
+            FondoSugerido = p.FondoSugerido,
+        };
+        _impresoras = Impresion.ImpresorasInstaladas();
+        _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None);
+    }
+
+    private ParametrosCajaDto Crear() => new(
+        _p!.Formato, _p.ImpresoraTermica, _p.ImpresoraCarta, _p.Columnas, _p.AbrirGaveta, _p.CarpetaPdf,
+        _p.DescuentoMaximo, _p.Tolerancia, _p.FondoSugerido);
+
+    private async Task GuardarAsync()
+    {
+        _error = null;
+        try
+        {
+            await Parametros.GuardarAsync(Crear(), CancellationToken.None);
+            await Almacen.RegistrarAuditoriaAsync("ConfiguracionCaja", "Caja", null, null, Sesion.Actual?.NombreUsuario, CancellationToken.None);
+            Avisos.Add("Configuración guardada.", Severity.Success);
+        }
+        catch (ConPOS.Comun.Dominio.Excepciones.DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ProbarAsync()
+    {
+        var resultado = await Impresion.ImprimirPruebaAsync(Crear(), CancellationToken.None);
+        Avisos.Add(resultado.Exitoso ? resultado.ArchivoPdf is { } pdf ? $"Prueba guardada en {pdf}" : "Prueba enviada." : resultado.Mensaje!,
+            resultado.Exitoso ? Severity.Success : Severity.Warning);
+    }
+
+    private async Task AbrirGavetaAsync()
+    {
+        var resultado = await Impresion.AbrirGavetaAsync(CancellationToken.None);
+        Avisos.Add(resultado.Exitoso ? "Gaveta abierta." : resultado.Mensaje!, resultado.Exitoso ? Severity.Success : Severity.Warning);
+    }
+
+    private sealed class Editables
+    {
+        public FormatoImpresion Formato { get; set; }
+        public string? ImpresoraTermica { get; set; }
+        public string? ImpresoraCarta { get; set; }
+        public int Columnas { get; set; }
+        public bool AbrirGaveta { get; set; }
+        public string? CarpetaPdf { get; set; }
+        public decimal DescuentoMaximo { get; set; }
+        public decimal Tolerancia { get; set; }
+        public decimal FondoSugerido { get; set; }
+    }
+}

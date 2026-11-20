@@ -1,4 +1,6 @@
 using ConPOS.Caja.Aplicacion;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Escritorio.Impresion;
 using ConPOS.Caja.Infraestructura;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -47,6 +49,8 @@ internal static class Program
             builder.Services
                 .AddCajaAplicacion()
                 .AddCajaInfraestructura(builder.Configuration);
+            // Carta y PDF con GDI+ (reemplaza el servicio sin interfaz gráfica de la infraestructura).
+            builder.Services.AddSingleton<IImpresoraPaginas, ImpresoraPaginasGdi>();
             builder.Services.AddSingleton<FormPrincipal>();
 
             using var host = builder.Build();

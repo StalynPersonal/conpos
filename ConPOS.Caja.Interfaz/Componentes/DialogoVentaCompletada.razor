@@ -1,0 +1,35 @@
+<MudDialog DefaultFocus="DefaultFocus.LastChild">
+    <TitleContent>Venta @Venta.Numero registrada</TitleContent>
+    <DialogContent>
+        <MudStack AlignItems="AlignItems.Center" Spacing="2" Style="min-width: 380px;" Class="py-2">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Style="font-size: 4rem;" />
+            <MudText Typo="Typo.body1">Total: RD$ @Venta.Total.ToString("N2")</MudText>
+            @if (Venta.Cambio > 0)
+            {
+                <MudText Typo="Typo.subtitle1">Cambio a devolver</MudText>
+                <span class="pos-total">RD$ @Venta.Cambio.ToString("N2")</span>
+            }
+            @if (!Venta.Impresion.Exitoso)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-2">
+                    @Venta.Impresion.Mensaje Puede reimprimirla desde "Ventas del turno".
+                </MudAlert>
+            }
+            else if (Venta.Impresion.ArchivoPdf is { } pdf)
+            {
+                <MudText Typo="Typo.caption">PDF guardado en: @pdf</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="() => MudDialog.Close()" >
+            Nueva venta (Enter)
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired] public VentaRegistradaDto Venta { get; set; } = default!;
+}

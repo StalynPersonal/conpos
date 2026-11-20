@@ -1,0 +1,344 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
+
+namespace ConPOS.Comun.Dominio.Ventas;
+
+public enum MetodoPago
+{
+    Efectivo = 1,
+    Tarjeta = 2,
+    Transferencia = 3,
+    Cheque = 4,
+
+    /// <summary>Venta a crédito (cuentas por cobrar): fase 10.</summary>
+    Credito = 5,
+}
+
+public enum FormatoImpresion
+{
+    Termica77 = 1,
+    Carta = 2,
+
+    /// <summary>No se imprime: se guarda un PDF.</summary>
+    NoImprimir = 3,
+}
+
+public static class MetodosPago
+{
+    public static string Nombre(MetodoPago metodo) => metodo switch
+    {
+        MetodoPago.Efectivo => "Efectivo",
+        MetodoPago.Tarjeta => "Tarjeta",
+        MetodoPago.Transferencia => "Transferencia",
+        MetodoPago.Cheque => "Cheque",
+        MetodoPago.Credito => "Crédito",
+        _ => metodo.ToString(),
+    };
+}
+
+/// <param name="Importe">Cantidad × precio de la unidad vendida, con ITBIS y antes del descuento.</param>
+/// <param name="AutorizadoPor">Supervisor que autorizó el descuento, si hizo falta.</param>
+public sealed record DatosLineaVenta(
+    Guid Id,
+    Guid ProductoId,
+    string Codigo,
+    string Descripcion,
+    Guid UnidadId,
+    string Unidad,
+    decimal Cantidad,
+    decimal CantidadBase,
+    decimal PrecioUnitario,
+    decimal Importe,
+    decimal DescuentoPorcentaje,
+    TasaItbis TasaItbis,
+    string? Etiqueta,
+    string? AutorizadoPor);
+
+public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia);
+
+public sealed record ClienteVenta(string Nombre, string? Documento)
+{
+    public const string ConsumidorFinal = "Consumidor final";
+
+    public static ClienteVenta Consumidor { get; } = new(ConsumidorFinal, null);
+}
+
+/// <summary>
+/// Venta hecha en una caja. Es inmutable una vez registrada: los errores se corrigen con una
+/// devolución (nota de crédito, fase 10). Guarda una copia de precio, descripción e ITBIS de cada
+/// línea, así un cambio posterior del catálogo no la altera.
+/// </summary>
+public sealed class Venta : BaseEntity
+{
+    public const string DocumentoInvalido = "El RNC debe tener 9 dígitos o la cédula 11.";
+
+    private readonly List<LineaVenta> _lineas = [];
+    private readonly List<PagoVenta> _pagos = [];
+
+    private Venta() { }
+
+    private Venta(Guid id) : base(id) { }
+
+    public Guid TerminalId { get; private set; }
+    public int NumeroCaja { get; private set; }
+    public Guid TurnoId { get; private set; }
+
+    /// <summary>Número consecutivo de la venta en esta caja (sin huecos).</summary>
+    public long Numero { get; private set; }
+
+    public DateTimeOffset Fecha { get; private set; }
+    public Guid UsuarioId { get; private set; }
+    public string Usuario { get; private set; } = string.Empty;
+    public string ClienteNombre { get; private set; } = string.Empty;
+    public string? ClienteDocumento { get; private set; }
+    public TipoComprobanteFiscal TipoComprobante { get; private set; }
+
+    /// <summary>e-NCF asignado. Se completa con la asignación de secuencias (fase 8).</summary>
+    public string? ENcf { get; private set; }
+
+    /// <summary>Suma de las bases imponibles (sin ITBIS, después del descuento).</summary>
+    public decimal Subtotal { get; private set; }
+
+    public decimal Descuento { get; private set; }
+    public decimal Itbis { get; private set; }
+    public decimal Total { get; private set; }
+
+    /// <summary>Efectivo devuelto al cliente.</summary>
+    public decimal Cambio { get; private set; }
+
+    public IReadOnlyCollection<LineaVenta> Lineas => _lineas;
+    public IReadOnlyCollection<PagoVenta> Pagos => _pagos;
+
+    public string NumeroTexto => FormatearNumero(NumeroCaja, Numero);
+
+    public decimal CantidadArticulos => _lineas.Sum(l => l.Cantidad);
+
+    public static string FormatearNumero(int numeroCaja, long numero) => $"C{numeroCaja}-{numero:D6}";
+
+    public static Venta Registrar(
+        Guid id,
+        Guid terminalId,
+        int numeroCaja,
+        Guid turnoId,
+        long numero,
+        DateTimeOffset fecha,
+        Guid usuarioId,
+        string usuario,
+        ClienteVenta cliente,
+        TipoComprobanteFiscal tipoComprobante,
+        IReadOnlyCollection<DatosLineaVenta> lineas,
+        IReadOnlyCollection<DatosPago> pagos)
+    {
+        if (numero < 1)
+        {
+            throw new DominioException("El número de la venta debe ser mayor que cero.");
+        }
+
+        if (lineas.Count == 0)
+        {
+            throw new DominioException("La venta no tiene artículos.");
+        }
+
+        var venta = new Venta(id)
+        {
+            TerminalId = Guardia.Id(terminalId, "La caja"),
+            NumeroCaja = numeroCaja,
+            TurnoId = Guardia.Id(turnoId, "El turno"),
+            Numero = numero,
+            Fecha = fecha,
+            UsuarioId = Guardia.Id(usuarioId, "El usuario"),
+            Usuario = Guardia.Texto(usuario, "El usuario", 50),
+        };
+
+        venta.EstablecerCliente(cliente, tipoComprobante);
+
+        var orden = 1;
+        foreach (var datos in lineas)
+        {
+            venta._lineas.Add(new LineaVenta(venta.Id, orden++, datos));
+        }
+
+        venta.Descuento = venta._lineas.Sum(l => l.Descuento);
+        venta.Subtotal = venta._lineas.Sum(l => l.BaseImponible);
+        venta.Itbis = venta._lineas.Sum(l => l.Itbis);
+        venta.Total = venta._lineas.Sum(l => l.Total);
+
+        venta.RegistrarPagos(pagos);
+        return venta;
+    }
+
+    /// <summary>Lo asigna la fase 8 (secuencias e-NCF).</summary>
+    public void AsignarENcf(string encf) => ENcf = Guardia.Texto(encf, "El e-NCF", 13);
+
+    /// <summary>Normaliza un RNC o cédula: quita guiones y espacios. Devuelve null si está vacío.</summary>
+    public static string? NormalizarDocumento(string? documento)
+    {
+        if (string.IsNullOrWhiteSpace(documento))
+        {
+            return null;
+        }
+
+        var limpio = new string(documento.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray());
+        return limpio.All(char.IsAsciiDigit) && limpio.Length is 9 or 11
+            ? limpio
+            : throw new DominioException(DocumentoInvalido);
+    }
+
+    private void EstablecerCliente(ClienteVenta cliente, TipoComprobanteFiscal tipo)
+    {
+        if (tipo is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.CreditoFiscal or TipoComprobanteFiscal.Gubernamental))
+        {
+            throw new DominioException("En la caja solo se emiten comprobantes de consumo (E32), crédito fiscal (E31) o gubernamental (E45).");
+        }
+
+        var documento = NormalizarDocumento(cliente.Documento);
+        if (tipo != TipoComprobanteFiscal.Consumo && documento is null)
+        {
+            throw new DominioException("El comprobante de crédito fiscal o gubernamental requiere el RNC o la cédula del cliente.");
+        }
+
+        ClienteNombre = string.IsNullOrWhiteSpace(cliente.Nombre)
+            ? ClienteVenta.ConsumidorFinal
+            : Guardia.Texto(cliente.Nombre, "El nombre del cliente", 150);
+        ClienteDocumento = documento;
+        TipoComprobante = tipo;
+    }
+
+    private void RegistrarPagos(IReadOnlyCollection<DatosPago> pagos)
+    {
+        if (pagos.Count == 0)
+        {
+            throw new DominioException("Indique al menos una forma de pago.");
+        }
+
+        if (pagos.Any(p => p.Monto <= 0))
+        {
+            throw new DominioException("Cada pago debe tener un monto mayor que cero.");
+        }
+
+        if (pagos.Any(p => p.Metodo == MetodoPago.Credito))
+        {
+            throw new DominioException("La venta a crédito todavía no está disponible en la caja.");
+        }
+
+        if (pagos.Any(p => !Enum.IsDefined(p.Metodo)))
+        {
+            throw new DominioException("Forma de pago no reconocida.");
+        }
+
+        var sinEfectivo = pagos.Where(p => p.Metodo != MetodoPago.Efectivo).Sum(p => p.Monto);
+        if (sinEfectivo > Total)
+        {
+            throw new DominioException("Los pagos con tarjeta, transferencia o cheque no pueden superar el total: solo el efectivo da cambio.");
+        }
+
+        var recibido = pagos.Sum(p => p.Monto);
+        if (recibido < Total)
+        {
+            throw new DominioException($"Falta cobrar RD$ {Total - recibido:N2}.");
+        }
+
+        foreach (var pago in pagos)
+        {
+            _pagos.Add(new PagoVenta(Id, pago));
+        }
+
+        Cambio = recibido - Total;
+    }
+}
+
+public sealed class LineaVenta : BaseEntity
+{
+    private LineaVenta() { }
+
+    internal LineaVenta(Guid ventaId, int orden, DatosLineaVenta datos) : base(datos.Id)
+    {
+        if (datos.Cantidad <= 0 || datos.CantidadBase <= 0)
+        {
+            throw new DominioException("La cantidad debe ser mayor que cero.");
+        }
+
+        if (datos.PrecioUnitario < 0 || datos.Importe < 0)
+        {
+            throw new DominioException("El precio no puede ser negativo.");
+        }
+
+        if (datos.DescuentoPorcentaje is < 0 or > 100)
+        {
+            throw new DominioException("El descuento debe estar entre 0% y 100%.");
+        }
+
+        VentaId = ventaId;
+        Orden = orden;
+        ProductoId = Guardia.Id(datos.ProductoId, "El producto");
+        Codigo = Guardia.Texto(datos.Codigo, "El código", 30);
+        Descripcion = Guardia.Texto(datos.Descripcion, "La descripción", 200);
+        UnidadId = Guardia.Id(datos.UnidadId, "La unidad");
+        Unidad = Guardia.Texto(datos.Unidad, "La unidad", 10);
+        Cantidad = datos.Cantidad;
+        CantidadBase = datos.CantidadBase;
+        PrecioUnitario = datos.PrecioUnitario;
+        Importe = datos.Importe;
+        DescuentoPorcentaje = datos.DescuentoPorcentaje;
+        Descuento = Montos.Redondear(datos.Importe * datos.DescuentoPorcentaje / 100m);
+        Total = Importe - Descuento;
+        TasaItbis = datos.TasaItbis;
+        (BaseImponible, Itbis) = Catalogo.Itbis.Desglosar(Total, datos.TasaItbis);
+        Etiqueta = Guardia.TextoOpcional(datos.Etiqueta, "La etiqueta", 50);
+        AutorizadoPor = datos.AutorizadoPor;
+    }
+
+    public Guid VentaId { get; private set; }
+    public int Orden { get; private set; }
+    public Guid ProductoId { get; private set; }
+    public string Codigo { get; private set; } = string.Empty;
+    public string Descripcion { get; private set; } = string.Empty;
+    public Guid UnidadId { get; private set; }
+    public string Unidad { get; private set; } = string.Empty;
+    public decimal Cantidad { get; private set; }
+
+    /// <summary>Cantidad en unidad base: la que sale del inventario.</summary>
+    public decimal CantidadBase { get; private set; }
+
+    /// <summary>Precio de la unidad vendida, con ITBIS.</summary>
+    public decimal PrecioUnitario { get; private set; }
+
+    public decimal Importe { get; private set; }
+    public decimal DescuentoPorcentaje { get; private set; }
+    public decimal Descuento { get; private set; }
+
+    /// <summary>Importe menos descuento, con ITBIS.</summary>
+    public decimal Total { get; private set; }
+
+    public decimal BaseImponible { get; private set; }
+    public decimal Itbis { get; private set; }
+    public TasaItbis TasaItbis { get; private set; }
+
+    /// <summary>Escalón de precio aplicado (ej. "Mayorista").</summary>
+    public string? Etiqueta { get; private set; }
+
+    public string? AutorizadoPor { get; private set; }
+}
+
+public sealed class PagoVenta : BaseEntity
+{
+    private PagoVenta() { }
+
+    internal PagoVenta(Guid ventaId, DatosPago datos)
+    {
+        VentaId = ventaId;
+        Metodo = datos.Metodo;
+        Monto = datos.Monto;
+        Referencia = Guardia.TextoOpcional(datos.Referencia, "La referencia", 60);
+    }
+
+    public Guid VentaId { get; private set; }
+    public MetodoPago Metodo { get; private set; }
+
+    /// <summary>Lo entregado con este método. En efectivo puede superar lo que falta: la diferencia es el cambio.</summary>
+    public decimal Monto { get; private set; }
+
+    public string? Referencia { get; private set; }
+}

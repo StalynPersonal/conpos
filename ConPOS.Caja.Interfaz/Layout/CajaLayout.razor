@@ -4,6 +4,8 @@
 @inject IRegistroCajaService Registro
 @inject ISesionCaja Sesion
 @inject IAutenticacionLocalService Autenticacion
+@inject IAlmacenLocal Almacen
+@inject IPosLocal Pos
 @inject NavigationManager Navegacion
 
 <MudThemeProvider Theme="TemaCaja.Tema" />
@@ -14,23 +16,40 @@
 @if (_listo)
 {
     <MudLayout>
-        <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudAppBar Elevation="1" Color="Color.Primary" Dense="true">
             <MudText Typo="Typo.h6"><b>ConPOS</b></MudText>
-            <MudText Typo="Typo.body1" Class="ml-3">Caja</MudText>
+            <MudText Typo="Typo.body2" Class="ml-3 mr-4">@_caja</MudText>
+
+            <MudButton Href="/pos" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.PointOfSale">Vender</MudButton>
+            <MudButton Href="/ventas" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ReceiptLong">Ventas del turno</MudButton>
+            <MudButton Href="/movimientos" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.SwapVert">Movimientos</MudButton>
+            <MudButton Href="/cierre" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.LockClock">Cierre</MudButton>
+            <MudButton Href="/estado" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Info">Estado</MudButton>
+            <MudButton Href="/configuracion" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Settings">Configuración</MudButton>
+
             <MudSpacer />
+            @if (_turno is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit" Icon="@Icons.Material.Filled.Schedule">
+                    Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("HH:mm")
+                </MudChip>
+            }
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit" Icon="@Icons.Material.Filled.Sync">
+                Pendientes de enviar: @_pendientes
+            </MudChip>
             @if (_estado is not null)
             {
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit"
                          Icon="@(_estado.ServidorDisponible ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)">
-                    @(_estado.ServidorDisponible ? "Servidor en línea" : "Sin conexión con el servidor")
+                    @(_estado.ServidorDisponible ? "Servidor en línea" : "Sin conexión")
                 </MudChip>
             }
-            <MudText Typo="Typo.body2" Class="ml-4 mr-3">@Sesion.Actual?.NombreCompleto</MudText>
+            <MudText Typo="Typo.body2" Class="ml-3 mr-3">@Sesion.Actual?.NombreCompleto</MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Inherit" Size="Size.Small" OnClick="SalirAsync">Salir</MudButton>
         </MudAppBar>
 
         <MudMainContent>
-            <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-6">
+            <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-4">
                 @Body
             </MudContainer>
         </MudMainContent>
@@ -41,6 +60,9 @@
     private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
     private readonly CancellationTokenSource _cancelacion = new();
     private EstadoConexionDto? _estado;
+    private Turno? _turno;
+    private int _pendientes;
+    private string _caja = "";
     private bool _listo;
 
     protected override async Task OnInitializedAsync()
@@ -58,8 +80,14 @@
             return;
         }
 
+        if (await Almacen.ObtenerConfiguracionAsync(_cancelacion.Token) is { } configuracion)
+        {
+            _caja = $"Caja {configuracion.NumeroCaja} · {configuracion.SucursalNombre}";
+        }
+
         _listo = true;
-        await VerificarAsync();
+        Navegacion.LocationChanged += AlNavegar;
+        await ActualizarAsync();
         _ = RevisarPeriodicamenteAsync();
     }
 
@@ -70,7 +98,7 @@
         {
             while (await temporizador.WaitForNextTickAsync(_cancelacion.Token))
             {
-                await VerificarAsync();
+                await ActualizarAsync();
                 await InvokeAsync(StateHasChanged);
             }
         }
@@ -79,8 +107,25 @@
         }
     }
 
-    private async Task VerificarAsync() =>
+    /// <summary>Al cambiar de pantalla se refrescan el turno y los pendientes (una venta los cambia).</summary>
+    private void AlNavegar(object? sender, LocationChangedEventArgs e) =>
+        _ = InvokeAsync(async () =>
+        {
+            await ActualizarLocalAsync();
+            StateHasChanged();
+        });
+
+    private async Task ActualizarAsync()
+    {
+        await ActualizarLocalAsync();
         _estado = await MonitorConexion.VerificarAsync(_cancelacion.Token);
+    }
+
+    private async Task ActualizarLocalAsync()
+    {
+        _turno = await Pos.ObtenerTurnoAbiertoAsync(_cancelacion.Token);
+        _pendientes = await Pos.ContarOperacionesPendientesAsync(_cancelacion.Token);
+    }
 
     private async Task SalirAsync()
     {
@@ -90,6 +135,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        Navegacion.LocationChanged -= AlNavegar;
         await _cancelacion.CancelAsync();
         _cancelacion.Dispose();
     }
