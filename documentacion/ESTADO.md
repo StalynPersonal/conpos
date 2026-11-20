@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 12)
+Última actualización: 20/11/2026 (fase 13)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -15,8 +15,61 @@
 | 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | Completa (falta la certificación ante la DGII) |
 | 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | Completa |
 | 11 | Compras y recepción, cuentas por pagar y gastos | Completa |
-| 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | **Completa** |
-| 13 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | Completa |
+| 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | **Completa** |
+| 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 13 — qué quedó hecho
+
+Decisiones y mediciones en `ADR/0015-pruebas-de-integracion-y-concurrencia.md`.
+
+**Pruebas de integración** (cajas SQLite reales + servidor PostgreSQL real)
+- Ayudante común `EntornoIntegracion`: productos, cajas registradas y "red interrumpible" (caída o respuesta perdida).
+  Las pruebas de integración anteriores ahora lo usan.
+- **4 cajas sin conexión venden el mismo producto** (16 de 10) y sincronizan a la vez. Se verifica:
+  - Inventario central −6 y kardex con 12 ventas al costo.
+  - e-NCF únicos y dentro del bloque de cada caja.
+  - Existencia real devuelta a cada caja; sin reenvíos.
+  - Reportes consolidados de las 4 cajas sin avisos; existencias negativas en reposición.
+  - El panel ve las cajas sin pendientes ni huecos.
+- **3 cajas sin conexión venden a crédito y cobran abonos al mismo cliente** y sincronizan a la vez: saldo 900 y
+  3 cuentas de 300, también en las cajas.
+- **Respuesta perdida** a mitad de la sincronización: el reintento no duplica nada.
+- **60 ventas sin conexión** enviadas en lotes de 50, con operaciones y e-NCF consecutivos.
+- **Caja perdida sin respaldo**, con licencia de 1 caja:
+  - La reinstalada no entra mientras la vieja siga activa.
+  - Baja de la vieja; conciliación con 2 usadas y el resto libre; ANECF enviado a la DGII.
+  - La vieja ya no sincroniza.
+  - La reinstalada entra con UUID y bloque nuevos y vende.
+
+**Defecto corregido: actualizaciones perdidas del inventario con cajas sincronizando a la vez**
+- Lo destapó la prueba de 4 cajas: la existencia quedaba en −2 en vez de −6.
+- `SincronizacionService` descarta lo que queda en memoria después de cada operación del lote.
+- `InventarioRepository` vuelve a bloquear (`FOR UPDATE`) y relee una existencia que viene de una transacción anterior.
+- Prueba determinista nueva en el servidor (`ConcurrenciaServidorTests`): sin la corrección da 7 en vez de 4.
+
+**Rendimiento** (requisitos del plan, caja con 50,000 productos; `RendimientoTests`, rasgo `Categoria=Rendimiento`)
+- La búsqueda pasó de ~120 ms a 20–35 ms y el código de barras exacto de ~126 ms a ~2 ms. El límite es 200 ms.
+- La venta completa tarda ~17 ms (límite 2 s).
+- Cambios en `CatalogoLocal.BuscarAsync`:
+  - El código de barras exacto se busca primero, por índice.
+  - Se ordena por `Nombre || ''`, para que SQLite no recorra el índice de Nombre fila por fila.
+
+## Verificación (fase 13)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **329 pruebas correctas** (153 Dominio, 73 Caja, 90 Servidor, 13 Integración).
+- La prueba de 4 cajas en paralelo se repitió 5 veces seguidas sin fallos.
+- La prueba de concurrencia y la de 4 cajas se corrieron también **sin** la corrección, y fallaron como se esperaba:
+  7 en vez de 4 y 2 en vez de −6.
+- Ejecución real: el servidor arranca y responde; la caja arranca con la búsqueda optimizada. Esta fase no trae
+  migraciones.
+
+## Pendiente de la fase 13 para fases posteriores
+
+- Bloquear la emisión con el reloj muy desfasado (hoy solo se alerta).
+- Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
+- Escenario de restauración desde el respaldo local (fase 14).
 
 ## Fase 12 — qué quedó hecho
 

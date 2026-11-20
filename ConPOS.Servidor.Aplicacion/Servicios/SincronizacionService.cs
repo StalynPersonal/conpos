@@ -74,6 +74,10 @@ public sealed class SincronizacionService(
                 }, cancellationToken);
 
                 resultados.Add(new ResultadoOperacionDto(operacion.Id, estado, error));
+
+                // Cada operación lee datos frescos: entre una y otra del mismo lote pueden entrar las de otras cajas
+                // (existencias, saldos de clientes y cuentas). Lo que quedó en memoria ya está guardado.
+                sincronizacion.DescartarCambios();
             }
             catch (DominioException ex)
             {

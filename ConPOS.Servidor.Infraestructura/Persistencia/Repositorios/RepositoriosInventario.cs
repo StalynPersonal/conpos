@@ -34,10 +34,21 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
             throw new InvalidOperationException("ObtenerParaActualizarAsync requiere una transacción (ITransaccion).");
         }
 
+        // Con cambios sin guardar: ya se bloqueó en esta transacción (otro movimiento del mismo producto).
         var registrada = db.ChangeTracker.Entries<Existencia>()
             .FirstOrDefault(e => e.Entity.ProductoId == productoId && e.Entity.AlmacenId == almacenId);
+        if (registrada is { State: EntityState.Added or EntityState.Modified })
+        {
+            return registrada.Entity;
+        }
+
+        // En memoria sin cambios: puede venir de una transacción anterior del mismo contexto y estar desactualizada
+        // (otra caja la movió en medio). Se bloquea de nuevo y se relee; si no, se pierden actualizaciones.
         if (registrada is not null)
         {
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM existencias WHERE producto_id = {productoId} AND almacen_id = {almacenId} FOR UPDATE", cancellationToken);
+            await registrada.ReloadAsync(cancellationToken);
             return registrada.Entity;
         }
 

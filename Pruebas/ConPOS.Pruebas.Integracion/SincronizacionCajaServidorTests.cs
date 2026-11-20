@@ -1,6 +1,5 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
-using ConPOS.Caja.Infraestructura.Servicios;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
@@ -12,7 +11,6 @@ using ConPOS.Servidor.Aplicacion.Interfaces;
 using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ConPOS.Pruebas.Integracion;
 
@@ -133,11 +131,9 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
     public async Task Sin_servidor_la_caja_conserva_lo_pendiente_y_lo_envia_despues()
     {
         var (producto, almacen) = await CrearProductoConExistenciaAsync("MVP-2", 50m, 10);
-        ClienteInterrumpible? cliente = null;
-        await using var caja = await CajaPruebas.CrearAsync(
-            s => s.AddSingleton<IClienteServidor>(p => cliente = new ClienteInterrumpible(new ClienteServidorHttp(
-                servidor.CreateClient(), p.GetRequiredService<IUbicacionServidor>(), NullLogger<ClienteServidorHttp>.Instance))),
-            urlServidor: servidor.Server.BaseAddress.ToString());
+        await using var conectada = await Entorno.CajaAsync();
+        var caja = conectada.Caja;
+        var cliente = conectada.Red;
         await RegistrarAsync(caja);
         Assert.True((await caja.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
 
@@ -145,7 +141,7 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
         Assert.True((await caja.Obtener<ITurnoService>().AbrirAsync(0m, CancellationToken.None)).Exitoso);
 
         // El servidor "se cae" (la red no responde) y la caja sigue vendiendo.
-        cliente!.Caido = true;
+        cliente.Caido = true;
         var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("MVP-2", CancellationToken.None))!;
         await caja.Obtener<IVentaEnCurso>().AgregarAsync(enCaja, 4, enCaja.UnidadSugeridaId, CancellationToken.None);
         Assert.True((await caja.Obtener<IPuntoVentaService>().CobrarAsync(
@@ -266,23 +262,6 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
         Assert.Equal(1, (await caja.Obtener<IComprobantesFiscales>().ResumirAsync(CancellationToken.None)).PorEstado[EstadoFiscal.Aceptado]);
     }
 
-    private async Task<(Guid Producto, Guid Almacen)> CrearProductoConExistenciaAsync(string codigo, decimal precio, decimal cantidad)
-    {
-        var unidades = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<UnidadDto>>(s => s.ListarUnidadesAsync(true, CancellationToken.None));
-        var listas = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<ListaPrecioDto>>(s => s.ListarListasPrecioAsync(true, CancellationToken.None));
-        var categoria = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<CategoriaDto>>(s => s.ListarCategoriasAsync(true, CancellationToken.None))).First();
-        var almacen = (await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None)))
-            .Single(a => a.EsPrincipal).Id;
-
-        var producto = await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(new GuardarProductoDto(
-            codigo, null, $"Producto {codigo}", null, categoria.Id, null, unidades.Single(u => u.Codigo == "UND").Id, TasaItbis.General, 0,
-            [], [new PrecioDto(listas.Single(l => l.EsPredeterminada).Id, 0, precio, null)]), CancellationToken.None));
-        await servidor.EjecutarAsync<IInventarioService, ResultadoMovimientoDto>(s => s.RegistrarMovimientoAsync(
-            new RegistrarMovimientoDto(Guid.CreateVersion7(), producto, almacen, TipoMovimiento.Compra, cantidad, precio / 2, "Compra inicial", null, DateTimeOffset.UtcNow),
-            CancellationToken.None));
-        return (producto, almacen);
-    }
-
     private async Task CambiarPrecioAsync(Guid producto, string codigo, decimal precio)
     {
         var detalle = (await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(producto, CancellationToken.None)))!;
@@ -293,96 +272,14 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
             [], [new PrecioDto(lista, 0, precio, null)]), CancellationToken.None));
     }
 
-    private async Task<decimal> ExistenciaServidorAsync(Guid producto, Guid almacen)
-    {
-        await using var alcance = servidor.Services.CreateAsyncScope();
-        var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
-        return await db.Existencias.Where(e => e.ProductoId == producto && e.AlmacenId == almacen).Select(e => e.Cantidad).SingleAsync();
-    }
+    private EntornoIntegracion Entorno => new(servidor);
 
-    private async Task RegistrarAsync(CajaPruebas caja)
-    {
-        var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
-        var registro = await caja.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo, CancellationToken.None);
-        Assert.True(registro.Exitoso, registro.Error);
-    }
+    private Task<(Guid Producto, Guid Almacen)> CrearProductoConExistenciaAsync(string codigo, decimal precio, decimal cantidad) =>
+        Entorno.ProductoAsync(codigo, precio, cantidad);
 
-    /// <summary>Cliente real que se puede "desconectar" para simular la caída del servidor o de la red.</summary>
-    private sealed class ClienteInterrumpible(IClienteServidor real) : IClienteServidor
-    {
-        private const string SinConexion = "No se pudo conectar con el servidor.";
+    private Task<decimal> ExistenciaServidorAsync(Guid producto, Guid almacen) => Entorno.ExistenciaServidorAsync(producto, almacen);
 
-        public bool Caido { get; set; }
+    private Task RegistrarAsync(CajaPruebas caja) => Entorno.RegistrarAsync(caja);
 
-        public Task<ConPOS.Comun.Contratos.Sistema.EstadoServidorResponse?> ObtenerEstadoAsync(CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult<ConPOS.Comun.Contratos.Sistema.EstadoServidorResponse?>(null) : real.ObtenerEstadoAsync(cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Terminales.RegistrarTerminalResponse>> RegistrarAsync(
-            Uri servidor, ConPOS.Comun.Contratos.Terminales.RegistrarTerminalRequest solicitud, CancellationToken cancellationToken) =>
-            real.RegistrarAsync(servidor, solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Terminales.TokenTerminalResponse>> ObtenerTokenAsync(
-            ConPOS.Comun.Contratos.Terminales.TokenTerminalRequest solicitud, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Terminales.TokenTerminalResponse>(null, SinConexion))
-                  : real.ObtenerTokenAsync(solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.EnviarOperacionesResponse>> EnviarOperacionesAsync(
-            string token, ConPOS.Comun.Contratos.Sincronizacion.EnviarOperacionesRequest solicitud, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.EnviarOperacionesResponse>(null, SinConexion))
-                  : real.EnviarOperacionesAsync(token, solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CambiosResponse<T>>> ObtenerCambiosAsync<T>(
-            string token, string entidad, long desde, int limite, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CambiosResponse<T>>(null, SinConexion))
-                  : real.ObtenerCambiosAsync<T>(token, entidad, desde, limite, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<string>> EnviarLatidoAsync(
-            string token, ConPOS.Comun.Contratos.Sincronizacion.LatidoRequest latido, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<string>(null, SinConexion))
-                  : real.EnviarLatidoAsync(token, latido, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SecuenciasCajaResponse>> ObtenerSecuenciasAsync(
-            string token, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SecuenciasCajaResponse>(null, SinConexion))
-                  : real.ObtenerSecuenciasAsync(token, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaResponse>> SolicitarSecuenciaAsync(
-            string token, ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaResponse>(null, SinConexion))
-                  : real.SolicitarSecuenciaAsync(token, solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesResponse>> EnviarComprobantesAsync(
-            string token, ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesRequest solicitud, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesResponse>(null, SinConexion))
-                  : real.EnviarComprobantesAsync(token, solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>> ConsultarEstadosFiscalesAsync(
-            string token, ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesRequest solicitud, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>(null, SinConexion))
-                  : real.ConsultarEstadosFiscalesAsync(token, solicitud, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CotizacionConsultaResponse>> ObtenerCotizacionAsync(
-            string token, string numero, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CotizacionConsultaResponse>(null, SinConexion))
-                  : real.ObtenerCotizacionAsync(token, numero, cancellationToken);
-
-        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(
-            string token, string encf, CancellationToken cancellationToken) =>
-            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.VentaDevolucionResponse>(null, SinConexion))
-                  : real.ObtenerVentaParaDevolucionAsync(token, encf, cancellationToken);
-    }
-
-    private Task<CajaPruebas> CrearCajaConectadaAsync(CertificadosPrueba? certificados = null) =>
-        CajaPruebas.CrearAsync(
-            s =>
-            {
-                s.AddSingleton<IClienteServidor>(p => new ClienteServidorHttp(
-                    servidor.CreateClient(), p.GetRequiredService<IUbicacionServidor>(), NullLogger<ClienteServidorHttp>.Instance));
-                if (certificados is not null)
-                {
-                    CajaPruebas.Reemplazar<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados>(s, certificados);
-                }
-            },
-            urlServidor: servidor.Server.BaseAddress.ToString());
+    private async Task<CajaPruebas> CrearCajaConectadaAsync(CertificadosPrueba? certificados = null) => (await Entorno.CajaAsync(certificados)).Caja;
 }

@@ -1,5 +1,4 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
-using ConPOS.Caja.Infraestructura.Servicios;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
@@ -10,7 +9,6 @@ using ConPOS.Servidor.Aplicacion.Interfaces;
 using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ConPOS.Pruebas.Integracion;
 
@@ -108,38 +106,13 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         Assert.False(otraVez.Exitoso);
     }
 
-    private async Task<(Guid Producto, Guid Almacen)> ProductoAsync(string codigo, decimal precio, decimal cantidad)
-    {
-        var unidades = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<UnidadDto>>(s => s.ListarUnidadesAsync(true, CancellationToken.None));
-        var listas = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<ListaPrecioDto>>(s => s.ListarListasPrecioAsync(true, CancellationToken.None));
-        var categoria = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<CategoriaDto>>(s => s.ListarCategoriasAsync(true, CancellationToken.None))).First();
-        var almacen = (await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None))).Single(a => a.EsPrincipal).Id;
-        var producto = await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(new GuardarProductoDto(
-            codigo, null, $"Producto {codigo}", null, categoria.Id, null, unidades.Single(u => u.Codigo == "UND").Id, TasaItbis.General, 0,
-            [], [new PrecioDto(listas.Single(l => l.EsPredeterminada).Id, 0, precio, null)]), CancellationToken.None));
-        await servidor.EjecutarAsync<IInventarioService, ResultadoMovimientoDto>(s => s.RegistrarMovimientoAsync(
-            new RegistrarMovimientoDto(Guid.CreateVersion7(), producto, almacen, TipoMovimiento.Compra, cantidad, precio / 2, "Compra inicial", null, DateTimeOffset.UtcNow),
-            CancellationToken.None));
-        return (producto, almacen);
-    }
+    private EntornoIntegracion Entorno => new(servidor);
 
-    private async Task<decimal> ExistenciaAsync(Guid producto, Guid almacen)
-    {
-        await using var alcance = servidor.Services.CreateAsyncScope();
-        var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
-        return await db.Existencias.Where(e => e.ProductoId == producto && e.AlmacenId == almacen).Select(e => e.Cantidad).SingleAsync();
-    }
+    private Task<(Guid Producto, Guid Almacen)> ProductoAsync(string codigo, decimal precio, decimal cantidad) => Entorno.ProductoAsync(codigo, precio, cantidad);
 
-    private async Task RegistrarAsync(CajaPruebas caja)
-    {
-        var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
-        Assert.True((await caja.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo, CancellationToken.None)).Exitoso);
-    }
+    private Task<decimal> ExistenciaAsync(Guid producto, Guid almacen) => Entorno.ExistenciaServidorAsync(producto, almacen);
 
-    private Task<CajaPruebas> CajaConectadaAsync() =>
-        CajaPruebas.CrearAsync(
-            s => s.AddSingleton<IClienteServidor>(p => new ClienteServidorHttp(
-                servidor.CreateClient(), p.GetRequiredService<IUbicacionServidor>(), NullLogger<ClienteServidorHttp>.Instance)),
-            urlServidor: servidor.Server.BaseAddress.ToString());
+    private Task RegistrarAsync(CajaPruebas caja) => Entorno.RegistrarAsync(caja);
+
+    private async Task<CajaPruebas> CajaConectadaAsync() => (await Entorno.CajaAsync()).Caja;
 }

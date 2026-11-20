@@ -20,15 +20,22 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var listaDetalle = await ListaPredeterminadaAsync(db, cancellationToken);
         var patron = $"%{limpio.Replace("%", "").Replace("_", "")}%";
+        var activos = db.Productos.AsNoTracking().Where(p => p.Activo && !p.Eliminado);
 
-        var productos = await db.Productos.AsNoTracking()
-            .Where(p => p.Activo && !p.Eliminado)
-            .Where(p => EF.Functions.Like(p.Nombre, patron)
-                        || EF.Functions.Like(p.Codigo, patron)
-                        || p.CodigoBarras == limpio
-                        || p.Conversiones.Any(c => c.CodigoBarras == limpio && !c.Eliminado))
+        // Código de barras exacto (lo que manda el lector), por índice: si existe, es la respuesta.
+        // Así un escaneo no recorre los 50,000 productos (requisito: búsqueda < 200 ms).
+        var porConversion = db.ConversionesUnidad.Where(c => c.CodigoBarras == limpio && !c.Eliminado).Select(c => c.ProductoId);
+        var exactos = activos.Where(p => p.CodigoBarras == limpio || porConversion.Contains(p.Id));
+        var consulta = await exactos.AnyAsync(cancellationToken)
+            ? exactos
+            : activos.Where(p => EF.Functions.Like(p.Nombre, patron) || EF.Functions.Like(p.Codigo, patron));
+
+        // Se ordena por una expresión (Nombre || '') a propósito: con "ORDER BY Nombre ... LIMIT" SQLite recorre el índice de
+        // Nombre y va a la tabla fila por fila para evaluar el LIKE (≈90 ms con 50,000 productos). Así recorre la tabla una
+        // vez y ordena solo lo que coincide (≈10 ms).
+        var productos = await consulta
             .Include(p => p.Precios.Where(x => !x.Eliminado && x.ListaPrecioId == listaDetalle && x.CantidadMinima == 0))
-            .OrderBy(p => p.Nombre)
+            .OrderBy(p => p.Nombre + "")
             .Take(Math.Clamp(maximo, 1, 100))
             .ToListAsync(cancellationToken);
 
