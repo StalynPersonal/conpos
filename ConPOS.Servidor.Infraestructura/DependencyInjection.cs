@@ -1,5 +1,10 @@
+using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using ConPOS.Servidor.Infraestructura.Persistencia.Interceptores;
+using ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
 using ConPOS.Servidor.Infraestructura.Servicios;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,9 +15,44 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuracion)
     {
         services.Configure<OpcionesSistema>(configuracion.GetSection(OpcionesSistema.Seccion));
+        services.Configure<OpcionesLicencia>(configuracion.GetSection(OpcionesLicencia.Seccion));
         services.AddSingleton<IInformacionSistema, InformacionSistema>();
+        services.AddSingleton<IProveedorLicencia, ProveedorLicencia>();
 
-        // Fase 3: DbContext PostgreSQL, repositorios y migraciones.
+        services.AddScoped<InterceptorAuditoria>();
+        services.AddDbContext<ConPOSDbContext>((proveedor, opciones) =>
+        {
+            var cadena = configuracion.GetConnectionString("ConPOS");
+            if (string.IsNullOrWhiteSpace(cadena))
+            {
+                throw new InvalidOperationException(
+                    "Falta la cadena de conexión 'ConnectionStrings:ConPOS' en appsettings.json.");
+            }
+
+            opciones
+                .UseNpgsql(cadena, npgsql => npgsql.MigrationsAssembly(typeof(ConPOSDbContext).Assembly.FullName))
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(proveedor.GetRequiredService<InterceptorAuditoria>());
+        });
+
+        services.AddScoped<IUnidadDeTrabajo, UnidadDeTrabajo>();
+        services.AddScoped<IEmpresaRepository, EmpresaRepository>();
+        services.AddScoped<ISucursalRepository, SucursalRepository>();
+        services.AddScoped<IAlmacenRepository, AlmacenRepository>();
+        services.AddScoped<IRolRepository, RolRepository>();
+        services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<ITerminalRepository, TerminalRepository>();
+        services.AddScoped<ICodigoRegistroRepository, CodigoRegistroRepository>();
+        services.AddScoped<IAuditoriaRepository, AuditoriaRepository>();
+
         return services;
+    }
+
+    /// <summary>Crea la base de datos si no existe y aplica las migraciones pendientes.</summary>
+    public static async Task AplicarMigracionesAsync(this IServiceProvider servicios, CancellationToken cancellationToken = default)
+    {
+        await using var alcance = servicios.CreateAsyncScope();
+        var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
     }
 }

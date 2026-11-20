@@ -1,0 +1,24 @@
+@inject NavigationManager Navegacion
+
+@if (_autenticado)
+{
+    <MudAlert Severity="Severity.Warning">No tiene permiso para ver esta pantalla.</MudAlert>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacion { get; set; }
+
+    private bool _autenticado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = EstadoAutenticacion is null ? null : await EstadoAutenticacion;
+        _autenticado = estado?.User.Identity?.IsAuthenticated == true;
+        if (!_autenticado)
+        {
+            var volver = Uri.EscapeDataString(Navegacion.ToBaseRelativePath(Navegacion.Uri) is { Length: > 0 } r ? "/" + r : "/admin");
+            Navegacion.NavigateTo($"/cuenta/entrar?returnUrl={volver}", forceLoad: true);
+        }
+    }
+}

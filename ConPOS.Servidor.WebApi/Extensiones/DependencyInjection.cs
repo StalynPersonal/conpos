@@ -1,8 +1,16 @@
+using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Servidor.Aplicacion.Interfaces;
 using ConPOS.Servidor.Interfaz.Layout;
 using ConPOS.Servidor.WebApi.Componentes;
 using ConPOS.Servidor.WebApi.Endpoints;
 using ConPOS.Servidor.WebApi.Middlewares;
+using ConPOS.Servidor.WebApi.Seguridad;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
 using Scalar.AspNetCore;
 using Serilog;
@@ -16,12 +24,79 @@ public static class DependencyInjection
         services.AddProblemDetails();
         services.AddExceptionHandler<ManejadorGlobalExcepciones>();
         services.AddOpenApi();
+        services.AddHttpContextAccessor();
+        services.AddSingleton<EstadoConfiguracionInicial>();
+
+        services.AddSeguridad();
 
         // Panel de administración (Blazor Server + MudBlazor) en /admin
         services.AddRazorComponents().AddInteractiveServerComponents();
+        services.AddCascadingAuthenticationState();
         services.AddMudServices();
 
         return services;
+    }
+
+    private static void AddSeguridad(this IServiceCollection services)
+    {
+        services.AddSingleton<ClaveFirmaJwt>();
+        services.AddSingleton<GeneradorTokenTerminal>();
+        services.AddScoped<IUsuarioActual, UsuarioActual>();
+
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(opciones =>
+            {
+                opciones.Cookie.Name = "ConPOS.Admin";
+                opciones.Cookie.HttpOnly = true;
+                opciones.Cookie.SameSite = SameSiteMode.Strict;
+                opciones.LoginPath = CuentaEndpoints.RutaEntrar;
+                opciones.LogoutPath = CuentaEndpoints.RutaSalir;
+                opciones.ExpireTimeSpan = TimeSpan.FromHours(10);
+                opciones.SlidingExpiration = true;
+                // La API nunca redirige al login: responde 401/403.
+                opciones.Events.OnRedirectToLogin = contexto => ResponderSiEsApi(contexto, StatusCodes.Status401Unauthorized);
+                opciones.Events.OnRedirectToAccessDenied = contexto => ResponderSiEsApi(contexto, StatusCodes.Status403Forbidden);
+            })
+            .AddJwtBearer(ReclamosConPOS.EsquemaTerminal, _ => { });
+
+        services.AddOptions<JwtBearerOptions>(ReclamosConPOS.EsquemaTerminal)
+            .Configure<ClaveFirmaJwt>((opciones, clave) =>
+            {
+                opciones.MapInboundClaims = false;
+                opciones.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = GeneradorTokenTerminal.Emisor,
+                    ValidAudience = GeneradorTokenTerminal.Audiencia,
+                    IssuerSigningKey = clave.Clave,
+                    ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.FromMinutes(5),
+                };
+            });
+
+        var autorizacion = services.AddAuthorizationBuilder()
+            .AddPolicy(ReclamosConPOS.PoliticaTerminal, politica => politica
+                .AddAuthenticationSchemes(ReclamosConPOS.EsquemaTerminal)
+                .RequireClaim(ReclamosConPOS.Terminal));
+
+        // Una política por permiso: [Authorize(Policy = Permisos.AdminUsuarios)]
+        foreach (var permiso in Permisos.Todos)
+        {
+            autorizacion.AddPolicy(permiso, politica => politica.RequireClaim(ReclamosConPOS.Permiso, permiso));
+        }
+    }
+
+    private static Task ResponderSiEsApi(Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions> contexto, int estado)
+    {
+        if (contexto.Request.Path.StartsWithSegments("/api"))
+        {
+            contexto.Response.StatusCode = estado;
+        }
+        else
+        {
+            contexto.Response.Redirect(contexto.RedirectUri);
+        }
+
+        return Task.CompletedTask;
     }
 
     public static WebApplication UsePresentation(this WebApplication app)
@@ -36,6 +111,9 @@ public static class DependencyInjection
         }
 
         app.UseCarpetaActualizaciones();
+        app.UseMiddleware<ConfiguracionInicialMiddleware>();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseAntiforgery();
         app.MapStaticAssets();
 

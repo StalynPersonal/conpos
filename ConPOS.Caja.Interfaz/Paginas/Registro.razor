@@ -1,0 +1,62 @@
+@page "/registro"
+@layout LayoutSimple
+@inject IRegistroCajaService ServicioRegistro
+@inject IUbicacionServidor Ubicacion
+@inject NavigationManager Navegacion
+
+<MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 480px;">
+    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
+    <MudText Typo="Typo.h6" Class="mb-1">Registrar esta caja</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">
+        Escriba la dirección del servidor y el código de registro que generó el administrador en
+        <b>Cajas y sincronización</b>. Solo se hace una vez.
+    </MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+    }
+
+    <MudStack Spacing="4">
+        <MudTextField @bind-Value="_url" Label="Dirección del servidor" Placeholder="http://192.168.1.10:5080" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="_codigo" Label="Código de registro" Placeholder="ABCD-1234" Variant="Variant.Outlined" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                   OnClick="RegistrarAsync" Disabled="_registrando">
+            @(_registrando ? "Registrando…" : "Registrar caja")
+        </MudButton>
+    </MudStack>
+</MudPaper>
+
+@code {
+    private string _url = "", _codigo = "";
+    private string? _error;
+    private bool _registrando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await ServicioRegistro.EstaRegistradaAsync(CancellationToken.None))
+        {
+            Navegacion.NavigateTo("/entrar");
+            return;
+        }
+
+        _url = Ubicacion.Url?.ToString().TrimEnd('/') ?? "";
+    }
+
+    private async Task RegistrarAsync()
+    {
+        _registrando = true;
+        _error = null;
+        var resultado = await ServicioRegistro.RegistrarAsync(_url, _codigo, CancellationToken.None);
+        _registrando = false;
+
+        if (resultado.Exitoso)
+        {
+            Navegacion.NavigateTo("/entrar");
+        }
+        else
+        {
+            _error = resultado.Error;
+        }
+    }
+}

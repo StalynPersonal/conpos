@@ -1,33 +1,63 @@
-# Instaladores de ConPOS (versión básica, fase 2)
+# Instaladores de ConPOS (versión básica)
 
-El instalador final con asistente (licencia, empresa, registro de caja) llega en la fase 14.
-Por ahora hay scripts de PowerShell para publicar e instalar.
+El instalador final con asistente gráfico llega en la fase 14. Por ahora hay scripts de PowerShell.
 
 ## Servidor
 
+### 1. PostgreSQL
+Instalar PostgreSQL (16 o superior) como servicio de Windows. Se recomienda crear un usuario propio
+para ConPOS en lugar de usar `postgres`:
+
+```sql
+CREATE ROLE conpos LOGIN PASSWORD 'una-clave-segura' CREATEDB;
+```
+
+ConPOS crea la base de datos y sus tablas al arrancar (aplica las migraciones automáticamente).
+
+### 2. Publicar e instalar el servicio
 1. En el equipo de desarrollo: `instaladores\servidor\publicar.ps1`
    (deja todo en `instaladores\salida\servidor`; incluye .NET, no hace falta instalarlo en el servidor).
 2. Copiar `instaladores\` al equipo servidor.
-3. En el servidor, PowerShell **como administrador**: `instaladores\servidor\instalar-servicio.ps1`
-   - Instala en `C:\Program Files\ConPOS\Servidor`.
-   - Crea el servicio de Windows `ConPOS.Servidor` (inicio automático y reinicio si falla).
+3. En el servidor, PowerShell **como administrador**:
+   ```powershell
+   instaladores\servidor\instalar-servicio.ps1 -CadenaConexion "Host=localhost;Port=5432;Database=conpos;Username=conpos;Password=una-clave-segura"
+   ```
+   - Instala en `C:\Program Files\ConPOS\Servidor` y crea el servicio `ConPOS.Servidor`, con inicio
+     automático y reinicio si falla.
+   - Guarda la cadena de conexión en `appsettings.json`. Solo los administradores y el servicio pueden leer ese archivo.
    - Abre el puerto 5080 en el firewall para redes privadas y de dominio.
-   - Al actualizar, conserva el `appsettings.json` existente.
-4. Panel: `http://<ip-del-servidor>:5080/admin`
-5. Logs: `C:\ProgramData\ConPOS\Servidor\logs`
+   - En una actualización se conserva el `appsettings.json` existente y no hace falta repetir `-CadenaConexion`.
 
-Para quitarlo: `desinstalar-servicio.ps1` (no borra archivos ni datos).
+### 3. Primer uso
+1. Abrir `http://<ip-del-servidor>:5080/admin`. La primera vez aparece la **configuración inicial**:
+   empresa, RNC, sucursal principal y usuario administrador.
+2. Iniciar sesión con el administrador.
+3. En **Configuración** cargar el archivo de licencia (`.conpos`) entregado por el proveedor.
+4. En **Cajas y sincronización** generar un código de registro para cada caja.
 
-PostgreSQL se instala aparte como servicio de Windows (fase 3).
+Archivos del servidor en `C:\ProgramData\ConPOS\Servidor\`:
+- `logs\`: registros.
+- `licencia.conpos`: licencia cargada.
+- `clave-jwt.key`: clave que firma los tokens de las cajas. Se genera sola; no se comparte.
+
+Para quitar el servicio: `desinstalar-servicio.ps1`. No borra archivos, base de datos ni logs.
 
 ## Caja
 
 1. Instalar una vez la herramienta de Velopack: `dotnet tool install -g vpk`
 2. `instaladores\caja\publicar.ps1 -Version 0.1.0`
    genera `instaladores\salida\caja\versiones\ConPOS.Caja-win-Setup.exe` y los paquetes de actualización.
-3. Ejecutar el `Setup.exe` en cada caja. Luego ajustar `UrlServidor` y `UrlActualizaciones`
-   en el `appsettings.json` de la instalación (el asistente de registro de caja llega en la fase 5).
-4. Logs: `C:\ProgramData\ConPOS\Caja\logs`
+3. Ejecutar el `Setup.exe` en cada caja.
+4. Al abrir la caja por primera vez aparece **Registrar esta caja**. Ahí se escribe la dirección del
+   servidor (por ejemplo `http://192.168.1.10:5080`) y el código de registro. Cada caja registrada ocupa
+   un puesto de la licencia.
+5. Después se inicia sesión con los usuarios creados en el servidor. El inicio de sesión funciona sin conexión.
+
+Archivos de la caja en `C:\ProgramData\ConPOS\Caja\`:
+- `datos\caja.db`: base SQLite local. El secreto de la caja va cifrado con DPAPI y solo sirve en esa PC.
+- `logs\`: registros.
+
+La caja necesita **WebView2 Runtime**: viene con Windows 11; en Windows 10 hay que instalarlo.
 
 ### Publicar una actualización para las cajas
 
@@ -35,7 +65,16 @@ PostgreSQL se instala aparte como servicio de Windows (fase 3).
 instaladores\caja\publicar.ps1 -Version 0.2.0 -CarpetaActualizaciones "C:\Program Files\ConPOS\Servidor\actualizaciones"
 ```
 
-El servidor publica esa carpeta en `http://<servidor>:5080/actualizaciones` y cada caja instalada
-detecta y aplica la versión nueva desde ahí (nunca durante una venta).
+El servidor publica esa carpeta en `http://<servidor>:5080/actualizaciones`. Cada caja instalada
+detecta y aplica la versión nueva desde ahí, nunca durante una venta.
 
-La caja necesita **WebView2 Runtime**: viene con Windows 11; en Windows 10 hay que instalarlo.
+## Licencias (solo el proveedor)
+
+La herramienta `ConPOS.Herramientas.Licencias` firma las licencias con la **clave privada del proveedor**.
+Esa clave nunca va en el repositorio ni se entrega a los clientes.
+
+```powershell
+dotnet run --project ConPOS.Herramientas.Licencias -- emitir --cliente "Ferretería X" --rnc 101000000 --cajas 3 --clave <ruta>\conpos-clave-privada.pem --salida ferreteria-x.conpos
+```
+
+La clave pública correspondiente está en `ConPOS.Servidor.Infraestructura/Servicios/ClavesProveedor.cs`.

@@ -1,4 +1,6 @@
+using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Caja.Aplicacion.Servicios;
 using ConPOS.Comun.Contratos.Sistema;
 
@@ -65,6 +67,14 @@ public sealed class EstadoConexionServiceTests
     private sealed class ClienteFalso(EstadoServidorResponse? respuesta) : IClienteServidor
     {
         public Task<EstadoServidorResponse?> ObtenerEstadoAsync(CancellationToken cancellationToken) => Task.FromResult(respuesta);
+
+        public Task<ResultadoServidor<RegistrarTerminalResponse>> RegistrarAsync(
+            Uri servidor, RegistrarTerminalRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<TokenTerminalResponse>> ObtenerTokenAsync(
+            TokenTerminalRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class InformacionFalsa(string version) : IInformacionCaja

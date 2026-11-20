@@ -1,0 +1,88 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Caja.Infraestructura.Seguridad;
+using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Comun.Dominio.Auditoria;
+using ConPOS.Comun.Dominio.Seguridad;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Caja.Infraestructura.Persistencia;
+
+internal sealed class AlmacenLocal(
+    IDbContextFactory<CajaDbContext> fabrica,
+    IProtectorDatos protector,
+    TimeProvider reloj) : IAlmacenLocal
+{
+    public async Task<ConfiguracionCajaDto?> ObtenerConfiguracionAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var c = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        return c is null
+            ? null
+            : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn);
+    }
+
+    public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var configuracion = respuesta.Configuracion;
+        db.Configuracion.Add(new ConfiguracionLocal
+        {
+            TerminalId = terminalId,
+            NumeroCaja = respuesta.Numero,
+            EmpresaNombre = configuracion.Empresa.NombreComercial ?? configuracion.Empresa.Nombre,
+            EmpresaRnc = configuracion.Empresa.Rnc,
+            SucursalId = configuracion.Sucursal.Id,
+            SucursalNombre = configuracion.Sucursal.Nombre,
+            UrlServidor = servidor.ToString(),
+            SecretoProtegido = protector.Proteger(respuesta.Secreto),
+            RegistradaEn = reloj.GetUtcNow(),
+        });
+
+        // Al registrarse la caja aún no tiene datos: se reemplaza cualquier resto de un intento anterior.
+        await db.Usuarios.ExecuteDeleteAsync(cancellationToken);
+        await db.Roles.ExecuteDeleteAsync(cancellationToken);
+        db.Roles.AddRange(configuracion.Roles.Select(r => Rol.Replicar(r.Id, r.Nombre, r.Permisos, r.ChangeVersion, r.Eliminado)));
+        db.Usuarios.AddRange(configuracion.Usuarios.Select(u => Usuario.Replicar(
+            u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)));
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+    }
+
+    public async Task<string?> ObtenerSecretoAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var protegido = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => c.SecretoProtegido).FirstOrDefaultAsync(cancellationToken);
+        return protegido is { Length: > 0 } ? protector.Desproteger(protegido) : null;
+    }
+
+    public async Task<UsuarioLocalDto?> ObtenerUsuarioAsync(string nombreUsuario, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var usuario = await db.Usuarios.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.NombreUsuario == nombreUsuario && !u.Eliminado, cancellationToken);
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        var rol = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == usuario.RolId && !r.Eliminado, cancellationToken);
+        return new UsuarioLocalDto(
+            usuario.Id, usuario.NombreUsuario, usuario.NombreCompleto, usuario.HashContrasena, usuario.Activo,
+            rol?.Nombre ?? string.Empty, rol?.Permisos.ToList() ?? []);
+    }
+
+    public async Task RegistrarAuditoriaAsync(
+        string operacion, string entidad, Guid? entidadId, string? detalle, string? usuario, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var terminalId = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.TerminalId).FirstOrDefaultAsync(cancellationToken);
+        db.RegistrosAuditoria.Add(new RegistroAuditoria(reloj.GetUtcNow(), usuario, terminalId, operacion, entidad, entidadId, null, detalle));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

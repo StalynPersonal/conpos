@@ -1,0 +1,42 @@
+using ConPOS.Servidor.Aplicacion.Dtos;
+using FluentValidation;
+
+namespace ConPOS.Servidor.Aplicacion.Validaciones;
+
+public sealed class ConfiguracionInicialDtoValidator : AbstractValidator<ConfiguracionInicialDto>
+{
+    public ConfiguracionInicialDtoValidator()
+    {
+        RuleFor(x => x.EmpresaNombre).NotEmpty().WithMessage("Indique el nombre de la empresa.").MaximumLength(200);
+        RuleFor(x => x.Rnc).NotEmpty().WithMessage("Indique el RNC.");
+        RuleFor(x => x.SucursalNombre).NotEmpty().WithMessage("Indique el nombre de la sucursal principal.").MaximumLength(150);
+        RuleFor(x => x.AdminNombreCompleto).NotEmpty().WithMessage("Indique el nombre del administrador.").MaximumLength(150);
+        RuleFor(x => x.AdminUsuario).NotEmpty().WithMessage("Indique el usuario del administrador.").MaximumLength(50);
+        RuleFor(x => x.AdminContrasena).NotEmpty().MinimumLength(8)
+            .WithMessage("La contraseña del administrador debe tener al menos 8 caracteres.");
+    }
+}
+
+public sealed class CrearUsuarioDtoValidator : AbstractValidator<CrearUsuarioDto>
+{
+    public CrearUsuarioDtoValidator()
+    {
+        RuleFor(x => x.NombreUsuario).NotEmpty().WithMessage("Indique el usuario.").MaximumLength(50);
+        RuleFor(x => x.NombreCompleto).NotEmpty().WithMessage("Indique el nombre completo.").MaximumLength(150);
+        RuleFor(x => x.Contrasena).NotEmpty().MinimumLength(6).WithMessage("La contraseña debe tener al menos 6 caracteres.");
+        RuleFor(x => x.RolId).NotEmpty().WithMessage("Seleccione un rol.");
+        RuleFor(x => x.Pin).Matches("^[0-9]{4,6}$").When(x => !string.IsNullOrEmpty(x.Pin))
+            .WithMessage("El PIN debe tener entre 4 y 6 dígitos.");
+    }
+}
+
+public sealed class RegistrarTerminalDtoValidator : AbstractValidator<RegistrarTerminalDto>
+{
+    public RegistrarTerminalDtoValidator()
+    {
+        RuleFor(x => x.TerminalId).NotEmpty();
+        RuleFor(x => x.CodigoRegistro).NotEmpty().WithMessage("Indique el código de registro.");
+        RuleFor(x => x.NombreEquipo).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.VersionApp).NotEmpty().MaximumLength(30);
+    }
+}

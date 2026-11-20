@@ -1,77 +1,90 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 19/11/2026
+Última actualización: 20/11/2026
 
 | Fase | Descripción | Estado |
 |---|---|---|
 | 1 | Análisis y arquitectura (`PLAN_CONPOS.txt`, maquetas) | Completa |
-| 2 | Solución .NET 10, estructura, instalador básico, actualización base | **Completa** |
-| 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | Pendiente |
-| 4 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 2 | Solución .NET 10, estructura, instalador básico, actualización base | Completa |
+| 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | **Completa** |
+| 4 | Productos, unidades, conversiones y precios | Pendiente |
+| 5 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
 
-## Fase 2 — qué quedó hecho
+## Fase 3 — qué quedó hecho
 
-**Solución** `ConPOS.slnx` con 15 proyectos (`global.json` fija el SDK 10.0.201):
-
-- Compartidos: `ConPOS.Comun.Dominio`, `ConPOS.Comun.Contratos`, `ConPOS.Comun.Fiscal`.
-- Servidor: `ConPOS.Servidor.Aplicacion`, `.Infraestructura`, `.Interfaz`, `.WebApi`.
-- Caja: `ConPOS.Caja.Aplicacion`, `.Infraestructura`, `.Interfaz`, `.Escritorio`.
-- Pruebas (carpeta `Pruebas/`): Dominio, Servidor, Caja, Integracion.
+**Dominio común** (`ConPOS.Comun.Dominio`)
+- Entidades: `Empresa`, `Sucursal`, `Almacen`, `Rol`, `Usuario`, `Terminal`, `CodigoRegistro`, `RegistroAuditoria`.
+- Bases: `EntidadAuditable` (quién y cuándo) y `EntidadSincronizable` (`ChangeVersion`, borrado lógico).
+- `Permisos` (catálogo) y 4 roles iniciales.
+- `HasherContrasena` (PBKDF2): lo usan el servidor y la caja.
+- `ArchivoLicencia`: licencia firmada con ECDSA P-256.
 
 **Servidor**
-- API con Minimal APIs, manejo global de errores en formato ProblemDetails, Serilog (consola y archivo en
-  `C:\ProgramData\ConPOS\Servidor\logs`), OpenAPI y Scalar (solo en Desarrollo).
-- Puede ejecutarse como servicio de Windows (`ConPOS.Servidor`), escuchando en el puerto 5080.
-- `GET /api/sistema/estado`: devuelve la versión del servidor, la versión mínima de caja, la hora y el ambiente.
-- Panel `/admin` con Blazor Server y MudBlazor: menú con todos los módulos y un dashboard con el estado.
-  Los demás módulos muestran "en construcción".
-- `/actualizaciones` publica la carpeta con las versiones de la caja (Velopack).
+- PostgreSQL con EF Core, nombres en snake_case y migración `Inicial`, que se aplica sola al arrancar.
+- `InterceptorAuditoria`:
+  - Registra cada alta, modificación o borrado con sus valores en jsonb; los hashes y secretos quedan como `***`.
+  - Asigna `ChangeVersion` desde la secuencia `sync_version`.
+  - Convierte los borrados en borrado lógico.
+- **Asistente de configuración inicial** (`/configuracion-inicial`): crea la empresa, la sucursal y el
+  almacén principal, los roles y el administrador. Mientras no se complete, el panel redirige ahí.
+- **Inicio de sesión del panel** con cookie. Cada permiso es una política de autorización.
+- Páginas nuevas del panel:
+  - **Cajas:** licencia en uso, generar código de registro, lista de cajas y dar de baja.
+  - **Usuarios:** crear con rol y PIN, activar y desactivar.
+  - **Configuración:** cargar la licencia.
+- API para cajas:
+  - `POST /api/terminales/registrar`: usa un código de un solo uso y consume un puesto de licencia.
+  - `POST /api/terminales/token`: devuelve un JWT.
+  - `GET /api/terminales/configuracion`: requiere el JWT.
 
 **Caja**
-- Ejecutable WinForms con BlazorWebView y MudBlazor; la ventana se abre maximizada.
-- Cada 30 s consulta al servidor y muestra si está en línea o sin conexión.
-- Detecta el desfase de reloj respecto al servidor y avisa si la caja es más vieja que la versión mínima.
-- Actualizador Velopack: descarga desde `/actualizaciones` del servidor. Está desactivado al ejecutar
-  desde Visual Studio.
-- Serilog en `C:\ProgramData\ConPOS\Caja\logs`.
+- SQLite con migración `Inicial`, que se aplica sola al abrir la caja.
+- Los decimales se guardan como enteros escalados (ADR 0004).
+- **Registro de la caja:** dirección del servidor + código. Descarga empresa, sucursal, roles y usuarios.
+  El secreto queda cifrado con DPAPI.
+- **Inicio de sesión sin conexión** con la copia local de usuarios. Los inicios, los fallos y los
+  cierres de sesión quedan auditados.
+- La aplicación exige registro y sesión antes de mostrar cualquier pantalla.
 
-**Común**
-- `BaseEntity` con UUID v7, `IAuditable`, `ISincronizable`, `DominioException`, enum `TipoComprobanteFiscal`.
-- `FormatoENcf`: formatea y valida e-NCF (E + tipo + 10 dígitos).
+**Herramienta del proveedor** `ConPOS.Herramientas.Licencias`: genera el par de claves y emite licencias.
 
-**Instaladores básicos** (`instaladores/`)
-- Servidor: `publicar.ps1`, `instalar-servicio.ps1` (servicio con reinicio automático y regla de
-  firewall) y `desinstalar-servicio.ps1`.
-- Caja: `publicar.ps1`, que genera `Setup.exe` con Velopack si está instalado `vpk`.
+**Instaladores:** `instalar-servicio.ps1 -CadenaConexion ...` guarda la conexión con permisos solo
+para administradores y el servicio. README actualizado con PostgreSQL, primer uso y licencias.
 
 ## Verificación
 
 - `dotnet build`: 0 advertencias, 0 errores.
-- `dotnet test`: 31 pruebas correctas (17 Dominio, 8 Caja, 4 Servidor, 2 Integración).
+- `dotnet test`: **74 pruebas correctas** (46 Dominio, 15 Caja, 10 Servidor, 3 Integración).
+  - Las pruebas del servidor y de integración usan **PostgreSQL real**: cada clase crea una base temporal
+    y la borra al terminar.
+  - La integración de punta a punta cubre: la caja real se registra contra el servidor real, obtiene su
+    token y luego inicia sesión con la copia local.
+  - Cubren también: licencia agotada, código reutilizado, licencia alterada, secreto incorrecto, caja
+    dada de baja, redirección abierta, auditoría sin hashes y versiones de sincronización únicas.
 - Ejecución real:
-  - El servidor responde en `/api/sistema/estado` y `/admin`.
-  - La caja abre su ventana y hace **una sola** consulta al servidor al iniciar (`IMonitorConexion`
-    comparte el estado entre pantallas).
-  - Sin servidor, la caja sigue abierta y muestra "Sin conexión".
-- El servidor publicado (self-contained, win-x64) arranca sin tener .NET instalado.
-- `instalar-servicio.ps1` probado como administrador:
-  - Instala el servicio con inicio automático, reinicio si falla y regla de firewall.
-  - La API responde en `localhost`, `127.0.0.1` y `[::1]`, y el panel en `/admin`.
-  - Al reinstalar conserva `appsettings.json`.
-  - `desinstalar-servicio.ps1` deja el equipo limpio.
-- `Setup.exe` de la caja generado con Velopack: `instaladores\salida\caja\versiones\ConPOS.Caja-win-Setup.exe`.
+  - El servidor de desarrollo creó la base `conpos` con sus 8 tablas y redirige `/admin` al asistente.
+  - La caja creó `caja.db`, aplicó su migración y abrió en la pantalla de registro.
 
 ## Correcciones hechas al verificar
 
-- El servidor escuchaba solo en IPv4 (`0.0.0.0`). Como Windows resuelve `localhost` primero como `::1`,
-  cada conexión desde la misma PC tardaba unos 2 s. Ahora escucha en IPv4 e IPv6 (`http://*:5080`).
-- La caja consultaba dos veces al iniciar; se unificó con `IMonitorConexion`.
-- El log de la caja registraba una traza completa cada 30 s cuando no había servidor; se bajó a Warning.
+- Un código ya usado con la licencia llena devolvía "Licencia agotada": ahora el código se valida primero.
+- El estado "configurado" del panel era estático y se mezclaba entre servidores de prueba: ahora es
+  un servicio por aplicación.
+- `SQLitePCLRaw.lib.e_sqlite3` 2.1.11, que llega como dependencia de EF Core SQLite, tiene una
+  vulnerabilidad alta (GHSA-2m69-gcr7-jv3q). Se fijó la versión 2.1.14.
+- El log de EF Core registraba cada comando SQL: se bajó a Warning en el servidor y en la caja.
+
+## Datos del entorno de desarrollo (fuera del repositorio)
+
+- Cadena de conexión de desarrollo y de pruebas: **user-secrets** de `ConPOS.Servidor.WebApi`,
+  `ConPOS.Pruebas.Servidor` y `ConPOS.Pruebas.Integracion`.
+- Claves del proveedor y licencia de desarrollo (5 cajas): `C:\Users\scontreras\ConPOS-Proveedor\`.
+  **La clave privada hay que respaldarla**: si se pierde, no se pueden emitir más licencias válidas.
 
 ## Pendiente para fases posteriores
 
-- El `Setup.exe` no está firmado: Windows SmartScreen mostrará una advertencia al instalar.
-  Para venderlo hace falta un certificado de firma de código (fase 14).
-- El servicio corre como LocalSystem. Se cambiará a una cuenta de servicio dedicada en la fase 15 (seguridad).
-- La instalación de la caja con `Setup.exe` y la actualización automática completa (0.1.0 → 0.1.1) no
-  se probaron en este equipo para no instalar la caja aquí. Se probarán en una PC de pruebas o en la fase 14.
+- Sincronización de usuarios y roles después del registro (fase 7). Por ahora la caja solo tiene lo
+  descargado al registrarse.
+- Uso del PIN de supervisor en la caja (fases 6 y 10).
+- Serializar los registros de caja simultáneos y usar una cuenta de servicio dedicada (fase 15, ADR 0005).
+- `Setup.exe` sin firma de código (fase 14).

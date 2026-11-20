@@ -1,0 +1,99 @@
+@page "/admin/usuarios"
+@attribute [Authorize(Policy = Permisos.AdminUsuarios)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IUsuarioService Servicio
+
+<PageTitle>Usuarios · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-6">Usuarios y permisos</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="7">
+        <MudPaper Outlined="true">
+            <MudSimpleTable Hover="true">
+                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in _usuarios)
+                    {
+                        <tr>
+                            <td><b>@u.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@u.NombreUsuario</span></td>
+                            <td>@u.Rol</td>
+                            <td>@(u.TienePin ? "Sí" : "—")</td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Color="@(u.Activo ? Color.Success : Color.Default)">@(u.Activo ? "Activo" : "Inactivo")</MudChip>
+                            </td>
+                            <td>
+                                <MudButton Size="Size.Small" OnClick="() => CambiarEstadoAsync(u)">@(u.Activo ? "Desactivar" : "Activar")</MudButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+        <MudText Typo="Typo.body2" Class="mt-2">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
+    </MudItem>
+
+    <MudItem xs="12" md="5">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">Nuevo usuario</MudText>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+            }
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="_nombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_nombreUsuario" Label="Usuario" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_contrasena" Label="Contraseña (mínimo 6)" InputType="InputType.Password" Variant="Variant.Outlined" />
+                <MudSelect T="Guid" @bind-Value="_rolId" Label="Rol" Variant="Variant.Outlined">
+                    @foreach (var rol in _roles)
+                    {
+                        <MudSelectItem T="Guid" Value="@rol.Id">@rol.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField @bind-Value="_pin" Label="PIN de supervisor (opcional, 4 a 6 dígitos)" InputType="InputType.Password" Variant="Variant.Outlined" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear usuario</MudButton>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private IReadOnlyList<UsuarioDto> _usuarios = [];
+    private IReadOnlyList<RolDto> _roles = [];
+    private string _nombreCompleto = "", _nombreUsuario = "", _contrasena = "";
+    private string? _pin, _error;
+    private Guid _rolId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
+        _rolId = _roles.FirstOrDefault(r => r.Nombre == Rol.Cajero)?.Id ?? _roles.FirstOrDefault()?.Id ?? Guid.Empty;
+        _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+    }
+
+    private async Task CrearAsync()
+    {
+        _error = null;
+        try
+        {
+            await Servicio.CrearAsync(new CrearUsuarioDto(_nombreUsuario, _nombreCompleto, _contrasena, _rolId, _pin), CancellationToken.None);
+            _nombreCompleto = _nombreUsuario = _contrasena = "";
+            _pin = null;
+            _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CambiarEstadoAsync(UsuarioDto usuario)
+    {
+        await Servicio.CambiarEstadoAsync(usuario.Id, !usuario.Activo, CancellationToken.None);
+        _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+    }
+}

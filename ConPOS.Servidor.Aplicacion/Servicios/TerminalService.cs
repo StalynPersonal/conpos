@@ -1,0 +1,141 @@
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Dominio.Terminales;
+using ConPOS.Servidor.Aplicacion.Dtos;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+using FluentValidation;
+
+namespace ConPOS.Servidor.Aplicacion.Servicios;
+
+public sealed class TerminalService(
+    ITerminalRepository terminales,
+    ICodigoRegistroRepository codigos,
+    ISucursalRepository sucursales,
+    IEmpresaRepository empresas,
+    IRolRepository roles,
+    IUsuarioRepository usuarios,
+    IProveedorLicencia proveedorLicencia,
+    IUnidadDeTrabajo unidadDeTrabajo,
+    IValidator<RegistrarTerminalDto> validador,
+    TimeProvider reloj) : ITerminalService
+{
+    private static readonly TimeSpan VigenciaCodigo = TimeSpan.FromHours(24);
+
+    public async Task<IReadOnlyList<TerminalDto>> ListarAsync(CancellationToken cancellationToken)
+    {
+        var nombres = (await sucursales.ListarActivasAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Nombre);
+        var lista = await terminales.ListarAsync(cancellationToken);
+        return lista
+            .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
+                t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(CancellationToken cancellationToken)
+    {
+        var lista = await sucursales.ListarActivasAsync(cancellationToken);
+        return lista.Select(s => new SucursalDto(s.Id, s.Nombre, s.Direccion)).ToList();
+    }
+
+    public async Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, CancellationToken cancellationToken)
+    {
+        var sucursal = await sucursales.ObtenerPorIdAsync(sucursalId, cancellationToken)
+            ?? throw new DominioException("La sucursal no existe.");
+
+        var codigo = CodigoRegistro.Generar(sucursal.Id, reloj.GetUtcNow(), VigenciaCodigo);
+        codigos.Agregar(codigo);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new CodigoRegistroDto(codigo.Codigo, sucursal.Nombre, codigo.ExpiraEn);
+    }
+
+    public async Task<TerminalRegistradaDto> RegistrarAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken)
+    {
+        await validador.ValidateAndThrowAsync(dto, cancellationToken);
+        var ahora = reloj.GetUtcNow();
+
+        var codigo = await codigos.ObtenerPorCodigoAsync(CodigoRegistro.Normalizar(dto.CodigoRegistro), cancellationToken)
+            ?? throw new DominioException("El código de registro no existe.");
+        codigo.ValidarUso(ahora);
+
+        if (await terminales.ObtenerPorIdAsync(dto.TerminalId, cancellationToken) is not null)
+        {
+            throw new DominioException("Esta caja ya está registrada.");
+        }
+
+        var licencia = proveedorLicencia.ObtenerActual()
+            ?? throw new DominioException("El servidor no tiene una licencia cargada.");
+        if (!licencia.EstaVigente(DateOnly.FromDateTime(ahora.UtcDateTime)))
+        {
+            throw new DominioException("La licencia está vencida.");
+        }
+
+        var enUso = await terminales.ContarActivasAsync(cancellationToken);
+        if (enUso >= licencia.Cajas)
+        {
+            throw new DominioException($"Licencia agotada: {enUso} de {licencia.Cajas} cajas en uso.");
+        }
+
+        codigo.Usar(dto.TerminalId, ahora);
+        var secreto = Terminal.GenerarSecreto();
+        var numero = await terminales.SiguienteNumeroAsync(cancellationToken);
+        var terminal = new Terminal(dto.TerminalId, numero, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
+        terminales.Agregar(terminal);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+
+        var configuracion = await ConstruirConfiguracionAsync(terminal, cancellationToken);
+        return new TerminalRegistradaDto(terminal.Id, terminal.Numero, secreto, configuracion);
+    }
+
+    public async Task<TerminalAutenticadaDto?> AutenticarAsync(
+        Guid terminalId, string secreto, string versionApp, CancellationToken cancellationToken)
+    {
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken);
+        if (terminal is null || !terminal.VerificarSecreto(secreto))
+        {
+            return null;
+        }
+
+        terminal.RegistrarConexion(string.IsNullOrWhiteSpace(versionApp) ? terminal.VersionApp : versionApp, reloj.GetUtcNow());
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new TerminalAutenticadaDto(terminal.Id, terminal.Numero, terminal.SucursalId);
+    }
+
+    public async Task<ConfiguracionTerminalDto> ObtenerConfiguracionAsync(Guid terminalId, CancellationToken cancellationToken)
+    {
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken);
+        if (terminal is not { EstaActiva: true })
+        {
+            throw new DominioException("La caja no está registrada o fue dada de baja.");
+        }
+
+        return await ConstruirConfiguracionAsync(terminal, cancellationToken);
+    }
+
+    public async Task DarDeBajaAsync(Guid terminalId, CancellationToken cancellationToken)
+    {
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
+            ?? throw new DominioException("La caja no existe.");
+
+        // Sus secuencias e-NCF se concilian aparte (fase 8); el puesto de licencia queda libre.
+        terminal.DarDeBaja();
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    private async Task<ConfiguracionTerminalDto> ConstruirConfiguracionAsync(Terminal terminal, CancellationToken cancellationToken)
+    {
+        var empresa = await empresas.ObtenerAsync(cancellationToken)
+            ?? throw new DominioException("El servidor no tiene la empresa configurada.");
+        var sucursal = await sucursales.ObtenerPorIdAsync(terminal.SucursalId, cancellationToken)
+            ?? throw new DominioException("La sucursal de la caja no existe.");
+        var listaRoles = await roles.ListarAsync(cancellationToken);
+        var listaUsuarios = await usuarios.ListarAsync(cancellationToken);
+
+        return new ConfiguracionTerminalDto(
+            new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono),
+            new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion),
+            terminal.Numero,
+            listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
+            listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
+                u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)).ToList());
+    }
+}

@@ -1,0 +1,113 @@
+using System.Security.Cryptography;
+using ConPOS.Comun.Dominio.Licencias;
+using ConPOS.Servidor.Aplicacion.Dtos;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace ConPOS.Pruebas.Infraestructura;
+
+/// <summary>
+/// Servidor ConPOS real en memoria contra una base PostgreSQL temporal (se crea con las migraciones
+/// y se borra al terminar). La cadena base se toma de user-secrets o de la variable
+/// de entorno ConnectionStrings__PostgresPruebas.
+/// </summary>
+public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string AdminUsuario = "admin";
+    public const string AdminContrasena = "Admin12345";
+
+    private readonly string _baseDatos = $"conpos_prueba_{Guid.NewGuid():N}";
+    private readonly string _cadenaBase;
+    private readonly string _clavePrivada;
+    private readonly string _clavePublica;
+    private readonly string _carpetaTemporal = Path.Combine(Path.GetTempPath(), "conpos-pruebas", Guid.NewGuid().ToString("N"));
+
+    public ServidorPruebas()
+    {
+        var configuracion = new ConfigurationBuilder()
+            .AddUserSecrets(typeof(ServidorPruebas).Assembly, optional: true)
+            .AddEnvironmentVariables()
+            .Build();
+
+        _cadenaBase = configuracion.GetConnectionString("PostgresPruebas")
+            ?? throw new InvalidOperationException(
+                "Configure ConnectionStrings:PostgresPruebas (user-secrets del proyecto de pruebas) con un PostgreSQL de pruebas.");
+
+        (_clavePrivada, _clavePublica) = ArchivoLicencia.GenerarClaves();
+        Directory.CreateDirectory(_carpetaTemporal);
+    }
+
+    public string CadenaConexion => new NpgsqlConnectionStringBuilder(_cadenaBase) { Database = _baseDatos }.ConnectionString;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.ConfigureAppConfiguration((_, configuracion) => configuracion.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:ConPOS"] = CadenaConexion,
+            ["Licencia:ClavePublica"] = _clavePublica,
+            ["Licencia:Ruta"] = Path.Combine(_carpetaTemporal, "licencia.conpos"),
+            ["Seguridad:ClaveJwt"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+            ["Actualizaciones:Ruta"] = Path.Combine(_carpetaTemporal, "actualizaciones"),
+        }));
+    }
+
+    /// <summary>Licencia firmada con la clave de pruebas (el servidor de pruebas confía en ella).</summary>
+    public string EmitirLicencia(int cajas, DateOnly? venceEn = null) =>
+        ArchivoLicencia.Firmar(
+            new DatosLicencia(Guid.NewGuid().ToString(), "Ferretería de Pruebas", "101000000", cajas, DateOnly.FromDateTime(DateTime.Today), venceEn),
+            _clavePrivada);
+
+    public async Task ConfigurarAsync()
+    {
+        await EjecutarAsync<IConfiguracionInicialService>(s => s.ConfigurarAsync(new ConfiguracionInicialDto(
+            "Ferretería de Pruebas SRL", "101-00000-0", "Ferretería Pruebas", "Calle 1", "809-000-0000",
+            "Principal", "Administrador de Pruebas", AdminUsuario, AdminContrasena), CancellationToken.None));
+    }
+
+    public async Task ConfigurarSiFaltaAsync()
+    {
+        CreateClient(); // arranca el servidor y aplica las migraciones
+        if (!await EjecutarAsync<IConfiguracionInicialService, bool>(s => s.EstaConfiguradoAsync(CancellationToken.None)))
+        {
+            await ConfigurarAsync();
+        }
+    }
+
+    public async Task EjecutarAsync<TServicio>(Func<TServicio, Task> accion) where TServicio : notnull
+    {
+        await using var alcance = Services.CreateAsyncScope();
+        await accion(alcance.ServiceProvider.GetRequiredService<TServicio>());
+    }
+
+    public async Task<TResultado> EjecutarAsync<TServicio, TResultado>(Func<TServicio, Task<TResultado>> accion) where TServicio : notnull
+    {
+        await using var alcance = Services.CreateAsyncScope();
+        return await accion(alcance.ServiceProvider.GetRequiredService<TServicio>());
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        await base.DisposeAsync();
+
+        NpgsqlConnection.ClearAllPools();
+        await using var conexion = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(_cadenaBase) { Database = "postgres" }.ConnectionString);
+        await conexion.OpenAsync();
+        await using var comando = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_baseDatos}\" WITH (FORCE)", conexion);
+        await comando.ExecuteNonQueryAsync();
+
+        try
+        {
+            Directory.Delete(_carpetaTemporal, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}

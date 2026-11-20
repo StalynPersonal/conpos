@@ -1,0 +1,42 @@
+@page "/cuenta/entrar"
+@layout LayoutVacio
+
+<PageTitle>Iniciar sesión · ConPOS</PageTitle>
+
+<MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 420px;">
+    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">Administración</MudText>
+
+    @if (Error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">Usuario o contraseña incorrectos.</MudAlert>
+    }
+
+    @* Formulario HTML normal: lo recibe el endpoint POST /cuenta/entrar, que crea la cookie de sesión. *@
+    <form method="post" action="/cuenta/entrar">
+        <input type="hidden" name="returnUrl" value="@(ReturnUrl ?? "/admin")" />
+        <MudStack Spacing="4">
+            <div>
+                <label for="usuario" class="mud-typography mud-typography-body2">Usuario</label>
+                <input id="usuario" name="usuario" autocomplete="username" required autofocus
+                       style="width: 100%; padding: 12px; font-size: 16px; border: 1px solid #9CA3AF; border-radius: 6px; box-sizing: border-box;" />
+            </div>
+            <div>
+                <label for="contrasena" class="mud-typography mud-typography-body2">Contraseña</label>
+                <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required
+                       style="width: 100%; padding: 12px; font-size: 16px; border: 1px solid #9CA3AF; border-radius: 6px; box-sizing: border-box;" />
+            </div>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true">
+                Entrar
+            </MudButton>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+}

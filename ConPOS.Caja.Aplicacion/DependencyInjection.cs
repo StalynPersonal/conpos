@@ -10,8 +10,11 @@ public static class DependencyInjection
     public static IServiceCollection AddCajaAplicacion(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ISesionCaja, SesionCaja>();
         services.AddScoped<IEstadoConexionService, EstadoConexionService>();
         services.AddScoped<IMonitorConexion, MonitorConexion>();
+        services.AddScoped<IRegistroCajaService, RegistroCajaService>();
+        services.AddScoped<IAutenticacionLocalService, AutenticacionLocalService>();
 
         return services;
     }

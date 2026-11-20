@@ -25,6 +25,8 @@ internal static class Program
             .MinimumLevel.Information()
             // Sin servidor, HttpClient registraría una traza completa en cada verificación.
             .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
+            // EF Core registraría cada comando SQL.
+            .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
             .WriteTo.File(rutaLogs, rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30)
             .CreateLogger();
 
@@ -48,6 +50,9 @@ internal static class Program
             builder.Services.AddSingleton<FormPrincipal>();
 
             using var host = builder.Build();
+
+            // Base SQLite local: crear o actualizar antes de mostrar la ventana.
+            host.Services.InicializarCajaAsync().GetAwaiter().GetResult();
 
             ApplicationConfiguration.Initialize();
             Log.Information("Caja ConPOS iniciada");

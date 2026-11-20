@@ -12,6 +12,12 @@
         <MudText Typo="Typo.h6" Color="Color.Primary" Class="ml-2"><b>ConPOS</b></MudText>
         <MudText Typo="Typo.body1" Class="ml-2">Administración</MudText>
         <MudSpacer />
+        <AuthorizeView>
+            <Authorized>
+                <MudText Typo="Typo.body2" Class="mr-3">@(context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</MudText>
+                <MudButton Href="/cuenta/salir" Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary">Salir</MudButton>
+            </Authorized>
+        </AuthorizeView>
     </MudAppBar>
 
     <MudDrawer @bind-Open="_menuAbierto" ClipMode="DrawerClipMode.Always" Elevation="0">

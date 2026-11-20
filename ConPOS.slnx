@@ -12,6 +12,7 @@
   <Project Path="ConPOS.Comun.Contratos/ConPOS.Comun.Contratos.csproj" />
   <Project Path="ConPOS.Comun.Dominio/ConPOS.Comun.Dominio.csproj" />
   <Project Path="ConPOS.Comun.Fiscal/ConPOS.Comun.Fiscal.csproj" />
+  <Project Path="ConPOS.Herramientas.Licencias/ConPOS.Herramientas.Licencias.csproj" />
   <Project Path="ConPOS.Servidor.Aplicacion/ConPOS.Servidor.Aplicacion.csproj" />
   <Project Path="ConPOS.Servidor.Infraestructura/ConPOS.Servidor.Infraestructura.csproj" />
   <Project Path="ConPOS.Servidor.Interfaz/ConPOS.Servidor.Interfaz.csproj" />

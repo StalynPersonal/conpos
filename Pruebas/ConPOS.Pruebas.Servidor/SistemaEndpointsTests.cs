@@ -2,16 +2,17 @@ using System.Net;
 using System.Net.Http.Json;
 using ConPOS.Comun.Contratos;
 using ConPOS.Comun.Contratos.Sistema;
+using ConPOS.Pruebas.Infraestructura;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ConPOS.Pruebas.Servidor;
 
-public sealed class SistemaEndpointsTests(WebApplicationFactory<Program> fabrica) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class SistemaEndpointsTests(ServidorPruebas servidor) : IClassFixture<ServidorPruebas>
 {
     [Fact]
     public async Task El_estado_devuelve_version_minima_de_caja_y_hora()
     {
-        var cliente = fabrica.CreateClient();
+        var cliente = servidor.CreateClient();
 
         var estado = await cliente.GetFromJsonAsync<EstadoServidorResponse>(RutasApi.EstadoSistema);
 
@@ -25,7 +26,7 @@ public sealed class SistemaEndpointsTests(WebApplicationFactory<Program> fabrica
     [Fact]
     public async Task La_raiz_redirige_al_panel_de_administracion()
     {
-        var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var cliente = servidor.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         var respuesta = await cliente.GetAsync("/");
 
@@ -34,20 +35,9 @@ public sealed class SistemaEndpointsTests(WebApplicationFactory<Program> fabrica
     }
 
     [Fact]
-    public async Task El_panel_de_administracion_responde()
-    {
-        var cliente = fabrica.CreateClient();
-
-        var html = await cliente.GetStringAsync("/admin");
-
-        Assert.Contains("ConPOS", html);
-        Assert.Contains("Dashboard", html);
-    }
-
-    [Fact]
     public async Task Una_ruta_de_api_inexistente_devuelve_404()
     {
-        var cliente = fabrica.CreateClient();
+        var cliente = servidor.CreateClient();
 
         var respuesta = await cliente.GetAsync("/api/no-existe");
 

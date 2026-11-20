@@ -1,6 +1,11 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Configuracion;
+using ConPOS.Caja.Infraestructura.Persistencia;
+using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Caja.Infraestructura.Seguridad;
 using ConPOS.Caja.Infraestructura.Servicios;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,17 +18,39 @@ public static class DependencyInjection
     {
         services.Configure<OpcionesCaja>(configuracion.GetSection(OpcionesCaja.Seccion));
 
-        services.AddHttpClient<IClienteServidor, ClienteServidorHttp>((proveedor, http) =>
+        services.AddDbContextFactory<CajaDbContext>((proveedor, opciones) =>
         {
-            var opciones = proveedor.GetRequiredService<IOptions<OpcionesCaja>>().Value;
-            http.BaseAddress = new Uri(opciones.UrlServidor);
-            http.Timeout = TimeSpan.FromSeconds(opciones.TiempoEsperaSegundos);
+            var ruta = proveedor.GetRequiredService<IOptions<OpcionesCaja>>().Value.RutaBaseDatosEfectiva;
+            Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
+            opciones.UseSqlite($"Data Source={ruta}");
         });
 
+        services.AddHttpClient<IClienteServidor, ClienteServidorHttp>((proveedor, http) =>
+            http.Timeout = TimeSpan.FromSeconds(proveedor.GetRequiredService<IOptions<OpcionesCaja>>().Value.TiempoEsperaSegundos));
+
+        services.AddSingleton<IProtectorDatos, ProtectorDatosDpapi>();
+        services.AddSingleton<IUbicacionServidor, UbicacionServidor>();
+        services.AddSingleton<IAlmacenLocal, AlmacenLocal>();
         services.AddSingleton<IInformacionCaja, InformacionCaja>();
         services.AddSingleton<IActualizadorAplicacion, ActualizadorVelopack>();
 
-        // Fase 3: DbContext SQLite local y migraciones.
         return services;
+    }
+
+    /// <summary>
+    /// Al arrancar la caja: crea o actualiza la base SQLite (migraciones) y toma la dirección
+    /// del servidor guardada en el registro.
+    /// </summary>
+    public static async Task InicializarCajaAsync(this IServiceProvider servicios, CancellationToken cancellationToken = default)
+    {
+        var fabrica = servicios.GetRequiredService<IDbContextFactory<CajaDbContext>>();
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+
+        var url = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => c.UrlServidor).FirstOrDefaultAsync(cancellationToken);
+        if (Uri.TryCreate(url, UriKind.Absolute, out var servidor))
+        {
+            servicios.GetRequiredService<IUbicacionServidor>().Establecer(servidor);
+        }
     }
 }

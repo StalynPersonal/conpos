@@ -5,11 +5,18 @@ public sealed class OpcionesCaja
 {
     public const string Seccion = "Caja";
 
-    /// <summary>Dirección del servidor en la red local, por ejemplo http://192.168.1.10:5080.</summary>
+    /// <summary>Dirección sugerida del servidor. Al registrar la caja se guarda la que escriba el usuario.</summary>
     public string UrlServidor { get; set; } = "http://localhost:5080";
 
     /// <summary>Carpeta de versiones publicada por el servidor. Vacía = sin actualizaciones automáticas.</summary>
     public string? UrlActualizaciones { get; set; }
 
     public int TiempoEsperaSegundos { get; set; } = 5;
+
+    /// <summary>Base de datos local. Por defecto: C:\ProgramData\ConPOS\Caja\datos\caja.db</summary>
+    public string? RutaBaseDatos { get; set; }
+
+    public string RutaBaseDatosEfectiva => string.IsNullOrWhiteSpace(RutaBaseDatos)
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ConPOS", "Caja", "datos", "caja.db")
+        : RutaBaseDatos;
 }

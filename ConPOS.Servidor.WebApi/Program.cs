@@ -26,8 +26,14 @@ try
         .AddPresentation();
 
     var app = builder.Build();
+
+    if (app.Configuration.GetValue("BaseDatos:MigrarAlIniciar", true))
+    {
+        await app.Services.AplicarMigracionesAsync();
+    }
+
     app.UsePresentation();
-    app.Run();
+    await app.RunAsync();
 }
 catch (Exception ex) when (ex is not HostAbortedException)
 {

@@ -490,3 +490,8 @@ instaladores/salida/
 *.key
 *.pem
 documentacion/certificados/
+
+# Bases SQLite locales (caja) y de diseño
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,58 @@
+using ConPOS.Comun.Dominio.Licencias;
+using ConPOS.Servidor.Aplicacion.Dtos;
+
+namespace ConPOS.Servidor.Aplicacion.Interfaces;
+
+public sealed record UsuarioActualInfo(string? Usuario, Guid? TerminalId);
+
+/// <summary>Quién está haciendo la operación (usuario del panel o caja autenticada). Lo implementa la presentación.</summary>
+public interface IUsuarioActual
+{
+    Task<UsuarioActualInfo> ObtenerAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Lectura y guardado del archivo de licencia (lo implementa Infraestructura).</summary>
+public interface IProveedorLicencia
+{
+    DatosLicencia? ObtenerActual();
+
+    /// <summary>Valida la firma y guarda la licencia. Lanza DominioException si no es válida.</summary>
+    Task<DatosLicencia> GuardarAsync(string contenido, CancellationToken cancellationToken);
+}
+
+public interface IConfiguracionInicialService
+{
+    Task<bool> EstaConfiguradoAsync(CancellationToken cancellationToken);
+    Task ConfigurarAsync(ConfiguracionInicialDto dto, CancellationToken cancellationToken);
+}
+
+public interface IAutenticacionService
+{
+    /// <summary>Devuelve el usuario si las credenciales son válidas y está activo; si no, <c>null</c>.</summary>
+    Task<UsuarioAutenticadoDto?> AutenticarAsync(string nombreUsuario, string contrasena, CancellationToken cancellationToken);
+}
+
+public interface IUsuarioService
+{
+    Task<IReadOnlyList<UsuarioDto>> ListarAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<RolDto>> ListarRolesAsync(CancellationToken cancellationToken);
+    Task<UsuarioDto> CrearAsync(CrearUsuarioDto dto, CancellationToken cancellationToken);
+    Task CambiarEstadoAsync(Guid usuarioId, bool activo, CancellationToken cancellationToken);
+}
+
+public interface ITerminalService
+{
+    Task<IReadOnlyList<TerminalDto>> ListarAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(CancellationToken cancellationToken);
+    Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, CancellationToken cancellationToken);
+    Task<TerminalRegistradaDto> RegistrarAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken);
+    Task<TerminalAutenticadaDto?> AutenticarAsync(Guid terminalId, string secreto, string versionApp, CancellationToken cancellationToken);
+    Task<ConfiguracionTerminalDto> ObtenerConfiguracionAsync(Guid terminalId, CancellationToken cancellationToken);
+    Task DarDeBajaAsync(Guid terminalId, CancellationToken cancellationToken);
+}
+
+public interface ILicenciaService
+{
+    Task<LicenciaDto> ObtenerAsync(CancellationToken cancellationToken);
+    Task<LicenciaDto> CargarAsync(string contenido, CancellationToken cancellationToken);
+}

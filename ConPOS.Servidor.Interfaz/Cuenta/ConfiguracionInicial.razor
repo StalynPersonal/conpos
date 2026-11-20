@@ -1,0 +1,82 @@
+@page "/configuracion-inicial"
+@layout LayoutVacio
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IConfiguracionInicialService Configuracion
+@inject NavigationManager Navegacion
+
+<PageTitle>Configuración inicial · ConPOS</PageTitle>
+
+<MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 640px;">
+    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
+    <MudText Typo="Typo.h6" Class="mb-1">Configuración inicial</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">Datos de la empresa, la sucursal principal y el usuario administrador.</MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" Style="white-space: pre-line;">@_error</MudAlert>
+    }
+
+    <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Empresa</b></MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="8"><MudTextField @bind-Value="_empresaNombre" Label="Razón social" Variant="Variant.Outlined" Required="true" /></MudItem>
+        <MudItem xs="12" sm="4"><MudTextField @bind-Value="_rnc" Label="RNC" Variant="Variant.Outlined" Required="true" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_nombreComercial" Label="Nombre comercial (opcional)" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_telefono" Label="Teléfono (opcional)" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="_direccion" Label="Dirección (opcional)" Variant="Variant.Outlined" /></MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-2"><b>Sucursal principal</b></MudText>
+    <MudTextField @bind-Value="_sucursal" Label="Nombre de la sucursal" Variant="Variant.Outlined" Required="true" />
+
+    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-2"><b>Administrador</b></MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12"><MudTextField @bind-Value="_adminNombre" Label="Nombre completo" Variant="Variant.Outlined" Required="true" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adminUsuario" Label="Usuario" Variant="Variant.Outlined" Required="true" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adminContrasena" Label="Contraseña (mínimo 8)" Variant="Variant.Outlined" InputType="InputType.Password" Required="true" /></MudItem>
+    </MudGrid>
+
+    <MudButton Class="mt-6" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+               OnClick="GuardarAsync" Disabled="_guardando">
+        @(_guardando ? "Guardando…" : "Guardar y continuar")
+    </MudButton>
+</MudPaper>
+
+@code {
+    private string _empresaNombre = "", _rnc = "", _sucursal = "Principal", _adminNombre = "", _adminUsuario = "admin", _adminContrasena = "";
+    private string? _nombreComercial, _direccion, _telefono, _error;
+    private bool _guardando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Configuracion.EstaConfiguradoAsync(CancellationToken.None))
+        {
+            Navegacion.NavigateTo("/admin", forceLoad: true);
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        _guardando = true;
+        _error = null;
+        try
+        {
+            await Configuracion.ConfigurarAsync(new ConfiguracionInicialDto(
+                _empresaNombre, _rnc, _nombreComercial, _direccion, _telefono, _sucursal,
+                _adminNombre, _adminUsuario, _adminContrasena), CancellationToken.None);
+
+            Navegacion.NavigateTo("/cuenta/entrar", forceLoad: true);
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+}

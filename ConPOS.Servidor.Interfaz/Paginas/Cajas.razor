@@ -1,0 +1,147 @@
+@page "/admin/cajas"
+@attribute [Authorize(Policy = Permisos.AdminCajas)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Terminales
+@inject ITerminalService Terminales
+@inject ILicenciaService Licencias
+
+<PageTitle>Cajas · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-6">Cajas y sincronización</MudText>
+
+@if (_licencia is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4 mb-4">
+        @if (_licencia.Cargada)
+        {
+            <MudText Typo="Typo.body1">
+                Licencia: <b>@_licencia.Cliente</b> · <b>@_licencia.CajasEnUso de @_licencia.Cajas</b> cajas en uso
+                @(_licencia.VenceEn is { } vence ? $" · vence {vence:dd/MM/yyyy}" : "")
+            </MudText>
+            @if (!_licencia.Vigente)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-2">La licencia está vencida.</MudAlert>
+            }
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Warning">
+                No hay licencia cargada. Cárguela en <MudLink Href="/admin/configuracion">Configuración</MudLink> para registrar cajas.
+            </MudAlert>
+        }
+    </MudPaper>
+}
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudText Typo="Typo.h6" Class="mb-2">Registrar una caja nueva</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">Genere un código y escríbalo en la caja al instalarla. Sirve una sola vez y vence en 24 horas.</MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.Wrap">
+        <MudSelect T="Guid" @bind-Value="_sucursalId" Label="Sucursal" Variant="Variant.Outlined" Style="min-width: 240px;">
+            @foreach (var sucursal in _sucursales)
+            {
+                <MudSelectItem T="Guid" Value="@sucursal.Id">@sucursal.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GenerarCodigoAsync" Disabled="_sucursalId == Guid.Empty">
+            Generar código de registro
+        </MudButton>
+    </MudStack>
+    @if (_codigo is not null)
+    {
+        <MudAlert Severity="Severity.Success" Class="mt-4">
+            Código para <b>@_codigo.Sucursal</b>: <span style="font-family: monospace; font-size: 22px; letter-spacing: 2px;"><b>@_codigo.Codigo</b></span>
+            · vence @_codigo.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+        </MudAlert>
+    }
+</MudPaper>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudPaper Outlined="true">
+    <MudSimpleTable Hover="true" Dense="false">
+        <thead>
+            <tr><th>Caja</th><th>Equipo</th><th>Sucursal</th><th>Versión</th><th>Última conexión</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+            @if (_terminales.Count == 0)
+            {
+                <tr><td colspan="7">Todavía no hay cajas registradas.</td></tr>
+            }
+            @foreach (var t in _terminales)
+            {
+                <tr>
+                    <td><b>Caja @t.Numero</b></td>
+                    <td>@t.NombreEquipo</td>
+                    <td>@t.Sucursal</td>
+                    <td>@t.VersionApp</td>
+                    <td>@(t.UltimaConexion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    <td>
+                        <MudChip T="string" Size="Size.Small" Color="@(t.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
+                            @(t.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
+                        </MudChip>
+                    </td>
+                    <td>
+                        @if (t.Estado == EstadoTerminal.Activa)
+                        {
+                            @if (_confirmarBaja == t.Id)
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Filled" OnClick="() => DarDeBajaAsync(t.Id)">Confirmar baja</MudButton>
+                                <MudButton Size="Size.Small" OnClick="() => _confirmarBaja = null">Cancelar</MudButton>
+                            }
+                            else
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => _confirmarBaja = t.Id">Dar de baja</MudButton>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    private LicenciaDto? _licencia;
+    private IReadOnlyList<TerminalDto> _terminales = [];
+    private IReadOnlyList<SucursalDto> _sucursales = [];
+    private Guid _sucursalId;
+    private CodigoRegistroDto? _codigo;
+    private Guid? _confirmarBaja;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        _sucursalId = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        _licencia = await Licencias.ObtenerAsync(CancellationToken.None);
+        _terminales = await Terminales.ListarAsync(CancellationToken.None);
+    }
+
+    private async Task GenerarCodigoAsync()
+    {
+        _error = null;
+        try
+        {
+            _codigo = await Terminales.GenerarCodigoRegistroAsync(_sucursalId, CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task DarDeBajaAsync(Guid id)
+    {
+        _confirmarBaja = null;
+        await Terminales.DarDeBajaAsync(id, CancellationToken.None);
+        await CargarAsync();
+    }
+}

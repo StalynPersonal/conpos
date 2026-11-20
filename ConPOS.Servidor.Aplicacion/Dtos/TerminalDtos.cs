@@ -1,0 +1,54 @@
+using ConPOS.Comun.Dominio.Terminales;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+public sealed record TerminalDto(
+    Guid Id,
+    int Numero,
+    string NombreEquipo,
+    string Sucursal,
+    string VersionApp,
+    EstadoTerminal Estado,
+    DateTimeOffset RegistradaEn,
+    DateTimeOffset? UltimaConexion);
+
+public sealed record CodigoRegistroDto(string Codigo, string Sucursal, DateTimeOffset ExpiraEn);
+
+public sealed record SucursalDto(Guid Id, string Nombre, string? Direccion);
+
+public sealed record EmpresaDto(string Nombre, string Rnc, string? NombreComercial, string? Direccion, string? Telefono);
+
+public sealed record RegistrarTerminalDto(Guid TerminalId, string CodigoRegistro, string NombreEquipo, string VersionApp);
+
+public sealed record TerminalRegistradaDto(Guid TerminalId, int Numero, string Secreto, ConfiguracionTerminalDto Configuracion);
+
+public sealed record TerminalAutenticadaDto(Guid TerminalId, int Numero, Guid SucursalId);
+
+public sealed record ConfiguracionTerminalDto(
+    EmpresaDto Empresa,
+    SucursalDto Sucursal,
+    int NumeroCaja,
+    IReadOnlyList<RolReplicaDto> Roles,
+    IReadOnlyList<UsuarioReplicaDto> Usuarios);
+
+public sealed record RolReplicaDto(Guid Id, string Nombre, IReadOnlyList<string> Permisos, long ChangeVersion, bool Eliminado);
+
+public sealed record UsuarioReplicaDto(
+    Guid Id,
+    string NombreUsuario,
+    string NombreCompleto,
+    string HashContrasena,
+    string? HashPin,
+    Guid RolId,
+    bool Activo,
+    long ChangeVersion,
+    bool Eliminado);
+
+public sealed record LicenciaDto(
+    bool Cargada,
+    string? Cliente,
+    string? Rnc,
+    int Cajas,
+    int CajasEnUso,
+    DateOnly? VenceEn,
+    bool Vigente);

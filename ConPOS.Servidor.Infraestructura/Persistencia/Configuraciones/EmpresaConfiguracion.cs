@@ -1,0 +1,41 @@
+using ConPOS.Comun.Dominio.Empresas;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ConPOS.Servidor.Infraestructura.Persistencia.Configuraciones;
+
+internal sealed class EmpresaConfiguracion : IEntityTypeConfiguration<Empresa>
+{
+    public void Configure(EntityTypeBuilder<Empresa> builder)
+    {
+        builder.ToTable("empresas");
+        builder.ConfigurarAuditable();
+        builder.Property(e => e.Nombre).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.Rnc).HasMaxLength(11).IsRequired();
+        builder.Property(e => e.NombreComercial).HasMaxLength(200);
+        builder.Property(e => e.Direccion).HasMaxLength(300);
+        builder.Property(e => e.Telefono).HasMaxLength(30);
+    }
+}
+
+internal sealed class SucursalConfiguracion : IEntityTypeConfiguration<Sucursal>
+{
+    public void Configure(EntityTypeBuilder<Sucursal> builder)
+    {
+        builder.ToTable("sucursales");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Nombre).HasMaxLength(150).IsRequired();
+        builder.Property(e => e.Direccion).HasMaxLength(300);
+    }
+}
+
+internal sealed class AlmacenConfiguracion : IEntityTypeConfiguration<Almacen>
+{
+    public void Configure(EntityTypeBuilder<Almacen> builder)
+    {
+        builder.ToTable("almacenes");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Nombre).HasMaxLength(150).IsRequired();
+        builder.HasOne<Sucursal>().WithMany().HasForeignKey(e => e.SucursalId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

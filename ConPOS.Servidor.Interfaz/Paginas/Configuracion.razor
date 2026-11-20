@@ -1,0 +1,68 @@
+@page "/admin/configuracion"
+@attribute [Authorize(Policy = Permisos.AdminConfiguracion)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject ILicenciaService Licencias
+
+<PageTitle>Configuración · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-6">Configuración</MudText>
+
+<MudPaper Outlined="true" Class="pa-4" Style="max-width: 720px;">
+    <MudText Typo="Typo.h6" Class="mb-3">Licencia</MudText>
+
+    @if (_licencia is { Cargada: true })
+    {
+        <MudSimpleTable Dense="true" Class="mb-4">
+            <tbody>
+                <tr><td>Cliente</td><td><b>@_licencia.Cliente</b></td></tr>
+                <tr><td>RNC</td><td>@_licencia.Rnc</td></tr>
+                <tr><td>Cajas</td><td>@_licencia.CajasEnUso en uso de @_licencia.Cajas</td></tr>
+                <tr><td>Vence</td><td>@(_licencia.VenceEn?.ToString("dd/MM/yyyy") ?? "Sin vencimiento")</td></tr>
+                <tr><td>Estado</td><td>@(_licencia.Vigente ? "Vigente" : "Vencida")</td></tr>
+            </tbody>
+        </MudSimpleTable>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">No hay licencia cargada. Sin licencia no se pueden registrar cajas.</MudAlert>
+    }
+
+    <MudText Typo="Typo.body2" Class="mb-2">Cargar archivo de licencia (.conpos) entregado por el proveedor:</MudText>
+    <InputFile OnChange="CargarAsync" accept=".conpos" />
+
+    @if (_mensaje is not null)
+    {
+        <MudAlert Severity="@(_ok ? Severity.Success : Severity.Error)" Class="mt-4">@_mensaje</MudAlert>
+    }
+</MudPaper>
+
+@code {
+    private const long TamanoMaximo = 64 * 1024;
+    private LicenciaDto? _licencia;
+    private string? _mensaje;
+    private bool _ok;
+
+    protected override async Task OnInitializedAsync() =>
+        _licencia = await Licencias.ObtenerAsync(CancellationToken.None);
+
+    private async Task CargarAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var lector = new StreamReader(e.File.OpenReadStream(TamanoMaximo));
+            _licencia = await Licencias.CargarAsync(await lector.ReadToEndAsync(), CancellationToken.None);
+            _ok = true;
+            _mensaje = $"Licencia cargada: {_licencia.Cliente}, {_licencia.Cajas} cajas.";
+        }
+        catch (DominioException ex)
+        {
+            _ok = false;
+            _mensaje = ex.Message;
+        }
+        catch (IOException)
+        {
+            _ok = false;
+            _mensaje = "El archivo es demasiado grande para ser una licencia.";
+        }
+    }
+}

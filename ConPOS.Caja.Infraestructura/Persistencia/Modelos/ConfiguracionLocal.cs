@@ -1,0 +1,21 @@
+namespace ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+
+/// <summary>Datos de registro de esta caja (una sola fila).</summary>
+public sealed class ConfiguracionLocal
+{
+    public const int IdUnico = 1;
+
+    public int Id { get; set; } = IdUnico;
+    public Guid TerminalId { get; set; }
+    public int NumeroCaja { get; set; }
+    public string EmpresaNombre { get; set; } = string.Empty;
+    public string EmpresaRnc { get; set; } = string.Empty;
+    public Guid SucursalId { get; set; }
+    public string SucursalNombre { get; set; } = string.Empty;
+    public string UrlServidor { get; set; } = string.Empty;
+
+    /// <summary>Secreto de la caja cifrado con DPAPI (nunca en texto plano).</summary>
+    public byte[] SecretoProtegido { get; set; } = [];
+
+    public DateTimeOffset RegistradaEn { get; set; }
+}

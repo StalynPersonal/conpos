@@ -1,0 +1,71 @@
+@page "/entrar"
+@layout LayoutSimple
+@inject IAutenticacionLocalService Autenticacion
+@inject IAlmacenLocal Almacen
+@inject NavigationManager Navegacion
+
+<MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 420px;">
+    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
+    @if (_configuracion is not null)
+    {
+        <MudText Typo="Typo.body2" Class="mb-6">@_configuracion.EmpresaNombre · Caja @_configuracion.NumeroCaja · @_configuracion.SucursalNombre</MudText>
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+    }
+
+    <MudStack Spacing="4">
+        <MudTextField @bind-Value="_usuario" Label="Usuario" Variant="Variant.Outlined" AutoFocus="true" />
+        <MudTextField @bind-Value="_contrasena" Label="Contraseña" Variant="Variant.Outlined" InputType="InputType.Password"
+                      OnKeyUp="AlPresionarTecla" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                   OnClick="EntrarAsync" Disabled="_entrando">
+            Entrar
+        </MudButton>
+    </MudStack>
+    <MudText Typo="Typo.caption" Class="mt-4" Style="display: block;">Funciona sin conexión con el servidor.</MudText>
+</MudPaper>
+
+@code {
+    private ConfiguracionCajaDto? _configuracion;
+    private string _usuario = "", _contrasena = "";
+    private string? _error;
+    private bool _entrando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None);
+        if (_configuracion is null)
+        {
+            Navegacion.NavigateTo("/registro");
+        }
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await EntrarAsync();
+        }
+    }
+
+    private async Task EntrarAsync()
+    {
+        _entrando = true;
+        _error = null;
+        var resultado = await Autenticacion.IniciarSesionAsync(_usuario, _contrasena, CancellationToken.None);
+        _entrando = false;
+
+        if (resultado.Exitoso)
+        {
+            Navegacion.NavigateTo("/");
+        }
+        else
+        {
+            _error = resultado.Error;
+            _contrasena = "";
+        }
+    }
+}
