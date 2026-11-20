@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Escritorio.Impresion;
 using ConPOS.Caja.Infraestructura;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MudBlazor.Services;
@@ -58,9 +59,17 @@ internal static class Program
             // Base SQLite local: crear o actualizar antes de mostrar la ventana.
             host.Services.InicializarCajaAsync().GetAwaiter().GetResult();
 
+            // Sincronización en segundo plano: nunca bloquea la venta y se detiene al cerrar la caja.
+            using var cierre = new CancellationTokenSource();
+            var intervalo = TimeSpan.FromSeconds(Math.Max(15, builder.Configuration.GetValue("Caja:IntervaloSincronizacionSegundos", 60)));
+            var sincronizacion = Task.Run(() => host.Services.GetRequiredService<IMotorSincronizacion>().EjecutarPeriodicamenteAsync(intervalo, cierre.Token));
+
             ApplicationConfiguration.Initialize();
             Log.Information("Caja ConPOS iniciada");
             Application.Run(host.Services.GetRequiredService<FormPrincipal>());
+
+            cierre.Cancel();
+            sincronizacion.Wait(TimeSpan.FromSeconds(5));
         }
         catch (Exception ex)
         {

@@ -43,6 +43,18 @@ public sealed class Terminal : EntidadAuditable
     public DateTimeOffset RegistradaEn { get; private set; }
     public DateTimeOffset? UltimaConexion { get; private set; }
 
+    // ---- Sincronización: los actualizan el latido y la recepción de operaciones ----
+    public DateTimeOffset? UltimaSincronizacion { get; private set; }
+    public int OperacionesPendientes { get; private set; }
+    public int? DesfaseRelojSegundos { get; private set; }
+    public long? DiscoLibreMb { get; private set; }
+
+    /// <summary>Último consecutivo de operación recibido de la caja (outbox).</summary>
+    public long UltimaSecuencia { get; private set; }
+
+    /// <summary>Llegó una operación con el consecutivo salteado: puede faltar algo de esa caja.</summary>
+    public bool HayHuecoSecuencia { get; private set; }
+
     public bool EstaActiva => Estado == EstadoTerminal.Activa;
 
     public bool VerificarSecreto(string? secreto) =>
@@ -59,6 +71,28 @@ public sealed class Terminal : EntidadAuditable
     }
 
     public void DarDeBaja() => Estado = EstadoTerminal.DadaDeBaja;
+
+    /// <summary>Latido de la caja al terminar una sincronización.</summary>
+    public void RegistrarLatido(string versionApp, int pendientes, DateTimeOffset horaCaja, long? discoLibreMb, DateTimeOffset ahora)
+    {
+        VersionApp = Guardia.Texto(versionApp, "La versión", 30);
+        OperacionesPendientes = Math.Max(0, pendientes);
+        DesfaseRelojSegundos = (int)Math.Round((horaCaja - ahora).TotalSeconds);
+        DiscoLibreMb = discoLibreMb;
+        UltimaConexion = ahora;
+        UltimaSincronizacion = ahora;
+    }
+
+    /// <summary>Lleva el último consecutivo recibido y marca si llegó uno salteado.</summary>
+    public void RegistrarSecuencia(long secuencia)
+    {
+        if (secuencia > UltimaSecuencia + 1)
+        {
+            HayHuecoSecuencia = true;
+        }
+
+        UltimaSecuencia = Math.Max(UltimaSecuencia, secuencia);
+    }
 
     /// <summary>Secreto aleatorio de 256 bits que la caja guarda protegido.</summary>
     public static string GenerarSecreto() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));

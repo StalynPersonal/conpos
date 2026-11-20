@@ -23,6 +23,11 @@ public static class DependencyInjection
         services.AddScoped<IPuntoVentaService, PuntoVentaService>();
         services.AddScoped<IServicioImpresion, ServicioImpresion>();
 
+        // Sincronización con el servidor (fase 7).
+        services.AddSingleton<ICacheTokenServidor, CacheTokenServidor>();
+        services.AddSingleton<IMotorSincronizacion, MotorSincronizacion>();
+        services.AddScoped<ISincronizacionService, SincronizacionService>();
+
         return services;
     }
 }

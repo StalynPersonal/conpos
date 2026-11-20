@@ -10,7 +10,13 @@ public sealed record TerminalDto(
     string VersionApp,
     EstadoTerminal Estado,
     DateTimeOffset RegistradaEn,
-    DateTimeOffset? UltimaConexion);
+    DateTimeOffset? UltimaConexion,
+    DateTimeOffset? UltimaSincronizacion = null,
+    int OperacionesPendientes = 0,
+    int? DesfaseRelojSegundos = null,
+    long? DiscoLibreMb = null,
+    bool HayHuecoSecuencia = false,
+    int OperacionesRechazadas = 0);
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, DateTimeOffset ExpiraEn);
 

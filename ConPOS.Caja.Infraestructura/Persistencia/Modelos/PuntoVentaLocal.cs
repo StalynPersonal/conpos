@@ -21,6 +21,19 @@ public sealed class OperacionPendiente
     public DateTimeOffset Fecha { get; set; }
     public bool Enviada { get; set; }
     public DateTimeOffset? EnviadaEn { get; set; }
+
+    /// <summary>El servidor la rechazó por una regla de negocio: no se reintenta y se muestra en Estado.</summary>
+    public bool Rechazada { get; set; }
+
+    public string? Error { get; set; }
+}
+
+/// <summary>Hasta qué versión del servidor tiene la caja cada entidad (pull incremental).</summary>
+public sealed class CursorSincronizacion
+{
+    public string Entidad { get; set; } = string.Empty;
+    public long Version { get; set; }
+    public DateTimeOffset ActualizadoEn { get; set; }
 }
 
 /// <summary>Configuración local de la caja (una sola fila). Ver <c>ParametrosCajaDto</c>.</summary>

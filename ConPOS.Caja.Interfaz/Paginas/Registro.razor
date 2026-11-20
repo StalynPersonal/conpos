@@ -2,6 +2,7 @@
 @layout LayoutSimple
 @inject IRegistroCajaService ServicioRegistro
 @inject IUbicacionServidor Ubicacion
+@inject IMotorSincronizacion Sincronizacion
 @inject NavigationManager Navegacion
 
 <MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 480px;">
@@ -52,6 +53,8 @@
 
         if (resultado.Exitoso)
         {
+            // Descarga inicial del catálogo y las existencias, sin esperar al siguiente ciclo.
+            _ = Sincronizacion.SincronizarAhoraAsync(CancellationToken.None);
             Navegacion.NavigateTo("/entrar");
         }
         else

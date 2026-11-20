@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 6)
+Última actualización: 20/11/2026 (fase 7)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -9,8 +9,85 @@
 | 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | Completa |
 | 4 | Productos, unidades, conversiones y precios | Completa |
 | 5 | Inventario | Completa |
-| 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | **Completa** |
-| 7 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Completa |
+| 7 | Sincronización Push/Pull — **MVP: 1 caja + servidor** | **Completa** |
+| 8 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 7 — qué quedó hecho
+
+**Servidor**
+- Migración `Sincronizacion`, con estas tablas nuevas:
+  - `ventas`, `venta_lineas` y `venta_pagos`.
+  - `turnos` y `turno_denominaciones`.
+  - `movimientos_caja`.
+  - `operaciones_recibidas` (inbox).
+- Además, las cajas guardan ahora los datos del latido y del consecutivo.
+- API `/api/sincronizacion` (con el token de la caja):
+  - `POST /operaciones`: la caja sube sus operaciones.
+  - `GET /cambios/{entidad}`: la caja baja los cambios desde su cursor.
+  - `POST /latido`.
+- **Subida idempotente:** cada operación se procesa en su transacción y una sola vez.
+  - La venta se reconstruye con las mismas reglas y su total debe coincidir con el de la caja.
+  - La salida de inventario usa el Id de la línea y sale al costo promedio.
+  - Rechazos registrados con su motivo y detección de consecutivos salteados.
+- **Orden de versiones:** un candado transaccional (`pg_advisory_xact_lock`) hace que las versiones se
+  confirmen en el orden en que se asignan, así una caja nunca se salta un cambio (ADR 0009).
+- Panel:
+  - **Cajas y sincronización:** última sincronización, pendientes, desfase del reloj, disco libre,
+    rechazadas y "faltan operaciones".
+  - **Dashboard:** ventas de hoy, total y por caja.
+  - **Ventas:** página nueva con las ventas recibidas.
+
+**Caja**
+- Migración `Sincronizacion`: cursores por entidad y rechazos en el outbox.
+- **Motor de sincronización:**
+  - En segundo plano cada 60 s (configurable), de a una por vez y sin bloquear la venta.
+  - Espera progresiva si falla, hasta 5 min.
+  - Botón manual en la barra y en Estado.
+  - Sincroniza también justo después de registrar la caja.
+- Subida en lotes de 50. Solo lo confirmado deja de estar pendiente y las rechazadas no se reintentan.
+- Bajada en orden de dependencias, con alta o actualización por Id. Los borrados llegan marcados.
+- Token del servidor en memoria, renovado si vence o si el servidor lo rechaza.
+- Un usuario desactivado en el servidor pierde la sesión en la caja.
+- La caja no sincroniza si su versión es menor que la mínima del servidor.
+- Estado muestra el último resultado y las operaciones rechazadas con su motivo.
+
+## Verificación (fase 7)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **176 pruebas correctas** (76 Dominio, 51 Caja, 44 Servidor, 5 Integración). Destacadas:
+  - **MVP de punta a punta (caja SQLite real + servidor PostgreSQL real):**
+    1. El servidor crea el producto, la compra de 100 y un cajero; la caja se registra y recibe catálogo,
+       usuarios y existencia (100).
+    2. Vende 3 sin consultar al servidor y al sincronizar suben el turno y la venta: existencia de 97 en el
+       servidor y en la caja, y la venta aparece en el panel.
+    3. Repetir no duplica nada.
+    4. Un cambio de precio llega solo, y el cajero desactivado pierde la sesión y ya no puede entrar.
+  - **Servidor caído:** la caja sigue vendiendo, conserva las 2 operaciones pendientes y las envía al volver.
+  - Subida reenviada → `YaRecibida`, sin tocar la existencia.
+  - Total distinto o venta sin turno → rechazada, registrada, sin frenar las demás; consecutivo salteado
+    detectado.
+  - Bajada incremental (solo lo cambiado) y paginada; caja dada de baja → 422; sin token → 401.
+  - **Candado de versiones:** una segunda escritura espera al COMMIT de la primera y recibe una versión mayor.
+  - Caja: actualización de réplicas (precio, rol con permisos, usuario desactivado), borrado lógico,
+    cursores, existencias y espera progresiva.
+- Ejecución real:
+  - El servidor aplicó la migración `Sincronizacion` sobre la base de desarrollo y responde 401 a la API
+    de sincronización sin token.
+  - La caja aplicó su migración, arrancó y el motor sincronizó en segundo plano. Informó "no registrada",
+    porque la caja de desarrollo no está registrada en el servidor de desarrollo.
+- Correcciones hechas al verificar:
+  - **Fechas del día en el Dashboard:** las fechas con desfase −04:00 no se pueden escribir en PostgreSQL.
+    Ahora el servidor normaliza a UTC.
+  - **Resumen por caja:** la consulta no se traducía a SQL. Se reescribió.
+
+## Pendiente de la sincronización para fases posteriores
+
+- Asignación de secuencias e-NCF en la sincronización (fase 8) y estados fiscales hacia la caja (fase 9).
+- Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox (fase 10).
+- Configuración de la empresa y la sucursal hacia la caja. Hoy solo se envían al registrarla.
+- Purga de lo ya sincronizado en SQLite (retención).
+- Prueba con 4 cajas vendiendo el mismo producto sin conexión (fase 13).
 
 ## Fase 6 — qué quedó hecho
 
@@ -83,8 +160,7 @@
 
 ## Pendiente del POS para fases posteriores
 
-- El catálogo, los usuarios y las existencias llegan a la caja con la sincronización (fase 7). Hasta
-  entonces, una caja recién registrada no tiene productos para vender.
+- ~~Catálogo, usuarios y existencias hacia la caja~~: resuelto en la fase 7.
 - Asignación del e-NCF a cada venta (fase 8). Firma, QR y código de seguridad en el ticket (fase 9).
 - Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
   conduces (fase 10).

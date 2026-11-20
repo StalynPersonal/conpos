@@ -50,13 +50,28 @@ public sealed record ConteoDenominacion(decimal Valor, int Cantidad)
 /// Turno de un cajero en una caja: desde la apertura con el fondo inicial hasta el cierre con el cuadre.
 /// Una caja tiene a lo sumo un turno abierto.
 /// </summary>
-public sealed class Turno : BaseEntity
+public sealed class Turno : BaseEntity, INoAuditable
 {
     private readonly List<DenominacionContada> _denominaciones = [];
 
     private Turno() { }
 
+    private Turno(Guid id) : base(id) { }
+
     public Turno(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
+    {
+        Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn);
+    }
+
+    /// <summary>Copia en el servidor del turno abierto en una caja (mismo Id).</summary>
+    public static Turno Replicar(Guid id, Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
+    {
+        var turno = new Turno(id);
+        turno.Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn);
+        return turno;
+    }
+
+    private void Abrir(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
     {
         if (fondoInicial < 0)
         {
@@ -95,6 +110,31 @@ public sealed class Turno : BaseEntity
     public IReadOnlyCollection<DenominacionContada> Denominaciones => _denominaciones;
 
     public bool EstaAbierto => Estado == EstadoTurno.Abierto;
+
+    /// <summary>
+    /// El servidor registra el cierre tal como lo hizo la caja: la caja ya validó la tolerancia y la
+    /// autorización del supervisor, y el cierre es un hecho consumado que no se puede rechazar.
+    /// </summary>
+    public void RegistrarCierreRecibido(
+        decimal efectivoEsperado, decimal efectivoContado, decimal totalVendido, string? motivo, string? autorizadoPor,
+        string cerradoPor, DateTimeOffset cerradoEn, IReadOnlyCollection<ConteoDenominacion> conteo)
+    {
+        if (!EstaAbierto)
+        {
+            return;
+        }
+
+        EfectivoEsperado = efectivoEsperado;
+        EfectivoContado = efectivoContado;
+        Diferencia = efectivoContado - efectivoEsperado;
+        TotalVendido = totalVendido;
+        MotivoDiferencia = Guardia.TextoOpcional(motivo, "El motivo", 300);
+        AutorizadoPor = autorizadoPor;
+        CerradoPor = Guardia.Texto(cerradoPor, "Quién cierra", 50);
+        CerradoEn = cerradoEn;
+        Estado = EstadoTurno.Cerrado;
+        _denominaciones.AddRange(conteo.Where(c => c.Cantidad > 0).Select(c => new DenominacionContada(c.Valor, c.Cantidad)));
+    }
 
     /// <param name="efectivoEsperado">Lo calculado por <see cref="CuadreTurno"/>.</param>
     /// <param name="conteo">Conteo por denominación. Si viene vacío, se usa <paramref name="efectivoContadoSinDetalle"/>.</param>
@@ -152,7 +192,7 @@ public sealed class Turno : BaseEntity
 }
 
 /// <summary>Billetes o monedas contados al cerrar (tabla propia).</summary>
-public sealed class DenominacionContada : BaseEntity
+public sealed class DenominacionContada : BaseEntity, INoAuditable
 {
     private DenominacionContada() { }
 
@@ -167,13 +207,22 @@ public sealed class DenominacionContada : BaseEntity
 }
 
 /// <summary>Entrada, salida o retiro de efectivo durante el turno.</summary>
-public sealed class MovimientoCaja : BaseEntity
+public sealed class MovimientoCaja : BaseEntity, INoAuditable
 {
     private MovimientoCaja() { }
 
     public MovimientoCaja(
         Guid turnoId, Guid terminalId, TipoMovimientoCaja tipo, decimal monto, string motivo,
         string usuario, string? autorizadoPor, DateTimeOffset fecha)
+        : this(Guid.CreateVersion7(), turnoId, terminalId, tipo, monto, motivo, usuario, autorizadoPor, fecha)
+    {
+    }
+
+    /// <summary>Con el Id del origen: la copia del servidor conserva el Id que generó la caja.</summary>
+    public MovimientoCaja(
+        Guid id, Guid turnoId, Guid terminalId, TipoMovimientoCaja tipo, decimal monto, string motivo,
+        string usuario, string? autorizadoPor, DateTimeOffset fecha)
+        : base(id)
     {
         if (!Enum.IsDefined(tipo))
         {

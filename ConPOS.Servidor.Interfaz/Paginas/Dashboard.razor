@@ -1,6 +1,7 @@
 @page "/admin"
 @inject ISistemaService SistemaService
 @inject IInventarioService Inventario
+@inject IVentaService Ventas
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
@@ -39,6 +40,31 @@ else
         </MudItem>
     </MudGrid>
 
+    @if (_ventas is { } v)
+    {
+        <MudText Typo="Typo.h6" Class="mt-6 mb-2">Ventas de hoy (recibidas de las cajas)</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudText Typo="Typo.body2">Total vendido</MudText>
+                    <MudText Typo="Typo.h5">RD$ @v.Total.ToString("N2")</MudText>
+                    <MudText Typo="Typo.caption">@v.Cantidad venta(s) · <MudLink Href="/admin/ventas">Ver ventas</MudLink></MudText>
+                </MudPaper>
+            </MudItem>
+            @foreach (var caja in v.PorCaja)
+            {
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Outlined="true" Class="pa-4">
+                        <MudText Typo="Typo.body2">Caja @caja.NumeroCaja</MudText>
+                        <MudText Typo="Typo.h5">RD$ @caja.Total.ToString("N2")</MudText>
+                        <MudText Typo="Typo.caption">@caja.Cantidad venta(s)</MudText>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+        <MudText Typo="Typo.caption">Las ventas hechas sin conexión aparecen cuando la caja sincroniza. Ver el estado en <MudLink Href="/admin/cajas">Cajas y sincronización</MudLink>.</MudText>
+    }
+
     @if (_alertas is { } a)
     {
         <MudText Typo="Typo.h6" Class="mt-6 mb-2">Alertas</MudText>
@@ -64,10 +90,13 @@ else
 @code {
     private EstadoSistemaDto? _estado;
     private AlertasInventarioDto? _alertas;
+    private ResumenVentasDto? _ventas;
 
     protected override async Task OnInitializedAsync()
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
+        var hoyRd = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-4)).DateTime);
+        _ventas = await Ventas.ResumirDiaAsync(hoyRd, CancellationToken.None);
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
     }
 }

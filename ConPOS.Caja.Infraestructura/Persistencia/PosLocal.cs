@@ -163,7 +163,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
     public async Task<int> ContarOperacionesPendientesAsync(CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
-        return await db.OperacionesPendientes.CountAsync(o => !o.Enviada, cancellationToken);
+        return await db.OperacionesPendientes.CountAsync(o => !o.Enviada && !o.Rechazada, cancellationToken);
     }
 
     private async Task<T> EscribirAsync<T>(Func<CajaDbContext, Task<T>> operacion, CancellationToken cancellationToken)

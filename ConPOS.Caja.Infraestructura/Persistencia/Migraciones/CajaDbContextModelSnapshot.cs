@@ -75,6 +75,23 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("configuracion", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.CursorSincronizacion", b =>
+                {
+                    b.Property<string>("Entidad")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ActualizadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Entidad");
+
+                    b.ToTable("cursores_sincronizacion", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ExistenciaConocida", b =>
                 {
                     b.Property<Guid>("ProductoId")
@@ -154,7 +171,14 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long?>("EnviadaEn")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Rechazada")
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("Secuencia")

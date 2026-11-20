@@ -11,6 +11,7 @@ public sealed class PanelTests(ServidorPruebas servidor) : IClassFixture<Servido
 {
     [Theory]
     [InlineData("/admin", "Dashboard")]
+    [InlineData("/admin/ventas", "Ventas recibidas")]
     [InlineData("/admin/productos", "Productos y precios")]
     [InlineData("/admin/productos/nuevo", "Nuevo producto")]
     [InlineData("/admin/catalogos", "Catálogos")]

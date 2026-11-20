@@ -25,6 +25,16 @@ public sealed class ConversionUnidad : EntidadSincronizable
         Factor = factor > 0 ? factor : throw new DominioException("El factor de conversión debe ser mayor que cero.");
         CodigoBarras = Guardia.TextoOpcional(codigoBarras, "El código de barras", 50);
     }
+
+    private ConversionUnidad(Guid id) : base(id) { }
+
+    /// <summary>Copia recibida del servidor (caja).</summary>
+    public static ConversionUnidad Replicar(Guid id, Guid productoId, Guid unidadId, decimal factor, string? codigoBarras, long version, bool eliminado)
+    {
+        var conversion = new ConversionUnidad(id) { ProductoId = productoId, UnidadId = unidadId, Factor = factor, CodigoBarras = codigoBarras };
+        conversion.EstablecerVersionReplicada(version, eliminado);
+        return conversion;
+    }
 }
 
 /// <summary>
@@ -53,6 +63,20 @@ public sealed class PrecioProducto : EntidadSincronizable
     {
         Precio = precio > 0 ? precio : throw new DominioException("El precio debe ser mayor que cero.");
         Etiqueta = Guardia.TextoOpcional(etiqueta, "La etiqueta del precio", 40);
+    }
+
+    private PrecioProducto(Guid id) : base(id) { }
+
+    /// <summary>Copia recibida del servidor (caja).</summary>
+    public static PrecioProducto Replicar(
+        Guid id, Guid productoId, Guid listaPrecioId, decimal cantidadMinima, decimal precio, string? etiqueta, long version, bool eliminado)
+    {
+        var escalon = new PrecioProducto(id)
+        {
+            ProductoId = productoId, ListaPrecioId = listaPrecioId, CantidadMinima = cantidadMinima, Precio = precio, Etiqueta = etiqueta,
+        };
+        escalon.EstablecerVersionReplicada(version, eliminado);
+        return escalon;
     }
 }
 
@@ -188,6 +212,22 @@ public sealed class Producto : EntidadSincronizable
         {
             _precios.Add(new PrecioProducto(Id, dato.ListaPrecioId, dato.CantidadMinima, dato.Precio, dato.Etiqueta));
         }
+    }
+
+    private Producto(Guid id) : base(id) { }
+
+    /// <summary>Copia recibida del servidor (caja), sin presentaciones ni precios: llegan aparte.</summary>
+    public static Producto Replicar(
+        Guid id, string codigo, string? codigoBarras, string nombre, string? descripcion, Guid categoriaId, Guid? marcaId,
+        Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo, bool activo, long version, bool eliminado)
+    {
+        var producto = new Producto(id)
+        {
+            Codigo = codigo, CodigoBarras = codigoBarras, Nombre = nombre, Descripcion = descripcion, CategoriaId = categoriaId,
+            MarcaId = marcaId, UnidadBaseId = unidadBaseId, TasaItbis = tasaItbis, StockMinimo = stockMinimo, Activo = activo,
+        };
+        producto.EstablecerVersionReplicada(version, eliminado);
+        return producto;
     }
 
     /// <summary>Copia recibida del servidor (caja): agrega hijos ya existentes.</summary>

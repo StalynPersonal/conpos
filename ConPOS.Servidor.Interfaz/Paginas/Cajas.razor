@@ -63,12 +63,15 @@
 <MudPaper Outlined="true">
     <MudSimpleTable Hover="true" Dense="false">
         <thead>
-            <tr><th>Caja</th><th>Equipo</th><th>Sucursal</th><th>Versión</th><th>Última conexión</th><th>Estado</th><th></th></tr>
+            <tr>
+                <th>Caja</th><th>Equipo</th><th>Sucursal</th><th>Versión</th><th>Última sincronización</th>
+                <th>Pendientes</th><th>Reloj</th><th>Disco libre</th><th>Alertas</th><th>Estado</th><th></th>
+            </tr>
         </thead>
         <tbody>
             @if (_terminales.Count == 0)
             {
-                <tr><td colspan="7">Todavía no hay cajas registradas.</td></tr>
+                <tr><td colspan="11">Todavía no hay cajas registradas.</td></tr>
             }
             @foreach (var t in _terminales)
             {
@@ -77,7 +80,35 @@
                     <td>@t.NombreEquipo</td>
                     <td>@t.Sucursal</td>
                     <td>@t.VersionApp</td>
-                    <td>@(t.UltimaConexion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    <td>
+                        @(t.UltimaSincronizacion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
+                        @if (t.UltimaSincronizacion is { } sync && DateTimeOffset.UtcNow - sync > TimeSpan.FromMinutes(15) && t.Estado == EstadoTerminal.Activa)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Warning" Style="display:block;">hace @Hace(sync)</MudText>
+                        }
+                    </td>
+                    <td>@t.OperacionesPendientes</td>
+                    <td>
+                        @if (t.DesfaseRelojSegundos is { } desfase)
+                        {
+                            <MudText Typo="Typo.body2" Color="@(Math.Abs(desfase) > 300 ? Color.Error : Color.Default)">@(desfase > 0 ? "+" : "")@desfase s</MudText>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </td>
+                    <td>@(t.DiscoLibreMb is { } mb ? $"{mb / 1024.0:0.0} GB" : "—")</td>
+                    <td>
+                        @if (t.OperacionesRechazadas > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error">@t.OperacionesRechazadas rechazada(s)</MudChip>
+                        }
+                        @if (t.HayHuecoSecuencia)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">Faltan operaciones</MudChip>
+                        }
+                    </td>
                     <td>
                         <MudChip T="string" Size="Size.Small" Color="@(t.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
                             @(t.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
@@ -104,6 +135,12 @@
 </MudPaper>
 
 @code {
+    private static string Hace(DateTimeOffset fecha)
+    {
+        var lapso = DateTimeOffset.UtcNow - fecha;
+        return lapso.TotalHours >= 1 ? $"{(int)lapso.TotalHours} h" : $"{(int)lapso.TotalMinutes} min";
+    }
+
     private LicenciaDto? _licencia;
     private IReadOnlyList<TerminalDto> _terminales = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];

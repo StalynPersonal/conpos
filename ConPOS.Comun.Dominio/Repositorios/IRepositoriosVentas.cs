@@ -1,0 +1,54 @@
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Sincronizacion;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Comun.Dominio.Repositorios;
+
+/// <summary>Ventas por caja en un período (para el dashboard).</summary>
+public sealed record VentasPorCaja(int NumeroCaja, int Cantidad, decimal Total);
+
+public interface IVentaRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Venta venta);
+    Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Venta>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);
+}
+
+public interface ITurnoRepository
+{
+    Task<Turno?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Turno turno);
+}
+
+public interface IMovimientoCajaRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(MovimientoCaja movimiento);
+}
+
+public interface ISincronizacionRepository
+{
+    /// <summary>
+    /// Candado global de la transacción en curso (pg_advisory_xact_lock): las operaciones de las cajas
+    /// se procesan de a una y en el mismo orden en que toman versión.
+    /// </summary>
+    Task BloquearAsync(CancellationToken cancellationToken);
+
+    Task<OperacionRecibida?> ObtenerOperacionAsync(Guid id, CancellationToken cancellationToken);
+
+    void AgregarOperacion(OperacionRecibida operacion);
+
+    /// <summary>Entidades con ChangeVersion mayor que <paramref name="desde"/>, en orden de versión (incluye borradas).</summary>
+    Task<IReadOnlyList<T>> CambiosAsync<T>(long desde, int limite, CancellationToken cancellationToken) where T : EntidadSincronizable;
+
+    Task<IReadOnlyList<Existencia>> CambiosExistenciasAsync(Guid almacenId, long desde, int limite, CancellationToken cancellationToken);
+
+    /// <summary>Operaciones rechazadas por caja.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> ContarRechazadasAsync(CancellationToken cancellationToken);
+
+    /// <summary>Descarta lo que quedó en memoria de una operación fallida (la transacción ya se deshizo).</summary>
+    void DescartarCambios();
+}

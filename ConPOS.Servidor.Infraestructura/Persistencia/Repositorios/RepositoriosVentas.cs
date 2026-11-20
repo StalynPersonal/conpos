@@ -1,0 +1,92 @@
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Dominio.Sincronizacion;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using ConPOS.Servidor.Infraestructura.Persistencia.Interceptores;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
+
+internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Ventas.AnyAsync(v => v.Id == id, cancellationToken);
+
+    public void Agregar(Venta venta) => db.Ventas.Add(venta);
+
+    public async Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken)
+    {
+        var filas = await db.Ventas.AsNoTracking()
+            .Where(v => v.Fecha >= desde && v.Fecha < hasta)
+            .GroupBy(v => v.NumeroCaja)
+            .Select(g => new { Caja = g.Key, Cantidad = g.Count(), Total = g.Sum(v => v.Total) })
+            .OrderBy(g => g.Caja)
+            .ToListAsync(cancellationToken);
+        return filas.Select(f => new VentasPorCaja(f.Caja, f.Cantidad, f.Total)).ToList();
+    }
+
+    public async Task<IReadOnlyList<Venta>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.Ventas.AsNoTracking()
+            .Include(v => v.Pagos)
+            .OrderByDescending(v => v.Fecha)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+}
+
+internal sealed class TurnoRepository(ConPOSDbContext db) : ITurnoRepository
+{
+    public Task<Turno?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Turnos.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public void Agregar(Turno turno) => db.Turnos.Add(turno);
+}
+
+internal sealed class MovimientoCajaRepository(ConPOSDbContext db) : IMovimientoCajaRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.MovimientosCaja.AnyAsync(m => m.Id == id, cancellationToken);
+
+    public void Agregar(MovimientoCaja movimiento) => db.MovimientosCaja.Add(movimiento);
+}
+
+internal sealed class SincronizacionRepository(ConPOSDbContext db) : ISincronizacionRepository
+{
+    public async Task BloquearAsync(CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("BloquearAsync requiere una transacción (ITransaccion).");
+        }
+
+        await db.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_xact_lock({InterceptorAuditoria.CandadoVersiones})", cancellationToken);
+    }
+
+    public Task<OperacionRecibida?> ObtenerOperacionAsync(Guid id, CancellationToken cancellationToken) =>
+        db.OperacionesRecibidas.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public void AgregarOperacion(OperacionRecibida operacion) => db.OperacionesRecibidas.Add(operacion);
+
+    public async Task<IReadOnlyList<T>> CambiosAsync<T>(long desde, int limite, CancellationToken cancellationToken) where T : EntidadSincronizable =>
+        await db.Set<T>().AsNoTracking()
+            .Where(e => e.ChangeVersion > desde)
+            .OrderBy(e => e.ChangeVersion)
+            .Take(limite)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Existencia>> CambiosExistenciasAsync(Guid almacenId, long desde, int limite, CancellationToken cancellationToken) =>
+        await db.Existencias.AsNoTracking()
+            .Where(e => e.AlmacenId == almacenId && e.ChangeVersion > desde)
+            .OrderBy(e => e.ChangeVersion)
+            .Take(limite)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> ContarRechazadasAsync(CancellationToken cancellationToken) =>
+        await db.OperacionesRecibidas.AsNoTracking()
+            .Where(o => o.Estado == EstadoOperacionRecibida.Rechazada)
+            .GroupBy(o => o.TerminalId)
+            .Select(g => new { g.Key, Cantidad = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Cantidad, cancellationToken);
+
+    public void DescartarCambios() => db.ChangeTracker.Clear();
+}

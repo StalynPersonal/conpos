@@ -34,6 +34,7 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<PagoVenta> PagosVenta => Set<PagoVenta>();
     public DbSet<OperacionPendiente> OperacionesPendientes => Set<OperacionPendiente>();
     public DbSet<ParametrosLocales> Parametros => Set<ParametrosLocales>();
+    public DbSet<CursorSincronizacion> Cursores => Set<CursorSincronizacion>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

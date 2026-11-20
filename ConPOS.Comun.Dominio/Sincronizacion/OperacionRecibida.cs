@@ -1,0 +1,55 @@
+using ConPOS.Comun.Dominio.Comun;
+
+namespace ConPOS.Comun.Dominio.Sincronizacion;
+
+public enum EstadoOperacionRecibida
+{
+    Procesada = 1,
+
+    /// <summary>Una regla de negocio la rechazó: no se reintenta y queda a la vista del administrador.</summary>
+    Rechazada = 2,
+}
+
+/// <summary>Tipos de operación que una caja envía al servidor (outbox → inbox).</summary>
+public static class TiposOperacion
+{
+    public const string TurnoAbierto = "TurnoAbierto";
+    public const string Venta = "Venta";
+    public const string MovimientoCaja = "MovimientoCaja";
+    public const string TurnoCerrado = "TurnoCerrado";
+}
+
+/// <summary>
+/// Inbox del servidor: cada operación recibida de una caja, con el Id que generó la caja.
+/// Si la operación llega otra vez (reintento), ya está aquí y no se procesa de nuevo.
+/// </summary>
+public sealed class OperacionRecibida : BaseEntity, INoAuditable
+{
+    private OperacionRecibida() { }
+
+    private OperacionRecibida(Guid id) : base(id) { }
+
+    public Guid TerminalId { get; private set; }
+    public long Secuencia { get; private set; }
+    public string Tipo { get; private set; } = string.Empty;
+    public Guid EntidadId { get; private set; }
+    public DateTimeOffset FechaOperacion { get; private set; }
+    public DateTimeOffset RecibidaEn { get; private set; }
+    public EstadoOperacionRecibida Estado { get; private set; }
+    public string? Error { get; private set; }
+
+    public static OperacionRecibida Procesada(Guid id, Guid terminalId, long secuencia, string tipo, Guid entidadId, DateTimeOffset fecha, DateTimeOffset ahora) =>
+        new(id)
+        {
+            TerminalId = terminalId, Secuencia = secuencia, Tipo = tipo, EntidadId = entidadId, FechaOperacion = fecha,
+            RecibidaEn = ahora, Estado = EstadoOperacionRecibida.Procesada,
+        };
+
+    public static OperacionRecibida Rechazada(
+        Guid id, Guid terminalId, long secuencia, string tipo, Guid entidadId, DateTimeOffset fecha, DateTimeOffset ahora, string error) =>
+        new(id)
+        {
+            TerminalId = terminalId, Secuencia = secuencia, Tipo = tipo, EntidadId = entidadId, FechaOperacion = fecha,
+            RecibidaEn = ahora, Estado = EstadoOperacionRecibida.Rechazada, Error = error.Length > 500 ? error[..500] : error,
+        };
+}

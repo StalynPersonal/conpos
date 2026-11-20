@@ -1,0 +1,300 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Sincronizacion;
+using ConPOS.Comun.Contratos.Terminales;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace ConPOS.Caja.Aplicacion.Servicios;
+
+public sealed class CacheTokenServidor(TimeProvider reloj) : ICacheTokenServidor
+{
+    private static readonly TimeSpan Margen = TimeSpan.FromMinutes(5);
+    private string? _token;
+    private DateTimeOffset _expira;
+
+    public string? Token => _token is not null && reloj.GetUtcNow() < _expira - Margen ? _token : null;
+
+    public void Guardar(string token, DateTimeOffset expiraEn)
+    {
+        _token = token;
+        _expira = expiraEn;
+    }
+
+    public void Invalidar() => _token = null;
+}
+
+/// <summary>
+/// Una sincronización completa (flujo 3.13): verifica servidor y versión, sube el outbox (solo lo
+/// confirmado deja de estar pendiente), baja los cambios por entidad con su cursor y envía el latido.
+/// </summary>
+public sealed class SincronizacionService(
+    IRegistroCajaService registro,
+    IEstadoConexionService estadoConexion,
+    IClienteServidor cliente,
+    IAlmacenLocal almacenLocal,
+    IAlmacenSincronizacion almacen,
+    ICacheTokenServidor cacheToken,
+    IInformacionCaja informacion,
+    ISesionCaja sesion,
+    IVentaEnCurso ventaEnCurso,
+    TimeProvider reloj) : ISincronizacionService
+{
+    public const int LoteSubida = 50;
+    public const int LoteBajada = 500;
+
+    public async Task<ResultadoSincronizacionDto> SincronizarAsync(CancellationToken cancellationToken)
+    {
+        if (!await registro.EstaRegistradaAsync(cancellationToken))
+        {
+            return await ResultadoAsync(false, "La caja no está registrada.", 0, 0, 0, cancellationToken);
+        }
+
+        var estado = await estadoConexion.VerificarAsync(cancellationToken);
+        if (!estado.ServidorDisponible)
+        {
+            return await ResultadoAsync(false, "Servidor no disponible: la caja sigue vendiendo y enviará todo al reconectarse.", 0, 0, 0, cancellationToken);
+        }
+
+        if (estado.RequiereActualizacion)
+        {
+            return await ResultadoAsync(false, "Esta caja debe actualizarse: la sincronización queda detenida hasta entonces (se puede seguir vendiendo).", 0, 0, 0, cancellationToken);
+        }
+
+        int enviadas = 0, rechazadas = 0, recibidos = 0;
+        try
+        {
+            (enviadas, rechazadas) = await SubirAsync(cancellationToken);
+            foreach (var entidad in EntidadesSincronizadas.EnOrden)
+            {
+                recibidos += await BajarAsync(entidad, cancellationToken);
+            }
+
+            await VerificarSesionAsync(cancellationToken);
+
+            var pendientes = await almacen.ContarPendientesAsync(cancellationToken);
+            await LlamarAsync(token => cliente.EnviarLatidoAsync(
+                token, new LatidoRequest(informacion.VersionLocal, pendientes, reloj.GetUtcNow(), informacion.DiscoLibreMb), cancellationToken), cancellationToken);
+        }
+        catch (ErrorSincronizacion ex)
+        {
+            return await ResultadoAsync(false, ex.Message, enviadas, rechazadas, recibidos, cancellationToken);
+        }
+
+        var mensaje = rechazadas > 0
+            ? $"Sincronizada con {rechazadas} operación(es) rechazada(s) por el servidor: revise Estado."
+            : "Sincronizada.";
+        return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken);
+    }
+
+    private async Task<(int Enviadas, int Rechazadas)> SubirAsync(CancellationToken cancellationToken)
+    {
+        int enviadas = 0, rechazadas = 0;
+        while (true)
+        {
+            var lote = await almacen.ObtenerPendientesAsync(LoteSubida, cancellationToken);
+            if (lote.Count == 0)
+            {
+                return (enviadas, rechazadas);
+            }
+
+            var respuesta = await LlamarAsync(token => cliente.EnviarOperacionesAsync(token, new EnviarOperacionesRequest(lote), cancellationToken), cancellationToken);
+            await almacen.MarcarResultadosAsync(respuesta.Resultados, cancellationToken);
+
+            enviadas += respuesta.Resultados.Count(r => r.Estado != EstadosOperacionSync.Rechazada);
+            rechazadas += respuesta.Resultados.Count(r => r.Estado == EstadosOperacionSync.Rechazada);
+
+            // Si el servidor no respondió por todas, se corta para no repetir el mismo lote sin fin.
+            if (respuesta.Resultados.Count < lote.Count)
+            {
+                throw new ErrorSincronizacion("El servidor no confirmó todas las operaciones enviadas; se reintentará.");
+            }
+        }
+    }
+
+    private Task<int> BajarAsync(string entidad, CancellationToken cancellationToken) => entidad switch
+    {
+        EntidadesSincronizadas.Unidades => BajarAsync<UnidadSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Categorias => BajarAsync<CategoriaSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Marcas => BajarAsync<MarcaSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.ListasPrecio => BajarAsync<ListaPrecioSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Productos => BajarAsync<ProductoSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Conversiones => BajarAsync<ConversionSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Precios => BajarAsync<PrecioSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Roles => BajarAsync<RolCajaResponse>(entidad, cancellationToken),
+        EntidadesSincronizadas.Usuarios => BajarAsync<UsuarioCajaResponse>(entidad, cancellationToken),
+        EntidadesSincronizadas.Existencias => BajarAsync<ExistenciaSync>(entidad, cancellationToken),
+        _ => throw new ErrorSincronizacion($"Entidad desconocida: {entidad}."),
+    };
+
+    /// <summary>Pide cambios desde el cursor hasta que el servidor dice que no hay más.</summary>
+    private async Task<int> BajarAsync<T>(string entidad, CancellationToken cancellationToken)
+    {
+        var total = 0;
+        while (true)
+        {
+            var desde = await almacen.ObtenerCursorAsync(entidad, cancellationToken);
+            var cambios = await LlamarAsync(token => cliente.ObtenerCambiosAsync<T>(token, entidad, desde, LoteBajada, cancellationToken), cancellationToken);
+
+            try
+            {
+                total += await almacen.AplicarAsync(entidad, cambios.Elementos, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Ej.: llegó un precio de un producto creado después de bajar los productos. El cursor no avanzó:
+                // en la próxima sincronización llega el producto y se aplica todo.
+                throw new ErrorSincronizacion($"No se pudieron aplicar los cambios de {entidad}; se reintentará. ({ex.GetBaseException().Message})");
+            }
+
+            if (!cambios.HayMas || cambios.Elementos.Count == 0)
+            {
+                return total;
+            }
+        }
+    }
+
+    /// <summary>Un usuario desactivado o eliminado en el servidor no puede seguir con la sesión abierta.</summary>
+    private async Task VerificarSesionAsync(CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } actual)
+        {
+            return;
+        }
+
+        var usuario = await almacenLocal.ObtenerUsuarioAsync(actual.NombreUsuario, cancellationToken);
+        if (usuario is { Activo: true })
+        {
+            return;
+        }
+
+        await almacenLocal.RegistrarAuditoriaAsync("CierreSesion", "Usuario", actual.UsuarioId, "Usuario desactivado en el servidor", actual.NombreUsuario, cancellationToken);
+        ventaEnCurso.Limpiar();
+        sesion.Cerrar();
+    }
+
+    /// <summary>Llama al servidor con el token vigente; si lo rechaza, pide uno nuevo y reintenta una vez.</summary>
+    private async Task<T> LlamarAsync<T>(Func<string, Task<ResultadoServidor<T>>> llamada, CancellationToken cancellationToken) where T : class
+    {
+        for (var intento = 0; intento < 2; intento++)
+        {
+            var token = await TokenAsync(cancellationToken);
+            var resultado = await llamada(token);
+            if (resultado.Valor is { } valor)
+            {
+                return valor;
+            }
+
+            if (!resultado.NoAutorizado)
+            {
+                throw new ErrorSincronizacion(resultado.Error ?? "El servidor respondió con un error.");
+            }
+
+            cacheToken.Invalidar();
+        }
+
+        throw new ErrorSincronizacion("El servidor no acepta la credencial de esta caja. ¿Fue dada de baja?");
+    }
+
+    private async Task<string> TokenAsync(CancellationToken cancellationToken)
+    {
+        if (cacheToken.Token is { } vigente)
+        {
+            return vigente;
+        }
+
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken)
+            ?? throw new ErrorSincronizacion("La caja no está registrada.");
+        var secreto = await almacenLocal.ObtenerSecretoAsync(cancellationToken)
+            ?? throw new ErrorSincronizacion("La caja no tiene su credencial.");
+
+        var respuesta = await cliente.ObtenerTokenAsync(new TokenTerminalRequest(configuracion.TerminalId, secreto, informacion.VersionLocal), cancellationToken);
+        if (respuesta.Valor is not { } token)
+        {
+            throw new ErrorSincronizacion(respuesta.Error ?? "El servidor no entregó el token de la caja.");
+        }
+
+        cacheToken.Guardar(token.Token, token.ExpiraEn);
+        return token.Token;
+    }
+
+    private async Task<ResultadoSincronizacionDto> ResultadoAsync(
+        bool exitosa, string mensaje, int enviadas, int rechazadas, int recibidos, CancellationToken cancellationToken) =>
+        new(exitosa, mensaje, enviadas, rechazadas, recibidos, await almacen.ContarPendientesAsync(cancellationToken), reloj.GetUtcNow());
+
+    private sealed class ErrorSincronizacion(string mensaje) : Exception(mensaje);
+}
+
+public sealed class MotorSincronizacion(
+    IServiceScopeFactory alcances,
+    TimeProvider reloj,
+    ILogger<MotorSincronizacion> logger) : IMotorSincronizacion
+{
+    public static readonly TimeSpan EsperaMaxima = TimeSpan.FromMinutes(5);
+
+    private readonly SemaphoreSlim _unaALaVez = new(1, 1);
+
+    public ResultadoSincronizacionDto? Ultimo { get; private set; }
+
+    public bool EnCurso => _unaALaVez.CurrentCount == 0;
+
+    public event Action? Cambio;
+
+    public async Task<ResultadoSincronizacionDto> SincronizarAhoraAsync(CancellationToken cancellationToken)
+    {
+        await _unaALaVez.WaitAsync(cancellationToken);
+        try
+        {
+            Cambio?.Invoke();
+            await using var alcance = alcances.CreateAsyncScope();
+            ResultadoSincronizacionDto resultado;
+            try
+            {
+                resultado = await alcance.ServiceProvider.GetRequiredService<ISincronizacionService>().SincronizarAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Error inesperado al sincronizar");
+                resultado = new ResultadoSincronizacionDto(false, $"Error al sincronizar: {ex.Message}", 0, 0, 0, Ultimo?.Pendientes ?? 0, reloj.GetUtcNow());
+            }
+
+            if (!resultado.Exitosa)
+            {
+                logger.LogInformation("Sincronización no completada: {Mensaje}", resultado.Mensaje);
+            }
+
+            Ultimo = resultado;
+            return resultado;
+        }
+        finally
+        {
+            _unaALaVez.Release();
+            Cambio?.Invoke();
+        }
+    }
+
+    /// <summary>Cada <paramref name="intervalo"/>; si falla, espera el doble cada vez (hasta 5 minutos).</summary>
+    public async Task EjecutarPeriodicamenteAsync(TimeSpan intervalo, CancellationToken cancellationToken)
+    {
+        var fallos = 0;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                var resultado = await SincronizarAhoraAsync(cancellationToken);
+                fallos = resultado.Exitosa ? 0 : fallos + 1;
+                await Task.Delay(Espera(intervalo, fallos), reloj, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    public static TimeSpan Espera(TimeSpan intervalo, int fallos) =>
+        fallos == 0
+            ? intervalo
+            : TimeSpan.FromSeconds(Math.Min(intervalo.TotalSeconds * Math.Pow(2, fallos - 1), Math.Max(intervalo.TotalSeconds, EsperaMaxima.TotalSeconds)));
+}

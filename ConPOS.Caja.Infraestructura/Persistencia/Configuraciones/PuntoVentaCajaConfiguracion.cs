@@ -108,8 +108,19 @@ internal sealed class OperacionPendienteConfiguracion : IEntityTypeConfiguration
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Tipo).HasMaxLength(30);
+        builder.Property(e => e.Error).HasMaxLength(500);
         builder.HasIndex(e => e.Secuencia).IsUnique();
         builder.HasIndex(e => e.Enviada);
+    }
+}
+
+internal sealed class CursorSincronizacionConfiguracion : IEntityTypeConfiguration<CursorSincronizacion>
+{
+    public void Configure(EntityTypeBuilder<CursorSincronizacion> builder)
+    {
+        builder.ToTable("cursores_sincronizacion");
+        builder.HasKey(e => e.Entidad);
+        builder.Property(e => e.Entidad).HasMaxLength(40);
     }
 }
 

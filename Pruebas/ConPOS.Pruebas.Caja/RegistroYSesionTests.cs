@@ -1,6 +1,7 @@
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Seguridad;
@@ -137,6 +138,15 @@ public sealed class RegistroYSesionTests
         }
 
         public Task<ResultadoServidor<TokenTerminalResponse>> ObtenerTokenAsync(TokenTerminalRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<EnviarOperacionesResponse>> EnviarOperacionesAsync(string token, EnviarOperacionesRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<CambiosResponse<T>>> ObtenerCambiosAsync<T>(string token, string entidad, long desde, int limite, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

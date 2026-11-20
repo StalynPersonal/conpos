@@ -1,4 +1,5 @@
 using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
 
@@ -15,6 +16,16 @@ public interface IClienteServidor
         Uri servidor, RegistrarTerminalRequest solicitud, CancellationToken cancellationToken);
 
     Task<ResultadoServidor<TokenTerminalResponse>> ObtenerTokenAsync(TokenTerminalRequest solicitud, CancellationToken cancellationToken);
+
+    // ---- Sincronización (con el token de la caja) ----
+
+    Task<ResultadoServidor<EnviarOperacionesResponse>> EnviarOperacionesAsync(
+        string token, EnviarOperacionesRequest solicitud, CancellationToken cancellationToken);
+
+    Task<ResultadoServidor<CambiosResponse<T>>> ObtenerCambiosAsync<T>(
+        string token, string entidad, long desde, int limite, CancellationToken cancellationToken);
+
+    Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken);
 }
 
 /// <summary>Dirección del servidor: la guardada al registrar la caja, o la de appsettings.json.</summary>

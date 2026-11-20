@@ -70,7 +70,7 @@ public sealed record ClienteVenta(string Nombre, string? Documento)
 /// devolución (nota de crédito, fase 10). Guarda una copia de precio, descripción e ITBIS de cada
 /// línea, así un cambio posterior del catálogo no la altera.
 /// </summary>
-public sealed class Venta : BaseEntity
+public sealed class Venta : BaseEntity, INoAuditable
 {
     public const string DocumentoInvalido = "El RNC debe tener 9 dígitos o la cédula 11.";
 
@@ -249,7 +249,7 @@ public sealed class Venta : BaseEntity
     }
 }
 
-public sealed class LineaVenta : BaseEntity
+public sealed class LineaVenta : BaseEntity, INoAuditable
 {
     private LineaVenta() { }
 
@@ -322,7 +322,7 @@ public sealed class LineaVenta : BaseEntity
     public string? AutorizadoPor { get; private set; }
 }
 
-public sealed class PagoVenta : BaseEntity
+public sealed class PagoVenta : BaseEntity, INoAuditable
 {
     private PagoVenta() { }
 

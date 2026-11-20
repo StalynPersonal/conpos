@@ -1163,6 +1163,61 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Sincronizacion.OperacionRecibida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EntidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entidad_id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTimeOffset>("FechaOperacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_operacion");
+
+                    b.Property<DateTimeOffset>("RecibidaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recibida_en");
+
+                    b.Property<long>("Secuencia")
+                        .HasColumnType("bigint")
+                        .HasColumnName("secuencia");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_operaciones_recibidas");
+
+                    b.HasIndex("Estado")
+                        .HasDatabaseName("ix_operaciones_recibidas_estado");
+
+                    b.HasIndex("TerminalId", "Secuencia")
+                        .HasDatabaseName("ix_operaciones_recibidas_terminal_id_secuencia");
+
+                    b.ToTable("operaciones_recibidas", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Terminales.CodigoRegistro", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1223,6 +1278,14 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("creado_por");
 
+                    b.Property<int?>("DesfaseRelojSegundos")
+                        .HasColumnType("integer")
+                        .HasColumnName("desfase_reloj_segundos");
+
+                    b.Property<long?>("DiscoLibreMb")
+                        .HasColumnType("bigint")
+                        .HasColumnName("disco_libre_mb");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1234,6 +1297,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("hash_secreto");
+
+                    b.Property<bool>("HayHuecoSecuencia")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hay_hueco_secuencia");
 
                     b.Property<DateTimeOffset?>("ModificadoEn")
                         .HasColumnType("timestamp with time zone")
@@ -1254,6 +1321,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("numero");
 
+                    b.Property<int>("OperacionesPendientes")
+                        .HasColumnType("integer")
+                        .HasColumnName("operaciones_pendientes");
+
                     b.Property<DateTimeOffset>("RegistradaEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registrada_en");
@@ -1265,6 +1336,14 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTimeOffset?>("UltimaConexion")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ultima_conexion");
+
+                    b.Property<long>("UltimaSecuencia")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultima_secuencia");
+
+                    b.Property<DateTimeOffset?>("UltimaSincronizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_sincronizacion");
 
                     b.Property<string>("VersionApp")
                         .IsRequired()
@@ -1283,6 +1362,393 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasDatabaseName("ix_terminales_sucursal_id");
 
                     b.ToTable("terminales", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.MovimientoCaja", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("autorizado_por");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<decimal>("Monto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turno_id");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("usuario");
+
+                    b.HasKey("Id")
+                        .HasName("pk_movimientos_caja");
+
+                    b.HasIndex("TurnoId")
+                        .HasDatabaseName("ix_movimientos_caja_turno_id");
+
+                    b.ToTable("movimientos_caja", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.Turno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AbiertoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("abierto_en");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("autorizado_por");
+
+                    b.Property<DateTimeOffset?>("CerradoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cerrado_en");
+
+                    b.Property<string>("CerradoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("cerrado_por");
+
+                    b.Property<decimal?>("Diferencia")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferencia");
+
+                    b.Property<decimal?>("EfectivoContado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("efectivo_contado");
+
+                    b.Property<decimal?>("EfectivoEsperado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("efectivo_esperado");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<decimal>("FondoInicial")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fondo_inicial");
+
+                    b.Property<string>("MotivoDiferencia")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo_diferencia");
+
+                    b.Property<string>("NombreUsuario")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nombre_usuario");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<decimal?>("TotalVendido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_vendido");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("usuario");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_turnos");
+
+                    b.HasIndex("TerminalId", "AbiertoEn")
+                        .HasDatabaseName("ix_turnos_terminal_id_abierto_en");
+
+                    b.ToTable("turnos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AutorizadoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("autorizado_por");
+
+                    b.Property<decimal>("BaseImponible")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("base_imponible");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("cantidad");
+
+                    b.Property<decimal>("CantidadBase")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("cantidad_base");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<decimal>("Descuento")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento");
+
+                    b.Property<decimal>("DescuentoPorcentaje")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("numeric(7,4)")
+                        .HasColumnName("descuento_porcentaje");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("etiqueta");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("importe");
+
+                    b.Property<decimal>("Itbis")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("itbis");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("precio_unitario");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("producto_id");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("integer")
+                        .HasColumnName("tasa_itbis");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("unidad");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unidad_id");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venta_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_venta_lineas");
+
+                    b.HasIndex("ProductoId")
+                        .HasDatabaseName("ix_venta_lineas_producto_id");
+
+                    b.HasIndex("VentaId")
+                        .HasDatabaseName("ix_venta_lineas_venta_id");
+
+                    b.ToTable("venta_lineas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.PagoVenta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Metodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("metodo");
+
+                    b.Property<decimal>("Monto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("referencia");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venta_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_venta_pagos");
+
+                    b.HasIndex("VentaId")
+                        .HasDatabaseName("ix_venta_pagos_venta_id");
+
+                    b.ToTable("venta_pagos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Cambio")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cambio");
+
+                    b.Property<string>("ClienteDocumento")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("cliente_documento");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("cliente_nombre");
+
+                    b.Property<decimal>("Descuento")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento");
+
+                    b.Property<string>("ENcf")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("e_ncf");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<decimal>("Itbis")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("itbis");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
+                    b.Property<int>("NumeroCaja")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_caja");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<int>("TipoComprobante")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_comprobante");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turno_id");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("usuario");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ventas");
+
+                    b.HasIndex("Fecha")
+                        .HasDatabaseName("ix_ventas_fecha");
+
+                    b.HasIndex("TurnoId")
+                        .HasDatabaseName("ix_ventas_turno_id");
+
+                    b.HasIndex("TerminalId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ventas_terminal_id_numero");
+
+                    b.ToTable("ventas", (string)null);
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
@@ -1511,6 +1977,16 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasConstraintName("fk_usuarios_roles_rol_id");
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Sincronizacion.OperacionRecibida", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_operaciones_recibidas_terminales_terminal_id");
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Terminales.CodigoRegistro", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Empresas.Sucursal", null)
@@ -1531,11 +2007,116 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasConstraintName("fk_terminales_sucursales_sucursal_id");
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.MovimientoCaja", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Turnos.Turno", null)
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_movimientos_caja_turnos_turno_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.Turno", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_turnos_terminales_terminal_id");
+
+                    b.OwnsMany("ConPOS.Comun.Dominio.Turnos.DenominacionContada", "Denominaciones", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("Cantidad")
+                                .HasColumnType("integer")
+                                .HasColumnName("cantidad");
+
+                            b1.Property<Guid>("TurnoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("turno_id");
+
+                            b1.Property<decimal>("Valor")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("valor");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_turno_denominaciones");
+
+                            b1.HasIndex("TurnoId")
+                                .HasDatabaseName("ix_turno_denominaciones_turno_id");
+
+                            b1.ToTable("turno_denominaciones", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TurnoId")
+                                .HasConstraintName("fk_turno_denominaciones_turnos_turno_id");
+                        });
+
+                    b.Navigation("Denominaciones");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_venta_lineas_productos_producto_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
+                        .WithMany("Lineas")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_venta_lineas_ventas_venta_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.PagoVenta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
+                        .WithMany("Pagos")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_venta_pagos_ventas_venta_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ventas_terminales_terminal_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Turnos.Turno", null)
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ventas_turnos_turno_id");
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
                 {
                     b.Navigation("Conversiones");
 
                     b.Navigation("Precios");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>
+                {
+                    b.Navigation("Lineas");
+
+                    b.Navigation("Pagos");
                 });
 #pragma warning restore 612, 618
         }

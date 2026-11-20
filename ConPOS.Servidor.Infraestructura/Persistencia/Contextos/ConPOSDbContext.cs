@@ -3,7 +3,10 @@ using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Empresas;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Sincronizacion;
 using ConPOS.Comun.Dominio.Terminales;
+using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
@@ -34,6 +37,11 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<ConteoInventario> ConteosInventario => Set<ConteoInventario>();
     public DbSet<Transferencia> Transferencias => Set<Transferencia>();
+
+    public DbSet<Turno> Turnos => Set<Turno>();
+    public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
+    public DbSet<Venta> Ventas => Set<Venta>();
+    public DbSet<OperacionRecibida> OperacionesRecibidas => Set<OperacionRecibida>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

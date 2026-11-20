@@ -1,8 +1,11 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
 using Microsoft.Extensions.Logging;
@@ -45,6 +48,65 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
         ubicacion.Url is { } servidor
             ? EnviarAsync<TokenTerminalResponse>(new Uri(servidor, RutasApi.TokenTerminal), solicitud, cancellationToken)
             : Task.FromResult(new ResultadoServidor<TokenTerminalResponse>(null, "La caja no tiene servidor configurado."));
+
+    public Task<ResultadoServidor<EnviarOperacionesResponse>> EnviarOperacionesAsync(
+        string token, EnviarOperacionesRequest solicitud, CancellationToken cancellationToken) =>
+        ConTokenAsync<EnviarOperacionesResponse>(HttpMethod.Post, RutasApi.EnviarOperaciones, token, solicitud, cancellationToken);
+
+    public Task<ResultadoServidor<CambiosResponse<T>>> ObtenerCambiosAsync<T>(
+        string token, string entidad, long desde, int limite, CancellationToken cancellationToken) =>
+        ConTokenAsync<CambiosResponse<T>>(HttpMethod.Get, $"{RutasApi.Cambios}/{entidad}?desde={desde}&limite={limite}", token, null, cancellationToken);
+
+    public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
+        ConTokenAsync<string>(HttpMethod.Post, RutasApi.Latido, token, latido, cancellationToken, sinCuerpo: true);
+
+    /// <summary>Llamada autenticada con el token de la caja. Un 401 se informa aparte para renovar el token.</summary>
+    private async Task<ResultadoServidor<T>> ConTokenAsync<T>(
+        HttpMethod metodo, string ruta, string token, object? cuerpo, CancellationToken cancellationToken, bool sinCuerpo = false) where T : class
+    {
+        if (ubicacion.Url is not { } servidor)
+        {
+            return new ResultadoServidor<T>(null, "La caja no tiene servidor configurado.");
+        }
+
+        var destino = new Uri(servidor, ruta);
+        try
+        {
+            using var solicitud = new HttpRequestMessage(metodo, destino);
+            solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (cuerpo is not null)
+            {
+                solicitud.Content = JsonContent.Create(cuerpo);
+            }
+
+            using var respuesta = await http.SendAsync(solicitud, cancellationToken);
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return new ResultadoServidor<T>(null, "El servidor no aceptó la credencial de la caja.", NoAutorizado: true);
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return new ResultadoServidor<T>(null, await LeerErrorAsync(respuesta, cancellationToken));
+            }
+
+            if (sinCuerpo)
+            {
+                return new ResultadoServidor<T>((T)(object)"ok", null);
+            }
+
+            return new ResultadoServidor<T>(await respuesta.Content.ReadFromJsonAsync<T>(cancellationToken), null);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogDebug(ex, "Servidor no disponible en {Destino}", destino);
+            return new ResultadoServidor<T>(null, SinConexion);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new ResultadoServidor<T>(null, SinConexion);
+        }
+    }
 
     private async Task<ResultadoServidor<T>> EnviarAsync<T>(Uri destino, object cuerpo, CancellationToken cancellationToken) where T : class
     {

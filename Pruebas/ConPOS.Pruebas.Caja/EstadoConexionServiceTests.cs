@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Caja.Aplicacion.Servicios;
+using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 
 namespace ConPOS.Pruebas.Caja;
@@ -75,11 +76,22 @@ public sealed class EstadoConexionServiceTests
         public Task<ResultadoServidor<TokenTerminalResponse>> ObtenerTokenAsync(
             TokenTerminalRequest solicitud, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ResultadoServidor<EnviarOperacionesResponse>> EnviarOperacionesAsync(string token, EnviarOperacionesRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<CambiosResponse<T>>> ObtenerCambiosAsync<T>(string token, string entidad, long desde, int limite, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class InformacionFalsa(string version) : IInformacionCaja
     {
         public string VersionLocal => version;
+
+        public long? DiscoLibreMb => null;
     }
 
     private sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider

@@ -3,6 +3,8 @@
 @inject IMonitorConexion MonitorConexion
 @inject IActualizadorAplicacion Actualizador
 @inject IPosLocal Pos
+@inject IMotorSincronizacion Sincronizacion
+@inject IAlmacenSincronizacion AlmacenSincronizacion
 
 <MudText Typo="Typo.h4" Class="mb-6">Estado de la caja</MudText>
 
@@ -74,10 +76,40 @@ else
         }
     </MudPaper>
 
-    <MudAlert Severity="Severity.Info" Class="mt-6">
-        Operaciones pendientes de enviar al servidor: <b>@_pendientes</b>.
-        La caja vende sin conexión; el envío al servidor llega con la sincronización.
-    </MudAlert>
+    <MudPaper Outlined="true" Class="pa-4 mt-6">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.h6">Sincronización con el servidor</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Sync"
+                       OnClick="SincronizarAsync" Disabled="Sincronizacion.EnCurso">
+                @(Sincronizacion.EnCurso ? "Sincronizando…" : "Sincronizar ahora")
+            </MudButton>
+        </MudStack>
+        <MudText Typo="Typo.body2" Class="mt-2">
+            Operaciones pendientes de enviar: <b>@_pendientes</b>. La caja vende sin conexión y envía todo al reconectarse.
+        </MudText>
+        @if (Sincronizacion.Ultimo is { } u)
+        {
+            <MudAlert Severity="@(u.Exitosa ? Severity.Success : Severity.Warning)" Class="mt-3" Dense="true">
+                @u.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") · @u.Mensaje
+                (enviadas: @u.Enviadas · recibidos: @u.Recibidos)
+            </MudAlert>
+        }
+        @if (_rechazadas.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">
+                El servidor rechazó @_rechazadas.Count operación(es). No se reintentan: avise al administrador.
+            </MudAlert>
+            <MudSimpleTable Dense="true" Class="mt-2">
+                <thead><tr><th>#</th><th>Tipo</th><th>Fecha</th><th>Motivo</th></tr></thead>
+                <tbody>
+                    @foreach (var r in _rechazadas)
+                    {
+                        <tr><td>@r.Secuencia</td><td>@r.Tipo</td><td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@r.Error</td></tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
 }
 
 @code {
@@ -86,13 +118,23 @@ else
     private bool _buscando;
     private string? _mensajeActualizacion;
     private int _pendientes;
+    private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
 
     protected override async Task OnInitializedAsync()
     {
         MonitorConexion.Cambio += AlCambiarConexion;
-        _pendientes = await Pos.ContarOperacionesPendientesAsync(CancellationToken.None);
+        Sincronizacion.Cambio += AlCambiarSincronizacion;
+        await CargarAsync();
         _estado = MonitorConexion.Ultimo ?? await MonitorConexion.VerificarAsync(CancellationToken.None);
     }
+
+    private async Task CargarAsync()
+    {
+        _pendientes = await Pos.ContarOperacionesPendientesAsync(CancellationToken.None);
+        _rechazadas = await AlmacenSincronizacion.ListarRechazadasAsync(CancellationToken.None);
+    }
+
+    private async Task SincronizarAsync() => await Sincronizacion.SincronizarAhoraAsync(CancellationToken.None);
 
     private void AlCambiarConexion()
     {
@@ -100,7 +142,18 @@ else
         _ = InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => MonitorConexion.Cambio -= AlCambiarConexion;
+    private void AlCambiarSincronizacion() =>
+        _ = InvokeAsync(async () =>
+        {
+            await CargarAsync();
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        MonitorConexion.Cambio -= AlCambiarConexion;
+        Sincronizacion.Cambio -= AlCambiarSincronizacion;
+    }
 
     private async Task BuscarActualizacionAsync()
     {

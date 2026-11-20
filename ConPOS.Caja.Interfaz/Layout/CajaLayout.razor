@@ -6,6 +6,7 @@
 @inject IAutenticacionLocalService Autenticacion
 @inject IAlmacenLocal Almacen
 @inject IPosLocal Pos
+@inject IMotorSincronizacion Sincronizacion
 @inject NavigationManager Navegacion
 
 <MudThemeProvider Theme="TemaCaja.Tema" />
@@ -34,9 +35,12 @@
                     Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("HH:mm")
                 </MudChip>
             }
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit" Icon="@Icons.Material.Filled.Sync">
-                Pendientes de enviar: @_pendientes
-            </MudChip>
+            <MudTooltip Text="@TextoSincronizacion">
+                <MudButton Size="Size.Small" Color="Color.Inherit" Variant="Variant.Text" OnClick="SincronizarAsync" Disabled="Sincronizacion.EnCurso"
+                           StartIcon="@(Sincronizacion.Ultimo is { Exitosa: false } ? Icons.Material.Filled.SyncProblem : Icons.Material.Filled.Sync)">
+                    @(Sincronizacion.EnCurso ? "Sincronizando…" : $"Pendientes: {_pendientes}")
+                </MudButton>
+            </MudTooltip>
             @if (_estado is not null)
             {
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit"
@@ -87,6 +91,8 @@
 
         _listo = true;
         Navegacion.LocationChanged += AlNavegar;
+        Sincronizacion.Cambio += AlCambiarSincronizacion;
+        Sesion.Cambio += AlCambiarSesion;
         await ActualizarAsync();
         _ = RevisarPeriodicamenteAsync();
     }
@@ -127,6 +133,33 @@
         _pendientes = await Pos.ContarOperacionesPendientesAsync(_cancelacion.Token);
     }
 
+    private string TextoSincronizacion => Sincronizacion.Ultimo is { } u
+        ? $"{u.Mensaje} ({u.Fecha.ToLocalTime():HH:mm}). Pulse para sincronizar ahora."
+        : "Pulse para sincronizar ahora con el servidor.";
+
+    private async Task SincronizarAsync()
+    {
+        await Sincronizacion.SincronizarAhoraAsync(CancellationToken.None);
+        await ActualizarLocalAsync();
+    }
+
+    private void AlCambiarSincronizacion() =>
+        _ = InvokeAsync(async () =>
+        {
+            await ActualizarLocalAsync();
+            StateHasChanged();
+        });
+
+    /// <summary>La sincronización cierra la sesión si el usuario fue desactivado en el servidor.</summary>
+    private void AlCambiarSesion() =>
+        _ = InvokeAsync(() =>
+        {
+            if (!Sesion.HaySesion)
+            {
+                Navegacion.NavigateTo("/entrar");
+            }
+        });
+
     private async Task SalirAsync()
     {
         await Autenticacion.CerrarSesionAsync(CancellationToken.None);
@@ -136,6 +169,8 @@
     public async ValueTask DisposeAsync()
     {
         Navegacion.LocationChanged -= AlNavegar;
+        Sincronizacion.Cambio -= AlCambiarSincronizacion;
+        Sesion.Cambio -= AlCambiarSesion;
         await _cancelacion.CancelAsync();
         _cancelacion.Dispose();
     }

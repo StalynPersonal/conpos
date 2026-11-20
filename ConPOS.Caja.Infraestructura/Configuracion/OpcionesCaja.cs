@@ -13,6 +13,9 @@ public sealed class OpcionesCaja
 
     public int TiempoEsperaSegundos { get; set; } = 5;
 
+    /// <summary>Cada cuánto sincroniza con el servidor (si falla, espera más cada vez, hasta 5 minutos).</summary>
+    public int IntervaloSincronizacionSegundos { get; set; } = 60;
+
     /// <summary>Base de datos local. Por defecto: C:\ProgramData\ConPOS\Caja\datos\caja.db</summary>
     public string? RutaBaseDatos { get; set; }
 

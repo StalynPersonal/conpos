@@ -1,0 +1,42 @@
+@page "/admin/ventas"
+@inject IVentaService ServicioVentas
+
+<PageTitle>Ventas · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-1">Ventas recibidas</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Últimas 200 ventas que enviaron las cajas. Una caja sin conexión las envía al volver a sincronizar.
+</MudText>
+
+<MudPaper Outlined="true">
+    <MudSimpleTable Hover="true" Dense="true">
+        <thead>
+            <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
+        </thead>
+        <tbody>
+            @if (_ventas.Count == 0)
+            {
+                <tr><td colspan="8">Todavía no se ha recibido ninguna venta.</td></tr>
+            }
+            @foreach (var v in _ventas)
+            {
+                <tr>
+                    <td><b>@v.Numero</b></td>
+                    <td>@v.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>Caja @v.NumeroCaja</td>
+                    <td>@v.Usuario</td>
+                    <td>@v.Cliente</td>
+                    <td>E@((int)v.TipoComprobante)</td>
+                    <td>@v.FormasPago</td>
+                    <td style="text-align:right">@v.Total.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    private IReadOnlyList<VentaRecibidaDto> _ventas = [];
+
+    protected override async Task OnInitializedAsync() => _ventas = await ServicioVentas.ListarRecientesAsync(200, CancellationToken.None);
+}

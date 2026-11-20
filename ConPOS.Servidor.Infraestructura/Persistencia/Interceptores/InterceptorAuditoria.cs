@@ -14,17 +14,92 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Interceptores;
 /// <summary>
 /// Al guardar: completa los campos de auditoría, asigna ChangeVersion a las entidades sincronizables,
 /// convierte los borrados de entidades sincronizables en borrado lógico y escribe RegistroAuditoria.
+///
+/// Orden de versiones (ADR 0009): antes de tomar la primera versión se toma un candado transaccional
+/// global (pg_advisory_xact_lock) que dura hasta el COMMIT. Así las versiones se confirman en el mismo
+/// orden en que se asignan y una caja que leyó la versión N nunca se pierde un cambio con versión menor
+/// que se confirme después. Si no hay transacción, el interceptor abre una y la confirma al terminar.
 /// </summary>
 public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvider reloj) : SaveChangesInterceptor
 {
+    /// <summary>Clave del candado de versiones (también lo toma la recepción de operaciones de las cajas).</summary>
+    public const long CandadoVersiones = 7_407_001;
+
     private static readonly HashSet<string> SinAuditoria =
     [
         nameof(EntidadAuditable.CreadoEn), nameof(EntidadAuditable.CreadoPor),
         nameof(EntidadAuditable.ModificadoEn), nameof(EntidadAuditable.ModificadoPor),
         nameof(EntidadSincronizable.ChangeVersion), "UltimaConexion",
+        // Datos del latido de las cajas: cambian en cada sincronización y no aportan a la auditoría.
+        "UltimaSincronizacion", "OperacionesPendientes", "DesfaseRelojSegundos", "DiscoLibreMb", "UltimaSecuencia",
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+
+    private IDbContextTransaction? _transaccionPropia;
+
+    public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+    {
+        if (_transaccionPropia is { } transaccion)
+        {
+            _transaccionPropia = null;
+            await transaccion.CommitAsync(cancellationToken);
+            await transaccion.DisposeAsync();
+        }
+
+        return await base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+    {
+        if (_transaccionPropia is { } transaccion)
+        {
+            _transaccionPropia = null;
+            transaccion.Commit();
+            transaccion.Dispose();
+        }
+
+        return base.SavedChanges(eventData, result);
+    }
+
+    public override async Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        await DeshacerPropiaAsync();
+        await base.SaveChangesFailedAsync(eventData, cancellationToken);
+    }
+
+    public override void SaveChangesFailed(DbContextErrorEventData eventData)
+    {
+        DeshacerPropiaAsync().GetAwaiter().GetResult();
+        base.SaveChangesFailed(eventData);
+    }
+
+    public override async Task SaveChangesCanceledAsync(DbContextEventData eventData, CancellationToken cancellationToken = default)
+    {
+        await DeshacerPropiaAsync();
+        await base.SaveChangesCanceledAsync(eventData, cancellationToken);
+    }
+
+    private async Task DeshacerPropiaAsync()
+    {
+        if (_transaccionPropia is { } transaccion)
+        {
+            _transaccionPropia = null;
+            await transaccion.RollbackAsync();
+            await transaccion.DisposeAsync();
+        }
+    }
+
+    /// <summary>Toma el candado de versiones (una vez por transacción; es reentrante en la misma conexión).</summary>
+    private async Task AsegurarCandadoAsync(DbContext contexto, CancellationToken cancellationToken)
+    {
+        if (contexto.Database.CurrentTransaction is null)
+        {
+            _transaccionPropia = await contexto.Database.BeginTransactionAsync(cancellationToken);
+        }
+
+        await contexto.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_xact_lock({CandadoVersiones})", cancellationToken);
+    }
 
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
@@ -62,6 +137,7 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
         var autor = info.Usuario ?? (info.TerminalId is { } terminal ? $"caja:{terminal}" : "sistema");
         var ahora = reloj.GetUtcNow();
         var registros = new List<RegistroAuditoria>();
+        var conCandado = false;
 
         foreach (var entrada in entradas)
         {
@@ -95,6 +171,12 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
 
             if (entrada.Entity is EntidadSincronizable && entrada.State is EntityState.Added or EntityState.Modified && huboCambio)
             {
+                if (!conCandado)
+                {
+                    await AsegurarCandadoAsync(contexto, cancellationToken);
+                    conCandado = true;
+                }
+
                 entrada.Property(nameof(EntidadSincronizable.ChangeVersion)).CurrentValue =
                     await SiguienteVersionAsync(contexto, cancellationToken);
             }

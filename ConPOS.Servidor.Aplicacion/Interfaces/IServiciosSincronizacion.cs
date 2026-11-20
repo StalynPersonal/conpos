@@ -1,0 +1,29 @@
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Servidor.Aplicacion.Dtos;
+
+namespace ConPOS.Servidor.Aplicacion.Interfaces;
+
+/// <summary>Sincronización con las cajas (flujo 3.13). Siempre la inicia la caja.</summary>
+public interface ISincronizacionService
+{
+    /// <summary>Procesa en orden las operaciones de la caja; cada una en su transacción y una sola vez.</summary>
+    Task<IReadOnlyList<ResultadoOperacionDto>> RecibirOperacionesAsync(
+        Guid terminalId, IReadOnlyList<OperacionEntranteDto> operaciones, CancellationToken cancellationToken);
+
+    /// <summary>Cambios de una entidad maestra con versión mayor que el cursor de la caja.</summary>
+    Task<IReadOnlyList<T>> ObtenerCambiosAsync<T>(Guid terminalId, long desde, int limite, CancellationToken cancellationToken)
+        where T : EntidadSincronizable;
+
+    /// <summary>Existencias del almacén de la caja con versión mayor que el cursor.</summary>
+    Task<IReadOnlyList<Existencia>> ObtenerCambiosExistenciasAsync(Guid terminalId, long desde, int limite, CancellationToken cancellationToken);
+
+    Task RegistrarLatidoAsync(Guid terminalId, LatidoDto latido, CancellationToken cancellationToken);
+}
+
+/// <summary>Ventas recibidas de las cajas (consolidadas en el servidor).</summary>
+public interface IVentaService
+{
+    Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken);
+    Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);
+}

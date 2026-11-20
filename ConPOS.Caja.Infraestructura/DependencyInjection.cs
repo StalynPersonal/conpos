@@ -39,6 +39,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IPosLocal, PosLocal>();
         services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
+        services.AddSingleton<IAlmacenSincronizacion, AlmacenSincronizacion>();
         services.AddSingleton<IImpresoraTermica, ImpresoraTermicaWindows>();
         // La aplicación de escritorio lo reemplaza por la impresión con GDI+ (carta y PDF).
         services.AddSingleton<IImpresoraPaginas, ImpresoraPaginasNoDisponible>();

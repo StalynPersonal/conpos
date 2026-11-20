@@ -17,6 +17,7 @@ public sealed class TerminalService(
     IAlmacenConsultaRepository almacenes,
     IProveedorLicencia proveedorLicencia,
     IUnidadDeTrabajo unidadDeTrabajo,
+    ISincronizacionRepository sincronizacion,
     IValidator<RegistrarTerminalDto> validador,
     TimeProvider reloj) : ITerminalService
 {
@@ -25,10 +26,12 @@ public sealed class TerminalService(
     public async Task<IReadOnlyList<TerminalDto>> ListarAsync(CancellationToken cancellationToken)
     {
         var nombres = (await sucursales.ListarActivasAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Nombre);
+        var rechazadas = await sincronizacion.ContarRechazadasAsync(cancellationToken);
         var lista = await terminales.ListarAsync(cancellationToken);
         return lista
             .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
-                t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion))
+                t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion, t.UltimaSincronizacion, t.OperacionesPendientes,
+                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id)))
             .ToList();
     }
 
