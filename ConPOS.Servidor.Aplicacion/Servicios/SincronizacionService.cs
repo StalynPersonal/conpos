@@ -34,6 +34,7 @@ public sealed class SincronizacionService(
     ICotizacionRepository cotizaciones,
     IDevolucionRepository devoluciones,
     IConduceRepository conduces,
+    IComprasRepository compras,
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -184,6 +185,14 @@ public sealed class SincronizacionService(
         ValidarCaja(turno.TerminalId, terminal);
 
         movimientosCaja.Agregar(new MovimientoCaja(m.Id, m.TurnoId, terminal.Id, m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha));
+
+        // Una salida de efectivo es un gasto pagado desde la caja: queda "por clasificar" en Finanzas (flujo 3.20).
+        if (m.Tipo == TipoMovimientoCaja.Salida)
+        {
+            compras.AgregarGasto(Comun.Dominio.Compras.Gasto.DeSalidaDeCaja(
+                await compras.SiguienteNumeroGastoAsync(cancellationToken), m.Id, terminal.Id, m.Fecha, m.Motivo, m.Monto, m.Usuario));
+        }
+
         return m.Id;
     }
 

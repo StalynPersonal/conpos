@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 10)
+Última actualización: 20/11/2026 (fase 11)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -13,8 +13,74 @@
 | 7 | Sincronización Push/Pull — MVP: 1 caja + servidor | Completa |
 | 8 | Asignación de secuencia e-NCF | Completa |
 | 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | Completa (falta la certificación ante la DGII) |
-| 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | **Completa** |
-| 11 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | Completa |
+| 11 | Compras y recepción, cuentas por pagar y gastos | **Completa** |
+| 12 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 11 — qué quedó hecho
+
+Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
+
+**Dominio** (`ConPOS.Comun.Dominio/Compras`)
+- `Suplidor` (formal o informal), `OrdenCompra` con sus líneas y `RecepcionCompra` con sus líneas.
+- `CuentaPorPagar`, `PagoSuplidor` con sus aplicaciones.
+- `CategoriaGasto` (con 10 de fábrica) y `Gasto`, que puede venir de una salida de efectivo de la caja.
+- Tipos de bienes y servicios del 606 y normalización del NCF del suplidor (`B` + 10 o `E` + 12 dígitos).
+- `ComprobanteFiscal.TerminalId` ahora es opcional: los comprobantes que emite el servidor no tienen caja.
+
+**Fiscal**
+- E41 (comprobante de compras) con retención del ITBIS completo y del ISR por línea; el suplidor va como comprador.
+- E43 (gastos menores) con un único ítem exento. Ambos validados contra los XSD de la DGII.
+
+**Servidor**
+- Migración `Compras`: `suplidores`, `ordenes_compra`, `orden_compra_lineas`, `recepciones_compra`,
+  `recepcion_compra_lineas`, `cuentas_pagar`, `pagos_suplidor`, `pago_suplidor_aplicaciones`, `categorias_gasto` y
+  `gastos`. `comprobantes_fiscales.terminal_id` pasa a admitir nulos.
+- `ComprasService`: suplidores, órdenes y recepción en una transacción (diferencias autorizadas con motivo,
+  inventario al costo sin ITBIS, avance de la orden, E41 y cuenta por pagar).
+- `FinanzasService`: resumen de cuentas por pagar, pagos aplicados de la factura más antigua a la más nueva,
+  categorías, gastos (E43, crédito), clasificación y resumen por categoría.
+- `EmisionServidor`: toma el e-NCF del pool con bloqueo de fila, firma con el certificado del servidor y deja el
+  comprobante en la cola de envío.
+- Sincronización: cada salida de efectivo de una caja crea un gasto por clasificar.
+- Panel:
+  - **Suplidores** (nuevo).
+  - **Compras** (nuevo): recibir mercancía, órdenes de compra y recepciones.
+  - **Finanzas**: pestañas de cuentas por cobrar, cuentas por pagar (con pagos) y gastos (registrar, clasificar,
+    categorías).
+  - **Facturación electrónica**: los comprobantes del servidor aparecen como "Servidor".
+
+**Caja**
+- Sin cambios: la salida de efectivo que ya existía es la que llega como gasto.
+
+## Verificación (fase 11)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **306 pruebas correctas** (147 Dominio, 68 Caja, 83 Servidor, 8 Integración). Nuevas:
+  - **Dominio:** recepción con ITBIS y NCF, avance de la orden, E41 con retenciones y E43 válidos contra el XSD,
+    gasto de caja que se clasifica, aplicación de pagos y formato del NCF.
+  - **Servidor:**
+    - La recepción contra la orden entra al inventario y recalcula el costo promedio (sin ITBIS); la orden pasa a
+      Parcial y luego sale de las pendientes.
+    - Una recepción distinta a la orden (más cantidad, otro costo, otro producto) solo entra autorizada y con motivo.
+    - La compra a crédito crea la cuenta por pagar y el pago se aplica de la más antigua; no se paga de más ni sin
+      referencia.
+    - Al suplidor informal se le emite el E41 desde el pool, firmado con el certificado del servidor, válido contra el
+      XSD, sin caja y pendiente de envío; a un suplidor formal no.
+    - El gasto menor emite E43 (sin ITBIS) y el gasto a crédito genera la cuenta por pagar.
+    - La salida de efectivo de una caja llega por sincronización como gasto por clasificar y se clasifica.
+    - Las páginas nuevas del panel se renderizan.
+- Ejecución real:
+  - El servidor aplicó la migración `Compras` sobre la base de desarrollo.
+  - `/admin/compras`, `/admin/suplidores` y `/admin/finanzas` responden (302 al inicio de sesión sin cookie).
+  - La caja no cambió en esta fase.
+
+## Pendiente de la fase 11 para fases posteriores
+
+- Reporte 606 (fase 12) con los datos ya guardados.
+- Verificar con la DGII la tabla de tipos de bienes y servicios y los porcentajes de retención a informales.
+- Devoluciones de compra y notas de crédito o débito de suplidores.
+- Pago a suplidores desde la caja como operación propia.
 
 ## Fase 10 — qué quedó hecho
 

@@ -1,0 +1,316 @@
+@page "/admin/compras"
+@attribute [Authorize(Policy = Permisos.AdminCompras)]
+@using ConPOS.Comun.Dominio.Compras
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IComprasService Servicio
+@inject IInventarioService Inventario
+
+<PageTitle>Compras · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Compras</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Órdenes de compra y recepción de mercancía. La recepción entra al inventario al costo sin ITBIS (recalcula el costo promedio),
+    avanza la orden y, si es a crédito, crea la cuenta por pagar. Si lo recibido difiere de la orden hay que autorizarlo con un motivo.
+</MudText>
+
+@if (_mensaje is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
+}
+
+<MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-3">
+    <MudTabPanel Text="Recibir mercancía">
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudSelect T="Guid?" Value="_r.SuplidorId" ValueChanged="CambiarSuplidor" Label="Suplidor" Variant="Variant.Outlined">
+                    @foreach (var s in _suplidores.Where(s => s.Activo))
+                    {
+                        <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre @(s.Informal ? "· informal" : "")</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudSelect T="Guid?" Value="_r.OrdenId" ValueChanged="CargarOrden" Label="Orden de compra (opcional)" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var o in _ordenes.Where(o => o.SuplidorId == _r.SuplidorId))
+                    {
+                        <MudSelectItem T="Guid?" Value="@o.Id">@o.Numero · @o.TotalEsperado.ToString("N2")</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudSelect T="Guid" @bind-Value="_r.AlmacenId" Label="Almacén" Variant="Variant.Outlined">
+                    @foreach (var a in _almacenes)
+                    {
+                        <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudSelect T="ComprobanteCompra" @bind-Value="_r.Comprobante" Label="Comprobante" Variant="Variant.Outlined">
+                    <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.DelSuplidor">NCF / e-NCF del suplidor</MudSelectItem>
+                    <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.CompraE41">Emitir E41 (suplidor informal)</MudSelectItem>
+                    <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.Ninguno">Sin comprobante</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            @if (_r.Comprobante == ComprobanteCompra.DelSuplidor)
+            {
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="_r.Ncf" Label="NCF o e-NCF de la factura" Variant="Variant.Outlined" /></MudItem>
+            }
+            @if (_r.Comprobante == ComprobanteCompra.CompraE41)
+            {
+                <MudItem xs="12" md="4"><MudNumericField T="decimal" @bind-Value="_r.Isr" Label="% ISR retenido (verificar norma vigente)" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
+            }
+            <MudItem xs="12" md="4"><MudDatePicker @bind-Date="_r.FechaComprobante" Label="Fecha del comprobante" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" md="4">
+                <MudSelect T="CondicionPago" @bind-Value="_r.Condicion" Label="Condición" Variant="Variant.Outlined">
+                    <MudSelectItem T="CondicionPago" Value="CondicionPago.Contado">Contado</MudSelectItem>
+                    <MudSelectItem T="CondicionPago" Value="CondicionPago.Credito">Crédito (cuenta por pagar)</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            @if (_r.Condicion == CondicionPago.Credito)
+            {
+                <MudItem xs="12" md="4"><MudDatePicker @bind-Date="_r.Vencimiento" Label="Vence (vacío = plazo del suplidor)" Variant="Variant.Outlined" Clearable="true" /></MudItem>
+            }
+            <MudItem xs="12" md="4">
+                <MudSelect T="int" @bind-Value="_r.TipoBienServicio" Label="Tipo de bien o servicio (606)" Variant="Variant.Outlined">
+                    @foreach (var (codigo, nombre) in TiposBienServicio.Nombres)
+                    {
+                        <MudSelectItem T="int" Value="@codigo">@codigo · @nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1">Artículos recibidos (costo por unidad base, sin ITBIS)</MudText>
+        <EditorLineas Lineas="_r.Lineas" AlCambiar="() => { }" />
+
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mt-3">
+            <MudSwitch T="bool" @bind-Value="_r.Autorizar" Color="Color.Warning" Label="Autorizo diferencias con la orden" />
+            @if (_r.Autorizar)
+            {
+                <MudTextField @bind-Value="_r.Motivo" Label="Motivo de la diferencia" Variant="Variant.Outlined" Style="min-width:320px" />
+            }
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RecibirAsync" Disabled="_r.SuplidorId is null || _r.Lineas.Count == 0">Registrar recepción</MudButton>
+        </MudStack>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Órdenes de compra">
+        <MudGrid>
+            <MudItem xs="12" lg="7">
+                <MudSwitch T="bool" Value="_soloAbiertas" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes" />
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Orden</th><th>Fecha</th><th>Suplidor</th><th>Estado</th><th style="text-align:right">Total esperado</th><th></th></tr></thead>
+                    <tbody>
+                        @if (_ordenes.Count == 0)
+                        {
+                            <tr><td colspan="6">No hay órdenes.</td></tr>
+                        }
+                        @foreach (var o in _ordenes)
+                        {
+                            <tr>
+                                <td>@o.Numero</td>
+                                <td>@o.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                <td>@o.Suplidor</td>
+                                <td>@o.Estado</td>
+                                <td style="text-align:right">@o.TotalEsperado.ToString("N2")</td>
+                                <td>
+                                    @if (o.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
+                                    {
+                                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(o.Id)">Cancelar</MudButton>
+                                    }
+                                </td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td colspan="5" style="font-size:12px; color:#6B7280">
+                                    @string.Join(" · ", o.Lineas.Select(l => $"{l.Descripcion}: {l.Recibida:0.##}/{l.Cantidad:0.##}"))
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudItem>
+            <MudItem xs="12" lg="5">
+                <MudPaper Outlined="true" Class="pa-3">
+                    <MudText Typo="Typo.h6" Class="mb-2">Nueva orden de compra</MudText>
+                    <MudStack Spacing="2">
+                        <MudSelect T="Guid?" @bind-Value="_o.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
+                            @foreach (var s in _suplidores.Where(s => s.Activo))
+                            {
+                                <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudTextField @bind-Value="_o.Notas" Label="Notas" Variant="Variant.Outlined" />
+                        <EditorLineas Lineas="_o.Lineas" EtiquetaCosto="Costo esperado" AlCambiar="() => { }" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearOrdenAsync" Disabled="_o.SuplidorId is null || _o.Lineas.Count == 0">Crear orden</MudButton>
+                    </MudStack>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Recepciones">
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Recepción</th><th>Fecha</th><th>Suplidor</th><th>Orden</th><th>Comprobante</th><th>Condición</th><th style="text-align:right">Total</th><th style="text-align:right">Retenciones</th><th style="text-align:right">A pagar</th></tr></thead>
+            <tbody>
+                @foreach (var r in _recepciones)
+                {
+                    <tr>
+                        <td>@r.Numero</td>
+                        <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@r.Suplidor</td>
+                        <td>@(r.OrdenCompra ?? "—")</td>
+                        <td style="font-family:monospace">@(r.ENcf ?? r.Ncf ?? "—")</td>
+                        <td>@r.Condicion</td>
+                        <td style="text-align:right">@r.Total.ToString("N2")</td>
+                        <td style="text-align:right">@(r.Retenciones > 0 ? r.Retenciones.ToString("N2") : "—")</td>
+                        <td style="text-align:right"><b>@r.APagar.ToString("N2")</b></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    public sealed class LineaEditable
+    {
+        public required Guid ProductoId { get; init; }
+        public required string Nombre { get; init; }
+        public decimal Cantidad { get; set; } = 1;
+        public decimal Costo { get; set; }
+    }
+
+    private sealed class FormularioRecepcion
+    {
+        public Guid? SuplidorId { get; set; }
+        public Guid? OrdenId { get; set; }
+        public Guid AlmacenId { get; set; }
+        public ComprobanteCompra Comprobante { get; set; } = ComprobanteCompra.DelSuplidor;
+        public string? Ncf { get; set; }
+        public decimal Isr { get; set; } = 10;
+        public DateTime? FechaComprobante { get; set; } = DateTime.Today;
+        public CondicionPago Condicion { get; set; } = CondicionPago.Contado;
+        public DateTime? Vencimiento { get; set; }
+        public int TipoBienServicio { get; set; } = TiposBienServicio.CostoDeVenta;
+        public bool Autorizar { get; set; }
+        public string? Motivo { get; set; }
+        public List<LineaEditable> Lineas { get; } = [];
+    }
+
+    private sealed class FormularioOrden
+    {
+        public Guid? SuplidorId { get; set; }
+        public string? Notas { get; set; }
+        public List<LineaEditable> Lineas { get; } = [];
+    }
+
+    private IReadOnlyList<SuplidorDto> _suplidores = [];
+    private IReadOnlyList<OrdenCompraDto> _ordenes = [];
+    private IReadOnlyList<RecepcionDto> _recepciones = [];
+    private IReadOnlyList<AlmacenDto> _almacenes = [];
+    private FormularioRecepcion _r = new();
+    private FormularioOrden _o = new();
+    private bool _soloAbiertas = true;
+    private string? _mensaje, _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _suplidores = await Servicio.ListarSuplidoresAsync(null, CancellationToken.None);
+        _almacenes = await Inventario.ListarAlmacenesAsync(CancellationToken.None);
+        _r.AlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
+        await RecargarAsync();
+    }
+
+    private async Task RecargarAsync()
+    {
+        _ordenes = await Servicio.ListarOrdenesAsync(_soloAbiertas, CancellationToken.None);
+        _recepciones = await Servicio.ListarRecepcionesAsync(100, CancellationToken.None);
+    }
+
+    private async Task CambiarFiltroAsync(bool valor)
+    {
+        _soloAbiertas = valor;
+        await RecargarAsync();
+    }
+
+    private void CambiarSuplidor(Guid? id)
+    {
+        _r.SuplidorId = id;
+        _r.OrdenId = null;
+        var suplidor = _suplidores.FirstOrDefault(s => s.Id == id);
+        _r.Comprobante = suplidor?.Informal == true ? ComprobanteCompra.CompraE41 : ComprobanteCompra.DelSuplidor;
+        _r.Condicion = suplidor?.DiasCredito > 0 ? CondicionPago.Credito : CondicionPago.Contado;
+    }
+
+    private void CargarOrden(Guid? id)
+    {
+        _r.OrdenId = id;
+        if (_ordenes.FirstOrDefault(o => o.Id == id) is not { } orden)
+        {
+            return;
+        }
+
+        _r.AlmacenId = orden.AlmacenId;
+        _r.Lineas.Clear();
+        _r.Lineas.AddRange(orden.Lineas.Where(l => l.Pendiente > 0)
+            .Select(l => new LineaEditable { ProductoId = l.ProductoId, Nombre = $"{l.Codigo} · {l.Descripcion}", Cantidad = l.Pendiente, Costo = l.CostoEsperado }));
+    }
+
+    private async Task RecibirAsync()
+    {
+        _error = _mensaje = null;
+        try
+        {
+            var dto = new RegistrarRecepcionDto(
+                _r.SuplidorId!.Value, _r.OrdenId, _r.AlmacenId, _r.Comprobante, _r.Ncf, DateOnly.FromDateTime(_r.FechaComprobante ?? DateTime.Today), _r.Condicion,
+                _r.Vencimiento is { } v ? DateOnly.FromDateTime(v) : null, _r.TipoBienServicio, _r.Comprobante == ComprobanteCompra.CompraE41 ? _r.Isr : 0,
+                _r.Autorizar, _r.Motivo, _r.Lineas.Select(l => new LineaRecepcionDto(l.ProductoId, l.Cantidad, l.Costo)).ToList());
+            var recepcion = await Servicio.RegistrarRecepcionAsync(dto, CancellationToken.None);
+            _mensaje = $"Recepción {recepcion.Numero} registrada por RD$ {recepcion.Total:N2}" + (recepcion.ENcf is { } encf ? $" · E41 {encf} en la cola fiscal" : "") + ".";
+            var almacen = _r.AlmacenId;
+            _r = new FormularioRecepcion { AlmacenId = almacen };
+            _suplidores = await Servicio.ListarSuplidoresAsync(null, CancellationToken.None);
+            await RecargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CrearOrdenAsync()
+    {
+        _error = _mensaje = null;
+        try
+        {
+            await Servicio.CrearOrdenAsync(new CrearOrdenDto(_o.SuplidorId!.Value, _r.AlmacenId, _o.Notas,
+                _o.Lineas.Select(l => new LineaOrdenDto(l.ProductoId, l.Cantidad, l.Costo)).ToList()), CancellationToken.None);
+            _o = new FormularioOrden();
+            _mensaje = "Orden de compra creada.";
+            await RecargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CancelarAsync(Guid id)
+    {
+        try
+        {
+            await Servicio.CancelarOrdenAsync(id, CancellationToken.None);
+            await RecargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

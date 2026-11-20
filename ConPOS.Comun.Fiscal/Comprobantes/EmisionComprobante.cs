@@ -1,5 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
+using ConPOS.Comun.Dominio.Compras;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Ventas;
 using ConPOS.Comun.Fiscal.Esquemas;
@@ -54,6 +55,24 @@ public static class EmisionComprobante
         var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearNotaCredito(devolucion, emisor, fechaFirma), certificado);
         Validar(xml, ValidadorEsquemas.EsquemaEcf(34));
         return new ComprobanteEmitido(devolucion.ENcf!, TipoComprobanteFiscal.NotaCredito, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
+    }
+
+    /// <summary>Comprobante de compras (E41) firmado con el certificado del servidor.</summary>
+    public static ComprobanteEmitido EmitirCompra(
+        RecepcionCompra recepcion, Suplidor suplidor, EmisorFiscal emisor, DateOnly vencimientoSecuencia, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    {
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearCompra(recepcion, suplidor, emisor, vencimientoSecuencia, fechaFirma), certificado);
+        Validar(xml, ValidadorEsquemas.EsquemaEcf(41));
+        return new ComprobanteEmitido(recepcion.ENcf!, TipoComprobanteFiscal.Compras, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
+    }
+
+    /// <summary>Comprobante de gastos menores (E43) firmado con el certificado del servidor.</summary>
+    public static ComprobanteEmitido EmitirGastoMenor(
+        Gasto gasto, EmisorFiscal emisor, DateOnly vencimientoSecuencia, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    {
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearGastoMenor(gasto, emisor, vencimientoSecuencia, fechaFirma), certificado);
+        Validar(xml, ValidadorEsquemas.EsquemaEcf(43));
+        return new ComprobanteEmitido(gasto.ENcf!, TipoComprobanteFiscal.GastosMenores, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
     }
 
     /// <summary>Datos que se leen de un e-CF firmado (el servidor los usa al recibirlo de la caja).</summary>

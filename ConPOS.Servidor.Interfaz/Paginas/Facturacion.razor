@@ -62,7 +62,7 @@
                 {
                     <tr>
                         <td style="font-family: monospace;">@c.ENcf</td>
-                        <td>Caja @c.NumeroCaja</td>
+                        <td>@(c.NumeroCaja == 0 ? "Servidor" : $"Caja {c.NumeroCaja}")</td>
                         <td>@c.FechaFirma.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@(c.RncComprador ?? "Consumidor final")</td>
                         <td style="text-align:right">@c.MontoTotal.ToString("N2")</td>

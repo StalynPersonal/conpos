@@ -21,7 +21,7 @@ public sealed record EmisorFiscal(
 /// en el orden exacto del XSD. Los montos de las líneas incluyen ITBIS (IndicadorMontoGravado = 1) y los
 /// totales por tasa salen de <see cref="Venta.DesgloseItbis"/>, igual que en el ticket.
 /// </summary>
-public static class GeneradorEcf
+public static partial class GeneradorEcf
 {
     /// <summary>Las facturas de consumo de menos de este monto se informan a la DGII con un resumen (RFCE).</summary>
     public const decimal UmbralResumenConsumo = 250_000m;
@@ -140,7 +140,7 @@ public static class GeneradorEcf
         _ => throw new ArgumentOutOfRangeException(nameof(tasa)),
     };
 
-    private static XElement Emisor(string numeroInterno, DateTimeOffset fecha, EmisorFiscal emisor)
+    internal static XElement Emisor(string numeroInterno, DateTimeOffset fecha, EmisorFiscal emisor)
     {
         var telefono = emisor.Telefono?.Trim();
         var telefonoValido = telefono is { Length: 12 } && System.Text.RegularExpressions.Regex.IsMatch(telefono, @"^\d{3}-\d{3}-\d{4}$");

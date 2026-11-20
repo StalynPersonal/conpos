@@ -29,6 +29,12 @@ public interface IDocumentosFiscalesServidor
     /// <summary>ANECF firmado con el certificado del servidor.</summary>
     string CrearAnecf(string rncEmisor, TipoComprobanteFiscal tipo, long desde, long hasta, DateTimeOffset fecha, string huellaCertificado);
 
+    /// <summary>Comprobante de compras (E41) firmado con el certificado del servidor y validado contra el XSD.</summary>
+    ComprobanteServidorDto EmitirCompra(Comun.Dominio.Compras.RecepcionCompra recepcion, Comun.Dominio.Compras.Suplidor suplidor, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado);
+
+    /// <summary>Comprobante de gastos menores (E43) firmado con el certificado del servidor y validado contra el XSD.</summary>
+    ComprobanteServidorDto EmitirGastoMenor(Comun.Dominio.Compras.Gasto gasto, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado);
+
     /// <summary>Certificados con clave privada del almacén de Windows (equipo y usuario).</summary>
     IReadOnlyList<CertificadoDto> ListarCertificados();
 }

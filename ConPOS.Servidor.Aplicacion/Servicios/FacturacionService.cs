@@ -320,7 +320,7 @@ public sealed class FacturacionService(
         (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
 
     private static ComprobanteResumenDto Mapear(ComprobanteFiscal c, IReadOnlyDictionary<Guid, int> numeros) => new(
-        c.Id, c.ENcf, c.Tipo, numeros.GetValueOrDefault(c.TerminalId), c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen,
+        c.Id, c.ENcf, c.Tipo, c.TerminalId is { } caja ? numeros.GetValueOrDefault(caja) : 0, c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen,
         c.Estado, c.TrackId, c.Intentos, c.ProximoIntento, c.Mensajes);
 
     private static string SoloDigitos(string? valor) => new((valor ?? string.Empty).Where(char.IsAsciiDigit).ToArray());

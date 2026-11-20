@@ -1,0 +1,93 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Compras;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+public sealed record SuplidorDto(
+    Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo,
+    decimal Saldo);
+
+public sealed record GuardarSuplidorDto(string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo);
+
+public sealed record LineaOrdenDto(Guid ProductoId, decimal Cantidad, decimal CostoEsperado);
+
+public sealed record CrearOrdenDto(Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas);
+
+public sealed record LineaOrdenDetalleDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoEsperado, decimal Recibida)
+{
+    public decimal Pendiente => Cantidad - Recibida;
+}
+
+public sealed record OrdenCompraDto(
+    Guid Id, string Numero, Guid SuplidorId, string Suplidor, Guid AlmacenId, DateTimeOffset Fecha, EstadoOrdenCompra Estado, decimal TotalEsperado,
+    string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas);
+
+/// <param name="CostoUnitario">Por unidad base, sin ITBIS.</param>
+public sealed record LineaRecepcionDto(Guid ProductoId, decimal Cantidad, decimal CostoUnitario);
+
+/// <param name="AutorizarDiferencias">El usuario autoriza recibir con cantidades o costos distintos a la orden.</param>
+/// <param name="PorcentajeIsrRetenido">Solo para suplidores informales (E41).</param>
+public sealed record RegistrarRecepcionDto(
+    Guid SuplidorId,
+    Guid? OrdenCompraId,
+    Guid AlmacenId,
+    ComprobanteCompra Comprobante,
+    string? NcfSuplidor,
+    DateOnly FechaComprobante,
+    CondicionPago Condicion,
+    DateOnly? Vencimiento,
+    int TipoBienServicio,
+    decimal PorcentajeIsrRetenido,
+    bool AutorizarDiferencias,
+    string? MotivoDiferencia,
+    IReadOnlyList<LineaRecepcionDto> Lineas);
+
+public sealed record RecepcionDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string Suplidor, string? OrdenCompra, ComprobanteCompra Comprobante, string? Ncf, string? ENcf,
+    CondicionPago Condicion, decimal Subtotal, decimal Itbis, decimal Total, decimal Retenciones, decimal APagar, string? DiferenciaAutorizadaPor);
+
+public sealed record CuentaPorPagarDto(
+    Guid Id, Guid SuplidorId, string Suplidor, OrigenCuentaPorPagar Origen, string Documento, DateTimeOffset Fecha, DateOnly Vencimiento,
+    decimal Monto, decimal Saldo, int DiasParaVencer);
+
+public sealed record PagoSuplidorDto(Guid Id, string Numero, DateTimeOffset Fecha, string Suplidor, decimal Monto, MetodoPagoSuplidor Metodo, string? Referencia, string Usuario);
+
+public sealed record RegistrarPagoSuplidorDto(Guid SuplidorId, decimal Monto, MetodoPagoSuplidor Metodo, string? Referencia);
+
+/// <param name="Vencidas">Saldo de facturas vencidas.</param>
+/// <param name="ProximosSieteDias">Saldo que vence en los próximos 7 días.</param>
+public sealed record ResumenCuentasPagarDto(decimal Total, decimal Vencidas, decimal ProximosSieteDias, IReadOnlyList<CuentaPorPagarDto> Pendientes, IReadOnlyList<PagoSuplidorDto> Pagos);
+
+public sealed record CategoriaGastoDto(Guid Id, string Nombre, int TipoBienServicio, bool Activa);
+
+public sealed record GuardarCategoriaGastoDto(string Nombre, int TipoBienServicio, bool Activa);
+
+public sealed record RegistrarGastoDto(
+    Guid CategoriaId,
+    string Descripcion,
+    string? ProveedorNombre,
+    string? ProveedorDocumento,
+    ComprobanteCompra Comprobante,
+    string? Ncf,
+    decimal Subtotal,
+    decimal Itbis,
+    MetodoPagoGasto Metodo,
+    Guid? SuplidorId,
+    DateOnly? Vencimiento);
+
+public sealed record ClasificarGastoDto(
+    Guid CategoriaId, string Descripcion, string? ProveedorNombre, string? ProveedorDocumento, ComprobanteCompra Comprobante, string? Ncf, decimal Subtotal, decimal Itbis);
+
+public sealed record GastoDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string? Categoria, string Descripcion, string? Proveedor, ComprobanteCompra Comprobante, string? Ncf,
+    string? ENcf, decimal Subtotal, decimal Itbis, decimal Total, MetodoPagoGasto Metodo, int NumeroCaja, bool PorClasificar, string Usuario);
+
+public sealed record GastosPorCategoriaDto(string Categoria, int Cantidad, decimal Total);
+
+public sealed record ResumenGastosDto(decimal Total, int PorClasificar, IReadOnlyList<GastosPorCategoriaDto> PorCategoria, IReadOnlyList<GastoDto> Gastos);
+
+// ---------- Comprobantes que emite el servidor ----------
+
+public sealed record EmisorServidorDto(string Rnc, string Nombre, string? NombreComercial, string Direccion, string? Telefono);
+
+public sealed record ComprobanteServidorDto(string Xml, string CodigoSeguridad, DateTimeOffset FechaFirma);

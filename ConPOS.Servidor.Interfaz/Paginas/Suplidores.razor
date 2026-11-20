@@ -1,0 +1,137 @@
+@page "/admin/suplidores"
+@attribute [Authorize(Policy = Permisos.AdminSuplidores)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IComprasService Servicio
+
+<PageTitle>Suplidores · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Suplidores</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    A quién se le compra. El plazo de crédito da el vencimiento de las facturas a crédito. A un suplidor <b>informal</b> (persona
+    física sin comprobantes) la empresa le emite el comprobante de compras E41 y le retiene el ITBIS y el ISR.
+</MudText>
+
+<MudGrid>
+    <MudItem xs="12" lg="7">
+        <MudPaper Outlined="true" Class="pa-3">
+            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar (nombre o RNC/cédula)" Variant="Variant.Outlined"
+                          Immediate="true" DebounceInterval="300" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-2" />
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead><tr><th>Suplidor</th><th>RNC/Cédula</th><th>Tipo</th><th>Plazo</th><th style="text-align:right">Saldo por pagar</th><th></th></tr></thead>
+                <tbody>
+                    @if (_suplidores.Count == 0)
+                    {
+                        <tr><td colspan="6">No hay suplidores.</td></tr>
+                    }
+                    @foreach (var s in _suplidores)
+                    {
+                        <tr>
+                            <td><b>@s.Nombre</b> @(s.Activo ? "" : "(inactivo)")</td>
+                            <td>@(s.Documento ?? "—")</td>
+                            <td>@(s.Informal ? "Informal (E41)" : "Formal")</td>
+                            <td>@(s.DiasCredito > 0 ? $"{s.DiasCredito} días" : "Contado")</td>
+                            <td style="text-align:right">@s.Saldo.ToString("N2")</td>
+                            <td><MudButton Size="Size.Small" OnClick="() => Editar(s)">Editar</MudButton></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" lg="5">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">@(_editandoId is null ? "Nuevo suplidor" : "Editar suplidor")</MudText>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+            }
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
+                <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo de crédito (días, 0 = contado)" Variant="Variant.Outlined" Min="0" Max="365" />
+                <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
+                <MudSwitch T="bool" @bind-Value="_f.Activo" Color="Color.Primary" Label="Activo" />
+                <MudStack Row="true" Spacing="2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
+                    @if (_editandoId is not null)
+                    {
+                        <MudButton OnClick="Nuevo">Cancelar</MudButton>
+                    }
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private sealed class Formulario
+    {
+        public string? Nombre { get; set; }
+        public string? Documento { get; set; }
+        public string? Telefono { get; set; }
+        public string? Correo { get; set; }
+        public string? Direccion { get; set; }
+        public int Dias { get; set; } = 30;
+        public bool Informal { get; set; }
+        public bool Activo { get; set; } = true;
+    }
+
+    private IReadOnlyList<SuplidorDto> _suplidores = [];
+    private Formulario _f = new();
+    private Guid? _editandoId;
+    private string? _busqueda, _error;
+
+    protected override Task OnInitializedAsync() => BuscarAsync(null);
+
+    private async Task BuscarAsync(string? texto)
+    {
+        _busqueda = texto;
+        _suplidores = await Servicio.ListarSuplidoresAsync(texto, CancellationToken.None);
+    }
+
+    private void Editar(SuplidorDto s)
+    {
+        _error = null;
+        _editandoId = s.Id;
+        _f = new Formulario
+        {
+            Nombre = s.Nombre, Documento = s.Documento, Telefono = s.Telefono, Correo = s.Correo, Direccion = s.Direccion, Dias = s.DiasCredito,
+            Informal = s.Informal, Activo = s.Activo,
+        };
+    }
+
+    private void Nuevo()
+    {
+        _editandoId = null;
+        _f = new Formulario();
+        _error = null;
+    }
+
+    private async Task GuardarAsync()
+    {
+        _error = null;
+        var dto = new GuardarSuplidorDto(_f.Nombre ?? string.Empty, _f.Documento, _f.Telefono, _f.Correo, _f.Direccion, _f.Dias, _f.Informal, _f.Activo);
+        try
+        {
+            if (_editandoId is { } id)
+            {
+                await Servicio.ActualizarSuplidorAsync(id, dto, CancellationToken.None);
+            }
+            else
+            {
+                await Servicio.CrearSuplidorAsync(dto, CancellationToken.None);
+            }
+
+            Nuevo();
+            await BuscarAsync(_busqueda);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

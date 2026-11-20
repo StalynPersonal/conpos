@@ -8,6 +8,7 @@ public sealed class DatosBaseService(
     IUnidadRepository unidades,
     IListaPrecioRepository listas,
     ICategoriaRepository categorias,
+    IComprasRepository compras,
     IUnidadDeTrabajo unidadDeTrabajo) : IDatosBaseService
 {
     public async Task AsegurarAsync(CancellationToken cancellationToken)
@@ -34,6 +35,16 @@ public sealed class DatosBaseService(
         if ((await categorias.ListarAsync(soloActivas: false, cancellationToken)).Count == 0)
         {
             categorias.Agregar(new Categoria(Categoria.General));
+            cambios = true;
+        }
+
+        if ((await compras.ListarCategoriasAsync(cancellationToken)).Count == 0)
+        {
+            foreach (var categoria in Comun.Dominio.Compras.CategoriaGasto.CrearIniciales())
+            {
+                compras.AgregarCategoria(categoria);
+            }
+
             cambios = true;
         }
 

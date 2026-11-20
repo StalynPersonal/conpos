@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<ICotizacionRepository, CotizacionRepository>();
         services.AddScoped<IDevolucionRepository, DevolucionRepository>();
         services.AddScoped<IConduceRepository, ConduceRepository>();
+        services.AddScoped<IComprasRepository, ComprasRepository>();
 
         // Facturación electrónica: certificados del almacén de Windows y servicios web de la DGII.
         services.AddSingleton<IProveedorCertificados, AlmacenCertificadosWindows>();

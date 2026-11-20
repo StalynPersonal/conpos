@@ -1,0 +1,43 @@
+using ConPOS.Servidor.Aplicacion.Dtos;
+
+namespace ConPOS.Servidor.Aplicacion.Interfaces;
+
+/// <summary>Suplidores, órdenes de compra y recepción de mercancía (flujo 3.16).</summary>
+public interface IComprasService
+{
+    Task<IReadOnlyList<SuplidorDto>> ListarSuplidoresAsync(string? texto, CancellationToken cancellationToken);
+    Task<Guid> CrearSuplidorAsync(GuardarSuplidorDto dto, CancellationToken cancellationToken);
+    Task ActualizarSuplidorAsync(Guid id, GuardarSuplidorDto dto, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<OrdenCompraDto>> ListarOrdenesAsync(bool soloAbiertas, CancellationToken cancellationToken);
+    Task<Guid> CrearOrdenAsync(CrearOrdenDto dto, CancellationToken cancellationToken);
+    Task CancelarOrdenAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Entrada al inventario (recalcula el costo promedio), avance de la orden, cuenta por pagar si es a crédito
+    /// y E41 si el suplidor es informal. Si difiere de la orden, hay que autorizarlo con un motivo.
+    /// </summary>
+    Task<RecepcionDto> RegistrarRecepcionAsync(RegistrarRecepcionDto dto, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RecepcionDto>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
+}
+
+/// <summary>Cuentas por pagar y gastos (flujos 3.19 y 3.20).</summary>
+public interface IFinanzasService
+{
+    Task<ResumenCuentasPagarDto> ResumirCuentasPagarAsync(Guid? suplidorId, CancellationToken cancellationToken);
+
+    /// <summary>Se aplica a las facturas del suplidor de la más antigua a la más nueva.</summary>
+    Task<PagoSuplidorDto> RegistrarPagoAsync(RegistrarPagoSuplidorDto dto, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CategoriaGastoDto>> ListarCategoriasGastoAsync(CancellationToken cancellationToken);
+    Task<Guid> GuardarCategoriaGastoAsync(Guid? id, GuardarCategoriaGastoDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Gasto del panel. Con E43 la empresa emite el comprobante; a crédito genera una cuenta por pagar.</summary>
+    Task<GastoDto> RegistrarGastoAsync(RegistrarGastoDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Completa un gasto que vino de una salida de efectivo de una caja.</summary>
+    Task<GastoDto> ClasificarGastoAsync(Guid id, ClasificarGastoDto dto, CancellationToken cancellationToken);
+
+    Task<ResumenGastosDto> ResumirGastosAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+}

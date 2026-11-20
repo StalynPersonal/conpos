@@ -1,83 +1,438 @@
 @page "/admin/finanzas"
 @attribute [Authorize(Policy = Permisos.AdminFinanzas)]
+@using ConPOS.Comun.Dominio.Compras
+@using ConPOS.Comun.Dominio.Excepciones
 @inject IClienteService Clientes
+@inject IFinanzasService Servicio
+@inject IComprasService Compras
 
 <PageTitle>Finanzas · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-2">Finanzas · Cuentas por cobrar</MudText>
+<MudText Typo="Typo.h4" Class="mb-2">Finanzas</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    Saldos consolidados de las ventas a crédito de todas las cajas. Las cuentas por pagar y los gastos llegan en la fase 11.
+    Cuentas por cobrar, cuentas por pagar y gastos consolidados de todas las cajas. Las salidas de efectivo de las cajas llegan como
+    gastos por clasificar; un gasto menor sin comprobante del proveedor se respalda con el E43 que emite la empresa.
 </MudText>
 
-@if (_resumen is { } r)
+@if (_mensaje is not null)
 {
-    <MudGrid Class="mb-4">
-        @foreach (var (titulo, valor, color) in new[]
-        {
-            ("Por vencer", r.Total.PorVencer, Color.Default), ("1 a 30 días", r.Total.De1a30, Color.Warning), ("31 a 60 días", r.Total.De31a60, Color.Warning),
-            ("61 a 90 días", r.Total.De61a90, Color.Error), ("Más de 90 días", r.Total.MasDe90, Color.Error), ("Total por cobrar", r.Total.Total, Color.Primary),
-        })
-        {
-            <MudItem xs="6" md="2">
-                <MudPaper Outlined="true" Class="pa-3">
-                    <MudText Typo="Typo.caption">@titulo</MudText>
-                    <MudText Typo="Typo.h6" Color="@color">@valor.ToString("N2")</MudText>
-                </MudPaper>
-            </MudItem>
-        }
-    </MudGrid>
-
-    <MudGrid>
-        <MudItem xs="12" lg="7">
-            <MudPaper Outlined="true">
-                <MudText Typo="Typo.h6" Class="pa-3">Antigüedad de saldos por cliente</MudText>
-                <MudSimpleTable Dense="true" Hover="true">
-                    <thead><tr><th>Cliente</th><th style="text-align:right">Por vencer</th><th style="text-align:right">1-30</th><th style="text-align:right">31-60</th><th style="text-align:right">61-90</th><th style="text-align:right">+90</th><th style="text-align:right">Total</th></tr></thead>
-                    <tbody>
-                        @if (r.PorCliente.Count == 0)
-                        {
-                            <tr><td colspan="7">No hay cuentas por cobrar pendientes.</td></tr>
-                        }
-                        @foreach (var c in r.PorCliente)
-                        {
-                            <tr>
-                                <td>@c.Cliente</td>
-                                <td style="text-align:right">@c.Antiguedad.PorVencer.ToString("N2")</td>
-                                <td style="text-align:right">@c.Antiguedad.De1a30.ToString("N2")</td>
-                                <td style="text-align:right">@c.Antiguedad.De31a60.ToString("N2")</td>
-                                <td style="text-align:right">@c.Antiguedad.De61a90.ToString("N2")</td>
-                                <td style="text-align:right">@c.Antiguedad.MasDe90.ToString("N2")</td>
-                                <td style="text-align:right"><b>@c.Antiguedad.Total.ToString("N2")</b></td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" lg="5">
-            <MudPaper Outlined="true">
-                <MudText Typo="Typo.h6" Class="pa-3">Abonos recientes</MudText>
-                <MudSimpleTable Dense="true">
-                    <thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th style="text-align:right">Monto</th></tr></thead>
-                    <tbody>
-                        @foreach (var a in r.AbonosRecientes)
-                        {
-                            <tr>
-                                <td>@a.Numero</td>
-                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</td>
-                                <td>@a.Cliente</td>
-                                <td style="text-align:right">@a.Monto.ToString("N2")@(a.SinAplicar > 0 ? $" (a favor {a.SinAplicar:N2})" : "")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
 }
 
-@code {
-    private ResumenCuentasCobrarDto? _resumen;
+<MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-3">
+    <MudTabPanel Text="Cuentas por cobrar">
+        @if (_cxc is { } r)
+        {
+            <MudGrid Class="mb-4">
+                @foreach (var (titulo, valor, color) in new[]
+                {
+                    ("Por vencer", r.Total.PorVencer, Color.Default), ("1 a 30 días", r.Total.De1a30, Color.Warning), ("31 a 60 días", r.Total.De31a60, Color.Warning),
+                    ("61 a 90 días", r.Total.De61a90, Color.Error), ("Más de 90 días", r.Total.MasDe90, Color.Error), ("Total por cobrar", r.Total.Total, Color.Primary),
+                })
+                {
+                    <MudItem xs="6" md="2">
+                        <MudPaper Outlined="true" Class="pa-3">
+                            <MudText Typo="Typo.caption">@titulo</MudText>
+                            <MudText Typo="Typo.h6" Color="@color">@valor.ToString("N2")</MudText>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
 
-    protected override async Task OnInitializedAsync() => _resumen = await Clientes.ResumirCuentasCobrarAsync(CancellationToken.None);
+            <MudGrid>
+                <MudItem xs="12" lg="7">
+                    <MudPaper Outlined="true">
+                        <MudText Typo="Typo.h6" Class="pa-3">Antigüedad de saldos por cliente</MudText>
+                        <MudSimpleTable Dense="true" Hover="true">
+                            <thead><tr><th>Cliente</th><th style="text-align:right">Por vencer</th><th style="text-align:right">1-30</th><th style="text-align:right">31-60</th><th style="text-align:right">61-90</th><th style="text-align:right">+90</th><th style="text-align:right">Total</th></tr></thead>
+                            <tbody>
+                                @if (r.PorCliente.Count == 0)
+                                {
+                                    <tr><td colspan="7">No hay cuentas por cobrar pendientes.</td></tr>
+                                }
+                                @foreach (var c in r.PorCliente)
+                                {
+                                    <tr>
+                                        <td>@c.Cliente</td>
+                                        <td style="text-align:right">@c.Antiguedad.PorVencer.ToString("N2")</td>
+                                        <td style="text-align:right">@c.Antiguedad.De1a30.ToString("N2")</td>
+                                        <td style="text-align:right">@c.Antiguedad.De31a60.ToString("N2")</td>
+                                        <td style="text-align:right">@c.Antiguedad.De61a90.ToString("N2")</td>
+                                        <td style="text-align:right">@c.Antiguedad.MasDe90.ToString("N2")</td>
+                                        <td style="text-align:right"><b>@c.Antiguedad.Total.ToString("N2")</b></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" lg="5">
+                    <MudPaper Outlined="true">
+                        <MudText Typo="Typo.h6" Class="pa-3">Abonos recientes</MudText>
+                        <MudSimpleTable Dense="true">
+                            <thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th style="text-align:right">Monto</th></tr></thead>
+                            <tbody>
+                                @foreach (var a in r.AbonosRecientes)
+                                {
+                                    <tr>
+                                        <td>@a.Numero</td>
+                                        <td>@a.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                                        <td>@a.Cliente</td>
+                                        <td style="text-align:right">@a.Monto.ToString("N2")@(a.SinAplicar > 0 ? $" (a favor {a.SinAplicar:N2})" : "")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Cuentas por pagar">
+        @if (_cxp is { } p)
+        {
+            <MudGrid Class="mb-4">
+                @foreach (var (titulo, valor, color) in new[] { ("Total por pagar", p.Total, Color.Primary), ("Vencido", p.Vencidas, Color.Error), ("Vence en 7 días", p.ProximosSieteDias, Color.Warning) })
+                {
+                    <MudItem xs="12" md="4">
+                        <MudPaper Outlined="true" Class="pa-3">
+                            <MudText Typo="Typo.caption">@titulo</MudText>
+                            <MudText Typo="Typo.h6" Color="@color">@valor.ToString("N2")</MudText>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+            <MudGrid>
+                <MudItem xs="12" lg="8">
+                    <MudSelect T="Guid?" Value="_suplidorCxp" ValueChanged="FiltrarCxpAsync" Label="Suplidor" Variant="Variant.Outlined" Clearable="true" Class="mb-2">
+                        @foreach (var s in _suplidores)
+                        {
+                            <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre (@s.Saldo.ToString("N2"))</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead><tr><th>Suplidor</th><th>Documento</th><th>Origen</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th></tr></thead>
+                        <tbody>
+                            @if (p.Pendientes.Count == 0)
+                            {
+                                <tr><td colspan="7">No hay facturas pendientes de pago.</td></tr>
+                            }
+                            @foreach (var c in p.Pendientes)
+                            {
+                                <tr>
+                                    <td>@c.Suplidor</td>
+                                    <td style="font-family:monospace">@c.Documento</td>
+                                    <td>@c.Origen</td>
+                                    <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                    <td style="color:@(c.DiasParaVencer < 0 ? "#B91C1C" : c.DiasParaVencer <= 7 ? "#B45309" : "inherit")">
+                                        @c.Vencimiento.ToString("dd/MM/yyyy") @(c.DiasParaVencer < 0 ? $"(vencida hace {-c.DiasParaVencer} d)" : "")
+                                    </td>
+                                    <td style="text-align:right">@c.Monto.ToString("N2")</td>
+                                    <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                    <MudText Typo="Typo.subtitle1" Class="mt-4">Pagos recientes</MudText>
+                    <MudSimpleTable Dense="true">
+                        <thead><tr><th>Pago</th><th>Fecha</th><th>Suplidor</th><th>Método</th><th>Referencia</th><th style="text-align:right">Monto</th></tr></thead>
+                        <tbody>
+                            @foreach (var g in p.Pagos)
+                            {
+                                <tr><td>@g.Numero</td><td>@g.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td><td>@g.Suplidor</td><td>@g.Metodo</td><td>@(g.Referencia ?? "—")</td><td style="text-align:right">@g.Monto.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </MudItem>
+                <MudItem xs="12" lg="4">
+                    <MudPaper Outlined="true" Class="pa-3">
+                        <MudText Typo="Typo.h6" Class="mb-2">Registrar pago a suplidor</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-2">Se aplica a sus facturas de la más antigua a la más nueva.</MudText>
+                        <MudStack Spacing="2">
+                            <MudSelect T="Guid?" @bind-Value="_pago.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
+                                @foreach (var s in _suplidores.Where(s => s.Saldo > 0))
+                                {
+                                    <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre · debe @s.Saldo.ToString("N2")</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudNumericField T="decimal" @bind-Value="_pago.Monto" Label="Monto" Variant="Variant.Outlined" Format="N2" Min="0" />
+                            <MudSelect T="MetodoPagoSuplidor" @bind-Value="_pago.Metodo" Label="Método" Variant="Variant.Outlined">
+                                @foreach (var m in Enum.GetValues<MetodoPagoSuplidor>())
+                                {
+                                    <MudSelectItem T="MetodoPagoSuplidor" Value="@m">@m</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudTextField @bind-Value="_pago.Referencia" Label="Referencia (cheque, transferencia)" Variant="Variant.Outlined" />
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PagarAsync" Disabled="_pago.SuplidorId is null">Registrar pago</MudButton>
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Gastos">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" />
+            <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" />
+            <MudButton Variant="Variant.Outlined" OnClick="CargarGastosAsync">Consultar</MudButton>
+        </MudStack>
+        @if (_gastos is { } gs)
+        {
+            <MudGrid>
+                <MudItem xs="12" lg="8">
+                    <MudText Class="mb-2">Total del período: <b>@gs.Total.ToString("N2")</b> · Por clasificar: <b>@gs.PorClasificar</b></MudText>
+                    <MudSimpleTable Dense="true" Class="mb-3">
+                        <thead><tr><th>Categoría</th><th style="text-align:right">Gastos</th><th style="text-align:right">Total</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in gs.PorCategoria)
+                            {
+                                <tr><td>@c.Categoria</td><td style="text-align:right">@c.Cantidad</td><td style="text-align:right">@c.Total.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead><tr><th>Gasto</th><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Comprobante</th><th>Origen</th><th style="text-align:right">Total</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var g in gs.Gastos)
+                            {
+                                <tr style="@(g.PorClasificar ? "background:#FEF3C7" : "")">
+                                    <td>@g.Numero</td>
+                                    <td>@g.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                    <td>@(g.Categoria ?? "Por clasificar")</td>
+                                    <td>@g.Descripcion @(g.Proveedor is { } pr ? $"· {pr}" : "")</td>
+                                    <td style="font-family:monospace">@(g.ENcf ?? g.Ncf ?? "—")</td>
+                                    <td>@(g.NumeroCaja > 0 ? $"Caja {g.NumeroCaja}" : g.Metodo.ToString())</td>
+                                    <td style="text-align:right">@g.Total.ToString("N2")</td>
+                                    <td>
+                                        @if (g.PorClasificar)
+                                        {
+                                            <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => EmpezarClasificar(g)">Clasificar</MudButton>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </MudItem>
+                <MudItem xs="12" lg="4">
+                    <MudPaper Outlined="true" Class="pa-3">
+                        <MudText Typo="Typo.h6" Class="mb-2">@(_clasificando is { } cg ? $"Clasificar {cg.Numero} (RD$ {cg.Total:N2} de la caja)" : "Registrar gasto")</MudText>
+                        <MudStack Spacing="2">
+                            <MudSelect T="Guid?" @bind-Value="_g.CategoriaId" Label="Categoría" Variant="Variant.Outlined">
+                                @foreach (var c in _categorias.Where(c => c.Activa))
+                                {
+                                    <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudTextField @bind-Value="_g.Descripcion" Label="Descripción" Variant="Variant.Outlined" />
+                            <MudTextField @bind-Value="_g.Proveedor" Label="Proveedor" Variant="Variant.Outlined" />
+                            <MudTextField @bind-Value="_g.Documento" Label="RNC o cédula del proveedor" Variant="Variant.Outlined" />
+                            <MudSelect T="ComprobanteCompra" @bind-Value="_g.Comprobante" Label="Comprobante" Variant="Variant.Outlined">
+                                <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.DelSuplidor">NCF / e-NCF del proveedor</MudSelectItem>
+                                <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.GastoMenorE43">Emitir E43 (gasto menor, sin ITBIS)</MudSelectItem>
+                                <MudSelectItem T="ComprobanteCompra" Value="ComprobanteCompra.Ninguno">Sin comprobante</MudSelectItem>
+                            </MudSelect>
+                            @if (_g.Comprobante == ComprobanteCompra.DelSuplidor)
+                            {
+                                <MudTextField @bind-Value="_g.Ncf" Label="NCF o e-NCF" Variant="Variant.Outlined" />
+                            }
+                            <MudNumericField T="decimal" @bind-Value="_g.Subtotal" Label="Subtotal" Variant="Variant.Outlined" Format="N2" Min="0" />
+                            @if (_g.Comprobante != ComprobanteCompra.GastoMenorE43)
+                            {
+                                <MudNumericField T="decimal" @bind-Value="_g.Itbis" Label="ITBIS" Variant="Variant.Outlined" Format="N2" Min="0" />
+                            }
+                            @if (_clasificando is null)
+                            {
+                                <MudSelect T="MetodoPagoGasto" @bind-Value="_g.Metodo" Label="Forma de pago" Variant="Variant.Outlined">
+                                    <MudSelectItem T="MetodoPagoGasto" Value="MetodoPagoGasto.Efectivo">Efectivo</MudSelectItem>
+                                    <MudSelectItem T="MetodoPagoGasto" Value="MetodoPagoGasto.Transferencia">Transferencia</MudSelectItem>
+                                    <MudSelectItem T="MetodoPagoGasto" Value="MetodoPagoGasto.Cheque">Cheque</MudSelectItem>
+                                    <MudSelectItem T="MetodoPagoGasto" Value="MetodoPagoGasto.Tarjeta">Tarjeta</MudSelectItem>
+                                    <MudSelectItem T="MetodoPagoGasto" Value="MetodoPagoGasto.Credito">Crédito (cuenta por pagar)</MudSelectItem>
+                                </MudSelect>
+                                @if (_g.Metodo == MetodoPagoGasto.Credito)
+                                {
+                                    <MudSelect T="Guid?" @bind-Value="_g.SuplidorId" Label="Suplidor al que se le debe" Variant="Variant.Outlined">
+                                        @foreach (var s in _suplidores.Where(s => s.Activo))
+                                        {
+                                            <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                }
+                            }
+                            <MudText>Total: <b>@((_g.Subtotal + (_g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis)).ToString("N2"))</b></MudText>
+                            <MudStack Row="true" Spacing="2">
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarGastoAsync" Disabled="_g.CategoriaId is null">Guardar</MudButton>
+                                @if (_clasificando is not null)
+                                {
+                                    <MudButton OnClick="NuevoGasto">Cancelar</MudButton>
+                                }
+                            </MudStack>
+                        </MudStack>
+                    </MudPaper>
+
+                    <MudPaper Outlined="true" Class="pa-3 mt-3">
+                        <MudText Typo="Typo.h6" Class="mb-2">Categorías de gasto</MudText>
+                        <MudSimpleTable Dense="true">
+                            <tbody>
+                                @foreach (var c in _categorias)
+                                {
+                                    <tr><td>@c.Nombre @(c.Activa ? "" : "(inactiva)")</td><td>606: @c.TipoBienServicio</td></tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                        <MudStack Row="true" Spacing="2" Class="mt-2" AlignItems="AlignItems.Center">
+                            <MudTextField @bind-Value="_nuevaCategoria" Label="Nueva categoría" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudSelect T="int" @bind-Value="_tipoCategoria" Label="Tipo 606" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:120px">
+                                @foreach (var codigo in TiposBienServicio.Nombres.Keys)
+                                {
+                                    <MudSelectItem T="int" Value="@codigo">@codigo</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudButton Variant="Variant.Outlined" OnClick="AgregarCategoriaAsync" Disabled="string.IsNullOrWhiteSpace(_nuevaCategoria)">Agregar</MudButton>
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private sealed class FormularioPago
+    {
+        public Guid? SuplidorId { get; set; }
+        public decimal Monto { get; set; }
+        public MetodoPagoSuplidor Metodo { get; set; } = MetodoPagoSuplidor.Transferencia;
+        public string? Referencia { get; set; }
+    }
+
+    private sealed class FormularioGasto
+    {
+        public Guid? CategoriaId { get; set; }
+        public string? Descripcion { get; set; }
+        public string? Proveedor { get; set; }
+        public string? Documento { get; set; }
+        public ComprobanteCompra Comprobante { get; set; } = ComprobanteCompra.DelSuplidor;
+        public string? Ncf { get; set; }
+        public decimal Subtotal { get; set; }
+        public decimal Itbis { get; set; }
+        public MetodoPagoGasto Metodo { get; set; } = MetodoPagoGasto.Efectivo;
+        public Guid? SuplidorId { get; set; }
+    }
+
+    private ResumenCuentasCobrarDto? _cxc;
+    private ResumenCuentasPagarDto? _cxp;
+    private ResumenGastosDto? _gastos;
+    private IReadOnlyList<SuplidorDto> _suplidores = [];
+    private IReadOnlyList<CategoriaGastoDto> _categorias = [];
+    private Guid? _suplidorCxp;
+    private FormularioPago _pago = new();
+    private FormularioGasto _g = new();
+    private GastoDto? _clasificando;
+    private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
+    private string? _nuevaCategoria, _mensaje, _error;
+    private int _tipoCategoria = 2;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cxc = await Clientes.ResumirCuentasCobrarAsync(CancellationToken.None);
+        _categorias = await Servicio.ListarCategoriasGastoAsync(CancellationToken.None);
+        await CargarCxpAsync();
+        await CargarGastosAsync();
+    }
+
+    private async Task CargarCxpAsync()
+    {
+        _suplidores = await Compras.ListarSuplidoresAsync(null, CancellationToken.None);
+        _cxp = await Servicio.ResumirCuentasPagarAsync(_suplidorCxp, CancellationToken.None);
+    }
+
+    private async Task FiltrarCxpAsync(Guid? suplidor)
+    {
+        _suplidorCxp = suplidor;
+        await CargarCxpAsync();
+    }
+
+    private async Task CargarGastosAsync() =>
+        _gastos = await Servicio.ResumirGastosAsync(DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), CancellationToken.None);
+
+    private async Task PagarAsync()
+    {
+        _error = _mensaje = null;
+        try
+        {
+            var pago = await Servicio.RegistrarPagoAsync(new RegistrarPagoSuplidorDto(_pago.SuplidorId!.Value, _pago.Monto, _pago.Metodo, _pago.Referencia), CancellationToken.None);
+            _mensaje = $"Pago {pago.Numero} por RD$ {pago.Monto:N2} registrado a {pago.Suplidor}.";
+            _pago = new FormularioPago();
+            await CargarCxpAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void EmpezarClasificar(GastoDto g)
+    {
+        _clasificando = g;
+        _g = new FormularioGasto { Descripcion = g.Descripcion, Subtotal = g.Total, Comprobante = ComprobanteCompra.Ninguno };
+    }
+
+    private void NuevoGasto()
+    {
+        _clasificando = null;
+        _g = new FormularioGasto();
+    }
+
+    private async Task GuardarGastoAsync()
+    {
+        _error = _mensaje = null;
+        var itbis = _g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis;
+        try
+        {
+            GastoDto gasto;
+            if (_clasificando is { } pendiente)
+            {
+                gasto = await Servicio.ClasificarGastoAsync(pendiente.Id, new ClasificarGastoDto(
+                    _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis), CancellationToken.None);
+            }
+            else
+            {
+                gasto = await Servicio.RegistrarGastoAsync(new RegistrarGastoDto(
+                    _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis, _g.Metodo,
+                    _g.Metodo == MetodoPagoGasto.Credito ? _g.SuplidorId : null, null), CancellationToken.None);
+            }
+
+            _mensaje = $"Gasto {gasto.Numero} guardado" + (gasto.ENcf is { } encf ? $" · E43 {encf} en la cola fiscal" : "") + ".";
+            NuevoGasto();
+            await CargarGastosAsync();
+            await CargarCxpAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task AgregarCategoriaAsync()
+    {
+        _error = null;
+        try
+        {
+            await Servicio.GuardarCategoriaGastoAsync(null, new GuardarCategoriaGastoDto(_nuevaCategoria!, _tipoCategoria, true), CancellationToken.None);
+            _nuevaCategoria = null;
+            _categorias = await Servicio.ListarCategoriasGastoAsync(CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
 }

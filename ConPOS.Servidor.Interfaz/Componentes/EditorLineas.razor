@@ -1,0 +1,60 @@
+@* Líneas de una orden o recepción de compra: producto, cantidad y costo sin ITBIS. *@
+@using ConPOS.Servidor.Interfaz.Paginas
+
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+    <SelectorProducto Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" />
+</MudStack>
+<MudSimpleTable Dense="true" Class="mt-2">
+    <thead><tr><th>Producto</th><th style="width:130px">Cantidad</th><th style="width:150px">@EtiquetaCosto</th><th style="text-align:right">Subtotal</th><th></th></tr></thead>
+    <tbody>
+        @if (Lineas.Count == 0)
+        {
+            <tr><td colspan="5">Agregue productos.</td></tr>
+        }
+        @foreach (var l in Lineas)
+        {
+            <tr>
+                <td>@l.Nombre</td>
+                <td><MudNumericField T="decimal" @bind-Value="l.Cantidad" Min="0" Variant="Variant.Text" Margin="Margin.Dense" /></td>
+                <td><MudNumericField T="decimal" @bind-Value="l.Costo" Min="0" Format="N2" Variant="Variant.Text" Margin="Margin.Dense" /></td>
+                <td style="text-align:right">@((l.Cantidad * l.Costo).ToString("N2"))</td>
+                <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => QuitarAsync(l)" /></td>
+            </tr>
+        }
+        @if (Lineas.Count > 0)
+        {
+            <tr><td colspan="3" style="text-align:right"><b>Subtotal sin ITBIS</b></td><td style="text-align:right"><b>@Lineas.Sum(l => l.Cantidad * l.Costo).ToString("N2")</b></td><td></td></tr>
+        }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<Compras.LineaEditable> Lineas { get; set; } = [];
+
+    [Parameter]
+    public string EtiquetaCosto { get; set; } = "Costo unitario";
+
+    private ProductoResumenDto? _producto;
+
+    /// <summary>Avisa al padre (que vuelve a pintarse) cuando se agregan o quitan líneas.</summary>
+    [Parameter]
+    public EventCallback AlCambiar { get; set; }
+
+    private async Task QuitarAsync(Compras.LineaEditable linea)
+    {
+        Lineas.Remove(linea);
+        await AlCambiar.InvokeAsync();
+    }
+
+    private async Task AgregarAsync(ProductoResumenDto? producto)
+    {
+        if (producto is not null && Lineas.All(l => l.ProductoId != producto.Id))
+        {
+            Lineas.Add(new Compras.LineaEditable { ProductoId = producto.Id, Nombre = $"{producto.Codigo} · {producto.Nombre}" });
+        }
+
+        _producto = null;
+        await AlCambiar.InvokeAsync();
+    }
+}

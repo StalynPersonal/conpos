@@ -62,6 +62,26 @@ public sealed class DocumentosFiscalesServidor(IProveedorCertificados certificad
         return errores.Count == 0 ? firmado : throw new InvalidOperationException($"El ANECF no cumple el XSD: {errores[0]}");
     }
 
+    public ComprobanteServidorDto EmitirCompra(Comun.Dominio.Compras.RecepcionCompra recepcion, Comun.Dominio.Compras.Suplidor suplidor, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado)
+    {
+        using var certificado = Certificado(huellaCertificado);
+        var emitido = EmisionComprobante.EmitirCompra(recepcion, suplidor, Emisor(emisor), vencimientoSecuencia, certificado, DateTimeOffset.UtcNow);
+        return new ComprobanteServidorDto(emitido.Xml, emitido.CodigoSeguridad, emitido.FechaFirma);
+    }
+
+    public ComprobanteServidorDto EmitirGastoMenor(Comun.Dominio.Compras.Gasto gasto, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado)
+    {
+        using var certificado = Certificado(huellaCertificado);
+        var emitido = EmisionComprobante.EmitirGastoMenor(gasto, Emisor(emisor), vencimientoSecuencia, certificado, DateTimeOffset.UtcNow);
+        return new ComprobanteServidorDto(emitido.Xml, emitido.CodigoSeguridad, emitido.FechaFirma);
+    }
+
+    private System.Security.Cryptography.X509Certificates.X509Certificate2 Certificado(string huella) =>
+        certificados.Buscar(huella)
+            ?? throw new Comun.Dominio.Excepciones.DominioException("No se encontró el certificado del servidor en el almacén de Windows. Revise Facturación electrónica → Configuración fiscal.");
+
+    private static EmisorFiscal Emisor(EmisorServidorDto e) => new(e.Rnc, e.Nombre, e.NombreComercial, null, e.Direccion, e.Telefono, null);
+
     public IReadOnlyList<CertificadoDto> ListarCertificados() =>
         certificados.Listar().Select(c => new CertificadoDto(c.Huella, c.Sujeto, c.Emisor, c.VenceEn, c.TieneClavePrivada, c.Almacen)).ToList();
 }

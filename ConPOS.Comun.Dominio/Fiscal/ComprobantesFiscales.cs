@@ -22,8 +22,9 @@ public sealed class ComprobanteFiscal : BaseEntity, INoAuditable
 
     private ComprobanteFiscal() { }
 
+    /// <param name="terminalId">Caja que lo firmó, o null si lo emitió el servidor (E41, E43).</param>
     public ComprobanteFiscal(
-        Guid terminalId, Guid ventaId, string encf, TipoComprobanteFiscal tipo, bool esResumen, string xml, string? xmlResumen,
+        Guid? terminalId, Guid ventaId, string encf, TipoComprobanteFiscal tipo, bool esResumen, string xml, string? xmlResumen,
         string codigoSeguridad, DateTimeOffset fechaFirma, decimal montoTotal, string? rncComprador, DateTimeOffset ahora)
     {
         if (esResumen && string.IsNullOrWhiteSpace(xmlResumen))
@@ -31,7 +32,7 @@ public sealed class ComprobanteFiscal : BaseEntity, INoAuditable
             throw new DominioException("Falta el resumen (RFCE) de la factura de consumo.");
         }
 
-        TerminalId = Guardia.Id(terminalId, "La caja");
+        TerminalId = terminalId is { } caja ? Guardia.Id(caja, "La caja") : null;
         VentaId = ventaId;
         ENcf = Guardia.Texto(encf, "El e-NCF", 13);
         Tipo = tipo;
@@ -47,8 +48,11 @@ public sealed class ComprobanteFiscal : BaseEntity, INoAuditable
         Estado = EstadoFiscal.PendienteEnvio;
     }
 
-    public Guid TerminalId { get; private set; }
+    public Guid? TerminalId { get; private set; }
+
+    /// <summary>Documento de origen: venta, devolución, recepción de compra o gasto.</summary>
     public Guid VentaId { get; private set; }
+
     public string ENcf { get; private set; } = string.Empty;
     public TipoComprobanteFiscal Tipo { get; private set; }
 

@@ -1,0 +1,114 @@
+using ConPOS.Comun.Dominio.Compras;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
+
+/// <remarks>
+/// Los consecutivos consideran también lo agregado y aún no guardado (varias salidas de caja en un mismo lote de
+/// sincronización); el índice único protege contra dos usuarios que guarden a la vez.
+/// </remarks>
+internal sealed class ComprasRepository(ConPOSDbContext db) : IComprasRepository
+{
+    public async Task<IReadOnlyList<Suplidor>> ListarSuplidoresAsync(string? texto, CancellationToken cancellationToken)
+    {
+        var consulta = db.Suplidores.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var t = texto.Trim().ToLower();
+            consulta = consulta.Where(s => s.Nombre.ToLower().Contains(t) || (s.Documento != null && s.Documento.Contains(t)));
+        }
+
+        return await consulta.OrderBy(s => s.Nombre).ToListAsync(cancellationToken);
+    }
+
+    public Task<Suplidor?> ObtenerSuplidorAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Suplidores.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public Task<Suplidor?> ObtenerSuplidorPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
+        db.Suplidores.FirstOrDefaultAsync(s => s.Documento == documento, cancellationToken);
+
+    public void AgregarSuplidor(Suplidor suplidor) => db.Suplidores.Add(suplidor);
+
+    public async Task<long> SiguienteNumeroOrdenAsync(CancellationToken cancellationToken) =>
+        Math.Max(await db.OrdenesCompra.MaxAsync(o => (long?)o.Numero, cancellationToken) ?? 0, db.OrdenesCompra.Local.Select(o => o.Numero).DefaultIfEmpty().Max()) + 1;
+
+    public Task<OrdenCompra?> ObtenerOrdenAsync(Guid id, CancellationToken cancellationToken) =>
+        db.OrdenesCompra.Include(o => o.Lineas).FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenCompra>> ListarOrdenesAsync(bool soloAbiertas, CancellationToken cancellationToken)
+    {
+        var consulta = db.OrdenesCompra.AsNoTracking().Include(o => o.Lineas).AsQueryable();
+        if (soloAbiertas)
+        {
+            consulta = consulta.Where(o => o.Estado == EstadoOrdenCompra.Pendiente || o.Estado == EstadoOrdenCompra.Parcial);
+        }
+
+        return await consulta.OrderByDescending(o => o.Numero).Take(300).ToListAsync(cancellationToken);
+    }
+
+    public void AgregarOrden(OrdenCompra orden) => db.OrdenesCompra.Add(orden);
+
+    public async Task<long> SiguienteNumeroRecepcionAsync(CancellationToken cancellationToken) =>
+        Math.Max(await db.RecepcionesCompra.MaxAsync(r => (long?)r.Numero, cancellationToken) ?? 0, db.RecepcionesCompra.Local.Select(r => r.Numero).DefaultIfEmpty().Max()) + 1;
+
+    public async Task<IReadOnlyList<RecepcionCompra>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.RecepcionesCompra.AsNoTracking().OrderByDescending(r => r.Numero).Take(maximo).ToListAsync(cancellationToken);
+
+    public void AgregarRecepcion(RecepcionCompra recepcion) => db.RecepcionesCompra.Add(recepcion);
+
+    public async Task<IReadOnlyList<CuentaPorPagar>> ListarCuentasPendientesAsync(Guid? suplidorId, CancellationToken cancellationToken)
+    {
+        var consulta = db.CuentasPagar.Where(c => c.Estado == EstadoCuentaPorPagar.Pendiente);
+        if (suplidorId is { } id)
+        {
+            consulta = consulta.Where(c => c.SuplidorId == id);
+        }
+
+        return await consulta.OrderBy(c => c.Fecha).ToListAsync(cancellationToken);
+    }
+
+    public void AgregarCuenta(CuentaPorPagar cuenta) => db.CuentasPagar.Add(cuenta);
+
+    public async Task<long> SiguienteNumeroPagoAsync(CancellationToken cancellationToken) =>
+        Math.Max(await db.PagosSuplidor.MaxAsync(p => (long?)p.Numero, cancellationToken) ?? 0, db.PagosSuplidor.Local.Select(p => p.Numero).DefaultIfEmpty().Max()) + 1;
+
+    public async Task<IReadOnlyList<PagoSuplidor>> ListarPagosAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken)
+    {
+        var consulta = db.PagosSuplidor.AsNoTracking();
+        if (suplidorId is { } id)
+        {
+            consulta = consulta.Where(p => p.SuplidorId == id);
+        }
+
+        return await consulta.OrderByDescending(p => p.Numero).Take(maximo).ToListAsync(cancellationToken);
+    }
+
+    public void AgregarPago(PagoSuplidor pago) => db.PagosSuplidor.Add(pago);
+
+    public async Task<IReadOnlyList<CategoriaGasto>> ListarCategoriasAsync(CancellationToken cancellationToken) =>
+        await db.CategoriasGasto.AsNoTracking().OrderBy(c => c.Nombre).ToListAsync(cancellationToken);
+
+    public Task<CategoriaGasto?> ObtenerCategoriaAsync(Guid id, CancellationToken cancellationToken) =>
+        db.CategoriasGasto.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public void AgregarCategoria(CategoriaGasto categoria) => db.CategoriasGasto.Add(categoria);
+
+    public async Task<long> SiguienteNumeroGastoAsync(CancellationToken cancellationToken) =>
+        Math.Max(await db.Gastos.MaxAsync(g => (long?)g.Numero, cancellationToken) ?? 0, db.Gastos.Local.Select(g => g.Numero).DefaultIfEmpty().Max()) + 1;
+
+    public Task<Gasto?> ObtenerGastoAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Gastos.FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
+
+    /// <remarks>Con <paramref name="soloPorClasificar"/> se ignora el período: un pendiente se muestra siempre.</remarks>
+    public async Task<IReadOnlyList<Gasto>> ListarGastosAsync(DateTimeOffset desde, DateTimeOffset hasta, bool soloPorClasificar, CancellationToken cancellationToken)
+    {
+        var consulta = soloPorClasificar
+            ? db.Gastos.AsNoTracking().Where(g => g.PorClasificar)
+            : db.Gastos.AsNoTracking().Where(g => g.Fecha >= desde && g.Fecha < hasta);
+        return await consulta.OrderByDescending(g => g.Fecha).Take(1000).ToListAsync(cancellationToken);
+    }
+
+    public void AgregarGasto(Gasto gasto) => db.Gastos.Add(gasto);
+}

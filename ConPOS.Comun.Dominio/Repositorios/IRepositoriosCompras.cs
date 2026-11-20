@@ -1,0 +1,37 @@
+using ConPOS.Comun.Dominio.Compras;
+
+namespace ConPOS.Comun.Dominio.Repositorios;
+
+/// <summary>Compras, cuentas por pagar y gastos (flujos 3.16, 3.19 y 3.20).</summary>
+public interface IComprasRepository
+{
+    Task<IReadOnlyList<Suplidor>> ListarSuplidoresAsync(string? texto, CancellationToken cancellationToken);
+    Task<Suplidor?> ObtenerSuplidorAsync(Guid id, CancellationToken cancellationToken);
+    Task<Suplidor?> ObtenerSuplidorPorDocumentoAsync(string documento, CancellationToken cancellationToken);
+    void AgregarSuplidor(Suplidor suplidor);
+
+    Task<long> SiguienteNumeroOrdenAsync(CancellationToken cancellationToken);
+    Task<OrdenCompra?> ObtenerOrdenAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<OrdenCompra>> ListarOrdenesAsync(bool soloAbiertas, CancellationToken cancellationToken);
+    void AgregarOrden(OrdenCompra orden);
+
+    Task<long> SiguienteNumeroRecepcionAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<RecepcionCompra>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
+    void AgregarRecepcion(RecepcionCompra recepcion);
+
+    Task<IReadOnlyList<CuentaPorPagar>> ListarCuentasPendientesAsync(Guid? suplidorId, CancellationToken cancellationToken);
+    void AgregarCuenta(CuentaPorPagar cuenta);
+
+    Task<long> SiguienteNumeroPagoAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<PagoSuplidor>> ListarPagosAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken);
+    void AgregarPago(PagoSuplidor pago);
+
+    Task<IReadOnlyList<CategoriaGasto>> ListarCategoriasAsync(CancellationToken cancellationToken);
+    Task<CategoriaGasto?> ObtenerCategoriaAsync(Guid id, CancellationToken cancellationToken);
+    void AgregarCategoria(CategoriaGasto categoria);
+
+    Task<long> SiguienteNumeroGastoAsync(CancellationToken cancellationToken);
+    Task<Gasto?> ObtenerGastoAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Gasto>> ListarGastosAsync(DateTimeOffset desde, DateTimeOffset hasta, bool soloPorClasificar, CancellationToken cancellationToken);
+    void AgregarGasto(Gasto gasto);
+}
