@@ -118,6 +118,9 @@ public sealed class Venta : BaseEntity, INoAuditable
 
     public decimal CantidadArticulos => _lineas.Sum(l => l.Cantidad);
 
+    /// <summary>Base e ITBIS por tasa del documento (los mismos montos del e-CF).</summary>
+    public IReadOnlyList<DesgloseTasa> DesgloseItbis => Catalogo.Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.TasaItbis)));
+
     public static string FormatearNumero(int numeroCaja, long numero) => $"C{numeroCaja}-{numero:D6}";
 
     public static Venta Registrar(
@@ -164,8 +167,9 @@ public sealed class Venta : BaseEntity, INoAuditable
         }
 
         venta.Descuento = venta._lineas.Sum(l => l.Descuento);
-        venta.Subtotal = venta._lineas.Sum(l => l.BaseImponible);
-        venta.Itbis = venta._lineas.Sum(l => l.Itbis);
+        var desglose = venta.DesgloseItbis;
+        venta.Subtotal = desglose.Sum(d => d.BaseImponible);
+        venta.Itbis = desglose.Sum(d => d.Itbis);
         venta.Total = venta._lineas.Sum(l => l.Total);
 
         venta.RegistrarPagos(pagos);

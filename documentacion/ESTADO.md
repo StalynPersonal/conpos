@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 8)
+Última actualización: 20/11/2026 (fase 9)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -11,8 +11,104 @@
 | 5 | Inventario | Completa |
 | 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Completa |
 | 7 | Sincronización Push/Pull — MVP: 1 caja + servidor | Completa |
-| 8 | Asignación de secuencia e-NCF | **Completa** |
-| 9 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 8 | Asignación de secuencia e-NCF | Completa |
+| 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | **Completa** (falta la certificación ante la DGII) |
+| 10 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 9 — qué quedó hecho
+
+**Biblioteca fiscal (`ConPOS.Comun.Fiscal`)**
+- XSD oficiales de la DGII v1.0 embebidos y validador.
+- Generadores:
+  - e-CF E31, E32 y E45, con montos con ITBIS incluido y totales por tasa iguales a los de la venta.
+  - RFCE, para las E32 menores de RD$250,000.
+  - ANECF.
+- Firma XMLDSig como la de la DGII (C14N, RSA-SHA256, envolvente), con verificación, código de seguridad
+  (6 primeros caracteres de la firma) y enlace del QR por ambiente.
+- Almacén de certificados de Windows (equipo y usuario): ConPOS guarda solo la huella.
+
+**Dominio**
+- `ComprobanteFiscal`: estados pendiente, en proceso, aceptado, aceptado condicional, rechazado y error de
+  comunicación, con espera progresiva de hasta 1 h.
+- `ConfiguracionFiscal`: ambiente, certificado del servidor y envío activo.
+- `AnulacionSecuencia`: anulación ante la DGII (ANECF).
+- La venta calcula su ITBIS por tasa sobre el documento (`DesgloseItbis`), con la misma regla del e-CF.
+
+**Servidor**
+- Migración `FacturacionElectronica`: tablas `comprobantes_fiscales`, `configuracion_fiscal` y
+  `anulaciones_secuencia`.
+- API para la caja:
+  - `POST /api/fiscal/comprobantes`: la caja sube sus e-CF.
+  - `POST /api/fiscal/estados`: la caja consulta sus estados.
+- Al recibir verifica firma, XSD, que el e-NCF sea de esa caja y el RNC del emisor. Recibir lo mismo otra vez
+  no hace nada.
+- **Pasarela DGII** (`DgiiGateway`):
+  - Semilla firmada con el certificado del servidor, token y renovación ante un 401.
+  - Envío del e-CF (devuelve un TrackId) o del RFCE (resultado inmediato); consulta de estado y ANECF.
+  - Sin internet se reintenta; un rechazo es definitivo.
+- Envío en segundo plano cada 30 s (`EnvioFiscalWorker`).
+- Panel:
+  - **Facturación electrónica** (página nueva): comprobantes por estado, mensajes de la DGII, reintento,
+    anulaciones y configuración fiscal (ambiente, certificado y envío).
+  - **Secuencias e-NCF:** botones "Anular ante la DGII" y "Anular no asignados".
+  - **Dashboard:** alertas fiscales.
+
+**Caja**
+- Migración `FacturacionElectronica`: tabla `comprobantes_fiscales`, certificado en los parámetros y
+  ambiente de la DGII.
+- **Al cobrar** se firma el e-CF y se imprime con código de seguridad, fecha de firma y QR: el ticket con QR
+  nativo ESC/POS y la factura carta con QRCoder.
+- **Sin certificado** la venta se guarda igual, el comprobante queda pendiente de firma y se avisa. Se firma
+  al sincronizar cuando se configura el certificado.
+- La sincronización firma lo pendiente, sube los comprobantes y trae su estado ante la DGII.
+- Pantallas:
+  - Configuración: selector del certificado digital.
+  - Estado: resumen fiscal y comprobantes con problemas.
+  - Venta completada: aviso si no se pudo firmar.
+
+## Verificación (fase 9)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **257 pruebas correctas** (126 Dominio, 59 Caja, 65 Servidor, 7 Integración). Destacadas:
+  - **Contra los XSD oficiales:** E31, E32 y E45 firmados; RFCE y ANECF firmados.
+    - El ejemplo firmado real de la DGII también pasa el validador.
+    - Un XML alterado invalida la firma; un emisor con RNC inválido no se emite.
+    - Las cantidades con 3 decimales cumplen el XSD.
+  - **Caja:**
+    - Con certificado, la venta se firma y el ticket lleva el código y el QR: `consultatimbrefc` en E32 y
+      `consultatimbre` con el RNC del comprador en E31.
+    - Sin certificado, la venta se guarda y el comprobante se firma después.
+    - Ciclo completo de subida y estado, con cambio de ambiente en el QR.
+  - **Servidor:**
+    - Recibe, envía (e-CF con TrackId y RFCE inmediato), consulta y la caja ve "aceptado". Recibir lo mismo
+      otra vez no hace nada.
+    - Rechaza un XML alterado, un e-NCF de otra caja y otro RNC emisor.
+    - Sin internet reintenta con espera y sin llamar antes de tiempo; un rechazo de la DGII es definitivo.
+    - Con el envío apagado no se envía nada.
+    - El ANECF sale firmado con el certificado del servidor y cumple el XSD.
+  - **Pasarela DGII**, con respuestas HTTP simuladas:
+    - Semilla firmada y token reutilizado.
+    - Traducción de los códigos 1, 2, 3 y 4.
+    - Un 503 o un fallo de red se reintenta; un 400 es rechazo.
+    - Ante un 401 pide otro token y reintenta; sin certificado no hay comunicación.
+  - **Integración (caja SQLite real + servidor PostgreSQL real + DGII simulada):** la venta se firma en la
+    caja, sube, el servidor envía el RFCE y la caja recibe "Aceptado" y el ambiente de certificación para el QR.
+- Ejecución real:
+  - El servidor aplicó la migración `FacturacionElectronica`.
+  - `/api/fiscal/*` responde 401 sin token y `/admin/facturacion` redirige al login.
+  - La caja de escritorio arrancó y aplicó su migración.
+  - Se consultó la semilla real del ambiente de pruebas de la DGII (`testecf`, solo lectura): la ruta y el
+    formato coinciden con lo implementado.
+- Las pruebas nunca usan los certificados de `documentacion/certificados/`: generan certificados
+  autofirmados en memoria.
+
+## Pendiente de la facturación electrónica
+
+- **Certificación ante la DGII** (la hace la empresa): autorización como emisor, certificado digital y set de
+  pruebas en `certecf`. Antes de producción, confirmar los puntos "verificar" del ADR 0011 (rutas, QR, plazos
+  y respuesta del ANECF).
+- E34 y venta a crédito (fase 10); E41 y E43 (fase 11).
+- Bloqueo de emisión por reloj desfasado; envío del PDF por correo; purga de los XML aceptados en la caja.
 
 ## Fase 8 — qué quedó hecho
 
@@ -103,7 +199,7 @@
 
 ## Pendiente de las secuencias para fases posteriores
 
-- Envío del ANECF (libres de cajas dadas de baja y rangos vencidos sin asignar) y estados fiscales (fase 9).
+- ~~Envío del ANECF y estados fiscales~~: resuelto en la fase 9.
 - E34 para devoluciones en la caja (fase 10); E41 y E43 emitidos desde el servidor (fase 11).
 - Bloquear la emisión si el reloj de la caja está muy desfasado (hoy solo se alerta).
 
@@ -177,7 +273,7 @@
 
 ## Pendiente de la sincronización para fases posteriores
 
-- ~~Asignación de secuencias e-NCF en la sincronización~~: resuelto en la fase 8. Estados fiscales hacia la caja (fase 9).
+- ~~Asignación de secuencias e-NCF en la sincronización~~: resuelto en la fase 8. ~~Estados fiscales hacia la caja~~: resuelto en la fase 9.
 - Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox (fase 10).
 - Configuración de la empresa y la sucursal hacia la caja. Hoy solo se envían al registrarla.
 - Purga de lo ya sincronizado en SQLite (retención).
@@ -255,7 +351,7 @@
 ## Pendiente del POS para fases posteriores
 
 - ~~Catálogo, usuarios y existencias hacia la caja~~: resuelto en la fase 7.
-- ~~Asignación del e-NCF a cada venta~~: resuelto en la fase 8. Firma, QR y código de seguridad en el ticket (fase 9).
+- ~~Asignación del e-NCF a cada venta~~: resuelto en la fase 8. ~~Firma, QR y código de seguridad en el ticket~~: resuelto en la fase 9.
 - Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
   conduces (fase 10).
 - Suspender y recuperar una venta en curso.

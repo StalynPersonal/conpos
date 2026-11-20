@@ -26,4 +26,8 @@
     <ProjectReference Include="..\..\ConPOS.Servidor.Aplicacion\ConPOS.Servidor.Aplicacion.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\ConPOS.Pruebas.Caja\Infraestructura\CertificadosPrueba.cs" Link="Infraestructura\CertificadosPrueba.cs" />
+  </ItemGroup>
+
 </Project>

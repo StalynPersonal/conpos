@@ -6,6 +6,7 @@
 @inject IMotorSincronizacion Sincronizacion
 @inject IAlmacenSincronizacion AlmacenSincronizacion
 @inject ISecuenciasLocales Secuencias
+@inject IComprobantesFiscales Comprobantes
 
 <MudText Typo="Typo.h4" Class="mb-6">Estado de la caja</MudText>
 
@@ -151,7 +152,59 @@ else
     </MudPaper>
 }
 
+@if (_estado is not null && _fiscal is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4 mt-6">
+        <MudText Typo="Typo.h6" Class="mb-2">Facturación electrónica</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            Cada venta se firma en esta caja al cobrar. Al sincronizar, los comprobantes suben al servidor, que los envía a la DGII.
+        </MudText>
+        @if (!_fiscal.TieneCertificado)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                La caja no tiene un certificado digital válido: los comprobantes quedan pendientes de firma. Configúrelo en Configuración.
+            </MudAlert>
+        }
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+            @foreach (var (estado, cantidad) in _fiscal.PorEstado.OrderBy(e => e.Key))
+            {
+                <MudChip T="string" Size="Size.Small" Color="@ColorEstado(estado)">@EstadosFiscales.Nombre(estado): @cantidad</MudChip>
+            }
+            @if (_fiscal.PorEstado.Count == 0)
+            {
+                <MudText Typo="Typo.body2">Todavía no hay comprobantes.</MudText>
+            }
+        </MudStack>
+        @if (_fiscal.ConProblemas.Count > 0)
+        {
+            <MudSimpleTable Dense="true" Class="mt-3">
+                <thead><tr><th>e-NCF</th><th>Estado</th><th>Detalle</th><th>Actualizado</th></tr></thead>
+                <tbody>
+                    @foreach (var c in _fiscal.ConProblemas)
+                    {
+                        <tr>
+                            <td style="font-family: monospace;">@c.ENcf</td>
+                            <td>@EstadosFiscales.Nombre(c.Estado)</td>
+                            <td>@c.Mensajes</td>
+                            <td>@c.ActualizadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
 @code {
+    private static Color ColorEstado(EstadoFiscal estado) => estado switch
+    {
+        EstadoFiscal.Aceptado or EstadoFiscal.AceptadoCondicional => Color.Success,
+        EstadoFiscal.Rechazado or EstadoFiscal.PendienteFirma => Color.Error,
+        EstadoFiscal.ErrorComunicacion => Color.Warning,
+        _ => Color.Default,
+    };
+
+    private ResumenFiscalCajaDto? _fiscal;
     private static readonly TimeSpan DesfaseMaximo = TimeSpan.FromMinutes(5);
     private EstadoConexionDto? _estado;
     private bool _buscando;
@@ -173,6 +226,7 @@ else
         _pendientes = await Pos.ContarOperacionesPendientesAsync(CancellationToken.None);
         _rechazadas = await AlmacenSincronizacion.ListarRechazadasAsync(CancellationToken.None);
         _secuencias = await Secuencias.ResumirAsync(CancellationToken.None);
+        _fiscal = await Comprobantes.ResumirAsync(CancellationToken.None);
     }
 
     private async Task SincronizarAsync() => await Sincronizacion.SincronizarAhoraAsync(CancellationToken.None);

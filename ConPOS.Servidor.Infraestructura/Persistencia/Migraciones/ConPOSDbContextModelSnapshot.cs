@@ -731,11 +731,105 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("sucursales", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.AnulacionSecuencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AsignacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asignacion_id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<long>("Desde")
+                        .HasColumnType("bigint")
+                        .HasColumnName("desde");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<long>("Hasta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hasta");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<string>("Mensajes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("mensajes");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("motivo");
+
+                    b.Property<DateTimeOffset>("ProximoIntento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proximo_intento");
+
+                    b.Property<Guid?>("RangoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rango_id");
+
+                    b.Property<DateTimeOffset?>("ResueltaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resuelta_en");
+
+                    b.Property<DateTimeOffset>("SolicitadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("solicitada_en");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Id")
+                        .HasName("pk_anulaciones_secuencia");
+
+                    b.HasIndex("Estado", "ProximoIntento")
+                        .HasDatabaseName("ix_anulaciones_secuencia_estado_proximo_intento");
+
+                    b.ToTable("anulaciones_secuencia", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.AsignacionSecuencia", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AnulacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("anulacion_id");
 
                     b.Property<long?>("AnularDesde")
                         .HasColumnType("bigint")
@@ -843,6 +937,160 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasDatabaseName("ix_asignaciones_secuencia_terminal_id_tipo_desde");
 
                     b.ToTable("asignaciones_secuencia", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ComprobanteFiscal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodigoSeguridad")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("codigo_seguridad");
+
+                    b.Property<string>("ENcf")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("e_ncf");
+
+                    b.Property<DateTimeOffset?>("EnviadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_en");
+
+                    b.Property<bool>("EsResumen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_resumen");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTimeOffset>("FechaFirma")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_firma");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<string>("Mensajes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("mensajes");
+
+                    b.Property<decimal>("MontoTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_total");
+
+                    b.Property<DateTimeOffset>("ProximoIntento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proximo_intento");
+
+                    b.Property<DateTimeOffset>("RecibidoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recibido_en");
+
+                    b.Property<DateTimeOffset?>("ResueltoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resuelto_en");
+
+                    b.Property<string>("RncComprador")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("rnc_comprador");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("TrackId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("track_id");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venta_id");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.Property<string>("XmlResumen")
+                        .HasColumnType("text")
+                        .HasColumnName("xml_resumen");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comprobantes_fiscales");
+
+                    b.HasIndex("ENcf")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comprobantes_fiscales_e_ncf");
+
+                    b.HasIndex("TerminalId")
+                        .HasDatabaseName("ix_comprobantes_fiscales_terminal_id");
+
+                    b.HasIndex("Estado", "ProximoIntento")
+                        .HasDatabaseName("ix_comprobantes_fiscales_estado_proximo_intento");
+
+                    b.ToTable("comprobantes_fiscales", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ConfiguracionFiscal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Ambiente")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("ambiente");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("EnvioActivo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("envio_activo");
+
+                    b.Property<string>("HuellaCertificado")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("huella_certificado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.HasKey("Id")
+                        .HasName("pk_configuracion_fiscal");
+
+                    b.ToTable("configuracion_fiscal", (string)null);
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ParametroSecuencia", b =>
@@ -2068,6 +2316,16 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_asignaciones_secuencia_terminales_terminal_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ComprobanteFiscal", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_comprobantes_fiscales_terminales_terminal_id");
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ParametroSecuencia", b =>

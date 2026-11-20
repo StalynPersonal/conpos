@@ -26,6 +26,12 @@ try
         .AddInfrastructure(builder.Configuration)
         .AddPresentation();
 
+    // Envío de comprobantes a la DGII en segundo plano (las pruebas lo apagan y lo ejecutan a mano).
+    if (builder.Configuration.GetValue("Fiscal:EnvioAutomatico", true))
+    {
+        builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.EnvioFiscalWorker>();
+    }
+
     var app = builder.Build();
 
     if (app.Configuration.GetValue("BaseDatos:MigrarAlIniciar", true))

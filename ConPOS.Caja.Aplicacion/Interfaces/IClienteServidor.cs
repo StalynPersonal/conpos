@@ -1,4 +1,5 @@
 using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Comun.Contratos.Fiscal;
 using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
@@ -34,6 +35,14 @@ public interface IClienteServidor
 
     Task<ResultadoServidor<SolicitarSecuenciaResponse>> SolicitarSecuenciaAsync(
         string token, SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken);
+
+    // ---- Facturación electrónica ----
+
+    Task<ResultadoServidor<EnviarComprobantesResponse>> EnviarComprobantesAsync(
+        string token, EnviarComprobantesRequest solicitud, CancellationToken cancellationToken);
+
+    Task<ResultadoServidor<EstadosFiscalesResponse>> ConsultarEstadosFiscalesAsync(
+        string token, EstadosFiscalesRequest solicitud, CancellationToken cancellationToken);
 }
 
 /// <summary>Dirección del servidor: la guardada al registrar la caja, o la de appsettings.json.</summary>

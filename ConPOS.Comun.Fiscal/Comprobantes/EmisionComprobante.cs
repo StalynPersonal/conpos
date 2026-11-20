@@ -1,0 +1,84 @@
+using System.Security.Cryptography.X509Certificates;
+using System.Xml.Linq;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Fiscal.Esquemas;
+using ConPOS.Comun.Fiscal.Firma;
+
+namespace ConPOS.Comun.Fiscal.Comprobantes;
+
+/// <summary>El XML no cumple el XSD de la DGII: no se puede enviar así.</summary>
+public sealed class ComprobanteInvalidoException(string esquema, IReadOnlyList<string> errores)
+    : Exception($"El comprobante no cumple el esquema {esquema} de la DGII: {string.Join(" | ", errores.Take(5))}")
+{
+    public IReadOnlyList<string> Errores { get; } = errores;
+}
+
+/// <summary>e-CF firmado y, si corresponde, su resumen RFCE firmado.</summary>
+public sealed record ComprobanteEmitido(
+    string ENcf,
+    TipoComprobanteFiscal Tipo,
+    string Xml,
+    string CodigoSeguridad,
+    DateTimeOffset FechaFirma,
+    bool EsResumen,
+    string? XmlResumen);
+
+/// <summary>
+/// Emisión del e-CF en la caja (flujo 3.10): arma el XML, lo firma con el certificado de la caja y lo
+/// valida contra el XSD. Para las E32 menores de RD$250,000 arma y firma también el RFCE.
+/// </summary>
+public static class EmisionComprobante
+{
+    public static ComprobanteEmitido Emitir(Venta venta, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    {
+        var tipo = venta.TipoComprobante;
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.Crear(venta, emisor, fechaFirma), certificado);
+        Validar(xml, ValidadorEsquemas.EsquemaEcf((int)tipo));
+        var codigo = FirmadorXml.CodigoSeguridad(valorFirma);
+
+        string? resumen = null;
+        var esResumen = GeneradorEcf.VaConResumen(venta);
+        if (esResumen)
+        {
+            (resumen, _) = FirmadorXml.Firmar(GeneradorEcf.CrearResumen(venta, emisor, codigo), certificado);
+            Validar(resumen, ValidadorEsquemas.Rfce);
+        }
+
+        return new ComprobanteEmitido(venta.ENcf!, tipo, xml, codigo, fechaFirma, esResumen, resumen);
+    }
+
+    /// <summary>Datos que se leen de un e-CF firmado (el servidor los usa al recibirlo de la caja).</summary>
+    public static (string ENcf, int Tipo, string RncEmisor, string? RncComprador, decimal MontoTotal, string FechaEmision) Leer(string xml)
+    {
+        var raiz = XElement.Parse(xml);
+        var encabezado = raiz.Element("Encabezado") ?? throw new FormatException("El e-CF no tiene encabezado.");
+        string Valor(params string[] ruta)
+        {
+            XElement? actual = encabezado;
+            foreach (var paso in ruta)
+            {
+                actual = actual?.Element(paso);
+            }
+
+            return actual?.Value ?? string.Empty;
+        }
+
+        return (
+            Valor("IdDoc", "eNCF"),
+            int.Parse(Valor("IdDoc", "TipoeCF")),
+            Valor("Emisor", "RNCEmisor"),
+            Valor("Comprador", "RNCComprador") is { Length: > 0 } rnc ? rnc : null,
+            decimal.Parse(Valor("Totales", "MontoTotal"), System.Globalization.CultureInfo.InvariantCulture),
+            Valor("Emisor", "FechaEmision"));
+    }
+
+    private static void Validar(string xml, string esquema)
+    {
+        var errores = ValidadorEsquemas.Validar(xml, esquema);
+        if (errores.Count > 0)
+        {
+            throw new ComprobanteInvalidoException(esquema, errores);
+        }
+    }
+}

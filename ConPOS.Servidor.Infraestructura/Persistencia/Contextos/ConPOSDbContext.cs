@@ -48,6 +48,10 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<AsignacionSecuencia> AsignacionesSecuencia => Set<AsignacionSecuencia>();
     public DbSet<ParametroSecuencia> ParametrosSecuencia => Set<ParametroSecuencia>();
 
+    public DbSet<ComprobanteFiscal> ComprobantesFiscales => Set<ComprobanteFiscal>();
+    public DbSet<ConfiguracionFiscal> ConfiguracionesFiscales => Set<ConfiguracionFiscal>();
+    public DbSet<AnulacionSecuencia> AnulacionesSecuencia => Set<AnulacionSecuencia>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<long>(SecuenciaSincronizacion);

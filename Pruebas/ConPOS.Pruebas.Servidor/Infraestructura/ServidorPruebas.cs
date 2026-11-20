@@ -2,10 +2,13 @@ using System.Security.Cryptography;
 using ConPOS.Comun.Dominio.Licencias;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Comun.Fiscal.Firma;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace ConPOS.Pruebas.Infraestructura;
@@ -53,8 +56,23 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             ["Licencia:Ruta"] = Path.Combine(_carpetaTemporal, "licencia.conpos"),
             ["Seguridad:ClaveJwt"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
             ["Actualizaciones:Ruta"] = Path.Combine(_carpetaTemporal, "actualizaciones"),
+            // El envío a la DGII lo ejecutan las pruebas a mano (y contra la DGII falsa).
+            ["Fiscal:EnvioAutomatico"] = "false",
         }));
+        builder.ConfigureTestServices(servicios =>
+        {
+            servicios.RemoveAll<IFiscalGateway>();
+            servicios.AddSingleton<IFiscalGateway>(Dgii);
+            servicios.RemoveAll<IProveedorCertificados>();
+            servicios.AddSingleton<IProveedorCertificados>(CertificadoServidor);
+        });
     }
+
+    /// <summary>DGII simulada que usa el servidor de pruebas.</summary>
+    public DgiiFalsa Dgii { get; } = new();
+
+    /// <summary>Certificado del servidor (autofirmado, en memoria).</summary>
+    public CertificadosPrueba CertificadoServidor { get; } = new("Servidor ConPOS Pruebas");
 
     /// <summary>Licencia firmada con la clave de pruebas (el servidor de pruebas confía en ella).</summary>
     public string EmitirLicencia(int cajas, DateOnly? venceEn = null) =>

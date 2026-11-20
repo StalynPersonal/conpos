@@ -70,6 +70,7 @@ internal sealed class VentaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Ignore(e => e.DesgloseItbis);
         foreach (var monto in new[] { nameof(Venta.Subtotal), nameof(Venta.Descuento), nameof(Venta.Itbis), nameof(Venta.Total), nameof(Venta.Cambio) })
         {
             builder.Property(monto).HasPrecision(18, 2);

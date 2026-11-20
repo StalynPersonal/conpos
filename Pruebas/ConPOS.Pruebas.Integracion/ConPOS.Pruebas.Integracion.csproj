@@ -25,6 +25,8 @@
   <ItemGroup>
     <Compile Include="..\ConPOS.Pruebas.Servidor\Infraestructura\ServidorPruebas.cs" Link="Infraestructura\ServidorPruebas.cs" />
     <Compile Include="..\ConPOS.Pruebas.Caja\Infraestructura\CajaPruebas.cs" Link="Infraestructura\CajaPruebas.cs" />
+    <Compile Include="..\ConPOS.Pruebas.Caja\Infraestructura\CertificadosPrueba.cs" Link="Infraestructura\CertificadosPrueba.cs" />
+    <Compile Include="..\ConPOS.Pruebas.Servidor\Infraestructura\DgiiFalsa.cs" Link="Infraestructura\DgiiFalsa.cs" />
   </ItemGroup>
 
   <ItemGroup>

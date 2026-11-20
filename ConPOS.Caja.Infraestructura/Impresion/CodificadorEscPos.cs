@@ -38,9 +38,30 @@ public static class CodificadorEscPos
 
         Escribir(salida, Esc, (byte)'E', 0);
         Escribir(salida, Gs, (byte)'!', 0);
+        if (documento.CodigoQr is { Length: > 0 } qr)
+        {
+            EscribirQr(salida, qr);
+        }
+
         Escribir(salida, Esc, (byte)'d', 4);     // Avanzar 4 líneas
         Escribir(salida, Gs, (byte)'V', 66, 0);  // Corte parcial
         return salida.ToArray();
+    }
+
+    /// <summary>Código QR nativo de la impresora (GS ( k: modelo 2, módulo 5, corrección M), centrado.</summary>
+    public static void EscribirQr(Stream salida, string texto)
+    {
+        var datos = Encoding.ASCII.GetBytes(texto);
+        var largo = datos.Length + 3;
+        Escribir(salida, Esc, (byte)'a', 1);                                           // Centrar
+        Escribir(salida, Gs, (byte)'(', (byte)'k', 4, 0, 49, 65, 50, 0);               // Modelo 2
+        Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 67, 5);                   // Tamaño del módulo
+        Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 69, 49);                  // Corrección de errores M
+        Escribir(salida, Gs, (byte)'(', (byte)'k', (byte)(largo % 256), (byte)(largo / 256), 49, 80, 48);
+        salida.Write(datos);                                                          // Datos del QR
+        Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 81, 48);                  // Imprimir
+        salida.WriteByte(0x0A);
+        Escribir(salida, Esc, (byte)'a', 0);                                           // Alinear a la izquierda
     }
 
     public static byte[] SoloGaveta()

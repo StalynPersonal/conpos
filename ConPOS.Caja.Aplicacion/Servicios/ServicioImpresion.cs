@@ -18,6 +18,7 @@ public sealed class ServicioImpresion(
     IParametrosLocales parametros,
     IImpresoraTermica termica,
     IImpresoraPaginas paginas,
+    IComprobantesFiscales comprobantes,
     ISesionCaja sesion,
     ILogger<ServicioImpresion> logger) : IServicioImpresion
 {
@@ -46,7 +47,8 @@ public sealed class ServicioImpresion(
         }
 
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia);
+        var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, fiscal);
         var nombre = esCopia ? $"Venta {venta.NumeroTexto} (copia)" : $"Venta {venta.NumeroTexto}";
 
         var resultado = await EjecutarAsync(nombre, async () =>
@@ -201,7 +203,7 @@ public sealed class ServicioImpresion(
             : new EncabezadoDocumento(c.EmpresaNombre, c.EmpresaRnc, c.SucursalDireccion ?? c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalNombre, c.NumeroCaja);
     }
 
-    public static DocumentoVentaDto CrearDocumento(Venta venta, EncabezadoDocumento encabezado, bool esCopia)
+    public static DocumentoVentaDto CrearDocumento(Venta venta, EncabezadoDocumento encabezado, bool esCopia, DatosFiscalesImpresionDto? fiscal = null)
     {
         var lineas = venta.Lineas.OrderBy(l => l.Orden).ToList();
         return new DocumentoVentaDto(
@@ -218,15 +220,15 @@ public sealed class ServicioImpresion(
                 l.DescuentoPorcentaje, l.Descuento, l.Total, l.TasaItbis)).ToList(),
             venta.Subtotal,
             venta.Descuento,
-            lineas.GroupBy(l => l.TasaItbis)
-                .Select(g => new ItbisPorTasaDto(g.Key, g.Sum(l => l.BaseImponible), g.Sum(l => l.Itbis)))
-                .OrderByDescending(i => i.Tasa)
-                .ToList(),
+            venta.DesgloseItbis.Select(d => new ItbisPorTasaDto(d.Tasa, d.BaseImponible, d.Itbis)).ToList(),
             venta.Itbis,
             venta.Total,
             venta.Pagos.Select(p => new PagoDocumentoDto(MetodosPago.Nombre(p.Metodo), p.Monto, p.Referencia)).ToList(),
             venta.Cambio,
-            esCopia);
+            esCopia,
+            fiscal?.CodigoSeguridad,
+            fiscal?.FechaFirma,
+            fiscal?.UrlQr);
     }
 
     private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;

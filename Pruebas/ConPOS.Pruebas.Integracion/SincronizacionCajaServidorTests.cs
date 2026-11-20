@@ -221,6 +221,51 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
         }
     }
 
+    [Fact]
+    public async Task La_venta_se_firma_en_la_caja_llega_a_la_dgii_y_el_estado_vuelve_a_la_caja()
+    {
+        servidor.Dgii.Reiniciar();
+        await servidor.EjecutarAsync<IFacturacionService>(s => s.GuardarConfiguracionAsync(
+            new GuardarConfiguracionFiscalDto(AmbienteDgii.Certificacion, servidor.CertificadoServidor.Huella, true), CancellationToken.None));
+        await CrearProductoConExistenciaAsync("MVP-4", 59m, 20);
+
+        var certificados = new CertificadosPrueba("Caja Integracion");
+        await using var caja = await CrearCajaConectadaAsync(certificados);
+        await RegistrarAsync(caja);
+        var parametros = caja.Obtener<IParametrosLocales>();
+        await parametros.GuardarAsync((await parametros.ObtenerAsync(CancellationToken.None)) with { CertificadoHuella = certificados.Huella }, CancellationToken.None);
+        var motor = caja.Obtener<IMotorSincronizacion>();
+        Assert.True((await motor.SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+
+        // ---- Venta sin conexión: el e-CF se firma en la caja al cobrar ----
+        Assert.True((await caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
+        Assert.True((await caja.Obtener<ITurnoService>().AbrirAsync(0m, CancellationToken.None)).Exitoso);
+        var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("MVP-4", CancellationToken.None))!;
+        await caja.Obtener<IVentaEnCurso>().AgregarAsync(enCaja, 2, enCaja.UnidadSugeridaId, CancellationToken.None);
+        var venta = await caja.Obtener<IPuntoVentaService>().CobrarAsync([new DatosPago(MetodoPago.Efectivo, 200m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
+        Assert.True(venta.Exitoso, venta.Error);
+        Assert.Null(venta.Valor!.AvisoFiscal);
+
+        // ---- Sincroniza: el comprobante sube y el servidor lo verifica ----
+        var subida = await motor.SincronizarAhoraAsync(CancellationToken.None);
+        Assert.True(subida.Exitosa, subida.Mensaje);
+        Assert.Equal(1, subida.ComprobantesEnviados);
+        var enServidor = Assert.Single(await servidor.EjecutarAsync<IFacturacionService, IReadOnlyList<ComprobanteResumenDto>>(s => s.ListarAsync(null, 1000, CancellationToken.None)),
+            c => c.MontoTotal == 118m && c.Estado == EstadoFiscal.PendienteEnvio);
+        Assert.True(enServidor.EsResumen);
+
+        // ---- El servidor lo envía a la DGII (resumen RFCE: respuesta inmediata) ----
+        await servidor.EjecutarAsync<IFacturacionService, ProcesoFiscalDto>(s => s.ProcesarPendientesAsync(CancellationToken.None));
+        Assert.Contains(servidor.Dgii.Llamadas, l => l.Operacion == "RFCE" && l.ENcf == enServidor.ENcf);
+
+        // ---- La caja recibe el estado y el ambiente ----
+        Assert.True((await motor.SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+        var datos = await caja.Obtener<IComprobantesFiscales>().ObtenerParaImpresionAsync(venta.Valor.Id, CancellationToken.None);
+        Assert.Equal(EstadoFiscal.Aceptado, datos!.Estado);
+        Assert.StartsWith("https://fc.dgii.gov.do/certecf/consultatimbrefc?", datos.UrlQr);
+        Assert.Equal(1, (await caja.Obtener<IComprobantesFiscales>().ResumirAsync(CancellationToken.None)).PorEstado[EstadoFiscal.Aceptado]);
+    }
+
     private async Task<(Guid Producto, Guid Almacen)> CrearProductoConExistenciaAsync(string codigo, decimal precio, decimal cantidad)
     {
         var unidades = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<UnidadDto>>(s => s.ListarUnidadesAsync(true, CancellationToken.None));
@@ -306,11 +351,28 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
             string token, ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken) =>
             Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaResponse>(null, SinConexion))
                   : real.SolicitarSecuenciaAsync(token, solicitud, cancellationToken);
+
+        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesResponse>> EnviarComprobantesAsync(
+            string token, ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesRequest solicitud, CancellationToken cancellationToken) =>
+            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EnviarComprobantesResponse>(null, SinConexion))
+                  : real.EnviarComprobantesAsync(token, solicitud, cancellationToken);
+
+        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>> ConsultarEstadosFiscalesAsync(
+            string token, ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesRequest solicitud, CancellationToken cancellationToken) =>
+            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>(null, SinConexion))
+                  : real.ConsultarEstadosFiscalesAsync(token, solicitud, cancellationToken);
     }
 
-    private Task<CajaPruebas> CrearCajaConectadaAsync() =>
+    private Task<CajaPruebas> CrearCajaConectadaAsync(CertificadosPrueba? certificados = null) =>
         CajaPruebas.CrearAsync(
-            s => s.AddSingleton<IClienteServidor>(p => new ClienteServidorHttp(
-                servidor.CreateClient(), p.GetRequiredService<IUbicacionServidor>(), NullLogger<ClienteServidorHttp>.Instance)),
+            s =>
+            {
+                s.AddSingleton<IClienteServidor>(p => new ClienteServidorHttp(
+                    servidor.CreateClient(), p.GetRequiredService<IUbicacionServidor>(), NullLogger<ClienteServidorHttp>.Instance));
+                if (certificados is not null)
+                {
+                    CajaPruebas.Reemplazar<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados>(s, certificados);
+                }
+            },
             urlServidor: servidor.Server.BaseAddress.ToString());
 }

@@ -41,6 +41,12 @@ public static class DependencyInjection
         services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
         services.AddSingleton<IAlmacenSincronizacion, AlmacenSincronizacion>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
+
+        // Facturación electrónica: firma con el certificado de la caja (almacén de Windows).
+        services.AddSingleton<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados, ConPOS.Comun.Fiscal.Firma.AlmacenCertificadosWindows>();
+        services.AddSingleton<ComprobantesFiscalesLocal>();
+        services.AddSingleton<IComprobantesFiscales>(p => p.GetRequiredService<ComprobantesFiscalesLocal>());
+        services.AddSingleton<ICertificadosCaja>(p => p.GetRequiredService<ComprobantesFiscalesLocal>());
         services.AddSingleton<IImpresoraTermica, ImpresoraTermicaWindows>();
         // La aplicación de escritorio lo reemplaza por la impresión con GDI+ (carta y PDF).
         services.AddSingleton<IImpresoraPaginas, ImpresoraPaginasNoDisponible>();

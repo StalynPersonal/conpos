@@ -18,6 +18,9 @@ public sealed class ConfiguracionLocal
 
     /// <summary>Almacén principal de la sucursal: de aquí descuenta la caja lo que vende.</summary>
     public Guid AlmacenId { get; set; }
+
+    /// <summary>Ambiente de la DGII del servidor (llega al consultar los estados fiscales): define el enlace del QR.</summary>
+    public ConPOS.Comun.Dominio.Fiscal.AmbienteDgii AmbienteDgii { get; set; } = ConPOS.Comun.Dominio.Fiscal.AmbienteDgii.Pruebas;
     public string UrlServidor { get; set; } = string.Empty;
 
     /// <summary>Secreto de la caja cifrado con DPAPI (nunca en texto plano).</summary>

@@ -14,6 +14,7 @@ public sealed class PuntoVentaService(
     IParametrosLocales parametros,
     IAutorizacionService autorizacion,
     IServicioImpresion impresion,
+    IComprobantesFiscales comprobantes,
     ISesionCaja sesion,
     TimeProvider reloj) : IPuntoVentaService
 {
@@ -100,10 +101,15 @@ public sealed class PuntoVentaService(
 
         venta.Limpiar();
 
+        // e-CF: se firma antes de imprimir (el ticket lleva el código de seguridad y el QR). Si no se puede
+        // firmar, la venta ya quedó guardada: el comprobante se firma después y se avisa al cajero.
+        var emision = await comprobantes.EmitirAsync(registrada.Id, cancellationToken);
+
         var conEfectivo = registrada.Pagos.Any(p => p.Metodo == MetodoPago.Efectivo);
         var resultadoImpresion = await impresion.ImprimirVentaAsync(registrada.Id, formato, esCopia: false, abrirGaveta: conEfectivo, cancellationToken);
 
         return Resultado<VentaRegistradaDto>.Ok(new VentaRegistradaDto(
-            registrada.Id, registrada.NumeroTexto, registrada.Total, registrada.Cambio, resultadoImpresion));
+            registrada.Id, registrada.NumeroTexto, registrada.Total, registrada.Cambio, resultadoImpresion,
+            emision.Firmado ? null : $"El comprobante fiscal no se pudo firmar: {emision.Error} Se firmará automáticamente cuando se corrija."));
     }
 }

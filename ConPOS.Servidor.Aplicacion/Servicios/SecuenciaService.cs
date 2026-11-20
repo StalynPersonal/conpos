@@ -192,11 +192,17 @@ public sealed class SecuenciaService(
                 $"{congeladas} secuencia(s) de cajas dadas de baja pendientes de conciliar."));
         }
 
-        var porAnular = asignaciones.Where(a => a.Estado == EstadoAsignacion.Conciliada).Sum(a => a.LibresParaAnular);
+        var porAnular = asignaciones.Where(a => a.Estado == EstadoAsignacion.Conciliada && a.AnulacionId is null).Sum(a => a.LibresParaAnular);
         if (porAnular > 0)
         {
             alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
-                $"{porAnular:N0} e-NCF libres de cajas dadas de baja deben anularse ante la DGII (ANECF)."));
+                $"{porAnular:N0} e-NCF libres de cajas dadas de baja deben anularse ante la DGII (ANECF): use \"Anular ante la DGII\" en Asignaciones."));
+        }
+
+        foreach (var rango in rangos.Where(r => r.Disponibles > 0 && r.EstaVencido(hoy)))
+        {
+            alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
+                $"El rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde:N0}–{rango.Hasta:N0} venció con {rango.Disponibles:N0} números sin usar: anúlelos ante la DGII."));
         }
 
         return alertas;
@@ -288,5 +294,5 @@ public sealed class SecuenciaService(
 
     private static AsignacionDto Mapear(AsignacionSecuencia a, int numeroCaja) => new(
         a.Id, numeroCaja, a.TerminalId, a.Tipo, a.Desde, a.Hasta, a.Vencimiento, a.AsignadaEn, a.Estado, a.Usadas,
-        a.UltimaUsada, a.UltimaReportada, a.RestantesConocidas, a.Inciertas, a.AnularDesde, a.AnularHasta, a.ConciliadaEn, a.ConciliadaPor);
+        a.UltimaUsada, a.UltimaReportada, a.RestantesConocidas, a.Inciertas, a.AnularDesde, a.AnularHasta, a.ConciliadaEn, a.ConciliadaPor, a.AnulacionId);
 }

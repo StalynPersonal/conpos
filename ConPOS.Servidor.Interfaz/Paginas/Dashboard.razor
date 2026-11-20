@@ -3,6 +3,7 @@
 @inject IInventarioService Inventario
 @inject IVentaService Ventas
 @inject ISecuenciaService Secuencias
+@inject IFacturacionService Facturacion
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
@@ -91,6 +92,12 @@ else
                 @alerta.Mensaje <MudLink Href="/admin/secuencias">Ver secuencias e-NCF</MudLink>
             </MudAlert>
         }
+        @foreach (var alerta in _alertasFiscales)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2">
+                @alerta.Mensaje <MudLink Href="/admin/facturacion">Ver facturación electrónica</MudLink>
+            </MudAlert>
+        }
     }
 }
 
@@ -99,6 +106,7 @@ else
     private AlertasInventarioDto? _alertas;
     private ResumenVentasDto? _ventas;
     private IReadOnlyList<AlertaSecuenciaDto> _alertasSecuencias = [];
+    private IReadOnlyList<AlertaSecuenciaDto> _alertasFiscales = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -107,5 +115,6 @@ else
         _ventas = await Ventas.ResumirDiaAsync(hoyRd, CancellationToken.None);
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
         _alertasSecuencias = await Secuencias.ObtenerAlertasAsync(CancellationToken.None);
+        _alertasFiscales = (await Facturacion.ResumirAsync(CancellationToken.None)).Alertas.Where(a => a.Nivel == NivelAlerta.Error).ToList();
     }
 }

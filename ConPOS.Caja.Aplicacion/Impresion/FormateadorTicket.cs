@@ -90,13 +90,26 @@ public static class FormateadorTicket
         }
 
         t.Centro("Precios incluyen ITBIS");
+
+        // Representación impresa del e-CF: código de seguridad, fecha de firma y QR de consulta en la DGII.
+        t.Separador();
+        if (venta.CodigoSeguridad is { } codigo && venta.FechaFirma is { } firma)
+        {
+            t.Fila("Código de seguridad:", codigo, negrita: true);
+            t.Fila("Fecha de firma:", firma.ToOffset(TimeSpan.FromHours(-4)).ToString("dd-MM-yyyy HH:mm:ss", Cultura));
+        }
+        else
+        {
+            t.Centro("Comprobante pendiente de firma digital");
+        }
+
         t.Centro("¡Gracias por su compra!");
         if (venta.EsCopia)
         {
             t.Centro("*** COPIA ***", negrita: true);
         }
 
-        return t.Crear($"Venta {venta.Numero}");
+        return t.Crear($"Venta {venta.Numero}") with { CodigoQr = venta.UrlQr };
     }
 
     public static DocumentoTexto Cierre(EncabezadoDocumento encabezado, Turno turno, CuadreTurno cuadre, IReadOnlyList<MovimientoCajaDto> movimientos, int columnas)

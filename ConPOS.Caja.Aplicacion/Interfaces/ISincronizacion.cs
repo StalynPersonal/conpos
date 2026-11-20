@@ -14,7 +14,8 @@ public sealed record ResultadoSincronizacionDto(
     int Pendientes,
     DateTimeOffset Fecha,
     int SecuenciasRecibidas = 0,
-    IReadOnlyList<string>? Avisos = null);
+    IReadOnlyList<string>? Avisos = null,
+    int ComprobantesEnviados = 0);
 
 public sealed record OperacionRechazadaDto(Guid Id, long Secuencia, string Tipo, DateTimeOffset Fecha, string? Error);
 

@@ -40,7 +40,8 @@ public sealed record AsignacionDto(
     long? AnularDesde,
     long? AnularHasta,
     DateTimeOffset? ConciliadaEn,
-    string? ConciliadaPor);
+    string? ConciliadaPor,
+    Guid? AnulacionId = null);
 
 /// <param name="TerminalId">Null: valor general. Con caja: reemplaza al general solo para esa caja.</param>
 public sealed record ParametroSecuenciaDto(

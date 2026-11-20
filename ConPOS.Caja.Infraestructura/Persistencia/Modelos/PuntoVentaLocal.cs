@@ -51,4 +51,7 @@ public sealed class ParametrosLocales
     public decimal DescuentoMaximoSinAutorizacion { get; set; }
     public decimal ToleranciaCierre { get; set; }
     public decimal FondoSugerido { get; set; }
+
+    /// <summary>Huella del certificado de firma (almacén de Windows) con el que la caja firma los e-CF.</summary>
+    public string? CertificadoHuella { get; set; }
 }

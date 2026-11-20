@@ -60,6 +60,7 @@ internal sealed class VentaCajaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Ignore(e => e.DesgloseItbis);
         builder.HasIndex(e => e.ENcf).IsUnique();
 
         // El consecutivo de la caja no se repite: segunda defensa además de la transacción.
@@ -112,6 +113,21 @@ internal sealed class OperacionPendienteConfiguracion : IEntityTypeConfiguration
         builder.Property(e => e.Error).HasMaxLength(500);
         builder.HasIndex(e => e.Secuencia).IsUnique();
         builder.HasIndex(e => e.Enviada);
+    }
+}
+
+internal sealed class ComprobanteLocalConfiguracion : IEntityTypeConfiguration<ComprobanteLocal>
+{
+    public void Configure(EntityTypeBuilder<ComprobanteLocal> builder)
+    {
+        builder.ToTable("comprobantes_fiscales");
+        builder.HasKey(e => e.VentaId);
+        builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Property(e => e.CodigoSeguridad).HasMaxLength(6);
+        builder.Property(e => e.Mensajes).HasMaxLength(2000);
+        builder.HasIndex(e => e.ENcf).IsUnique();
+        builder.HasIndex(e => e.Estado);
+        builder.HasOne<Venta>().WithOne().HasForeignKey<ComprobanteLocal>(e => e.VentaId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

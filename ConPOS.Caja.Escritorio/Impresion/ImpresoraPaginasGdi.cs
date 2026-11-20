@@ -359,6 +359,37 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         {
             g.DrawString($"Cambio: {venta.Cambio.ToString("N2", Cultura)}", _negrita, Brushes.Black, area.Left, yp);
         }
+
+        // Representación impresa del e-CF, en el centro: QR de consulta en la DGII, código de seguridad y fecha de firma.
+        var xc = area.Left + 250f;
+        if (venta.UrlQr is { } url && venta.CodigoSeguridad is { } codigo && venta.FechaFirma is { } firma)
+        {
+            DibujarQr(g, url, xc, inicio, 100f);
+            g.DrawString($"Código de seguridad: {codigo}", _negrita, Brushes.Black, xc, inicio + 104);
+            g.DrawString($"Fecha de firma: {firma.ToOffset(TimeSpan.FromHours(-4)).ToString("dd-MM-yyyy HH:mm:ss", Cultura)}", _normal, Brushes.Black, xc, inicio + 120);
+        }
+        else
+        {
+            g.DrawString("Comprobante pendiente de firma digital", _negrita, Brushes.DimGray, xc, inicio);
+        }
+    }
+
+    private static void DibujarQr(Graphics g, string texto, float x, float y, float lado)
+    {
+        using var generador = new QRCoder.QRCodeGenerator();
+        using var datos = generador.CreateQrCode(texto, QRCoder.QRCodeGenerator.ECCLevel.M);
+        var matriz = datos.ModuleMatrix;
+        var modulo = lado / matriz.Count;
+        for (var fila = 0; fila < matriz.Count; fila++)
+        {
+            for (var columna = 0; columna < matriz[fila].Count; columna++)
+            {
+                if (matriz[fila][columna])
+                {
+                    g.FillRectangle(Brushes.Black, x + columna * modulo, y + fila * modulo, modulo, modulo);
+                }
+            }
+        }
     }
 
     private void Pie(Graphics g, Rectangle area)

@@ -1,6 +1,7 @@
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Fiscal;
 using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
@@ -39,6 +40,7 @@ public sealed class SincronizacionService(
     IAlmacenLocal almacenLocal,
     IAlmacenSincronizacion almacen,
     ISecuenciasLocales secuencias,
+    IComprobantesFiscales comprobantes,
     ICacheTokenServidor cacheToken,
     IInformacionCaja informacion,
     ISesionCaja sesion,
@@ -47,6 +49,7 @@ public sealed class SincronizacionService(
 {
     public const int LoteSubida = 50;
     public const int LoteBajada = 500;
+    public const int LoteComprobantes = 20;
 
     public async Task<ResultadoSincronizacionDto> SincronizarAsync(CancellationToken cancellationToken)
     {
@@ -66,7 +69,7 @@ public sealed class SincronizacionService(
             return await ResultadoAsync(false, "Esta caja debe actualizarse: la sincronización queda detenida hasta entonces (se puede seguir vendiendo).", 0, 0, 0, cancellationToken);
         }
 
-        int enviadas = 0, rechazadas = 0, recibidos = 0, secuenciasRecibidas = 0;
+        int enviadas = 0, rechazadas = 0, recibidos = 0, secuenciasRecibidas = 0, comprobantesEnviados = 0;
         var avisos = new List<string>();
         try
         {
@@ -78,6 +81,7 @@ public sealed class SincronizacionService(
 
             await VerificarSesionAsync(cancellationToken);
             secuenciasRecibidas = await AsignarSecuenciasAsync(avisos, cancellationToken);
+            comprobantesEnviados = await SincronizarComprobantesAsync(avisos, cancellationToken);
 
             var pendientes = await almacen.ContarPendientesAsync(cancellationToken);
             var consumo = await secuencias.ObtenerConsumoAsync(cancellationToken);
@@ -86,13 +90,50 @@ public sealed class SincronizacionService(
         }
         catch (ErrorSincronizacion ex)
         {
-            return await ResultadoAsync(false, ex.Message, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos);
+            return await ResultadoAsync(false, ex.Message, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos, comprobantesEnviados);
         }
 
         var mensaje = rechazadas > 0
             ? $"Sincronizada con {rechazadas} operación(es) rechazada(s) por el servidor: revise Estado."
             : avisos.Count > 0 ? "Sincronizada con avisos: revise Estado." : "Sincronizada.";
-        return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos);
+        return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos, comprobantesEnviados);
+    }
+
+    /// <summary>
+    /// Facturación electrónica (flujo 3.10): firma lo que quedó pendiente, sube los e-CF firmados y trae el
+    /// estado ante la DGII de los que siguen sin respuesta definitiva.
+    /// </summary>
+    private async Task<int> SincronizarComprobantesAsync(List<string> avisos, CancellationToken cancellationToken)
+    {
+        await comprobantes.FirmarPendientesAsync(cancellationToken);
+
+        var enviados = 0;
+        while (true)
+        {
+            var lote = await comprobantes.ObtenerParaSubirAsync(LoteComprobantes, cancellationToken);
+            if (lote.Count == 0)
+            {
+                break;
+            }
+
+            var respuesta = await LlamarAsync(token => cliente.EnviarComprobantesAsync(token, new EnviarComprobantesRequest(lote), cancellationToken), cancellationToken);
+            await comprobantes.MarcarSubidosAsync(respuesta.Resultados, cancellationToken);
+            enviados += respuesta.Resultados.Count(r => r.Estado != EstadosRecepcionSync.Rechazado);
+            foreach (var r in respuesta.Resultados.Where(r => r.Estado == EstadosRecepcionSync.Rechazado))
+            {
+                avisos.Add($"El servidor no aceptó el comprobante {r.ENcf}: {r.Error}");
+            }
+
+            if (respuesta.Resultados.Count < lote.Count)
+            {
+                throw new ErrorSincronizacion("El servidor no confirmó todos los comprobantes enviados; se reintentará.");
+            }
+        }
+
+        var pendientes = await comprobantes.ObtenerPendientesDeEstadoAsync(500, cancellationToken);
+        var estados = await LlamarAsync(token => cliente.ConsultarEstadosFiscalesAsync(token, new EstadosFiscalesRequest(pendientes), cancellationToken), cancellationToken);
+        await comprobantes.ActualizarEstadosAsync(estados, cancellationToken);
+        return enviados;
     }
 
     /// <summary>
@@ -262,9 +303,9 @@ public sealed class SincronizacionService(
 
     private async Task<ResultadoSincronizacionDto> ResultadoAsync(
         bool exitosa, string mensaje, int enviadas, int rechazadas, int recibidos, CancellationToken cancellationToken,
-        int secuenciasRecibidas = 0, IReadOnlyList<string>? avisos = null) =>
+        int secuenciasRecibidas = 0, IReadOnlyList<string>? avisos = null, int comprobantesEnviados = 0) =>
         new(exitosa, mensaje, enviadas, rechazadas, recibidos, await almacen.ContarPendientesAsync(cancellationToken), reloj.GetUtcNow(),
-            secuenciasRecibidas, avisos ?? []);
+            secuenciasRecibidas, avisos ?? [], comprobantesEnviados);
 
     private sealed class ErrorSincronizacion(string mensaje) : Exception(mensaje);
 }

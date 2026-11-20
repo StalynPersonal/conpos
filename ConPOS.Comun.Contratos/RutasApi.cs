@@ -27,6 +27,14 @@ public static class RutasApi
 
     /// <summary>POST: la caja pide un bloque nuevo de un tipo (asignación de secuencia e-NCF).</summary>
     public const string SolicitarSecuencia = Secuencias + "/solicitar";
+
+    public const string Fiscal = "/api/fiscal";
+
+    /// <summary>POST: la caja sube los e-CF que firmó.</summary>
+    public const string EnviarComprobantes = Fiscal + "/comprobantes";
+
+    /// <summary>POST: la caja pregunta el estado ante la DGII de sus comprobantes pendientes.</summary>
+    public const string EstadosFiscales = Fiscal + "/estados";
 }
 
 /// <summary>Entidades que la caja recibe del servidor, en el orden en que deben aplicarse.</summary>

@@ -4,6 +4,7 @@
 @inject IAlmacenLocal Almacen
 @inject ISesionCaja Sesion
 @inject ISnackbar Avisos
+@inject ICertificadosCaja Certificados
 
 <PageTitle>Configuración de la caja · ConPOS</PageTitle>
 
@@ -71,6 +72,23 @@ else if (_p is not null)
                                  Adornment="Adornment.Start" AdornmentText="RD$" />
             </MudPaper>
 
+            <MudPaper Class="pa-4 mt-3" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Certificado digital (firma de e-CF)</b></MudText>
+                <MudSelect T="string" @bind-Value="_p.CertificadoHuella" Label="Certificado" Variant="Variant.Outlined" Clearable="true"
+                           HelperText="Certificados con clave privada instalados en Windows. Instálelo como no exportable.">
+                    @foreach (var c in _certificados)
+                    {
+                        <MudSelectItem T="string" Value="@c.Huella">@c.Sujeto · vence @c.VenceEn.ToString("dd/MM/yyyy") (@c.Almacen)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_certificados.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                        No hay certificados instalados. Sin certificado la caja vende, pero los comprobantes quedan pendientes de firma.
+                    </MudAlert>
+                }
+            </MudPaper>
+
             @if (_configuracion is not null)
             {
                 <MudPaper Class="pa-4 mt-3" Elevation="1">
@@ -89,6 +107,7 @@ else if (_p is not null)
 @code {
     private Editables? _p;
     private IReadOnlyList<string> _impresoras = [];
+    private IReadOnlyList<CertificadoCajaDto> _certificados = [];
     private ConfiguracionCajaDto? _configuracion;
     private string? _error;
 
@@ -108,14 +127,16 @@ else if (_p is not null)
             DescuentoMaximo = p.DescuentoMaximoSinAutorizacion,
             Tolerancia = p.ToleranciaCierre,
             FondoSugerido = p.FondoSugerido,
+            CertificadoHuella = p.CertificadoHuella,
         };
+        _certificados = Certificados.Listar();
         _impresoras = Impresion.ImpresorasInstaladas();
         _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None);
     }
 
     private ParametrosCajaDto Crear() => new(
         _p!.Formato, _p.ImpresoraTermica, _p.ImpresoraCarta, _p.Columnas, _p.AbrirGaveta, _p.CarpetaPdf,
-        _p.DescuentoMaximo, _p.Tolerancia, _p.FondoSugerido);
+        _p.DescuentoMaximo, _p.Tolerancia, _p.FondoSugerido, _p.CertificadoHuella);
 
     private async Task GuardarAsync()
     {
@@ -156,5 +177,6 @@ else if (_p is not null)
         public decimal DescuentoMaximo { get; set; }
         public decimal Tolerancia { get; set; }
         public decimal FondoSugerido { get; set; }
+        public string? CertificadoHuella { get; set; }
     }
 }

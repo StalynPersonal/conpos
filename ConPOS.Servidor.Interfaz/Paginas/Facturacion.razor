@@ -1,0 +1,235 @@
+@page "/admin/facturacion"
+@attribute [Authorize(Policy = Permisos.AdminFiscal)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Fiscal
+@inject IFacturacionService Servicio
+
+<PageTitle>Facturación electrónica · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Facturación electrónica</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Las cajas firman cada e-CF al vender y lo suben al sincronizar. El servidor verifica la firma y lo envía a la DGII: el comprobante
+    completo o, en las facturas de consumo menores de RD$250,000, el resumen (RFCE). Sin internet, reintenta solo.
+</MudText>
+
+@if (_resumen is not null)
+{
+    @foreach (var alerta in _resumen.Alertas)
+    {
+        <MudAlert Severity="@(alerta.Nivel == NivelAlerta.Error ? Severity.Error : Severity.Warning)" Class="mb-2">@alerta.Mensaje</MudAlert>
+    }
+
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="my-3">
+        <MudChip T="string" Color="@(_filtro is null ? Color.Primary : Color.Default)" OnClick="() => FiltrarAsync(null)">Todos: @_resumen.PorEstado.Values.Sum()</MudChip>
+        @foreach (var (estado, cantidad) in _resumen.PorEstado.OrderBy(e => e.Key))
+        {
+            <MudChip T="string" Color="@(_filtro == estado ? Color.Primary : ColorEstado(estado))" Variant="Variant.Outlined" OnClick="() => FiltrarAsync(estado)">
+                @EstadosFiscales.Nombre(estado): @cantidad
+            </MudChip>
+        }
+    </MudStack>
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-2" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
+}
+@if (_mensaje is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-2" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+}
+
+<MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-4">
+    <MudTabPanel Text="Comprobantes">
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Send" OnClick="ProcesarAsync" Disabled="_procesando">
+                @(_procesando ? "Enviando…" : "Enviar pendientes ahora")
+            </MudButton>
+        </MudStack>
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead>
+                <tr>
+                    <th>e-NCF</th><th>Caja</th><th>Firmado</th><th>Comprador</th><th style="text-align:right">Total</th><th>Envío</th>
+                    <th>Estado</th><th>TrackId</th><th>Mensajes</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_comprobantes.Count == 0)
+                {
+                    <tr><td colspan="10">No hay comprobantes@(_filtro is null ? "" : " en ese estado").</td></tr>
+                }
+                @foreach (var c in _comprobantes)
+                {
+                    <tr>
+                        <td style="font-family: monospace;">@c.ENcf</td>
+                        <td>Caja @c.NumeroCaja</td>
+                        <td>@c.FechaFirma.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(c.RncComprador ?? "Consumidor final")</td>
+                        <td style="text-align:right">@c.MontoTotal.ToString("N2")</td>
+                        <td>@(c.EsResumen ? "Resumen (RFCE)" : "e-CF completo")</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(c.Estado)">@EstadosFiscales.Nombre(c.Estado)</MudChip></td>
+                        <td style="font-family: monospace; font-size: 12px;">@(c.TrackId ?? "—")</td>
+                        <td style="max-width: 320px; font-size: 13px;">
+                            @c.Mensajes
+                            @if (c.Estado == EstadoFiscal.ErrorComunicacion)
+                            {
+                                <MudText Typo="Typo.caption" Style="display:block;">Intento @c.Intentos · próximo @c.ProximoIntento.ToLocalTime().ToString("HH:mm")</MudText>
+                            }
+                        </td>
+                        <td>
+                            @if (!EstadosFiscales.EsFinal(c.Estado))
+                            {
+                                <MudButton Size="Size.Small" OnClick="() => ReintentarAsync(c.Id)">Reintentar</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudText Typo="Typo.caption" Class="mt-2">
+            Un comprobante rechazado por la DGII no se reenvía: su e-NCF no se reutiliza y se corrige con una nota de crédito (E34).
+        </MudText>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Anulaciones (ANECF)">
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th style="text-align:right">Cantidad</th><th>Motivo</th><th>Solicitada</th><th>Estado</th><th>Mensajes</th></tr></thead>
+            <tbody>
+                @if (_anulaciones.Count == 0)
+                {
+                    <tr><td colspan="8">Sin anulaciones. Se solicitan desde Secuencias e-NCF (números libres de cajas dadas de baja o no asignados de un rango).</td></tr>
+                }
+                @foreach (var a in _anulaciones)
+                {
+                    <tr>
+                        <td>@TiposComprobante.Codigo(a.Tipo)</td>
+                        <td style="font-family: monospace;">@NumeroENcf.Formatear(a.Tipo, a.Desde)</td>
+                        <td style="font-family: monospace;">@NumeroENcf.Formatear(a.Tipo, a.Hasta)</td>
+                        <td style="text-align:right">@a.Cantidad.ToString("N0")</td>
+                        <td>@a.Motivo</td>
+                        <td>@a.SolicitadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="@(a.Estado switch { EstadoAnulacion.Aceptada => Color.Success, EstadoAnulacion.Rechazada => Color.Error, EstadoAnulacion.ErrorComunicacion => Color.Warning, _ => Color.Default })">@a.Estado</MudChip></td>
+                        <td style="font-size: 13px;">@a.Mensajes</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Configuración fiscal">
+        <MudGrid>
+            <MudItem xs="12" md="6">
+                <MudStack Spacing="3">
+                    <MudSelect T="AmbienteDgii" @bind-Value="_ambiente" Label="Ambiente de la DGII" Variant="Variant.Outlined">
+                        @foreach (var a in Enum.GetValues<AmbienteDgii>())
+                        {
+                            <MudSelectItem T="AmbienteDgii" Value="a">@EstadosFiscales.NombreAmbiente(a)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="string" @bind-Value="_huella" Label="Certificado del servidor" Variant="Variant.Outlined" Clearable="true"
+                               HelperText="Firma la autenticación con la DGII (semilla) y las anulaciones. Debe tener clave privada.">
+                        @foreach (var c in _certificados)
+                        {
+                            <MudSelectItem T="string" Value="@c.Huella">@c.Descripcion (@c.Almacen)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSwitch T="bool" @bind-Value="_envioActivo" Color="Color.Primary" Label="Enviar comprobantes a la DGII" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarConfiguracionAsync">Guardar</MudButton>
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudAlert Severity="Severity.Info">
+                    <b>Certificación ante la DGII:</b> antes de producción la empresa debe completar el proceso de certificación como emisor
+                    electrónico en el portal de la DGII. Use <i>Certificación (certecf)</i> para el set de pruebas y pase a
+                    <i>Producción (ecf)</i> solo cuando la DGII lo autorice. Las cajas usan el mismo ambiente para el código QR.
+                </MudAlert>
+            </MudItem>
+        </MudGrid>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private ResumenFacturacionDto? _resumen;
+    private IReadOnlyList<ComprobanteResumenDto> _comprobantes = [];
+    private IReadOnlyList<AnulacionDto> _anulaciones = [];
+    private IReadOnlyList<CertificadoDto> _certificados = [];
+    private EstadoFiscal? _filtro;
+    private AmbienteDgii _ambiente;
+    private string? _huella;
+    private bool _envioActivo, _procesando;
+    private string? _error, _mensaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _certificados = Servicio.ListarCertificados();
+        await CargarAsync();
+        var configuracion = _resumen!.Configuracion;
+        (_ambiente, _huella, _envioActivo) = (configuracion.Ambiente, configuracion.HuellaCertificado, configuracion.EnvioActivo);
+    }
+
+    private async Task CargarAsync()
+    {
+        _resumen = await Servicio.ResumirAsync(CancellationToken.None);
+        _comprobantes = await Servicio.ListarAsync(_filtro, 300, CancellationToken.None);
+        _anulaciones = await Servicio.ListarAnulacionesAsync(CancellationToken.None);
+    }
+
+    private async Task FiltrarAsync(EstadoFiscal? estado)
+    {
+        _filtro = estado;
+        _comprobantes = await Servicio.ListarAsync(_filtro, 300, CancellationToken.None);
+    }
+
+    private async Task EjecutarAsync(Func<Task> accion, string mensaje)
+    {
+        _error = null;
+        _mensaje = null;
+        try
+        {
+            await accion();
+            if (mensaje.Length > 0)
+            {
+                _mensaje = mensaje;
+            }
+
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private Task ReintentarAsync(Guid id) =>
+        EjecutarAsync(() => Servicio.ReintentarAsync(id, CancellationToken.None), "Se reintentará en el próximo envío.");
+
+    private Task GuardarConfiguracionAsync() =>
+        EjecutarAsync(() => Servicio.GuardarConfiguracionAsync(new GuardarConfiguracionFiscalDto(_ambiente, _huella, _envioActivo), CancellationToken.None),
+            "Configuración fiscal guardada.");
+
+    private async Task ProcesarAsync()
+    {
+        _procesando = true;
+        try
+        {
+            await EjecutarAsync(async () =>
+            {
+                var r = await Servicio.ProcesarPendientesAsync(CancellationToken.None);
+                _mensaje = $"Enviados: {r.Enviados} · consultados: {r.Consultados} · anulaciones: {r.Anulaciones}.";
+            }, "");
+        }
+        finally
+        {
+            _procesando = false;
+        }
+    }
+
+    private static Color ColorEstado(EstadoFiscal estado) => estado switch
+    {
+        EstadoFiscal.Aceptado => Color.Success,
+        EstadoFiscal.AceptadoCondicional => Color.Info,
+        EstadoFiscal.Rechazado => Color.Error,
+        EstadoFiscal.ErrorComunicacion => Color.Warning,
+        _ => Color.Default,
+    };
+}

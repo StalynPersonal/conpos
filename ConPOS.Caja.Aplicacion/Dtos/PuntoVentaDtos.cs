@@ -27,7 +27,8 @@ public sealed record ParametrosCajaDto(
     string? CarpetaPdf,
     decimal DescuentoMaximoSinAutorizacion,
     decimal ToleranciaCierre,
-    decimal FondoSugerido)
+    decimal FondoSugerido,
+    string? CertificadoHuella = null)
 {
     public static ParametrosCajaDto Predeterminados { get; } = new(
         FormatoImpresion.NoImprimir, null, null, 42, true, null, 10m, 50m, 0m);
@@ -41,7 +42,8 @@ public sealed record ResumenTurnoDto(Turno Turno, CuadreTurno Cuadre, IReadOnlyL
 public sealed record VentaResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, TipoComprobanteFiscal TipoComprobante, decimal Total, string FormasPago);
 
-public sealed record VentaRegistradaDto(Guid Id, string Numero, decimal Total, decimal Cambio, ResultadoImpresion Impresion);
+/// <param name="AvisoFiscal">Si el e-CF no se pudo firmar (por ejemplo, sin certificado): la venta quedó guardada y se firmará después.</param>
+public sealed record VentaRegistradaDto(Guid Id, string Numero, decimal Total, decimal Cambio, ResultadoImpresion Impresion, string? AvisoFiscal = null);
 
 /// <param name="ArchivoPdf">Ruta del PDF guardado (formato "No imprimir").</param>
 public sealed record ResultadoImpresion(bool Exitoso, string? Mensaje, string? ArchivoPdf = null)
@@ -84,7 +86,10 @@ public sealed record DocumentoVentaDto(
     decimal Total,
     IReadOnlyList<PagoDocumentoDto> Pagos,
     decimal Cambio,
-    bool EsCopia);
+    bool EsCopia,
+    string? CodigoSeguridad = null,
+    DateTimeOffset? FechaFirma = null,
+    string? UrlQr = null);
 
 public enum Alineacion
 {
@@ -96,7 +101,8 @@ public enum Alineacion
 public sealed record LineaTexto(string Texto, Alineacion Alineacion = Alineacion.Izquierda, bool Negrita = false, bool Grande = false);
 
 /// <summary>Documento de texto de ancho fijo: ticket térmico, cuadre o comprobante de caja.</summary>
-public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<LineaTexto> Lineas)
+/// <param name="CodigoQr">Texto del código QR que se imprime al final (enlace de consulta del e-CF en la DGII).</param>
+public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<LineaTexto> Lineas, string? CodigoQr = null)
 {
     public string ComoTexto() => string.Join(Environment.NewLine, Lineas.Select(l => l.Texto));
 }

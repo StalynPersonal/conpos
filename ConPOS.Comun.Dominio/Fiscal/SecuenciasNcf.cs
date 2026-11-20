@@ -98,6 +98,19 @@ public sealed class RangoSecuencia : EntidadAuditable
         SiguienteLibre = hasta + 1;
         return (desde, hasta);
     }
+
+    /// <summary>Saca del pool lo que no se asignó (para anularlo ante la DGII): ya no se reparte.</summary>
+    public (long Desde, long Hasta) RetirarDisponibles()
+    {
+        if (Disponibles == 0)
+        {
+            throw new DominioException("El rango no tiene números sin asignar.");
+        }
+
+        var tramo = (SiguienteLibre, Hasta);
+        SiguienteLibre = Hasta + 1;
+        return tramo;
+    }
 }
 
 public enum EstadoAsignacion
@@ -168,6 +181,9 @@ public sealed class AsignacionSecuencia : EntidadAuditable
     public long? AnularHasta { get; private set; }
     public DateTimeOffset? ConciliadaEn { get; private set; }
     public string? ConciliadaPor { get; private set; }
+
+    /// <summary>Anulación (ANECF) solicitada para los números libres.</summary>
+    public Guid? AnulacionId { get; private set; }
 
     public long Cantidad => Hasta - Desde + 1;
 
@@ -241,6 +257,21 @@ public sealed class AsignacionSecuencia : EntidadAuditable
         ConciliadaEn = ahora;
         ConciliadaPor = Guardia.Texto(usuario, "El usuario", 100);
         Estado = EstadoAsignacion.Conciliada;
+    }
+
+    public void RegistrarAnulacion(Guid anulacionId)
+    {
+        if (Estado != EstadoAsignacion.Conciliada || LibresParaAnular == 0)
+        {
+            throw new DominioException("Solo se anulan los números libres de una secuencia conciliada.");
+        }
+
+        if (AnulacionId is not null)
+        {
+            throw new DominioException("La anulación de esta secuencia ya se solicitó.");
+        }
+
+        AnulacionId = anulacionId;
     }
 
     private void RevisarAgotada()

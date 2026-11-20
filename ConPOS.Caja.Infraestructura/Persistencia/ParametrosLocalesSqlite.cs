@@ -17,7 +17,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         return p is null
             ? ParametrosCajaDto.Predeterminados
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
-                p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido);
+                p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella);
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -41,6 +41,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.DescuentoMaximoSinAutorizacion = parametros.DescuentoMaximoSinAutorizacion;
         p.ToleranciaCierre = parametros.ToleranciaCierre;
         p.FondoSugerido = parametros.FondoSugerido;
+        p.CertificadoHuella = Limpiar(parametros.CertificadoHuella)?.Replace(" ", string.Empty).ToUpperInvariant();
         await db.SaveChangesAsync(cancellationToken);
     }
 

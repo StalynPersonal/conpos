@@ -8,6 +8,9 @@ using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Contratos.Fiscal;
+using ConPOS.Comun.Fiscal.Esquemas;
+using ConPOS.Comun.Fiscal.Firma;
 using ConPOS.Pruebas.Infraestructura;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +27,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
     private readonly TermicaFalsa _termica = new();
     private readonly PaginasFalsas _paginas = new();
+    private readonly CertificadosPrueba _certificados = new("Caja 2 Pruebas");
 
     // Los PDF de prueba van a una carpeta temporal, nunca a Documentos del usuario.
     private readonly string _carpetaPdf = Path.Combine(Path.GetTempPath(), "conpos-caja-pruebas", "pdf-" + Guid.NewGuid().ToString("N"));
@@ -37,6 +41,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         {
             CajaPruebas.Reemplazar<IImpresoraTermica>(s, _termica);
             CajaPruebas.Reemplazar<IImpresoraPaginas>(s, _paginas);
+            CajaPruebas.Reemplazar<IProveedorCertificados>(s, _certificados);
         });
 
         _und = new Unidad("UND", "Unidad", false);
@@ -330,6 +335,102 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var consumo = await _caja.Obtener<ISecuenciasLocales>().ObtenerConsumoAsync(CancellationToken.None);
         Assert.Contains(consumo, c => c.UltimaUsada == 301);
         Assert.Contains(consumo, c => c.UltimaUsada == 900);
+    }
+
+    private async Task ConfigurarCertificadoAsync()
+    {
+        var parametros = _caja.Obtener<IParametrosLocales>();
+        await parametros.GuardarAsync((await parametros.ObtenerAsync(CancellationToken.None)) with { CertificadoHuella = _certificados.Huella }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Con_certificado_la_venta_se_firma_al_cobrar_e_imprime_codigo_y_qr()
+    {
+        await ConfigurarCertificadoAsync();
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+
+        var consumo = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+
+        Assert.Null(consumo.AvisoFiscal);
+        await using (var db = await DbAsync())
+        {
+            var comprobante = await db.Comprobantes.SingleAsync(c => c.VentaId == consumo.Id);
+            Assert.Equal(EstadoFiscal.Firmado, comprobante.Estado);
+            Assert.True(comprobante.EsResumen);   // consumo menor de RD$250,000: va con RFCE
+            Assert.True(FirmadorXml.Verificar(comprobante.Xml!, out var firmante));
+            Assert.Equal(_certificados.Huella, firmante!.Thumbprint);
+            Assert.Empty(ValidadorEsquemas.Validar(comprobante.Xml!, "ECF32"));
+            Assert.Empty(ValidadorEsquemas.Validar(comprobante.XmlResumen!, ValidadorEsquemas.Rfce));
+
+            var ticket = _termica.Tickets.Last().Documento;
+            var lineaCodigo = Assert.Single(ticket.Lineas, l => l.Texto.StartsWith("Código de seguridad:"));
+            Assert.EndsWith(comprobante.CodigoSeguridad!, lineaCodigo.Texto);
+            Assert.StartsWith("https://fc.dgii.gov.do/testecf/consultatimbrefc?RncEmisor=101000001&ENCF=E320000000001&MontoTotal=250.00", ticket.CodigoQr);
+        }
+
+        // Crédito fiscal: e-CF completo y QR con el RNC del comprador.
+        await AgregarAsync("MAN-01", 1);
+        Assert.True(Venta.EstablecerCliente("Constructora Díaz", "131922058", TipoComprobanteFiscal.CreditoFiscal).Exitoso);
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        var qr = _termica.Tickets.Last().Documento.CodigoQr;
+        Assert.StartsWith("https://ecf.dgii.gov.do/testecf/consultatimbre?RncEmisor=101000001&RncComprador=131922058&ENCF=E310000000101", qr);
+    }
+
+    [Fact]
+    public async Task Sin_certificado_la_venta_se_guarda_y_el_comprobante_se_firma_despues()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+
+        var venta = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+
+        Assert.Contains("no tiene certificado", venta.AvisoFiscal);
+        Assert.Contains("pendiente de firma", _termica.Tickets.Last().Documento.ComoTexto());
+        Assert.Null(_termica.Tickets.Last().Documento.CodigoQr);
+        var comprobantes = _caja.Obtener<IComprobantesFiscales>();
+        var resumen = await comprobantes.ResumirAsync(CancellationToken.None);
+        Assert.Equal(1, resumen.PorEstado[EstadoFiscal.PendienteFirma]);
+        Assert.False(resumen.TieneCertificado);
+
+        // Se instala el certificado: la sincronización firma lo pendiente y la reimpresión ya lleva el código.
+        await ConfigurarCertificadoAsync();
+        Assert.Equal(1, await comprobantes.FirmarPendientesAsync(CancellationToken.None));
+        Assert.Equal(0, await comprobantes.FirmarPendientesAsync(CancellationToken.None));
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica77, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        Assert.True(impresion.Exitoso);
+        Assert.NotNull(_termica.Tickets.Last().Documento.CodigoQr);
+        Assert.Equal(1, (await comprobantes.ResumirAsync(CancellationToken.None)).PorEstado[EstadoFiscal.Firmado]);
+    }
+
+    [Fact]
+    public async Task El_comprobante_sube_al_servidor_y_recibe_su_estado_de_la_dgii()
+    {
+        await ConfigurarCertificadoAsync();
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+        var venta = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        var comprobantes = _caja.Obtener<IComprobantesFiscales>();
+
+        var paraSubir = Assert.Single(await comprobantes.ObtenerParaSubirAsync(20, CancellationToken.None));
+        Assert.Equal("E320000000001", paraSubir.ENcf);
+        Assert.NotNull(paraSubir.XmlResumen);
+
+        await comprobantes.MarcarSubidosAsync([new ResultadoComprobanteSync("E320000000001", EstadosRecepcionSync.Recibido, null)], CancellationToken.None);
+        Assert.Empty(await comprobantes.ObtenerParaSubirAsync(20, CancellationToken.None));
+        Assert.Equal(["E320000000001"], await comprobantes.ObtenerPendientesDeEstadoAsync(100, CancellationToken.None));
+
+        // El servidor informa que la DGII lo aceptó, y que trabaja en certificación: el QR cambia de ambiente.
+        await comprobantes.ActualizarEstadosAsync(new EstadosFiscalesResponse((int)AmbienteDgii.Certificacion,
+            [new EstadoFiscalSync("E320000000001", (int)EstadoFiscal.Aceptado, null)]), CancellationToken.None);
+
+        Assert.Empty(await comprobantes.ObtenerPendientesDeEstadoAsync(100, CancellationToken.None));
+        var datos = await comprobantes.ObtenerParaImpresionAsync(venta.Id, CancellationToken.None);
+        Assert.Equal(EstadoFiscal.Aceptado, datos!.Estado);
+        Assert.Contains("/certecf/", datos.UrlQr);
     }
 
     [Fact]

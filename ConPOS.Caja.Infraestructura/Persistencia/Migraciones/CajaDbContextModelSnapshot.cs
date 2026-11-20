@@ -17,6 +17,58 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.5");
 
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", b =>
+                {
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ActualizadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodigoSeguridad")
+                        .HasMaxLength(6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ENcf")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EsResumen")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("FechaFirma")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IntentosFirma")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Mensajes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("XmlResumen")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("VentaId");
+
+                    b.HasIndex("ENcf")
+                        .IsUnique();
+
+                    b.HasIndex("Estado");
+
+                    b.ToTable("comprobantes_fiscales", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ConfiguracionLocal", b =>
                 {
                     b.Property<int>("Id")
@@ -24,6 +76,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<Guid>("AlmacenId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("AmbienteDgii")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("EmpresaDireccion")
                         .HasColumnType("TEXT");
@@ -209,6 +264,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<string>("CarpetaPdf")
                         .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CertificadoHuella")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ColumnasTicket")
@@ -1006,6 +1064,15 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .IsUnique();
 
                     b.ToTable("ventas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
+                        .WithOne()
+                        .HasForeignKey("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", "VentaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>

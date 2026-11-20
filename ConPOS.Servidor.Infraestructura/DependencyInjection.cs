@@ -1,5 +1,7 @@
 using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Fiscal.Firma;
 using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Servidor.Infraestructura.Fiscal;
 using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
 using ConPOS.Servidor.Infraestructura.Persistencia.Interceptores;
 using ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
@@ -59,6 +61,12 @@ public static class DependencyInjection
         services.AddScoped<IMovimientoCajaRepository, MovimientoCajaRepository>();
         services.AddScoped<ISincronizacionRepository, SincronizacionRepository>();
         services.AddScoped<ISecuenciaRepository, SecuenciaRepository>();
+        services.AddScoped<IFacturacionRepository, FacturacionRepository>();
+
+        // Facturación electrónica: certificados del almacén de Windows y servicios web de la DGII.
+        services.AddSingleton<IProveedorCertificados, AlmacenCertificadosWindows>();
+        services.AddSingleton<IDocumentosFiscalesServidor, DocumentosFiscalesServidor>();
+        services.AddHttpClient<IFiscalGateway, DgiiGateway>(http => http.Timeout = TimeSpan.FromSeconds(60));
 
         return services;
     }

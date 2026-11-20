@@ -5,6 +5,7 @@
 @using ConPOS.Comun.Dominio.Terminales
 @inject ISecuenciaService Servicio
 @inject ITerminalService Terminales
+@inject IFacturacionService Facturacion
 
 <PageTitle>Secuencias e-NCF · ConPOS</PageTitle>
 
@@ -64,6 +65,10 @@
                                     <MudChip T="string" Size="Size.Small" Color="@(r.Estado == "Vigente" ? Color.Success : r.Estado == "Vencido" ? Color.Error : Color.Default)">@r.Estado</MudChip>
                                 </td>
                                 <td>
+                                    @if (r.Estado == "Vencido" && r.Disponibles > 0)
+                                    {
+                                        <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => AnularRangoAsync(r.Id)">Anular no asignados</MudButton>
+                                    }
                                     @if (r.Asignadas == 0)
                                     {
                                         <MudTooltip Text="Eliminar (todavía no se asignó nada)">
@@ -135,6 +140,15 @@
                                     @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
                                     {
                                         <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
+                                        @if (a.AnulacionId is null)
+                                        {
+                                            <br />
+                                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
+                                        }
+                                        else
+                                        {
+                                            <span> · anulación solicitada (ver Facturación electrónica)</span>
+                                        }
                                     }
                                     else
                                     {
@@ -151,7 +165,7 @@
         <MudText Typo="Typo.body2" Class="mt-3">
             Al dar de baja una caja sus bloques quedan <b>congelados</b>. Conciliar separa los números usados (ventas recibidas), los
             inciertos (la caja dijo haberlos usado pero no llegaron: nunca se reutilizan) y los libres, que deben anularse ante la DGII
-            (ANECF, se envía en la fase de facturación electrónica).
+            (ANECF): pulse "Anular ante la DGII" y se envía con la facturación electrónica.
         </MudText>
     </MudTabPanel>
 
@@ -286,6 +300,12 @@
 
     private Task EliminarRangoAsync(Guid id) =>
         EjecutarAsync(() => Servicio.EliminarRangoAsync(id, CancellationToken.None), "Rango eliminado.");
+
+    private Task AnularAsignacionAsync(Guid id) =>
+        EjecutarAsync(() => Facturacion.AnularLibresDeAsignacionAsync(id, CancellationToken.None), "Anulación solicitada: se envía a la DGII con la facturación electrónica.");
+
+    private Task AnularRangoAsync(Guid id) =>
+        EjecutarAsync(() => Facturacion.AnularNoAsignadosDeRangoAsync(id, CancellationToken.None), "Los números no asignados salieron del pool y su anulación se envía a la DGII.");
 
     private Task ConciliarAsync(Guid id) =>
         EjecutarAsync(() => Servicio.ConciliarAsync(id, CancellationToken.None), "Secuencia conciliada.");

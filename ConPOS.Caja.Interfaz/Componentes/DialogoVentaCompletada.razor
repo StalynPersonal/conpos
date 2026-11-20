@@ -19,6 +19,10 @@
             {
                 <MudText Typo="Typo.caption">PDF guardado en: @pdf</MudText>
             }
+            @if (Venta.AvisoFiscal is { } aviso)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-2">@aviso</MudAlert>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
