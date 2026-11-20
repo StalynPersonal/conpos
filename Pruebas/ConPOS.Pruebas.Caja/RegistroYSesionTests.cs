@@ -148,5 +148,12 @@ public sealed class RegistroYSesionTests
 
         public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaResponse>> SolicitarSecuenciaAsync(
+            string token, ConPOS.Comun.Contratos.Secuencias.SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

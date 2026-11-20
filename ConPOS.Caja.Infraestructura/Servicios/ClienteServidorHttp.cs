@@ -5,6 +5,7 @@ using System.Text.Json;
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
@@ -59,6 +60,13 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
 
     public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
         ConTokenAsync<string>(HttpMethod.Post, RutasApi.Latido, token, latido, cancellationToken, sinCuerpo: true);
+
+    public Task<ResultadoServidor<SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
+        ConTokenAsync<SecuenciasCajaResponse>(HttpMethod.Get, RutasApi.Secuencias, token, null, cancellationToken);
+
+    public Task<ResultadoServidor<SolicitarSecuenciaResponse>> SolicitarSecuenciaAsync(
+        string token, SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken) =>
+        ConTokenAsync<SolicitarSecuenciaResponse>(HttpMethod.Post, RutasApi.SolicitarSecuencia, token, solicitud, cancellationToken);
 
     /// <summary>Llamada autenticada con el token de la caja. Un 401 se informa aparte para renovar el token.</summary>
     private async Task<ResultadoServidor<T>> ConTokenAsync<T>(

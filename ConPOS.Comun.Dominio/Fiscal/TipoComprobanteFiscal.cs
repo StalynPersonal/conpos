@@ -19,6 +19,13 @@ public static class TiposComprobante
 {
     public static string Codigo(TipoComprobanteFiscal tipo) => $"E{(int)tipo}";
 
+    /// <summary>
+    /// Si el e-CF lleva la fecha de vencimiento de la secuencia. Según los XSD de la DGII, E32 y E34 no
+    /// tienen el campo FechaVencimientoSecuencia.
+    /// </summary>
+    public static bool LlevaVencimiento(TipoComprobanteFiscal tipo) =>
+        tipo is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.NotaCredito);
+
     public static string Nombre(TipoComprobanteFiscal tipo) => tipo switch
     {
         TipoComprobanteFiscal.CreditoFiscal => "Factura de crédito fiscal",

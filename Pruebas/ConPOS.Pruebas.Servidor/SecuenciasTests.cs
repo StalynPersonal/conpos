@@ -1,0 +1,289 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Secuencias;
+using ConPOS.Comun.Contratos.Sincronizacion;
+using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Sincronizacion;
+using ConPOS.Pruebas.Infraestructura;
+using ConPOS.Servidor.Aplicacion.Dtos;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ConPOS.Pruebas.Servidor;
+
+/// <summary>Asignación de secuencia e-NCF (flujo 3.12) contra PostgreSQL real.</summary>
+public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<ServidorPruebas>, IAsyncLifetime
+{
+    private static readonly DateOnly Vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+    private Guid _und, _detalle;
+
+    public async Task InitializeAsync()
+    {
+        await servidor.ConfigurarSiFaltaAsync();
+        await servidor.EjecutarAsync<ILicenciaService, LicenciaDto>(s => s.CargarAsync(servidor.EmitirLicencia(cajas: 30), CancellationToken.None));
+        await servidor.AsegurarRangoAsync(TipoComprobanteFiscal.Consumo);
+        _und = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<UnidadDto>>(s => s.ListarUnidadesAsync(true, CancellationToken.None)))
+            .Single(u => u.Codigo == "UND").Id;
+        _detalle = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<ListaPrecioDto>>(s => s.ListarListasPrecioAsync(true, CancellationToken.None)))
+            .Single(l => l.EsPredeterminada).Id;
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private Task<T> ConServicioAsync<T>(Func<ISecuenciaService, Task<T>> accion) => servidor.EjecutarAsync(accion);
+
+    private async Task<(HttpClient Http, Guid TerminalId)> RegistrarCajaAsync()
+    {
+        var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
+            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+
+        var http = servidor.CreateClient();
+        var id = Guid.CreateVersion7();
+        var registro = await (await http.PostAsJsonAsync(RutasApi.RegistrarTerminal, new RegistrarTerminalRequest(id, codigo, "PC-SECUENCIAS", "0.1.0")))
+            .Content.ReadFromJsonAsync<RegistrarTerminalResponse>();
+        var token = await (await http.PostAsJsonAsync(RutasApi.TokenTerminal, new TokenTerminalRequest(id, registro!.Secreto, "0.1.0")))
+            .Content.ReadFromJsonAsync<TokenTerminalResponse>();
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
+        return (http, id);
+    }
+
+    private static async Task<SolicitarSecuenciaResponse> SolicitarAsync(HttpClient http, TipoComprobanteFiscal tipo, long restantes = 0, Guid? solicitud = null)
+    {
+        var respuesta = await http.PostAsJsonAsync(RutasApi.SolicitarSecuencia, new SolicitarSecuenciaRequest(solicitud ?? Guid.CreateVersion7(), (int)tipo, restantes));
+        respuesta.EnsureSuccessStatusCode();
+        return (await respuesta.Content.ReadFromJsonAsync<SolicitarSecuenciaResponse>())!;
+    }
+
+    private static async Task<IReadOnlyList<ResultadoOperacionSync>> EnviarAsync(HttpClient http, params OperacionSyncRequest[] operaciones)
+    {
+        var respuesta = await http.PostAsJsonAsync(RutasApi.EnviarOperaciones, new EnviarOperacionesRequest(operaciones));
+        respuesta.EnsureSuccessStatusCode();
+        return (await respuesta.Content.ReadFromJsonAsync<EnviarOperacionesResponse>())!.Resultados;
+    }
+
+    private async Task<Guid> CrearProductoAsync(string codigo)
+    {
+        var categoria = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<CategoriaDto>>(s => s.ListarCategoriasAsync(true, CancellationToken.None))).First();
+        return await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(new GuardarProductoDto(
+            codigo, null, $"Producto {codigo}", null, categoria.Id, null, _und, TasaItbis.General, 0, [], [new PrecioDto(_detalle, 0, 100m, null)]),
+            CancellationToken.None));
+    }
+
+    private static OperacionSyncRequest AbrirTurno(Guid turnoId, long secuencia) => new(
+        Guid.CreateVersion7(), secuencia, TiposOperacion.TurnoAbierto, DateTimeOffset.UtcNow,
+        Turno: new TurnoSync(turnoId, Guid.CreateVersion7(), "cajero", "Cajero", 0m, DateTimeOffset.UtcNow.AddHours(-1), false,
+            null, null, null, null, null, null, null, []));
+
+    private OperacionSyncRequest Vender(Guid turnoId, Guid productoId, long secuencia, long numero, string? encf, int tipo = 32, string? documento = null) => new(
+        Guid.CreateVersion7(), secuencia, TiposOperacion.Venta, DateTimeOffset.UtcNow,
+        Venta: new VentaSync(Guid.CreateVersion7(), turnoId, numero, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajero",
+            documento is null ? "Consumidor final" : "Cliente", documento, tipo,
+            [new LineaVentaSync(Guid.CreateVersion7(), productoId, "COD", "Producto", _und, "UND", 1, 1, 100m, 100m, 0, 18, null, null)],
+            [new PagoVentaSync(1, 100m, null)], 100m, encf));
+
+    private async Task<AsignacionDto> AsignacionAsync(Guid id) =>
+        (await ConServicioAsync(s => s.ListarAsignacionesAsync(CancellationToken.None))).Single(a => a.Id == id);
+
+    [Fact]
+    public async Task Cajas_que_piden_a_la_vez_reciben_bloques_exclusivos()
+    {
+        var cajas = new[] { await RegistrarCajaAsync(), await RegistrarCajaAsync(), await RegistrarCajaAsync() };
+
+        // 12 solicitudes simultáneas (4 por caja) contra el mismo pool de E32.
+        var respuestas = await Task.WhenAll(cajas.SelectMany(c => Enumerable.Range(0, 4).Select(_ => SolicitarAsync(c.Http, TipoComprobanteFiscal.Consumo))));
+
+        var bloques = respuestas.Select(r => Assert.IsType<AsignacionSecuenciaSync>(r.Asignacion)).OrderBy(a => a.Desde).ToList();
+        Assert.Equal(12, bloques.Count);
+        Assert.All(bloques, b => Assert.Equal(500, b.Hasta - b.Desde + 1));
+        for (var i = 1; i < bloques.Count; i++)
+        {
+            Assert.Equal(bloques[i - 1].Hasta + 1, bloques[i].Desde);   // contiguos y sin solaparse
+        }
+
+        // Cada caja ve solo sus bloques.
+        var deLaPrimera = await cajas[0].Http.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
+        Assert.Equal(4, deLaPrimera!.Asignaciones.Count);
+        Assert.Contains(deLaPrimera.Parametros, p => p is { Tipo: 32, Habilitado: true, Cantidad: 500, Umbral: 100 });
+        Assert.Contains(deLaPrimera.Parametros, p => p is { Tipo: 45, Habilitado: false });
+    }
+
+    [Fact]
+    public async Task Repetir_la_solicitud_devuelve_la_misma_asignacion()
+    {
+        var (http, _) = await RegistrarCajaAsync();
+        var solicitud = Guid.CreateVersion7();
+
+        var primera = await SolicitarAsync(http, TipoComprobanteFiscal.Consumo, solicitud: solicitud);
+        var repetida = await SolicitarAsync(http, TipoComprobanteFiscal.Consumo, solicitud: solicitud);
+
+        Assert.Equal(primera.Asignacion, repetida.Asignacion);
+
+        // Con más restantes que el umbral no se asigna otra (la caja no acapara números).
+        var sobrada = await SolicitarAsync(http, TipoComprobanteFiscal.Consumo, restantes: 450);
+        Assert.Null(sobrada.Asignacion);
+        Assert.Contains("todavía tiene 450", sobrada.Error);
+    }
+
+    [Fact]
+    public async Task Sin_rango_se_informa_y_al_registrarlo_se_reparte_hasta_agotarlo()
+    {
+        await ConServicioAsync(async s =>
+        {
+            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.Gubernamental, null, true, 50, 10), CancellationToken.None);
+            return true;
+        });
+        var (http, _) = await RegistrarCajaAsync();
+
+        var sinRango = await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental);
+        Assert.Null(sinRango.Asignacion);
+        Assert.Contains("No hay secuencias E45", sinRango.Error);
+        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)),
+            a => a.Nivel == NivelAlerta.Error && a.Mensaje.Contains("E45"));
+
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Gubernamental, 1, 60, Vence), CancellationToken.None));
+        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)),
+            a => a.Nivel == NivelAlerta.Advertencia && a.Mensaje.Contains("Quedan 60 e-NCF E45"));
+
+        Assert.Equal((1L, 50L), ((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion! is var a1 ? (a1.Desde, a1.Hasta) : default));
+        Assert.Equal((51L, 60L), ((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion! is var a2 ? (a2.Desde, a2.Hasta) : default));
+        Assert.Null((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion);
+
+        var rango = Assert.Single(await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)), r => r.Tipo == TipoComprobanteFiscal.Gubernamental);
+        Assert.Equal("Agotado", rango.Estado);
+        Assert.Equal(0, rango.Disponibles);
+
+        // No se puede eliminar un rango del que ya se asignó; uno sin asignar sí.
+        await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s => { await s.EliminarRangoAsync(rango.Id, CancellationToken.None); return true; }));
+        var otro = await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Gubernamental, 61, 80, Vence), CancellationToken.None));
+        await ConServicioAsync(async s => { await s.EliminarRangoAsync(otro, CancellationToken.None); return true; });
+    }
+
+    [Fact]
+    public async Task Los_rangos_de_un_tipo_no_se_solapan()
+    {
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.NotaDebito, 100, 200, Vence), CancellationToken.None));
+
+        var error = await Assert.ThrowsAsync<DominioException>(() =>
+            ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.NotaDebito, 150, 300, Vence), CancellationToken.None)));
+        Assert.Contains("se solapa", error.Message);
+
+        // Otro tipo con los mismos números sí (son pools distintos).
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.GastosMenores, 150, 300, Vence), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Un_tipo_deshabilitado_solo_se_asigna_a_la_caja_que_lo_tiene_habilitado()
+    {
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.NotaCredito, 1, 1000, Vence), CancellationToken.None));
+        var (httpA, terminalA) = await RegistrarCajaAsync();
+        var (httpB, _) = await RegistrarCajaAsync();
+
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Error);
+
+        await ConServicioAsync(async s =>
+        {
+            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.NotaCredito, terminalA, true, 20, 5), CancellationToken.None);
+            return true;
+        });
+
+        var asignada = (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Asignacion!;
+        Assert.Equal(20, asignada.Hasta - asignada.Desde + 1);
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpB, TipoComprobanteFiscal.NotaCredito)).Error);
+
+        var parametros = await ConServicioAsync(s => s.ListarParametrosAsync(CancellationToken.None));
+        Assert.Contains(parametros, p => p.Tipo == TipoComprobanteFiscal.NotaCredito && p.TerminalId == terminalA && p.Cantidad == 20);
+
+        // Quitar el valor propio: la caja vuelve al general (deshabilitado).
+        await ConServicioAsync(async s => { await s.EliminarParametroCajaAsync(TipoComprobanteFiscal.NotaCredito, terminalA, CancellationToken.None); return true; });
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Error);
+    }
+
+    [Fact]
+    public async Task La_venta_confirma_su_e_ncf_y_se_rechazan_los_ajenos_repetidos_o_ausentes()
+    {
+        var producto = await CrearProductoAsync("SEC-1");
+        var (http, _) = await RegistrarCajaAsync();
+        var (httpOtra, _) = await RegistrarCajaAsync();
+        var mia = (await SolicitarAsync(http, TipoComprobanteFiscal.Consumo)).Asignacion!;
+        var ajena = (await SolicitarAsync(httpOtra, TipoComprobanteFiscal.Consumo)).Asignacion!;
+        var turno = Guid.CreateVersion7();
+        string ENcf(long n) => NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, n);
+
+        var resultados = await EnviarAsync(http,
+            AbrirTurno(turno, 1),
+            Vender(turno, producto, 2, 1, ENcf(mia.Desde)),
+            Vender(turno, producto, 3, 2, ENcf(ajena.Desde)),
+            Vender(turno, producto, 4, 3, ENcf(mia.Desde)),
+            Vender(turno, producto, 5, 4, null),
+            Vender(turno, producto, 6, 5, "E310000000001", tipo: 31, documento: "101000001"),
+            Vender(turno, producto, 7, 6, ENcf(mia.Desde + 1)));
+
+        Assert.Equal(
+            [EstadosOperacionSync.Procesada, EstadosOperacionSync.Procesada, EstadosOperacionSync.Rechazada, EstadosOperacionSync.Rechazada,
+             EstadosOperacionSync.Rechazada, EstadosOperacionSync.Rechazada, EstadosOperacionSync.Procesada],
+            resultados.Select(r => r.Estado));
+        Assert.Contains("no pertenece a ninguna secuencia asignada", resultados[2].Error);
+        Assert.Contains("ya fue usado", resultados[3].Error);
+        Assert.Contains("sin e-NCF", resultados[4].Error);
+        Assert.Contains("no pertenece", resultados[5].Error);
+
+        var asignacion = await AsignacionAsync(mia.Id);
+        Assert.Equal(2, asignacion.Usadas);
+        Assert.Equal(mia.Desde + 1, asignacion.UltimaUsada);
+
+        await using var alcance = servidor.Services.CreateAsyncScope();
+        var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
+        var primerENcf = ENcf(mia.Desde);
+        var venta = await db.Ventas.SingleAsync(v => v.ENcf == primerENcf);
+        Assert.Equal(Vence, venta.ENcfVence);
+        Assert.Equal(4, await db.OperacionesRecibidas.CountAsync(o => o.Estado == EstadoOperacionRecibida.Rechazada && o.TerminalId == venta.TerminalId));
+    }
+
+    [Fact]
+    public async Task El_latido_informa_el_consumo_y_la_baja_congela_para_conciliar()
+    {
+        var producto = await CrearProductoAsync("SEC-2");
+        var (http, terminalId) = await RegistrarCajaAsync();
+        var (httpOtra, _) = await RegistrarCajaAsync();
+        var bloque = (await SolicitarAsync(http, TipoComprobanteFiscal.Consumo)).Asignacion!;
+        var ajeno = (await SolicitarAsync(httpOtra, TipoComprobanteFiscal.Consumo)).Asignacion!;
+        var turno = Guid.CreateVersion7();
+
+        // Llegan 2 ventas; la caja informa que usó 5 números (3 siguen sin llegar).
+        await EnviarAsync(http,
+            AbrirTurno(turno, 1),
+            Vender(turno, producto, 2, 1, NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, bloque.Desde)),
+            Vender(turno, producto, 3, 2, NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, bloque.Desde + 1)));
+        var latido = await http.PostAsJsonAsync(RutasApi.Latido, new LatidoRequest("0.1.0", 3, DateTimeOffset.UtcNow, 50_000,
+            [new ConsumoSecuenciaSync(bloque.Id, bloque.Desde + 4), new ConsumoSecuenciaSync(ajeno.Id, ajeno.Hasta)]));
+        latido.EnsureSuccessStatusCode();
+
+        var antes = await AsignacionAsync(bloque.Id);
+        Assert.Equal(bloque.Desde + 4, antes.UltimaReportada);
+        Assert.Equal(bloque.Hasta - bloque.Desde - 4, antes.Restantes);
+        Assert.Null((await AsignacionAsync(ajeno.Id)).UltimaReportada);   // una caja no puede informar por otra
+
+        await servidor.EjecutarAsync<ITerminalService>(s => s.DarDeBajaAsync(terminalId, CancellationToken.None));
+        Assert.Equal(EstadoAsignacion.Congelada, (await AsignacionAsync(bloque.Id)).Estado);
+        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)), a => a.Mensaje.Contains("pendientes de conciliar"));
+
+        var conciliada = await ConServicioAsync(s => s.ConciliarAsync(bloque.Id, CancellationToken.None));
+
+        Assert.Equal(EstadoAsignacion.Conciliada, conciliada.Estado);
+        Assert.Equal(2, conciliada.Usadas);
+        Assert.Equal(3, conciliada.Inciertas);
+        Assert.Equal(bloque.Desde + 5, conciliada.AnularDesde);
+        Assert.Equal(bloque.Hasta, conciliada.AnularHasta);
+        Assert.NotNull(conciliada.ConciliadaEn);
+        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)), a => a.Mensaje.Contains("ANECF"));
+
+        // La caja dada de baja ya no recibe secuencias.
+        Assert.False((await http.GetAsync(RutasApi.Secuencias)).IsSuccessStatusCode);
+    }
+}

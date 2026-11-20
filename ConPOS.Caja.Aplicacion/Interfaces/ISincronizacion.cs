@@ -3,6 +3,8 @@ using ConPOS.Comun.Contratos.Sincronizacion;
 namespace ConPOS.Caja.Aplicacion.Interfaces;
 
 /// <summary>Resultado de una sincronización, para mostrar en la caja.</summary>
+/// <param name="SecuenciasRecibidas">Bloques de e-NCF nuevos que recibió la caja.</param>
+/// <param name="Avisos">Lo que no impide sincronizar pero hay que atender (ej. el servidor no tiene más e-NCF).</param>
 public sealed record ResultadoSincronizacionDto(
     bool Exitosa,
     string Mensaje,
@@ -10,7 +12,9 @@ public sealed record ResultadoSincronizacionDto(
     int Rechazadas,
     int Recibidos,
     int Pendientes,
-    DateTimeOffset Fecha);
+    DateTimeOffset Fecha,
+    int SecuenciasRecibidas = 0,
+    IReadOnlyList<string>? Avisos = null);
 
 public sealed record OperacionRechazadaDto(Guid Id, long Secuencia, string Tipo, DateTimeOffset Fecha, string? Error);
 

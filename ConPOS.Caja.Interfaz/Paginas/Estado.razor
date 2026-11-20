@@ -5,6 +5,7 @@
 @inject IPosLocal Pos
 @inject IMotorSincronizacion Sincronizacion
 @inject IAlmacenSincronizacion AlmacenSincronizacion
+@inject ISecuenciasLocales Secuencias
 
 <MudText Typo="Typo.h4" Class="mb-6">Estado de la caja</MudText>
 
@@ -91,8 +92,12 @@ else
         {
             <MudAlert Severity="@(u.Exitosa ? Severity.Success : Severity.Warning)" Class="mt-3" Dense="true">
                 @u.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") · @u.Mensaje
-                (enviadas: @u.Enviadas · recibidos: @u.Recibidos)
+                (enviadas: @u.Enviadas · recibidos: @u.Recibidos@(u.SecuenciasRecibidas > 0 ? $" · bloques de e-NCF nuevos: {u.SecuenciasRecibidas}" : ""))
             </MudAlert>
+            @foreach (var aviso in u.Avisos ?? [])
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-2" Dense="true">@aviso</MudAlert>
+            }
         }
         @if (_rechazadas.Count > 0)
         {
@@ -112,6 +117,40 @@ else
     </MudPaper>
 }
 
+@if (_estado is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4 mt-6">
+        <MudText Typo="Typo.h6" Class="mb-2">Secuencias e-NCF de esta caja</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            El servidor asigna a la caja bloques exclusivos de comprobantes; cada venta usa el siguiente sin necesidad de conexión.
+            Cuando quedan pocos, la caja pide más al sincronizar.
+        </MudText>
+        @if (_secuencias.Count == 0)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true">
+                La caja no tiene e-NCF disponibles: no puede cobrar ventas hasta recibirlos. Sincronice con el servidor.
+            </MudAlert>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>Comprobante</th><th>Disponibles</th><th>Próximo e-NCF</th><th>Vence</th></tr></thead>
+                <tbody>
+                    @foreach (var s in _secuencias)
+                    {
+                        <tr>
+                            <td>@TiposComprobante.Codigo(s.Tipo) · @TiposComprobante.Nombre(s.Tipo)</td>
+                            <td>@s.Restantes.ToString("N0")</td>
+                            <td style="font-family: monospace;">@s.ProximoENcf</td>
+                            <td>@(s.Vence?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
 @code {
     private static readonly TimeSpan DesfaseMaximo = TimeSpan.FromMinutes(5);
     private EstadoConexionDto? _estado;
@@ -119,6 +158,7 @@ else
     private string? _mensajeActualizacion;
     private int _pendientes;
     private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
+    private IReadOnlyList<SecuenciaDisponibleDto> _secuencias = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -132,6 +172,7 @@ else
     {
         _pendientes = await Pos.ContarOperacionesPendientesAsync(CancellationToken.None);
         _rechazadas = await AlmacenSincronizacion.ListarRechazadasAsync(CancellationToken.None);
+        _secuencias = await Secuencias.ResumirAsync(CancellationToken.None);
     }
 
     private async Task SincronizarAsync() => await Sincronizacion.SincronizarAhoraAsync(CancellationToken.None);

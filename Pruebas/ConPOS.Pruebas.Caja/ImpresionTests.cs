@@ -10,8 +10,10 @@ public sealed class ImpresionTests
 {
     private static readonly EncabezadoDocumento Encabezado = new("Ferretería El Constructor", "101000001", "Av. Duarte 123, Santo Domingo", "809-555-0000", "Centro", 2);
 
-    private static DocumentoVentaDto Documento(bool copia = false) => new(
-        Encabezado, "C2-000045", DateTimeOffset.UtcNow, "cajero", "Consumidor final", null, TipoComprobanteFiscal.Consumo, null,
+    private static DocumentoVentaDto Documento(bool copia = false, DateOnly? vence = null) => new(
+        Encabezado, "C2-000045", DateTimeOffset.UtcNow, "cajero", "Consumidor final", vence is null ? null : "101000002",
+        vence is null ? TipoComprobanteFiscal.Consumo : TipoComprobanteFiscal.CreditoFiscal,
+        vence is null ? "E320000000045" : "E310000000007", vence,
         [
             new LineaDocumentoDto("CEM-425", "Cemento gris Portland 42.5 kg tipo I para construcción general", 10, "FUNDA", 520m, 10, 520m, 4680m, TasaItbis.General),
             new LineaDocumentoDto("MAN-01", "Manual de plomería", 1, "UND", 250m, 0, 0, 250m, TasaItbis.Exento),
@@ -21,6 +23,18 @@ public sealed class ImpresionTests
         713.90m, 4930m,
         [new PagoDocumentoDto("Efectivo", 5000m, null)],
         70m, copia);
+
+    [Fact]
+    public void El_ticket_lleva_el_e_ncf_y_el_vencimiento_solo_si_el_tipo_lo_tiene()
+    {
+        var consumo = FormateadorTicket.Venta(Documento(), 42).ComoTexto();
+        Assert.Contains("E320000000045", consumo);
+        Assert.DoesNotContain("Válido hasta", consumo);
+
+        var creditoFiscal = FormateadorTicket.Venta(Documento(vence: new DateOnly(2027, 12, 31)), 42).ComoTexto();
+        Assert.Contains("E310000000007", creditoFiscal);
+        Assert.Contains("31/12/2027", creditoFiscal);
+    }
 
     [Theory]
     [InlineData(32)]

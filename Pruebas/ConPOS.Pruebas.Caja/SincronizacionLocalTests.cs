@@ -3,8 +3,10 @@ using ConPOS.Caja.Aplicacion.Servicios;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Pruebas.Infraestructura;
 using Microsoft.EntityFrameworkCore;
@@ -115,6 +117,32 @@ public sealed class SincronizacionLocalTests : IAsyncLifetime
         Assert.Equal(0, await Almacen.ContarPendientesAsync(CancellationToken.None));
         var rechazada = Assert.Single(await Almacen.ListarRechazadasAsync(CancellationToken.None));
         Assert.Equal("El turno pertenece a otra caja.", rechazada.Error);
+    }
+
+    [Fact]
+    public async Task Recibir_asignaciones_otra_vez_no_reinicia_lo_consumido()
+    {
+        var secuencias = _caja.Obtener<ISecuenciasLocales>();
+        var vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+        var primera = new AsignacionSecuenciaSync(Guid.CreateVersion7(), 32, 1, 100, vence);
+
+        Assert.Equal(1, await secuencias.GuardarAsignacionesAsync([primera], CancellationToken.None));
+        Assert.Empty(await secuencias.ObtenerConsumoAsync(CancellationToken.None));
+
+        // La caja usó 30 números (lo hace la venta); el servidor vuelve a mandar la misma asignación y una nueva.
+        await using (var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync())
+        {
+            await db.SecuenciasNcf.Where(s => s.Id == primera.Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.Siguiente, 31));
+        }
+
+        var segunda = new AsignacionSecuenciaSync(Guid.CreateVersion7(), 32, 101, 200, vence);
+        Assert.Equal(1, await secuencias.GuardarAsignacionesAsync([primera, segunda], CancellationToken.None));
+
+        Assert.Equal(170, await secuencias.ContarRestantesAsync(TipoComprobanteFiscal.Consumo, CancellationToken.None));
+        var consumo = Assert.Single(await secuencias.ObtenerConsumoAsync(CancellationToken.None));
+        Assert.Equal((primera.Id, 30L), (consumo.AsignacionId, consumo.UltimaUsada));
+        var resumen = Assert.Single(await secuencias.ResumirAsync(CancellationToken.None));
+        Assert.Equal("E320000000031", resumen.ProximoENcf);
     }
 
     [Fact]

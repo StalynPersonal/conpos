@@ -4,43 +4,15 @@ namespace ConPOS.Comun.Fiscal.Comprobantes;
 
 /// <summary>
 /// Formato del e-NCF: la letra E, el tipo de comprobante (2 dígitos) y la secuencia (10 dígitos).
-/// Ejemplo: E310000000001.
+/// Ejemplo: E310000000001. La regla vive en el dominio (<see cref="NumeroENcf"/>) porque también la
+/// usan la caja al vender y el servidor al recibir la venta.
 /// </summary>
 public static class FormatoENcf
 {
-    public const int Longitud = 13;
-    public const long SecuenciaMaxima = 9_999_999_999;
+    public const int Longitud = NumeroENcf.Longitud;
+    public const long SecuenciaMaxima = NumeroENcf.SecuenciaMaxima;
 
-    public static string Formatear(TipoComprobanteFiscal tipo, long secuencia)
-    {
-        if (!Enum.IsDefined(tipo))
-        {
-            throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de comprobante no reconocido.");
-        }
+    public static string Formatear(TipoComprobanteFiscal tipo, long secuencia) => NumeroENcf.Formatear(tipo, secuencia);
 
-        if (secuencia is < 1 or > SecuenciaMaxima)
-        {
-            throw new ArgumentOutOfRangeException(nameof(secuencia), secuencia, "La secuencia debe estar entre 1 y 9999999999.");
-        }
-
-        return $"E{(int)tipo:00}{secuencia:D10}";
-    }
-
-    public static bool EsValido(string? valor)
-    {
-        if (valor is not { Length: Longitud } || valor[0] != 'E')
-        {
-            return false;
-        }
-
-        var digitos = valor.AsSpan(1);
-        if (digitos.IndexOfAnyExceptInRange('0', '9') >= 0)
-        {
-            return false;
-        }
-
-        var tipo = int.Parse(digitos[..2]);
-        var secuencia = long.Parse(digitos[2..]);
-        return Enum.IsDefined(typeof(TipoComprobanteFiscal), tipo) && secuencia >= 1;
-    }
+    public static bool EsValido(string? valor) => NumeroENcf.TryLeer(valor, out _, out _);
 }

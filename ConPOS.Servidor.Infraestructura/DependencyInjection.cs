@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<ITurnoRepository, TurnoRepository>();
         services.AddScoped<IMovimientoCajaRepository, MovimientoCajaRepository>();
         services.AddScoped<ISincronizacionRepository, SincronizacionRepository>();
+        services.AddScoped<ISecuenciaRepository, SecuenciaRepository>();
 
         return services;
     }

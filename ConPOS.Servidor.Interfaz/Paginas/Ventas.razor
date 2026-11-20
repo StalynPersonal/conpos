@@ -11,7 +11,7 @@
 <MudPaper Outlined="true">
     <MudSimpleTable Hover="true" Dense="true">
         <thead>
-            <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
+            <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>e-NCF</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
         </thead>
         <tbody>
             @if (_ventas.Count == 0)
@@ -27,6 +27,7 @@
                     <td>@v.Usuario</td>
                     <td>@v.Cliente</td>
                     <td>E@((int)v.TipoComprobante)</td>
+                    <td style="font-family: monospace;">@(v.ENcf ?? "—")</td>
                     <td>@v.FormasPago</td>
                     <td style="text-align:right">@v.Total.ToString("N2")</td>
                 </tr>

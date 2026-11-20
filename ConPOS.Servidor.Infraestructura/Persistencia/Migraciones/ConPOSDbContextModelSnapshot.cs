@@ -731,6 +731,233 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("sucursales", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.AsignacionSecuencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long?>("AnularDesde")
+                        .HasColumnType("bigint")
+                        .HasColumnName("anular_desde");
+
+                    b.Property<long?>("AnularHasta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("anular_hasta");
+
+                    b.Property<DateTimeOffset>("AsignadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asignada_en");
+
+                    b.Property<DateTimeOffset?>("ConciliadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conciliada_en");
+
+                    b.Property<string>("ConciliadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("conciliada_por");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<long>("Desde")
+                        .HasColumnType("bigint")
+                        .HasColumnName("desde");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<long>("Hasta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hasta");
+
+                    b.Property<long?>("Inciertas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("inciertas");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<Guid>("RangoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rango_id");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitud_id");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<long?>("UltimaReportada")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultima_reportada");
+
+                    b.Property<long?>("UltimaUsada")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultima_usada");
+
+                    b.Property<long>("Usadas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("usadas");
+
+                    b.Property<DateOnly>("Vencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimiento");
+
+                    b.HasKey("Id")
+                        .HasName("pk_asignaciones_secuencia");
+
+                    b.HasIndex("Estado")
+                        .HasDatabaseName("ix_asignaciones_secuencia_estado");
+
+                    b.HasIndex("RangoId")
+                        .HasDatabaseName("ix_asignaciones_secuencia_rango_id");
+
+                    b.HasIndex("SolicitudId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_asignaciones_secuencia_solicitud_id");
+
+                    b.HasIndex("TerminalId", "Tipo", "Desde")
+                        .HasDatabaseName("ix_asignaciones_secuencia_terminal_id_tipo_desde");
+
+                    b.ToTable("asignaciones_secuencia", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ParametroSecuencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer")
+                        .HasColumnName("cantidad");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Habilitado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("habilitado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<Guid?>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<int>("Umbral")
+                        .HasColumnType("integer")
+                        .HasColumnName("umbral");
+
+                    b.HasKey("Id")
+                        .HasName("pk_parametros_secuencia");
+
+                    b.HasIndex("TerminalId")
+                        .HasDatabaseName("ix_parametros_secuencia_terminal_id");
+
+                    b.HasIndex("Tipo", "TerminalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_parametros_secuencia_tipo_terminal_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("Tipo", "TerminalId"), false);
+
+                    b.ToTable("parametros_secuencia", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.RangoSecuencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<long>("Desde")
+                        .HasColumnType("bigint")
+                        .HasColumnName("desde");
+
+                    b.Property<long>("Hasta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hasta");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<long>("SiguienteLibre")
+                        .HasColumnType("bigint")
+                        .HasColumnName("siguiente_libre");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<DateOnly>("Vencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimiento");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rangos_secuencia");
+
+                    b.HasIndex("Tipo", "Desde")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rangos_secuencia_tipo_desde");
+
+                    b.ToTable("rangos_secuencia", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Inventario.ConteoInventario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1686,6 +1913,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(13)")
                         .HasColumnName("e_ncf");
 
+                    b.Property<DateOnly?>("ENcfVence")
+                        .HasColumnType("date")
+                        .HasColumnName("e_ncf_vence");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
@@ -1737,6 +1968,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_ventas");
+
+                    b.HasIndex("ENcf")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ventas_e_ncf");
 
                     b.HasIndex("Fecha")
                         .HasDatabaseName("ix_ventas_fecha");
@@ -1816,6 +2051,32 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_almacenes_sucursales_sucursal_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.AsignacionSecuencia", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Fiscal.RangoSecuencia", null)
+                        .WithMany()
+                        .HasForeignKey("RangoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_asignaciones_secuencia_rangos_secuencia_rango_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_asignaciones_secuencia_terminales_terminal_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Fiscal.ParametroSecuencia", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Terminales.Terminal", null)
+                        .WithMany()
+                        .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_parametros_secuencia_terminales_terminal_id");
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Inventario.ConteoInventario", b =>

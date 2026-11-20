@@ -21,6 +21,12 @@ public static class RutasApi
 
     /// <summary>GET {Cambios}/{entidad}?desde=N&amp;limite=M: cambios con versión mayor que el cursor de la caja.</summary>
     public const string Cambios = Sincronizacion + "/cambios";
+
+    /// <summary>GET: bloques de e-NCF activos de la caja y los parámetros de asignación que le aplican.</summary>
+    public const string Secuencias = "/api/secuencias";
+
+    /// <summary>POST: la caja pide un bloque nuevo de un tipo (asignación de secuencia e-NCF).</summary>
+    public const string SolicitarSecuencia = Secuencias + "/solicitar";
 }
 
 /// <summary>Entidades que la caja recibe del servidor, en el orden en que deben aplicarse.</summary>

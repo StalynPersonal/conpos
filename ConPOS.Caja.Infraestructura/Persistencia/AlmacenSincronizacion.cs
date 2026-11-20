@@ -212,7 +212,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
             l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
         v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
-        v.Total);
+        v.Total,
+        v.ENcf);
 
     private static TurnoSync Mapear(Turno t, bool incluirCierre) => new(
         t.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn,

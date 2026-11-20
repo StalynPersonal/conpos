@@ -20,7 +20,8 @@ public interface IPosLocal
 
     /// <summary>
     /// En una transacción: toma el siguiente número de venta de la caja, crea la venta con
-    /// <paramref name="crear"/>, registra la salida de inventario de cada línea y la operación pendiente.
+    /// <paramref name="crear"/>, le asigna el próximo e-NCF de su tipo, registra la salida de inventario
+    /// de cada línea y la operación pendiente. Sin e-NCF disponible no se guarda nada.
     /// </summary>
     Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, CancellationToken cancellationToken);
 

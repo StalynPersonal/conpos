@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 7)
+Última actualización: 20/11/2026 (fase 8)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -10,8 +10,102 @@
 | 4 | Productos, unidades, conversiones y precios | Completa |
 | 5 | Inventario | Completa |
 | 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Completa |
-| 7 | Sincronización Push/Pull — **MVP: 1 caja + servidor** | **Completa** |
-| 8 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 7 | Sincronización Push/Pull — MVP: 1 caja + servidor | Completa |
+| 8 | Asignación de secuencia e-NCF | **Completa** |
+| 9 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 8 — qué quedó hecho
+
+**Dominio (compartido)**
+- `RangoSecuencia`: rango autorizado por la DGII. Reparte bloques contiguos desde `SiguienteLibre` y no
+  admite solapes ni vencidos.
+- `AsignacionSecuencia`: bloque exclusivo de una caja.
+  - Lleva el uso confirmado y lo que informa la caja.
+  - Estados: activa, agotada, congelada y conciliada.
+  - La conciliación separa usadas, inciertas y libres para ANECF.
+- `ParametroSecuencia`: tamaño y umbral por tipo, general o propio de una caja.
+- `NumeroENcf`, que comparten caja y servidor, y `HoraDominicana` (UTC−4).
+- La venta guarda `ENcfVence` y solo acepta un e-NCF de su tipo, una sola vez.
+
+**Servidor**
+- Migración `SecuenciasNcf`:
+  - Tablas nuevas `rangos_secuencia`, `asignaciones_secuencia` y `parametros_secuencia`.
+  - En `ventas`, columna `e_ncf_vence` e índice único de `e_ncf`.
+- API para la caja (con su token):
+  - `GET /api/secuencias`: bloques activos y parámetros.
+  - `POST /api/secuencias/solicitar`: idempotente por `SolicitudId`.
+- La asignación se hace con **bloqueo de fila** (`SELECT … FOR UPDATE`): dos cajas nunca reciben los
+  mismos números (ADR 0010).
+- Al recibir una venta se verifica su e-NCF:
+  - Pertenece a un bloque de esa caja y del mismo tipo.
+  - No está repetido.
+  - Está vigente en la fecha de la venta.
+  - Si cumple, el uso queda confirmado; si no, la venta se rechaza con el motivo.
+- El latido informa hasta qué número usó la caja cada bloque.
+- Dar de baja una caja congela sus bloques.
+- Panel:
+  - **Secuencias e-NCF** (página nueva):
+    - Rangos: registrar, % de consumo y eliminar los que no tienen nada asignado.
+    - Asignaciones por caja, con la acción "Conciliar".
+    - Parámetros generales y por caja.
+    - Alertas.
+  - **Dashboard:** muestra también las alertas de secuencias.
+  - **Ventas:** columna e-NCF.
+
+**Caja**
+- Migración `SecuenciasNcf`: tabla `secuencias_ncf`; en `ventas`, columna `ENcfVence` e índice único de `ENcf`.
+- **La venta toma su e-NCF en la misma transacción** que el número, el inventario y el outbox.
+  - Usa el bloque vigente que vence primero.
+  - Sin e-NCF del tipo no se cobra y no se guarda nada; el carrito queda intacto.
+- La sincronización:
+  1. Baja los bloques activos.
+  2. Pide uno nuevo por cada tipo habilitado que esté en el umbral o por debajo.
+  3. Informa el consumo en el latido.
+  4. Si el servidor no tiene números, lo muestra como aviso.
+- Pantallas:
+  - Diálogo de cliente: e-NCF disponibles de cada tipo.
+  - Estado: tabla de secuencias (disponibles, próximo e-NCF, vencimiento) y avisos de la última sincronización.
+- Ticket y factura carta: "Válido hasta" en los tipos que llevan vencimiento (no en E32 ni E34, según los XSD).
+
+## Verificación (fase 8)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **218 pruebas correctas** (105 Dominio, 56 Caja, 51 Servidor, 6 Integración). Destacadas:
+  - **Asignación simultánea:** 12 solicitudes al mismo tiempo desde 3 cajas reciben bloques contiguos y sin
+    solaparse. Sin el `FOR UPDATE`, la prueba falla (comprobado).
+  - **Idempotencia:** repetir una solicitud devuelve la misma asignación. Una caja con más restantes que el
+    umbral no recibe otra.
+  - **Rangos:**
+    - Sin rango vigente: la respuesta trae el motivo y aparece una alerta.
+    - Al registrar uno, se reparte hasta agotarlo; el último bloque puede ser más chico.
+    - Los rangos de un mismo tipo no se solapan.
+  - **Parámetros por caja:** un tipo deshabilitado se asigna solo a la caja que lo tiene habilitado. Al
+    quitar el valor propio, la caja vuelve al general.
+  - **Al recibir ventas:** se confirma el e-NCF propio y se rechazan el de otra caja, el repetido, el que
+    falta y el que no está asignado.
+  - **Baja y conciliación:**
+    - El latido informa el consumo; una caja no puede informar por otra.
+    - La baja congela los bloques.
+    - Conciliar da 2 usadas, 3 inciertas y el tramo libre para ANECF.
+  - **Caja:**
+    - Las ventas toman números consecutivos de su tipo.
+    - Sin E45 no se guarda nada.
+    - Se usa primero el bloque que vence antes y nunca uno vencido.
+    - Recibir de nuevo una asignación no reinicia su consumo.
+  - **Integración (caja SQLite real + servidor PostgreSQL real):**
+    - Al registrarse, la caja recibe un bloque E32 de 500 y uno E31 de 100.
+    - La venta sin conexión llega al servidor con el mismo e-NCF, y el panel muestra 1 usada.
+    - Con bloques de 3 y umbral 1, 5 ventas E31 seguidas piden bloques nuevos solas, sin repetir números.
+- Ejecución real:
+  - El servidor aplicó la migración `SecuenciasNcf` en la base de desarrollo.
+  - `/api/secuencias` responde 401 sin token y `/admin/secuencias` redirige al login.
+  - La caja de escritorio arrancó y aplicó su migración en `C:\ProgramData\ConPOS\Caja\datos\caja.db`.
+
+## Pendiente de las secuencias para fases posteriores
+
+- Envío del ANECF (libres de cajas dadas de baja y rangos vencidos sin asignar) y estados fiscales (fase 9).
+- E34 para devoluciones en la caja (fase 10); E41 y E43 emitidos desde el servidor (fase 11).
+- Bloquear la emisión si el reloj de la caja está muy desfasado (hoy solo se alerta).
 
 ## Fase 7 — qué quedó hecho
 
@@ -83,7 +177,7 @@
 
 ## Pendiente de la sincronización para fases posteriores
 
-- Asignación de secuencias e-NCF en la sincronización (fase 8) y estados fiscales hacia la caja (fase 9).
+- ~~Asignación de secuencias e-NCF en la sincronización~~: resuelto en la fase 8. Estados fiscales hacia la caja (fase 9).
 - Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox (fase 10).
 - Configuración de la empresa y la sucursal hacia la caja. Hoy solo se envían al registrarla.
 - Purga de lo ya sincronizado en SQLite (retención).
@@ -161,7 +255,7 @@
 ## Pendiente del POS para fases posteriores
 
 - ~~Catálogo, usuarios y existencias hacia la caja~~: resuelto en la fase 7.
-- Asignación del e-NCF a cada venta (fase 8). Firma, QR y código de seguridad en el ticket (fase 9).
+- ~~Asignación del e-NCF a cada venta~~: resuelto en la fase 8. Firma, QR y código de seguridad en el ticket (fase 9).
 - Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
   conduces (fase 10).
 - Suspender y recuperar una venta en curso.

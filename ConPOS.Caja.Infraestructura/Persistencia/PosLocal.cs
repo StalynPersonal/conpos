@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Turnos;
@@ -59,6 +60,11 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
 
             var ultimo = await db.Ventas.Where(v => v.TerminalId == configuracion.TerminalId).MaxAsync(v => (long?)v.Numero, cancellationToken) ?? 0;
             var venta = crear(ultimo + 1);
+
+            // El e-NCF sale del bloque asignado a esta caja en la misma transacción: si algo falla, el
+            // número no se consume; si se confirma, no se vuelve a usar (ADR 0010).
+            var (encf, vence) = await SecuenciasLocales.TomarAsync(db, venta.TipoComprobante, HoraDominicana.Fecha(venta.Fecha), cancellationToken);
+            venta.AsignarENcf(encf, vence);
             db.Ventas.Add(venta);
 
             // Salida de inventario por línea. El Id del movimiento es el de la línea: así el servidor

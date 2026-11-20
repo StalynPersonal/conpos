@@ -1,8 +1,10 @@
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Comun.Dominio.Fiscal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -27,7 +29,8 @@ public sealed class CacheTokenServidor(TimeProvider reloj) : ICacheTokenServidor
 
 /// <summary>
 /// Una sincronización completa (flujo 3.13): verifica servidor y versión, sube el outbox (solo lo
-/// confirmado deja de estar pendiente), baja los cambios por entidad con su cursor y envía el latido.
+/// confirmado deja de estar pendiente), baja los cambios por entidad con su cursor, pide e-NCF si
+/// quedan pocos (flujo 3.12) y envía el latido.
 /// </summary>
 public sealed class SincronizacionService(
     IRegistroCajaService registro,
@@ -35,6 +38,7 @@ public sealed class SincronizacionService(
     IClienteServidor cliente,
     IAlmacenLocal almacenLocal,
     IAlmacenSincronizacion almacen,
+    ISecuenciasLocales secuencias,
     ICacheTokenServidor cacheToken,
     IInformacionCaja informacion,
     ISesionCaja sesion,
@@ -62,7 +66,8 @@ public sealed class SincronizacionService(
             return await ResultadoAsync(false, "Esta caja debe actualizarse: la sincronización queda detenida hasta entonces (se puede seguir vendiendo).", 0, 0, 0, cancellationToken);
         }
 
-        int enviadas = 0, rechazadas = 0, recibidos = 0;
+        int enviadas = 0, rechazadas = 0, recibidos = 0, secuenciasRecibidas = 0;
+        var avisos = new List<string>();
         try
         {
             (enviadas, rechazadas) = await SubirAsync(cancellationToken);
@@ -72,20 +77,56 @@ public sealed class SincronizacionService(
             }
 
             await VerificarSesionAsync(cancellationToken);
+            secuenciasRecibidas = await AsignarSecuenciasAsync(avisos, cancellationToken);
 
             var pendientes = await almacen.ContarPendientesAsync(cancellationToken);
+            var consumo = await secuencias.ObtenerConsumoAsync(cancellationToken);
             await LlamarAsync(token => cliente.EnviarLatidoAsync(
-                token, new LatidoRequest(informacion.VersionLocal, pendientes, reloj.GetUtcNow(), informacion.DiscoLibreMb), cancellationToken), cancellationToken);
+                token, new LatidoRequest(informacion.VersionLocal, pendientes, reloj.GetUtcNow(), informacion.DiscoLibreMb, consumo), cancellationToken), cancellationToken);
         }
         catch (ErrorSincronizacion ex)
         {
-            return await ResultadoAsync(false, ex.Message, enviadas, rechazadas, recibidos, cancellationToken);
+            return await ResultadoAsync(false, ex.Message, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos);
         }
 
         var mensaje = rechazadas > 0
             ? $"Sincronizada con {rechazadas} operación(es) rechazada(s) por el servidor: revise Estado."
-            : "Sincronizada.";
-        return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken);
+            : avisos.Count > 0 ? "Sincronizada con avisos: revise Estado." : "Sincronizada.";
+        return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos);
+    }
+
+    /// <summary>
+    /// Asignación de secuencia e-NCF (flujo 3.12). Primero baja las asignaciones activas: si una solicitud
+    /// anterior se asignó pero la respuesta no llegó, aparece aquí y no se pide de nuevo. Después, por cada
+    /// tipo habilitado con restantes en el umbral o por debajo, pide un bloque nuevo.
+    /// </summary>
+    private async Task<int> AsignarSecuenciasAsync(List<string> avisos, CancellationToken cancellationToken)
+    {
+        var estado = await LlamarAsync(token => cliente.ObtenerSecuenciasAsync(token, cancellationToken), cancellationToken);
+        var recibidas = await secuencias.GuardarAsignacionesAsync(estado.Asignaciones, cancellationToken);
+
+        foreach (var parametro in estado.Parametros.Where(p => p.Habilitado))
+        {
+            var tipo = (TipoComprobanteFiscal)parametro.Tipo;
+            var restantes = await secuencias.ContarRestantesAsync(tipo, cancellationToken);
+            if (restantes > parametro.Umbral)
+            {
+                continue;
+            }
+
+            var respuesta = await LlamarAsync(token => cliente.SolicitarSecuenciaAsync(
+                token, new SolicitarSecuenciaRequest(Guid.CreateVersion7(), parametro.Tipo, restantes), cancellationToken), cancellationToken);
+            if (respuesta.Asignacion is { } asignacion)
+            {
+                recibidas += await secuencias.GuardarAsignacionesAsync([asignacion], cancellationToken);
+            }
+            else
+            {
+                avisos.Add(respuesta.Error ?? $"El servidor no asignó e-NCF {TiposComprobante.Codigo(tipo)}.");
+            }
+        }
+
+        return recibidas;
     }
 
     private async Task<(int Enviadas, int Rechazadas)> SubirAsync(CancellationToken cancellationToken)
@@ -220,8 +261,10 @@ public sealed class SincronizacionService(
     }
 
     private async Task<ResultadoSincronizacionDto> ResultadoAsync(
-        bool exitosa, string mensaje, int enviadas, int rechazadas, int recibidos, CancellationToken cancellationToken) =>
-        new(exitosa, mensaje, enviadas, rechazadas, recibidos, await almacen.ContarPendientesAsync(cancellationToken), reloj.GetUtcNow());
+        bool exitosa, string mensaje, int enviadas, int rechazadas, int recibidos, CancellationToken cancellationToken,
+        int secuenciasRecibidas = 0, IReadOnlyList<string>? avisos = null) =>
+        new(exitosa, mensaje, enviadas, rechazadas, recibidos, await almacen.ContarPendientesAsync(cancellationToken), reloj.GetUtcNow(),
+            secuenciasRecibidas, avisos ?? []);
 
     private sealed class ErrorSincronizacion(string mensaje) : Exception(mensaje);
 }

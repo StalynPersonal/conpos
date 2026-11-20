@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Sincronizacion;
 using ConPOS.Comun.Dominio.Turnos;
@@ -22,6 +24,9 @@ public sealed class SincronizacionTests(ServidorPruebas servidor) : IClassFixtur
 {
     private Guid _almacen, _und, _detalle;
 
+    /// <summary>Próximo número de la secuencia E32 asignada a la caja de la prueba.</summary>
+    private long _proximoENcf;
+
     public async Task InitializeAsync()
     {
         await servidor.ConfigurarSiFaltaAsync();
@@ -32,6 +37,7 @@ public sealed class SincronizacionTests(ServidorPruebas servidor) : IClassFixtur
             .Single(u => u.Codigo == "UND").Id;
         _detalle = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<ListaPrecioDto>>(s => s.ListarListasPrecioAsync(true, CancellationToken.None)))
             .Single(l => l.EsPredeterminada).Id;
+        await servidor.AsegurarRangoAsync(TipoComprobanteFiscal.Consumo);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -48,6 +54,11 @@ public sealed class SincronizacionTests(ServidorPruebas servidor) : IClassFixtur
         var token = await (await http.PostAsJsonAsync(RutasApi.TokenTerminal, new TokenTerminalRequest(id, registro!.Secreto, "0.1.0")))
             .Content.ReadFromJsonAsync<TokenTerminalResponse>();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
+
+        // La caja recibe su bloque de e-NCF E32 (asignación de secuencia).
+        var asignacion = await (await http.PostAsJsonAsync(RutasApi.SolicitarSecuencia, new SolicitarSecuenciaRequest(Guid.CreateVersion7(), 32, 0)))
+            .Content.ReadFromJsonAsync<SolicitarSecuenciaResponse>();
+        _proximoENcf = asignacion!.Asignacion!.Desde;
         return (http, id);
     }
 
@@ -78,7 +89,8 @@ public sealed class SincronizacionTests(ServidorPruebas servidor) : IClassFixtur
         Guid.CreateVersion7(), turnoId, numero, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajero", "Consumidor final", null, 32,
         [new LineaVentaSync(Guid.CreateVersion7(), productoId, "COD", "Producto", _und, "UND", cantidad, cantidad, 100m, 100m * cantidad, 0, 18, null, null)],
         [new PagoVentaSync(1, 500m, null)],
-        total ?? 100m * cantidad);
+        total ?? 100m * cantidad,
+        NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, _proximoENcf++));
 
     private async Task<decimal> ExistenciaAsync(Guid producto)
     {

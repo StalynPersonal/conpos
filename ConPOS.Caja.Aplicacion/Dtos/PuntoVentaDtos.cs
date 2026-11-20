@@ -75,6 +75,7 @@ public sealed record DocumentoVentaDto(
     string? ClienteDocumento,
     TipoComprobanteFiscal TipoComprobante,
     string? ENcf,
+    DateOnly? ENcfVence,
     IReadOnlyList<LineaDocumentoDto> Lineas,
     decimal Subtotal,
     decimal Descuento,

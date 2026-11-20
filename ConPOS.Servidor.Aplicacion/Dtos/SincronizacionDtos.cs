@@ -25,7 +25,8 @@ public sealed record VentaEntranteDto(
     TipoComprobanteFiscal TipoComprobante,
     IReadOnlyList<DatosLineaVenta> Lineas,
     IReadOnlyList<DatosPago> Pagos,
-    decimal Total);
+    decimal Total,
+    string? ENcf = null);
 
 public sealed record TurnoEntranteDto(
     Guid Id,
@@ -58,7 +59,9 @@ public static class EstadosOperacion
 
 public sealed record ResultadoOperacionDto(Guid Id, string Estado, string? Error);
 
-public sealed record LatidoDto(string VersionApp, int OperacionesPendientes, DateTimeOffset HoraCaja, long? DiscoLibreMb);
+public sealed record LatidoDto(
+    string VersionApp, int OperacionesPendientes, DateTimeOffset HoraCaja, long? DiscoLibreMb,
+    IReadOnlyList<ConsumoSecuenciaDto>? Secuencias = null);
 
 // ---------- Panel ----------
 
@@ -68,4 +71,4 @@ public sealed record ResumenVentasDto(int Cantidad, decimal Total, IReadOnlyList
 
 public sealed record VentaRecibidaDto(
     Guid Id, string Numero, int NumeroCaja, DateTimeOffset Fecha, string Usuario, string Cliente,
-    TipoComprobanteFiscal TipoComprobante, decimal Total, string FormasPago);
+    TipoComprobanteFiscal TipoComprobante, string? ENcf, decimal Total, string FormasPago);

@@ -18,6 +18,7 @@ public sealed class TerminalService(
     IProveedorLicencia proveedorLicencia,
     IUnidadDeTrabajo unidadDeTrabajo,
     ISincronizacionRepository sincronizacion,
+    ISecuenciaRepository secuencias,
     IValidator<RegistrarTerminalDto> validador,
     TimeProvider reloj) : ITerminalService
 {
@@ -120,8 +121,14 @@ public sealed class TerminalService(
         var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
             ?? throw new DominioException("La caja no existe.");
 
-        // Sus secuencias e-NCF se concilian aparte (fase 8); el puesto de licencia queda libre.
+        // El puesto de licencia queda libre. Sus bloques de e-NCF se congelan: nadie más los usa y se
+        // concilian desde Secuencias e-NCF (usadas, inciertas y libres para anular).
         terminal.DarDeBaja();
+        foreach (var asignacion in await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken))
+        {
+            asignacion.Congelar();
+        }
+
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 

@@ -1,4 +1,5 @@
 @inject IVentaEnCurso Venta
+@inject ISecuenciasLocales Secuencias
 
 <MudDialog>
     <TitleContent>Cliente y comprobante</TitleContent>
@@ -9,10 +10,26 @@
         }
         <MudStack Spacing="3" Style="min-width: 420px;">
             <MudRadioGroup T="TipoComprobanteFiscal" @bind-Value="_tipo">
-                <MudRadio Value="TipoComprobanteFiscal.Consumo" Color="Color.Primary">E32 · Consumo</MudRadio>
-                <MudRadio Value="TipoComprobanteFiscal.CreditoFiscal" Color="Color.Primary">E31 · Crédito fiscal</MudRadio>
-                <MudRadio Value="TipoComprobanteFiscal.Gubernamental" Color="Color.Primary">E45 · Gubernamental</MudRadio>
+                @foreach (var (tipo, nombre) in Tipos)
+                {
+                    <MudRadio Value="tipo" Color="Color.Primary">
+                        @nombre
+                        @if (_disponibles is not null)
+                        {
+                        <MudText Typo="Typo.caption" Inline="true" Color="@(Restantes(tipo) == 0 ? Color.Error : Color.Default)" Class="ml-2">
+                            @(Restantes(tipo) == 0 ? "sin e-NCF disponibles" : $"{Restantes(tipo):N0} e-NCF disponibles")
+                        </MudText>
+                        }
+                    </MudRadio>
+                }
             </MudRadioGroup>
+            @if (_disponibles is not null && Restantes(_tipo) == 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">
+                    Esta caja no tiene e-NCF @TiposComprobante.Codigo(_tipo): la venta no se podrá cobrar con este comprobante.
+                    Sincronice con el servidor para recibir más.
+                </MudAlert>
+            }
             <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined" AutoFocus="true"
                           HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
             <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
@@ -30,15 +47,26 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    private static readonly (TipoComprobanteFiscal Tipo, string Nombre)[] Tipos =
+    [
+        (TipoComprobanteFiscal.Consumo, "E32 · Consumo"),
+        (TipoComprobanteFiscal.CreditoFiscal, "E31 · Crédito fiscal"),
+        (TipoComprobanteFiscal.Gubernamental, "E45 · Gubernamental"),
+    ];
+
     private TipoComprobanteFiscal _tipo;
     private string? _documento, _nombre, _error;
+    private IReadOnlyList<SecuenciaDisponibleDto>? _disponibles;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _tipo = Venta.TipoComprobante;
         _documento = Venta.Cliente.Documento;
         _nombre = Venta.Cliente.Nombre == ClienteVenta.ConsumidorFinal ? null : Venta.Cliente.Nombre;
+        _disponibles = await Secuencias.ResumirAsync(CancellationToken.None);
     }
+
+    private long Restantes(TipoComprobanteFiscal tipo) => _disponibles?.FirstOrDefault(d => d.Tipo == tipo)?.Restantes ?? 0;
 
     private void AlPresionarTecla(KeyboardEventArgs e)
     {

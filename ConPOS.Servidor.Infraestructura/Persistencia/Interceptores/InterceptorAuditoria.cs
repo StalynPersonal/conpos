@@ -32,6 +32,8 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
         nameof(EntidadSincronizable.ChangeVersion), "UltimaConexion",
         // Datos del latido de las cajas: cambian en cada sincronización y no aportan a la auditoría.
         "UltimaSincronizacion", "OperacionesPendientes", "DesfaseRelojSegundos", "DiscoLibreMb", "UltimaSecuencia",
+        // Uso de los bloques de e-NCF: cambia con cada venta recibida y cada latido.
+        "Usadas", "UltimaUsada", "UltimaReportada",
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);

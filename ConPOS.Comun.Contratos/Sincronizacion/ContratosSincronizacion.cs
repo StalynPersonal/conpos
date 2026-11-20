@@ -34,6 +34,7 @@ public sealed record ResultadoOperacionSync(Guid Id, string Estado, string? Erro
 public sealed record EnviarOperacionesResponse(IReadOnlyList<ResultadoOperacionSync> Resultados);
 
 /// <param name="Total">Total calculado por la caja: el servidor lo recalcula y debe coincidir.</param>
+/// <param name="ENcf">e-NCF tomado de una secuencia asignada a esta caja (obligatorio desde la fase 8).</param>
 public sealed record VentaSync(
     Guid Id,
     Guid TurnoId,
@@ -46,7 +47,8 @@ public sealed record VentaSync(
     int TipoComprobante,
     IReadOnlyList<LineaVentaSync> Lineas,
     IReadOnlyList<PagoVentaSync> Pagos,
-    decimal Total);
+    decimal Total,
+    string? ENcf = null);
 
 public sealed record LineaVentaSync(
     Guid Id,
@@ -100,7 +102,12 @@ public sealed record MovimientoCajaSync(
 // LATIDO
 // ---------------------------------------------------------------------------------------------
 
-public sealed record LatidoRequest(string VersionApp, int OperacionesPendientes, DateTimeOffset HoraCaja, long? DiscoLibreMb);
+/// <param name="Secuencias">Hasta qué número usó la caja cada bloque de e-NCF (para el panel y la conciliación).</param>
+public sealed record LatidoRequest(
+    string VersionApp, int OperacionesPendientes, DateTimeOffset HoraCaja, long? DiscoLibreMb,
+    IReadOnlyList<ConsumoSecuenciaSync>? Secuencias = null);
+
+public sealed record ConsumoSecuenciaSync(Guid AsignacionId, long UltimaUsada);
 
 // ---------------------------------------------------------------------------------------------
 // PULL: cambios del servidor por entidad, con el cursor (ChangeVersion) de la caja.

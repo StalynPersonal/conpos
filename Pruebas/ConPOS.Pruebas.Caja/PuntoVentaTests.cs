@@ -20,6 +20,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     private const string PinSupervisor = "4321";
     private const string Termica = "Termica Prueba";
     private static readonly Guid Almacen = Guid.CreateVersion7();
+    private static readonly DateOnly Vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
 
     private readonly TermicaFalsa _termica = new();
     private readonly PaginasFalsas _paginas = new();
@@ -66,6 +67,11 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         db.Roles.AddRange(roles);
         db.Usuarios.AddRange(cajero, otro, supervisor);
         db.ExistenciasConocidas.Add(new ExistenciaConocida { ProductoId = _clavo.Id, AlmacenId = Almacen, CantidadServidor = 500, ActualizadaEn = DateTimeOffset.UtcNow });
+
+        // Bloques de e-NCF que el servidor asignó a la caja (E32 y E31; E45 no tiene).
+        db.SecuenciasNcf.AddRange(
+            new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.Consumo, Desde = 1, Hasta = 500, Siguiente = 1, Vencimiento = Vence },
+            new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.CreditoFiscal, Desde = 101, Hasta = 200, Siguiente = 101, Vencimiento = Vence });
         await db.SaveChangesAsync();
 
         await _caja.Obtener<IParametrosLocales>().GuardarAsync(
@@ -127,6 +133,8 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await using var db = await DbAsync();
         var guardada = await db.Ventas.Include(v => v.Lineas).Include(v => v.Pagos).SingleAsync();
         Assert.Equal(605m, guardada.Total);
+        Assert.Equal("E320000000001", guardada.ENcf);
+        Assert.Equal(Vence, guardada.ENcfVence);
         Assert.Equal(2, guardada.Pagos.Count);
         Assert.Equal("Mayorista", guardada.Lineas.Single(l => l.Codigo == "CLV-3").Etiqueta);
 
@@ -150,6 +158,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var texto = ticket.ComoTexto();
         Assert.Contains("C2-000001", texto);
         Assert.Contains("FACTURA DE CONSUMO (E32)", texto);
+        Assert.Contains("E320000000001", texto);
         Assert.Contains("Tarjeta (APR-77)", texto);
         Assert.Contains("Cambio", texto);
         Assert.All(ticket.Lineas, l => Assert.True(l.Texto.Length <= 42, $"Línea demasiado larga: '{l.Texto}'"));
@@ -238,6 +247,89 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
         Assert.False(bloqueado.Exitoso);
         Assert.Contains("Espere un minuto", bloqueado.Error);
+    }
+
+    [Fact]
+    public async Task Cada_venta_toma_el_siguiente_e_ncf_de_su_tipo()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+
+        await AgregarAsync("MAN-01", 1);
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        await AgregarAsync("MAN-01", 1);
+        Assert.True(Venta.EstablecerCliente("Constructora Díaz", "101-00000-2", TipoComprobanteFiscal.CreditoFiscal).Exitoso);
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        await AgregarAsync("MAN-01", 1);
+        await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+
+        await using var db = await DbAsync();
+        Assert.Equal(["E320000000001", "E310000000101", "E320000000002"], await db.Ventas.OrderBy(v => v.Numero).Select(v => v.ENcf!).ToListAsync());
+
+        var disponibles = await _caja.Obtener<ISecuenciasLocales>().ResumirAsync(CancellationToken.None);
+        Assert.Equal(498, disponibles.Single(d => d.Tipo == TipoComprobanteFiscal.Consumo).Restantes);
+        Assert.Equal("E320000000003", disponibles.Single(d => d.Tipo == TipoComprobanteFiscal.Consumo).ProximoENcf);
+        Assert.Equal(99, disponibles.Single(d => d.Tipo == TipoComprobanteFiscal.CreditoFiscal).Restantes);
+
+        // El crédito fiscal imprime el vencimiento de la secuencia; el consumo no lo lleva.
+        Assert.Contains("Válido hasta", _termica.Tickets[1].Documento.ComoTexto());
+        Assert.DoesNotContain("Válido hasta", _termica.Tickets[0].Documento.ComoTexto());
+    }
+
+    [Fact]
+    public async Task Sin_e_ncf_del_tipo_no_se_cobra_ni_se_guarda_nada()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+        Assert.True(Venta.EstablecerCliente("Ministerio de Obras", "401000001", TipoComprobanteFiscal.Gubernamental).Exitoso);
+
+        var resultado = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("No hay e-NCF E45", resultado.Error);
+        Assert.False(Venta.EstaVacia);   // el cajero puede cambiar el comprobante y cobrar
+
+        await using var db = await DbAsync();
+        Assert.Equal(0, await db.Ventas.CountAsync());
+        Assert.Equal(0, await db.MovimientosInventario.CountAsync());
+        Assert.Equal(1, await db.OperacionesPendientes.CountAsync());   // solo la apertura del turno
+        Assert.Empty(_termica.Tickets);
+
+        // Con E32 sí se cobra, y el número de venta sigue siendo el 1 (nada se consumió).
+        Assert.True(Venta.EstablecerCliente(null, null, TipoComprobanteFiscal.Consumo).Exitoso);
+        Assert.Equal("C2-000001", (await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null))).Numero);
+    }
+
+    [Fact]
+    public async Task Se_usa_primero_el_bloque_que_vence_antes_y_nunca_uno_vencido()
+    {
+        await using (var db = await DbAsync())
+        {
+            await db.SecuenciasNcf.Where(s => s.Tipo == TipoComprobanteFiscal.Consumo).ExecuteDeleteAsync();
+            db.SecuenciasNcf.AddRange(
+                new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.Consumo, Desde = 1, Hasta = 50, Siguiente = 7, Vencimiento = DateOnly.FromDateTime(DateTime.Today.AddDays(-1)) },
+                new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.Consumo, Desde = 900, Hasta = 999, Siguiente = 900, Vencimiento = Vence.AddYears(1) },
+                new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.Consumo, Desde = 300, Hasta = 301, Siguiente = 300, Vencimiento = Vence });
+            await db.SaveChangesAsync();
+        }
+
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        var numeros = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            await AgregarAsync("MAN-01", 1);
+            await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
+        }
+
+        await using var lectura = await DbAsync();
+        Assert.Equal(["E320000000300", "E320000000301", "E320000000900"], await lectura.Ventas.OrderBy(v => v.Numero).Select(v => v.ENcf!).ToListAsync());
+
+        // El consumo que se informa al servidor incluye el bloque agotado y el que está en uso.
+        var consumo = await _caja.Obtener<ISecuenciasLocales>().ObtenerConsumoAsync(CancellationToken.None);
+        Assert.Contains(consumo, c => c.UltimaUsada == 301);
+        Assert.Contains(consumo, c => c.UltimaUsada == 900);
     }
 
     [Fact]

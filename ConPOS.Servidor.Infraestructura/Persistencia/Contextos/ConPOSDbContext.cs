@@ -1,6 +1,7 @@
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Empresas;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Sincronizacion;
@@ -42,6 +43,10 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
     public DbSet<Venta> Ventas => Set<Venta>();
     public DbSet<OperacionRecibida> OperacionesRecibidas => Set<OperacionRecibida>();
+
+    public DbSet<RangoSecuencia> RangosSecuencia => Set<RangoSecuencia>();
+    public DbSet<AsignacionSecuencia> AsignacionesSecuencia => Set<AsignacionSecuencia>();
+    public DbSet<ParametroSecuencia> ParametrosSecuencia => Set<ParametroSecuencia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Impresion;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Ventas;
 using Microsoft.Extensions.Logging;
 
@@ -212,6 +213,7 @@ public sealed class ServicioImpresion(
             venta.ClienteDocumento,
             venta.TipoComprobante,
             venta.ENcf,
+            TiposComprobante.LlevaVencimiento(venta.TipoComprobante) ? venta.ENcfVence : null,
             lineas.Select(l => new LineaDocumentoDto(l.Codigo, l.Descripcion, l.Cantidad, l.Unidad, l.PrecioUnitario,
                 l.DescuentoPorcentaje, l.Descuento, l.Total, l.TasaItbis)).ToList(),
             venta.Subtotal,

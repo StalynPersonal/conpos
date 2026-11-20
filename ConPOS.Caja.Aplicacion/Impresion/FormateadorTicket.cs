@@ -31,6 +31,11 @@ public static class FormateadorTicket
             t.Fila("e-NCF:", encf);
         }
 
+        if (venta.ENcfVence is { } vence)
+        {
+            t.Fila("Válido hasta:", vence.ToString("dd/MM/yyyy", Cultura));
+        }
+
         t.Fila("Venta:", venta.Numero);
         t.Fila("Fecha:", Fecha(venta.Fecha));
         t.Fila("Cajero:", venta.Cajero);

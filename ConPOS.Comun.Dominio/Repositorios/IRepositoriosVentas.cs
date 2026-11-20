@@ -12,6 +12,7 @@ public sealed record VentasPorCaja(int NumeroCaja, int Cantidad, decimal Total);
 public interface IVentaRepository
 {
     Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> ExisteENcfAsync(string encf, CancellationToken cancellationToken);
     void Agregar(Venta venta);
     Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
     Task<IReadOnlyList<Venta>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);

@@ -219,21 +219,27 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         }
 
         // Recuadro del comprobante, a la derecha.
+        var datos = new List<(string Etiqueta, string Valor)>
+        {
+            ("e-NCF:", venta.ENcf ?? "—"),
+            ("Venta:", venta.Numero),
+            ("Fecha:", venta.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Cultura)),
+        };
+        if (venta.ENcfVence is { } vence)
+        {
+            datos.Insert(1, ("Válido hasta:", vence.ToString("dd/MM/yyyy", Cultura)));
+        }
+
         var ancho = 270;
-        var caja = new RectangleF(area.Right - ancho, area.Top, ancho, 92);
+        var caja = new RectangleF(area.Right - ancho, area.Top, ancho, 35 + 19 * datos.Count);
         g.DrawRectangle(_linea, caja.X, caja.Y, caja.Width, caja.Height);
         var yc = caja.Top + 6;
         g.DrawString($"{TiposComprobante.Nombre(venta.TipoComprobante)} ({TiposComprobante.Codigo(venta.TipoComprobante)})", _titulo, Brushes.Black, new RectangleF(caja.X + 8, yc, ancho - 16, 22), _izquierda);
         yc += 24;
-        foreach (var (etiqueta, valor) in new[]
-                 {
-                     ("e-NCF:", venta.ENcf ?? "—"),
-                     ("Venta:", venta.Numero),
-                     ("Fecha:", venta.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Cultura)),
-                 })
+        foreach (var (etiqueta, valor) in datos)
         {
             g.DrawString(etiqueta, _normal, Brushes.Black, caja.X + 8, yc);
-            g.DrawString(valor, _negrita, Brushes.Black, new RectangleF(caja.X + 70, yc, ancho - 78, 18), _izquierda);
+            g.DrawString(valor, _negrita, Brushes.Black, new RectangleF(caja.X + 92, yc, ancho - 100, 18), _izquierda);
             yc += 19;
         }
 

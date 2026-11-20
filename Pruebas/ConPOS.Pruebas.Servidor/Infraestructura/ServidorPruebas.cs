@@ -69,6 +69,17 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             "Principal", "Administrador de Pruebas", AdminUsuario, AdminContrasena), CancellationToken.None));
     }
 
+    /// <summary>Registra un rango grande del tipo si todavía no hay ninguno (las pruebas de una clase comparten la base).</summary>
+    public async Task AsegurarRangoAsync(ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal tipo, long hasta = 1_000_000)
+    {
+        var rangos = await EjecutarAsync<ISecuenciaService, IReadOnlyList<RangoDto>>(s => s.ListarRangosAsync(CancellationToken.None));
+        if (!rangos.Any(r => r.Tipo == tipo))
+        {
+            await EjecutarAsync<ISecuenciaService, Guid>(s => s.RegistrarRangoAsync(
+                new RegistrarRangoDto(tipo, 1, hasta, DateOnly.FromDateTime(DateTime.Today.AddYears(1))), CancellationToken.None));
+        }
+    }
+
     public async Task ConfigurarSiFaltaAsync()
     {
         CreateClient(); // arranca el servidor y aplica las migraciones

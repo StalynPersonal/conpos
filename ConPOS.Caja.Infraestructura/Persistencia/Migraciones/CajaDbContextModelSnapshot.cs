@@ -239,6 +239,36 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("parametros", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.SecuenciaLocal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Desde")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Hasta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RecibidaEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Siguiente")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Vencimiento")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo", "Vencimiento");
+
+                    b.ToTable("secuencias_ncf", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Auditoria.RegistroAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -925,6 +955,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(13)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("ENcfVence")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Fecha")
                         .HasColumnType("INTEGER");
 
@@ -961,6 +994,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ENcf")
+                        .IsUnique();
 
                     b.HasIndex("Fecha");
 

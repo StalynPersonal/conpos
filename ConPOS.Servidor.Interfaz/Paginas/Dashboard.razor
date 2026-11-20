@@ -2,6 +2,7 @@
 @inject ISistemaService SistemaService
 @inject IInventarioService Inventario
 @inject IVentaService Ventas
+@inject ISecuenciaService Secuencias
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
@@ -80,8 +81,14 @@ else
         }
         @if (a.Negativas > 0)
         {
-            <MudAlert Severity="Severity.Error">
+            <MudAlert Severity="Severity.Error" Class="mb-2">
                 @a.Negativas existencia(s) negativa(s): revise con un conteo físico. <MudLink Href="/admin/inventario/conteos">Ir a conteos</MudLink>
+            </MudAlert>
+        }
+        @foreach (var alerta in _alertasSecuencias)
+        {
+            <MudAlert Severity="@(alerta.Nivel == NivelAlerta.Error ? Severity.Error : Severity.Warning)" Class="mb-2">
+                @alerta.Mensaje <MudLink Href="/admin/secuencias">Ver secuencias e-NCF</MudLink>
             </MudAlert>
         }
     }
@@ -91,12 +98,14 @@ else
     private EstadoSistemaDto? _estado;
     private AlertasInventarioDto? _alertas;
     private ResumenVentasDto? _ventas;
+    private IReadOnlyList<AlertaSecuenciaDto> _alertasSecuencias = [];
 
     protected override async Task OnInitializedAsync()
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
-        var hoyRd = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-4)).DateTime);
+        var hoyRd = ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
         _ventas = await Ventas.ResumirDiaAsync(hoyRd, CancellationToken.None);
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
+        _alertasSecuencias = await Secuencias.ObtenerAlertasAsync(CancellationToken.None);
     }
 }

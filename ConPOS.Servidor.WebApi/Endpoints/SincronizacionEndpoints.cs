@@ -92,7 +92,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         LatidoRequest request, ClaimsPrincipal usuario, ISincronizacionService servicio, CancellationToken cancellationToken)
     {
         await servicio.RegistrarLatidoAsync(TerminalId(usuario),
-            new LatidoDto(request.VersionApp, request.OperacionesPendientes, request.HoraCaja, request.DiscoLibreMb), cancellationToken);
+            new LatidoDto(request.VersionApp, request.OperacionesPendientes, request.HoraCaja, request.DiscoLibreMb,
+                request.Secuencias?.Select(s => new ConsumoSecuenciaDto(s.AsignacionId, s.UltimaUsada)).ToList()), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -110,7 +111,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                     l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
                     l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
                 v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
-                v.Total)
+                v.Total,
+                v.ENcf?.Trim())
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(

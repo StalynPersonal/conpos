@@ -60,6 +60,7 @@ internal sealed class VentaCajaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.HasIndex(e => e.ENcf).IsUnique();
 
         // El consecutivo de la caja no se repite: segunda defensa además de la transacción.
         builder.HasIndex(e => new { e.TerminalId, e.Numero }).IsUnique();
@@ -111,6 +112,18 @@ internal sealed class OperacionPendienteConfiguracion : IEntityTypeConfiguration
         builder.Property(e => e.Error).HasMaxLength(500);
         builder.HasIndex(e => e.Secuencia).IsUnique();
         builder.HasIndex(e => e.Enviada);
+    }
+}
+
+internal sealed class SecuenciaLocalConfiguracion : IEntityTypeConfiguration<SecuenciaLocal>
+{
+    public void Configure(EntityTypeBuilder<SecuenciaLocal> builder)
+    {
+        builder.ToTable("secuencias_ncf");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Ignore(e => e.Restantes);
+        builder.HasIndex(e => new { e.Tipo, e.Vencimiento });
     }
 }
 

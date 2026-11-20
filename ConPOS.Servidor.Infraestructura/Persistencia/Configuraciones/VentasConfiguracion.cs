@@ -76,6 +76,9 @@ internal sealed class VentaConfiguracion : IEntityTypeConfiguration<Venta>
         }
 
         builder.HasIndex(e => new { e.TerminalId, e.Numero }).IsUnique();
+
+        // Un e-NCF no se repite nunca (segunda defensa además de la validación al recibir la venta).
+        builder.HasIndex(e => e.ENcf).IsUnique();
         builder.HasIndex(e => e.Fecha);
         builder.HasIndex(e => e.TurnoId);
         builder.HasOne<Terminal>().WithMany().HasForeignKey(e => e.TerminalId).OnDelete(DeleteBehavior.Restrict);

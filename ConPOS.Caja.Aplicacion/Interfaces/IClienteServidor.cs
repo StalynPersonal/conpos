@@ -1,4 +1,5 @@
 using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
@@ -26,6 +27,13 @@ public interface IClienteServidor
         string token, string entidad, long desde, int limite, CancellationToken cancellationToken);
 
     Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken);
+
+    // ---- Asignación de secuencia e-NCF ----
+
+    Task<ResultadoServidor<SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken);
+
+    Task<ResultadoServidor<SolicitarSecuenciaResponse>> SolicitarSecuenciaAsync(
+        string token, SolicitarSecuenciaRequest solicitud, CancellationToken cancellationToken);
 }
 
 /// <summary>Dirección del servidor: la guardada al registrar la caja, o la de appsettings.json.</summary>

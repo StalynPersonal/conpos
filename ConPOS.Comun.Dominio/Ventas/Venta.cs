@@ -95,8 +95,11 @@ public sealed class Venta : BaseEntity, INoAuditable
     public string? ClienteDocumento { get; private set; }
     public TipoComprobanteFiscal TipoComprobante { get; private set; }
 
-    /// <summary>e-NCF asignado. Se completa con la asignación de secuencias (fase 8).</summary>
+    /// <summary>e-NCF tomado de la secuencia asignada a la caja, en la misma transacción que la venta.</summary>
     public string? ENcf { get; private set; }
+
+    /// <summary>Vencimiento de la secuencia del e-NCF (va en el XML y en la representación impresa).</summary>
+    public DateOnly? ENcfVence { get; private set; }
 
     /// <summary>Suma de las bases imponibles (sin ITBIS, después del descuento).</summary>
     public decimal Subtotal { get; private set; }
@@ -169,8 +172,27 @@ public sealed class Venta : BaseEntity, INoAuditable
         return venta;
     }
 
-    /// <summary>Lo asigna la fase 8 (secuencias e-NCF).</summary>
-    public void AsignarENcf(string encf) => ENcf = Guardia.Texto(encf, "El e-NCF", 13);
+    /// <summary>Asigna el e-NCF: debe ser del mismo tipo de comprobante que la venta y se asigna una sola vez.</summary>
+    public void AsignarENcf(string encf, DateOnly vence)
+    {
+        if (ENcf is not null)
+        {
+            throw new DominioException("La venta ya tiene e-NCF.");
+        }
+
+        if (!NumeroENcf.TryLeer(encf, out var tipo, out _))
+        {
+            throw new DominioException($"El e-NCF '{encf}' no tiene un formato válido.");
+        }
+
+        if (tipo != TipoComprobante)
+        {
+            throw new DominioException($"El e-NCF {encf} no corresponde al tipo de comprobante de la venta ({TiposComprobante.Codigo(TipoComprobante)}).");
+        }
+
+        ENcf = encf;
+        ENcfVence = vence;
+    }
 
     /// <summary>Normaliza un RNC o cédula: quita guiones y espacios. Devuelve null si está vacío.</summary>
     public static string? NormalizarDocumento(string? documento)

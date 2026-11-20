@@ -1,0 +1,77 @@
+using ConPOS.Comun.Dominio.Fiscal;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+// ---------- Panel (administración fiscal) ----------
+
+public sealed record RegistrarRangoDto(TipoComprobanteFiscal Tipo, long Desde, long Hasta, DateOnly Vencimiento);
+
+/// <param name="Usadas">Confirmadas: ventas recibidas con un e-NCF del rango.</param>
+public sealed record RangoDto(
+    Guid Id,
+    TipoComprobanteFiscal Tipo,
+    long Desde,
+    long Hasta,
+    DateOnly Vencimiento,
+    long Cantidad,
+    long Asignadas,
+    long Disponibles,
+    long Usadas,
+    string Estado)
+{
+    public decimal PorcentajeConsumo => Cantidad == 0 ? 0 : Math.Round(100m * Usadas / Cantidad, 1);
+}
+
+public sealed record AsignacionDto(
+    Guid Id,
+    int NumeroCaja,
+    Guid TerminalId,
+    TipoComprobanteFiscal Tipo,
+    long Desde,
+    long Hasta,
+    DateOnly Vencimiento,
+    DateTimeOffset AsignadaEn,
+    EstadoAsignacion Estado,
+    long Usadas,
+    long? UltimaUsada,
+    long? UltimaReportada,
+    long Restantes,
+    long? Inciertas,
+    long? AnularDesde,
+    long? AnularHasta,
+    DateTimeOffset? ConciliadaEn,
+    string? ConciliadaPor);
+
+/// <param name="TerminalId">Null: valor general. Con caja: reemplaza al general solo para esa caja.</param>
+public sealed record ParametroSecuenciaDto(
+    TipoComprobanteFiscal Tipo,
+    Guid? TerminalId,
+    int? NumeroCaja,
+    bool Habilitado,
+    int Cantidad,
+    int Umbral,
+    bool EsPredeterminado);
+
+public sealed record GuardarParametroSecuenciaDto(TipoComprobanteFiscal Tipo, Guid? TerminalId, bool Habilitado, int Cantidad, int Umbral);
+
+public enum NivelAlerta
+{
+    Advertencia = 1,
+    Error = 2,
+}
+
+public sealed record AlertaSecuenciaDto(NivelAlerta Nivel, string Mensaje);
+
+// ---------- Caja ----------
+
+public sealed record AsignacionCajaDto(Guid Id, TipoComprobanteFiscal Tipo, long Desde, long Hasta, DateOnly Vencimiento);
+
+public sealed record ParametroCajaDto(TipoComprobanteFiscal Tipo, bool Habilitado, int Cantidad, int Umbral);
+
+public sealed record SecuenciasCajaDto(IReadOnlyList<AsignacionCajaDto> Asignaciones, IReadOnlyList<ParametroCajaDto> Parametros);
+
+public sealed record SolicitudSecuenciaDto(Guid SolicitudId, TipoComprobanteFiscal Tipo, long Restantes);
+
+public sealed record ResultadoSolicitudDto(AsignacionCajaDto? Asignacion, string? Error);
+
+public sealed record ConsumoSecuenciaDto(Guid AsignacionId, long UltimaUsada);

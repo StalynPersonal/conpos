@@ -1,5 +1,6 @@
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Comun.Dominio.Sincronizacion;
@@ -24,6 +25,7 @@ public sealed class SincronizacionService(
     ITurnoRepository turnos,
     IMovimientoCajaRepository movimientosCaja,
     IProductoRepository productos,
+    ISecuenciaRepository secuencias,
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -95,6 +97,17 @@ public sealed class SincronizacionService(
     {
         var terminal = await TerminalActivaAsync(terminalId, cancellationToken);
         terminal.RegistrarLatido(latido.VersionApp, latido.OperacionesPendientes, latido.HoraCaja, latido.DiscoLibreMb, reloj.GetUtcNow());
+
+        // Hasta dónde usó la caja cada bloque de e-NCF: el panel lo muestra y la conciliación lo necesita.
+        foreach (var consumo in latido.Secuencias ?? [])
+        {
+            var asignacion = await secuencias.ObtenerAsignacionAsync(consumo.AsignacionId, cancellationToken);
+            if (asignacion?.TerminalId == terminalId)
+            {
+                asignacion.ReportarConsumo(consumo.UltimaUsada);
+            }
+        }
+
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 
@@ -188,6 +201,7 @@ public sealed class SincronizacionService(
             throw new DominioException($"El total de la venta {venta.NumeroTexto} no coincide: la caja envió {v.Total:N2} y el servidor calculó {venta.Total:N2}.");
         }
 
+        await ConfirmarENcfAsync(venta, v.ENcf, terminal, cancellationToken);
         ventas.Agregar(venta);
 
         // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007).
@@ -199,6 +213,39 @@ public sealed class SincronizacionService(
         }
 
         return venta.Id;
+    }
+
+    /// <summary>
+    /// El e-NCF debe pertenecer a un bloque asignado a esta caja, no haberse usado antes y estar vigente
+    /// en la fecha de la venta. Cada uso confirmado se suma al bloque (ADR 0010).
+    /// </summary>
+    private async Task ConfirmarENcfAsync(Venta venta, string? encf, Terminal terminal, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(encf))
+        {
+            throw new DominioException($"La venta {venta.NumeroTexto} llegó sin e-NCF.");
+        }
+
+        if (!NumeroENcf.TryLeer(encf, out var tipo, out var secuencia))
+        {
+            throw new DominioException($"La venta {venta.NumeroTexto} tiene un e-NCF con formato inválido ({encf}).");
+        }
+
+        var asignacion = await secuencias.ObtenerAsignacionQueContieneAsync(terminal.Id, tipo, secuencia, cancellationToken)
+            ?? throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} no pertenece a ninguna secuencia asignada a la Caja {terminal.Numero}.");
+
+        if (await ventas.ExisteENcfAsync(encf, cancellationToken))
+        {
+            throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} ya fue usado en otra venta.");
+        }
+
+        if (HoraDominicana.Fecha(venta.Fecha) > asignacion.Vencimiento)
+        {
+            throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} se usó después del vencimiento de su secuencia ({asignacion.Vencimiento:dd/MM/yyyy}).");
+        }
+
+        venta.AsignarENcf(encf, asignacion.Vencimiento);
+        asignacion.RegistrarUso(secuencia);
     }
 
     private static void ValidarCaja(Guid terminalDelTurno, Terminal terminal)
@@ -232,8 +279,7 @@ public sealed class VentaService(IVentaRepository ventas) : IVentaService
 {
     public async Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken)
     {
-        // El día de la República Dominicana (UTC−4, sin horario de verano).
-        var desde = new DateTimeOffset(dia.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(-4));
+        var desde = HoraDominicana.InicioDelDia(dia);
         var porCaja = await ventas.ResumirAsync(desde.ToUniversalTime(), desde.AddDays(1).ToUniversalTime(), cancellationToken);
         return new ResumenVentasDto(
             porCaja.Sum(c => c.Cantidad), porCaja.Sum(c => c.Total),
@@ -244,7 +290,7 @@ public sealed class VentaService(IVentaRepository ventas) : IVentaService
     {
         var lista = await ventas.ListarRecientesAsync(Math.Clamp(maximo, 1, 500), cancellationToken);
         return lista.Select(v => new VentaRecibidaDto(
-            v.Id, v.NumeroTexto, v.NumeroCaja, v.Fecha, v.Usuario, v.ClienteNombre, v.TipoComprobante, v.Total,
+            v.Id, v.NumeroTexto, v.NumeroCaja, v.Fecha, v.Usuario, v.ClienteNombre, v.TipoComprobante, v.ENcf, v.Total,
             string.Join(" + ", v.Pagos.Select(p => MetodosPago.Nombre(p.Metodo)).Distinct()))).ToList();
     }
 }
