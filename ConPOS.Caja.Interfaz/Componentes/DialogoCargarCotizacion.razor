@@ -1,0 +1,110 @@
+@inject ICotizacionService Cotizaciones
+
+<MudDialog>
+    <TitleContent>Cargar cotización</TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3" Style="min-width: 440px;">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                <MudTextField @bind-Value="_numero" Label="Número (COT-C2-000005 o solo 5)" Variant="Variant.Outlined" AutoFocus="true" OnKeyUp="AlTeclearAsync" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_buscando">Buscar</MudButton>
+            </MudStack>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+            }
+            @if (_cotizacion is { } c)
+            {
+                <MudPaper Outlined="true" Class="pa-3">
+                    <MudText Typo="Typo.subtitle1"><b>@c.Numero</b> · @c.ClienteNombre @(c.DeOtraCaja ? "(de otra caja)" : "")</MudText>
+                    <MudText Typo="Typo.body2">@c.Lineas.Count artículo(s) · total cotizado RD$ @c.Total.ToString("N2") · válida hasta @c.VenceEn.ToString("dd/MM/yyyy")</MudText>
+                    @if (c.Estado != ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">Esta cotización ya fue facturada o anulada.</MudAlert>
+                    }
+                    else if (c.Vencida)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                            La cotización venció: se recotiza con los precios de hoy (RD$ @(c.TotalActual < 0 ? "—" : c.TotalActual.ToString("N2"))).
+                        </MudAlert>
+                    }
+                    else if (c.PreciosCambiaron && c.TotalActual >= 0)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2">
+                            Los precios cambiaron: con los de hoy el total sería RD$ @c.TotalActual.ToString("N2"). Elija qué precio respetar.
+                        </MudAlert>
+                    }
+                </MudPaper>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar</MudButton>
+        @if (_cotizacion is { Estado: ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente } c)
+        {
+            @if (!c.Vencida && c.PreciosCambiaron)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => CargarAsync(false)">Usar precio actual</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => CargarAsync(true)">Usar precio cotizado</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => CargarAsync(!c.Vencida)">Cargar en la venta</MudButton>
+            }
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string? Numero { get; set; }
+
+    private string? _numero, _error;
+    private bool _buscando;
+    private CotizacionCajaDto? _cotizacion;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(Numero))
+        {
+            _numero = Numero;
+            await BuscarAsync();
+        }
+    }
+
+    private async Task AlTeclearAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await BuscarAsync();
+        }
+    }
+
+    private async Task BuscarAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_numero))
+        {
+            return;
+        }
+
+        _buscando = true;
+        _error = null;
+        var resultado = await Cotizaciones.BuscarAsync(_numero, CancellationToken.None);
+        _cotizacion = resultado.Valor;
+        _error = resultado.Error;
+        _buscando = false;
+    }
+
+    private async Task CargarAsync(bool usarPreciosCotizados)
+    {
+        var resultado = await Cotizaciones.CargarEnVentaAsync(_cotizacion!, usarPreciosCotizados, CancellationToken.None);
+        if (resultado.Exitoso)
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        else
+        {
+            _error = resultado.Error;
+        }
+    }
+}

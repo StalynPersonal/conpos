@@ -16,6 +16,12 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
 
     public Task<bool> ExisteENcfAsync(string encf, CancellationToken cancellationToken) => db.Ventas.AnyAsync(v => v.ENcf == encf, cancellationToken);
 
+    public Task<Venta?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Ventas.AsNoTracking().Include(v => v.Lineas).Include(v => v.Pagos).AsSplitQuery().FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
+
+    public Task<Venta?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken) =>
+        db.Ventas.AsNoTracking().Include(v => v.Lineas).Include(v => v.Pagos).AsSplitQuery().FirstOrDefaultAsync(v => v.ENcf == encf, cancellationToken);
+
     public void Agregar(Venta venta) => db.Ventas.Add(venta);
 
     public async Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken)

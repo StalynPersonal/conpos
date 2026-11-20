@@ -180,28 +180,28 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     [Fact]
     public async Task Un_tipo_deshabilitado_solo_se_asigna_a_la_caja_que_lo_tiene_habilitado()
     {
-        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.NotaCredito, 1, 1000, Vence), CancellationToken.None));
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.RegimenesEspeciales, 1, 1000, Vence), CancellationToken.None));
         var (httpA, terminalA) = await RegistrarCajaAsync();
         var (httpB, _) = await RegistrarCajaAsync();
 
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Error);
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
 
         await ConServicioAsync(async s =>
         {
-            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.NotaCredito, terminalA, true, 20, 5), CancellationToken.None);
+            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.RegimenesEspeciales, terminalA, true, 20, 5), CancellationToken.None);
             return true;
         });
 
-        var asignada = (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Asignacion!;
+        var asignada = (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Asignacion!;
         Assert.Equal(20, asignada.Hasta - asignada.Desde + 1);
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpB, TipoComprobanteFiscal.NotaCredito)).Error);
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpB, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
 
         var parametros = await ConServicioAsync(s => s.ListarParametrosAsync(CancellationToken.None));
-        Assert.Contains(parametros, p => p.Tipo == TipoComprobanteFiscal.NotaCredito && p.TerminalId == terminalA && p.Cantidad == 20);
+        Assert.Contains(parametros, p => p.Tipo == TipoComprobanteFiscal.RegimenesEspeciales && p.TerminalId == terminalA && p.Cantidad == 20);
 
         // Quitar el valor propio: la caja vuelve al general (deshabilitado).
-        await ConServicioAsync(async s => { await s.EliminarParametroCajaAsync(TipoComprobanteFiscal.NotaCredito, terminalA, CancellationToken.None); return true; });
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.NotaCredito)).Error);
+        await ConServicioAsync(async s => { await s.EliminarParametroCajaAsync(TipoComprobanteFiscal.RegimenesEspeciales, terminalA, CancellationToken.None); return true; });
+        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
     }
 
     [Fact]

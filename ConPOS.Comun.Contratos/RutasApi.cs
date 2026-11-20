@@ -28,6 +28,12 @@ public static class RutasApi
     /// <summary>POST: la caja pide un bloque nuevo de un tipo (asignación de secuencia e-NCF).</summary>
     public const string SolicitarSecuencia = Secuencias + "/solicitar";
 
+    /// <summary>GET {CotizacionPorNumero}/{numero}: cotización de cualquier caja (requiere conexión).</summary>
+    public const string CotizacionPorNumero = "/api/consultas/cotizaciones";
+
+    /// <summary>GET {VentaPorENcf}/{encf}: venta de cualquier caja para una devolución (requiere conexión).</summary>
+    public const string VentaPorENcf = "/api/consultas/ventas";
+
     public const string Fiscal = "/api/fiscal";
 
     /// <summary>POST: la caja sube los e-CF que firmó.</summary>
@@ -50,8 +56,10 @@ public static class EntidadesSincronizadas
     public const string Roles = "roles";
     public const string Usuarios = "usuarios";
     public const string Existencias = "existencias";
+    public const string Clientes = "clientes";
+    public const string CuentasCobrar = "cuentas-cobrar";
 
     /// <summary>Orden de aplicación: los padres antes que los hijos.</summary>
     public static IReadOnlyList<string> EnOrden { get; } =
-        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias];
+        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias, Clientes, CuentasCobrar];
 }

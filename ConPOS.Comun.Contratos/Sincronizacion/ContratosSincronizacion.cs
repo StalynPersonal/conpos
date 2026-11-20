@@ -14,7 +14,11 @@ public sealed record OperacionSyncRequest(
     DateTimeOffset Fecha,
     VentaSync? Venta = null,
     TurnoSync? Turno = null,
-    MovimientoCajaSync? MovimientoCaja = null);
+    MovimientoCajaSync? MovimientoCaja = null,
+    AbonoSync? Abono = null,
+    CotizacionSync? Cotizacion = null,
+    DevolucionSync? Devolucion = null,
+    ConduceSync? Conduce = null);
 
 public sealed record EnviarOperacionesRequest(IReadOnlyList<OperacionSyncRequest> Operaciones);
 
@@ -48,7 +52,10 @@ public sealed record VentaSync(
     IReadOnlyList<LineaVentaSync> Lineas,
     IReadOnlyList<PagoVentaSync> Pagos,
     decimal Total,
-    string? ENcf = null);
+    string? ENcf = null,
+    Guid? ClienteId = null,
+    int DiasCredito = 0,
+    Guid? CotizacionId = null);
 
 public sealed record LineaVentaSync(
     Guid Id,
@@ -98,6 +105,29 @@ public sealed record MovimientoCajaSync(
     string? AutorizadoPor,
     DateTimeOffset Fecha);
 
+/// <summary>Abono a cuentas por cobrar. Las aplicaciones son la propuesta de la caja; el servidor aplica con los saldos reales.</summary>
+public sealed record AbonoSync(
+    Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, int Metodo,
+    string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones);
+
+public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
+
+public sealed record CotizacionSync(
+    Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, string ClienteNombre,
+    string? ClienteDocumento, int TipoComprobante, IReadOnlyList<LineaVentaSync> Lineas, decimal Total);
+
+/// <param name="Total">Total calculado por la caja: el servidor lo recalcula y debe coincidir.</param>
+public sealed record DevolucionSync(
+    Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
+    int FormaReembolso, string? ENcf, IReadOnlyList<LineaDevolucionSync> Lineas, decimal Total);
+
+public sealed record LineaDevolucionSync(Guid LineaVentaId, decimal Cantidad);
+
+public sealed record ConduceSync(
+    Guid Id, Guid VentaId, int Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<LineaConduceSync> Lineas);
+
+public sealed record LineaConduceSync(Guid LineaVentaId, decimal Cantidad);
+
 // ---------------------------------------------------------------------------------------------
 // LATIDO
 // ---------------------------------------------------------------------------------------------
@@ -143,6 +173,27 @@ public sealed record ConversionSync(Guid Id, Guid ProductoId, Guid UnidadId, dec
 
 public sealed record PrecioSync(
     Guid Id, Guid ProductoId, Guid ListaPrecioId, decimal CantidadMinima, decimal Precio, string? Etiqueta, long ChangeVersion, bool Eliminado);
+
+public sealed record ClienteSync(
+    Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int TipoComprobante, Guid? ListaPrecioId,
+    bool Activo, bool CreditoHabilitado, decimal LimiteCredito, int DiasCredito, decimal Saldo, decimal SaldoAFavor, long ChangeVersion, bool Eliminado);
+
+public sealed record CuentaCobrarSync(
+    Guid Id, Guid ClienteId, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento, decimal Monto, decimal Saldo,
+    int Estado, long ChangeVersion, bool Eliminado);
+
+// ---------------------------------------------------------------------------------------------
+// CONSULTAS EN LÍNEA (la caja necesita el servidor)
+// ---------------------------------------------------------------------------------------------
+
+/// <summary>Cotización hecha en otra caja, para cargarla en el POS.</summary>
+public sealed record CotizacionConsultaResponse(CotizacionSync Cotizacion, int NumeroCaja, int Estado, DateOnly VenceEn);
+
+/// <summary>Venta del servidor (de cualquier caja) para una devolución, con lo ya devuelto por línea.</summary>
+public sealed record VentaDevolucionResponse(
+    VentaSync Venta, Guid TerminalId, int NumeroCaja, string NumeroTexto, IReadOnlyList<DevueltoLineaSync> Devuelto);
+
+public sealed record DevueltoLineaSync(Guid LineaVentaId, decimal Cantidad, decimal Total);
 
 /// <summary>Existencia confirmada del almacén de la caja.</summary>
 public sealed record ExistenciaSync(Guid ProductoId, Guid AlmacenId, decimal Cantidad, long ChangeVersion);

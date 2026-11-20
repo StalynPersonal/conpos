@@ -1,0 +1,128 @@
+@page "/admin/despachos"
+@attribute [Authorize(Policy = Permisos.AdminDespachos)]
+@using ConPOS.Comun.Dominio.Despachos
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IDespachoService Servicio
+
+<PageTitle>Despachos · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Despachos (conduces)</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Mercancía vendida que el cliente no se llevó. El inventario ya salió al facturar; aquí el almacén registra lo que entrega, total o parcial.
+</MudText>
+
+<MudSwitch T="bool" Value="_soloPendientes" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes de entregar" Class="mb-3" />
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
+}
+
+@if (_conduces.Count == 0)
+{
+    <MudAlert Severity="Severity.Success">No hay conduces @(_soloPendientes ? "pendientes" : "").</MudAlert>
+}
+
+@foreach (var c in _conduces)
+{
+    <MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <div>
+                <MudText Typo="Typo.subtitle1"><b>@c.Numero</b> · @c.Cliente · @c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudText>
+                <MudText Typo="Typo.body2">
+                    @(c.Destino switch { DestinoConduce.Almacen => "Retira en almacén", DestinoConduce.Domicilio => "Domicilio", _ => "Obra" })
+                    @(c.Direccion is null ? "" : $"· {c.Direccion}") @(c.Contacto is null ? "" : $"· {c.Contacto}") @(c.Telefono is null ? "" : $"· {c.Telefono}")
+                </MudText>
+            </div>
+            <MudChip T="string" Size="Size.Small" Color="@(c.Estado == EstadoConduce.Cerrado ? Color.Success : c.Estado == EstadoConduce.Parcial ? Color.Warning : Color.Default)">@c.Estado</MudChip>
+        </MudStack>
+        <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
+            <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="text-align:right">Entregado</th><th style="text-align:right">Pendiente</th><th style="width: 140px;">Entregar ahora</th></tr></thead>
+            <tbody>
+                @foreach (var l in c.Lineas)
+                {
+                    <tr>
+                        <td>@l.Codigo · @l.Descripcion</td>
+                        <td style="text-align:right">@l.Cantidad.ToString("0.####") @l.Unidad</td>
+                        <td style="text-align:right">@l.Entregada.ToString("0.####")</td>
+                        <td style="text-align:right"><b>@l.Pendiente.ToString("0.####")</b></td>
+                        <td>
+                            @if (l.Pendiente > 0)
+                            {
+                                <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="l.Pendiente"
+                                                 Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        @if (c.Estado != EstadoConduce.Cerrado)
+        {
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-2">
+                <MudTextField T="string" Value="@_recibe.GetValueOrDefault(c.Id)" ValueChanged="v => _recibe[c.Id] = v" Label="Quién recibe" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudButton Size="Size.Small" OnClick="() => TodoPendiente(c)">Todo lo pendiente</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="() => EntregarAsync(c)">Registrar entrega</MudButton>
+            </MudStack>
+        }
+        @if (c.Entregas.Count > 0)
+        {
+            <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">
+                @foreach (var e in c.Entregas)
+                {
+                    <span style="display:block;">@e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor · @e.Detalle (@e.Usuario)</span>
+                }
+            </MudText>
+        }
+    </MudPaper>
+}
+
+@code {
+    private IReadOnlyList<ConduceDto> _conduces = [];
+    private bool _soloPendientes = true;
+    private string? _error;
+    private readonly Dictionary<(Guid, Guid), decimal> _cantidades = [];
+    private readonly Dictionary<Guid, string?> _recibe = [];
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync() => _conduces = await Servicio.ListarAsync(_soloPendientes, CancellationToken.None);
+
+    private async Task CambiarFiltroAsync(bool valor)
+    {
+        _soloPendientes = valor;
+        await CargarAsync();
+    }
+
+    private decimal Cantidad(Guid conduce, Guid linea) => _cantidades.GetValueOrDefault((conduce, linea));
+
+    private void Fijar(Guid conduce, Guid linea, decimal valor) => _cantidades[(conduce, linea)] = valor;
+
+    private void TodoPendiente(ConduceDto c)
+    {
+        foreach (var l in c.Lineas.Where(l => l.Pendiente > 0))
+        {
+            _cantidades[(c.Id, l.Id)] = l.Pendiente;
+        }
+    }
+
+    private async Task EntregarAsync(ConduceDto c)
+    {
+        _error = null;
+        var cantidades = c.Lineas.ToDictionary(l => l.Id, l => Cantidad(c.Id, l.Id));
+        try
+        {
+            await Servicio.RegistrarEntregaAsync(c.Id, new RegistrarEntregaDto(_recibe.GetValueOrDefault(c.Id) ?? string.Empty, cantidades), CancellationToken.None);
+            foreach (var l in c.Lineas)
+            {
+                _cantidades.Remove((c.Id, l.Id));
+            }
+
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

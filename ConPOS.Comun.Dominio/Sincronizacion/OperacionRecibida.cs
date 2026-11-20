@@ -17,6 +17,10 @@ public static class TiposOperacion
     public const string Venta = "Venta";
     public const string MovimientoCaja = "MovimientoCaja";
     public const string TurnoCerrado = "TurnoCerrado";
+    public const string Abono = "Abono";
+    public const string Cotizacion = "Cotizacion";
+    public const string Devolucion = "Devolucion";
+    public const string Conduce = "Conduce";
 }
 
 /// <summary>

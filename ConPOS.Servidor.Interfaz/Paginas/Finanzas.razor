@@ -1,0 +1,83 @@
+@page "/admin/finanzas"
+@attribute [Authorize(Policy = Permisos.AdminFinanzas)]
+@inject IClienteService Clientes
+
+<PageTitle>Finanzas · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Finanzas · Cuentas por cobrar</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Saldos consolidados de las ventas a crédito de todas las cajas. Las cuentas por pagar y los gastos llegan en la fase 11.
+</MudText>
+
+@if (_resumen is { } r)
+{
+    <MudGrid Class="mb-4">
+        @foreach (var (titulo, valor, color) in new[]
+        {
+            ("Por vencer", r.Total.PorVencer, Color.Default), ("1 a 30 días", r.Total.De1a30, Color.Warning), ("31 a 60 días", r.Total.De31a60, Color.Warning),
+            ("61 a 90 días", r.Total.De61a90, Color.Error), ("Más de 90 días", r.Total.MasDe90, Color.Error), ("Total por cobrar", r.Total.Total, Color.Primary),
+        })
+        {
+            <MudItem xs="6" md="2">
+                <MudPaper Outlined="true" Class="pa-3">
+                    <MudText Typo="Typo.caption">@titulo</MudText>
+                    <MudText Typo="Typo.h6" Color="@color">@valor.ToString("N2")</MudText>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+
+    <MudGrid>
+        <MudItem xs="12" lg="7">
+            <MudPaper Outlined="true">
+                <MudText Typo="Typo.h6" Class="pa-3">Antigüedad de saldos por cliente</MudText>
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Cliente</th><th style="text-align:right">Por vencer</th><th style="text-align:right">1-30</th><th style="text-align:right">31-60</th><th style="text-align:right">61-90</th><th style="text-align:right">+90</th><th style="text-align:right">Total</th></tr></thead>
+                    <tbody>
+                        @if (r.PorCliente.Count == 0)
+                        {
+                            <tr><td colspan="7">No hay cuentas por cobrar pendientes.</td></tr>
+                        }
+                        @foreach (var c in r.PorCliente)
+                        {
+                            <tr>
+                                <td>@c.Cliente</td>
+                                <td style="text-align:right">@c.Antiguedad.PorVencer.ToString("N2")</td>
+                                <td style="text-align:right">@c.Antiguedad.De1a30.ToString("N2")</td>
+                                <td style="text-align:right">@c.Antiguedad.De31a60.ToString("N2")</td>
+                                <td style="text-align:right">@c.Antiguedad.De61a90.ToString("N2")</td>
+                                <td style="text-align:right">@c.Antiguedad.MasDe90.ToString("N2")</td>
+                                <td style="text-align:right"><b>@c.Antiguedad.Total.ToString("N2")</b></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" lg="5">
+            <MudPaper Outlined="true">
+                <MudText Typo="Typo.h6" Class="pa-3">Abonos recientes</MudText>
+                <MudSimpleTable Dense="true">
+                    <thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th style="text-align:right">Monto</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in r.AbonosRecientes)
+                        {
+                            <tr>
+                                <td>@a.Numero</td>
+                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                                <td>@a.Cliente</td>
+                                <td style="text-align:right">@a.Monto.ToString("N2")@(a.SinAplicar > 0 ? $" (a favor {a.SinAplicar:N2})" : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private ResumenCuentasCobrarDto? _resumen;
+
+    protected override async Task OnInitializedAsync() => _resumen = await Clientes.ResumirCuentasCobrarAsync(CancellationToken.None);
+}

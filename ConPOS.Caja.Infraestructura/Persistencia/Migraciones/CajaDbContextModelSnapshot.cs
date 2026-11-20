@@ -20,6 +20,7 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
             modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", b =>
                 {
                     b.Property<Guid>("VentaId")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<long>("ActualizadoEn")
@@ -40,6 +41,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("Estado")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("FechaEmision")
+                        .HasColumnType("TEXT");
+
                     b.Property<long?>("FechaFirma")
                         .HasColumnType("INTEGER");
 
@@ -48,6 +52,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<string>("Mensajes")
                         .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("MontoTotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RncComprador")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Tipo")
@@ -290,6 +300,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.Property<long>("ToleranciaCierre")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TopeCreditoSinConexion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VigenciaCotizacionDias")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
@@ -680,6 +696,342 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("unidades", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.Abono", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Metodo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NumeroCaja")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SinAplicar")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("TurnoId");
+
+                    b.ToTable("abonos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.AplicacionAbono", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AbonoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AbonoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("abono_aplicaciones", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.Cliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Correo")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("CreditoHabilitado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DiasCredito")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Direccion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("LimiteCredito")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ListaPrecioId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Saldo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SaldoAFavor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Telefono")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TipoComprobante")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Documento");
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("clientes", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.CuentaPorCobrar", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ENcf")
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NumeroVenta")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Saldo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Vencimiento")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId", "Estado");
+
+                    b.ToTable("cuentas_cobrar", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.Conduce", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Contacto")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Destino")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NumeroVenta")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("conduces", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.EntregaConduce", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConduceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RecibidoPor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConduceId");
+
+                    b.ToTable("conduce_entregas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.LineaConduce", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConduceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Entregada")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("LineaVentaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConduceId");
+
+                    b.ToTable("conduce_lineas", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Seguridad.Rol", b =>
                 {
                     b.Property<Guid>("Id")
@@ -887,6 +1239,301 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("turnos", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Cotizacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteDocumento")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Descuento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Itbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NumeroCaja")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Subtotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TipoComprobante")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("VenceEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.ToTable("cotizaciones", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Devolucion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AutorizadoPor")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteDocumento")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClienteNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CodigoModificacion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ENcf")
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ENcfOriginal")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("FechaVenta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FormaReembolso")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Itbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NumeroCaja")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NumeroVenta")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Subtotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("VentaId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ENcf")
+                        .IsUnique();
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("TurnoId");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("devoluciones", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaCotizacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CantidadBase")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CotizacionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Descuento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DescuentoPorcentaje")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Importe")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PrecioUnitario")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CotizacionId");
+
+                    b.ToTable("cotizacion_lineas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaDevolucion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CantidadBase")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Descuento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("DevolucionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Importe")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("LineaVentaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PrecioUnitario")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DevolucionId");
+
+                    b.HasIndex("LineaVentaId");
+
+                    b.ToTable("devolucion_lineas", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1001,9 +1648,15 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(11)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ClienteNombre")
                         .IsRequired()
                         .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CotizacionId")
                         .HasColumnType("TEXT");
 
                     b.Property<long>("Descuento")
@@ -1019,7 +1672,13 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Fecha")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("FechaLimitePago")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Itbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MontoCredito")
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("Numero")
@@ -1053,6 +1712,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClienteId");
+
                     b.HasIndex("ENcf")
                         .IsUnique();
 
@@ -1064,15 +1725,6 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .IsUnique();
 
                     b.ToTable("ventas", (string)null);
-                });
-
-            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", b =>
-                {
-                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
-                        .WithOne()
-                        .HasForeignKey("ConPOS.Caja.Infraestructura.Persistencia.Modelos.ComprobanteLocal", "VentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
@@ -1089,6 +1741,33 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
                         .WithMany("Precios")
                         .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.AplicacionAbono", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Clientes.Abono", null)
+                        .WithMany("Aplicaciones")
+                        .HasForeignKey("AbonoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.EntregaConduce", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Despachos.Conduce", null)
+                        .WithMany("Entregas")
+                        .HasForeignKey("ConduceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.LineaConduce", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Despachos.Conduce", null)
+                        .WithMany("Lineas")
+                        .HasForeignKey("ConduceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1131,6 +1810,24 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Navigation("Denominaciones");
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaCotizacion", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Cotizacion", null)
+                        .WithMany("Lineas")
+                        .HasForeignKey("CotizacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaDevolucion", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Ventas.Devolucion", null)
+                        .WithMany("Lineas")
+                        .HasForeignKey("DevolucionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaVenta", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Ventas.Venta", null)
@@ -1163,6 +1860,28 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Navigation("Conversiones");
 
                     b.Navigation("Precios");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.Abono", b =>
+                {
+                    b.Navigation("Aplicaciones");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.Conduce", b =>
+                {
+                    b.Navigation("Entregas");
+
+                    b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Cotizacion", b =>
+                {
+                    b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Devolucion", b =>
+                {
+                    b.Navigation("Lineas");
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Venta", b =>

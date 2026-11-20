@@ -1,0 +1,64 @@
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Comun.Dominio.Repositorios;
+
+public interface IClienteRepository
+{
+    Task<IReadOnlyList<Cliente>> ListarAsync(string? texto, int maximo, CancellationToken cancellationToken);
+    Task<Cliente?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken);
+    void Agregar(Cliente cliente);
+}
+
+public interface ICuentaPorCobrarRepository
+{
+    Task<CuentaPorCobrar?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Pendientes del cliente, de la más antigua a la más reciente (para aplicar abonos).</summary>
+    Task<IReadOnlyList<CuentaPorCobrar>> ListarPendientesAsync(Guid clienteId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CuentaPorCobrar>> ListarTodasPendientesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Suma de los saldos pendientes del cliente ya guardados en la base.</summary>
+    Task<decimal> SumarSaldoAsync(Guid clienteId, CancellationToken cancellationToken);
+
+    void Agregar(CuentaPorCobrar cuenta);
+}
+
+public interface IAbonoRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Abono abono);
+    Task<IReadOnlyList<Abono>> ListarAsync(Guid? clienteId, int maximo, CancellationToken cancellationToken);
+}
+
+public interface ICotizacionRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    Task<Cotizacion?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    Task<Cotizacion?> ObtenerPorNumeroAsync(int numeroCaja, long numero, CancellationToken cancellationToken);
+    void Agregar(Cotizacion cotizacion);
+    Task<IReadOnlyList<Cotizacion>> ListarAsync(int maximo, CancellationToken cancellationToken);
+}
+
+public interface IDevolucionRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> ExisteENcfAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>Lo ya devuelto de cada línea de la venta (cantidad y total).</summary>
+    Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoPorVentaAsync(Guid ventaId, CancellationToken cancellationToken);
+
+    void Agregar(Devolucion devolucion);
+    Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken);
+}
+
+public interface IConduceRepository
+{
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
+    Task<Conduce?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Conduce conduce);
+    Task<IReadOnlyList<Conduce>> ListarAsync(bool soloPendientes, int maximo, CancellationToken cancellationToken);
+}

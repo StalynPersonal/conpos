@@ -334,13 +334,14 @@ public sealed class ParametroSecuencia : EntidadAuditable
     }
 
     /// <summary>
-    /// Valores de fábrica: la caja emite E31 y E32 desde el principio; el resto se habilita cuando se use
-    /// (las secuencias vencen: no conviene repartir números que nadie va a usar).
+    /// Valores de fábrica: la caja emite E31, E32 y E34 (notas de crédito por devoluciones) desde el
+    /// principio; el resto se habilita cuando se use (las secuencias vencen: no conviene repartir de más).
     /// </summary>
     public static (bool Habilitado, int Cantidad, int Umbral) Predeterminado(TipoComprobanteFiscal tipo) => tipo switch
     {
         TipoComprobanteFiscal.Consumo => (true, 500, 100),
         TipoComprobanteFiscal.CreditoFiscal => (true, 100, 20),
+        TipoComprobanteFiscal.NotaCredito => (true, 50, 10),
         _ => (false, 50, 10),
     };
 }

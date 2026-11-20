@@ -2,7 +2,10 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Turnos;
@@ -53,6 +56,9 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         }, cancellationToken);
 
     public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, CancellationToken cancellationToken) =>
+        GuardarVentaAsync(crear, null, cancellationToken);
+
+    public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
             var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
@@ -85,8 +91,138 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             }
 
             await AgregarOperacionAsync(db, OperacionPendiente.Venta, venta.Id, venta.Fecha, cancellationToken);
+
+            if (conduce?.Invoke(venta) is { } despacho)
+            {
+                db.Conduces.Add(despacho);
+                await AgregarOperacionAsync(db, OperacionPendiente.Conduce, despacho.Id, venta.Fecha, cancellationToken);
+            }
+
+            if (venta.CotizacionId is { } cotizacionId && await db.Cotizaciones.FirstOrDefaultAsync(c => c.Id == cotizacionId, cancellationToken) is { } cotizacion)
+            {
+                cotizacion.MarcarFacturada(venta.Id);
+            }
+
             return venta;
         }, cancellationToken);
+
+    public Task<Abono> GuardarAbonoAsync(Func<long, Abono> crear, CancellationToken cancellationToken) =>
+        EscribirAsync(async db =>
+        {
+            var ultimo = await db.Abonos.MaxAsync(a => (long?)a.Numero, cancellationToken) ?? 0;
+            var abono = crear(ultimo + 1);
+            db.Abonos.Add(abono);
+            await AgregarOperacionAsync(db, OperacionPendiente.Abono, abono.Id, abono.Fecha, cancellationToken);
+            return abono;
+        }, cancellationToken);
+
+    public Task<Cotizacion> GuardarCotizacionAsync(Func<long, Cotizacion> crear, CancellationToken cancellationToken) =>
+        EscribirAsync(async db =>
+        {
+            var ultimo = await db.Cotizaciones.MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0;
+            var cotizacion = crear(ultimo + 1);
+            db.Cotizaciones.Add(cotizacion);
+            await AgregarOperacionAsync(db, OperacionPendiente.Cotizacion, cotizacion.Id, cotizacion.Fecha, cancellationToken);
+            return cotizacion;
+        }, cancellationToken);
+
+    public Task<Devolucion> GuardarDevolucionAsync(Func<long, Devolucion> crear, CancellationToken cancellationToken) =>
+        EscribirAsync(async db =>
+        {
+            var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
+                ?? throw new DominioException("La caja no está registrada.");
+            var ultimo = await db.Devoluciones.MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0;
+            var devolucion = crear(ultimo + 1);
+
+            // La nota de crédito toma su e-NCF E34 en la misma transacción (ADR 0010).
+            var (encf, _) = await SecuenciasLocales.TomarAsync(db, TipoComprobanteFiscal.NotaCredito, HoraDominicana.Fecha(devolucion.Fecha), cancellationToken);
+            devolucion.AsignarENcf(encf);
+            db.Devoluciones.Add(devolucion);
+
+            // La mercancía vuelve al inventario: entrada por línea con el Id de la línea devuelta.
+            foreach (var linea in devolucion.Lineas)
+            {
+                db.MovimientosInventario.Add(new MovimientoInventarioLocal
+                {
+                    Id = linea.Id,
+                    ProductoId = linea.ProductoId,
+                    AlmacenId = configuracion.AlmacenId,
+                    Tipo = TipoMovimiento.DevolucionVenta,
+                    Cantidad = linea.CantidadBase,
+                    Referencia = $"Devolución {devolucion.NumeroTexto}",
+                    Usuario = devolucion.Usuario,
+                    Fecha = devolucion.Fecha,
+                });
+            }
+
+            await AgregarOperacionAsync(db, OperacionPendiente.Devolucion, devolucion.Id, devolucion.Fecha, cancellationToken);
+            return devolucion;
+        }, cancellationToken);
+
+    public async Task<Abono?> ObtenerAbonoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Abonos.AsNoTracking().Include(a => a.Aplicaciones).FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+    }
+
+    public async Task<Cotizacion?> ObtenerCotizacionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
+    public async Task<Cotizacion?> ObtenerCotizacionPorNumeroAsync(long numero, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.Numero == numero, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Cotizacion>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Cotizaciones.AsNoTracking().OrderByDescending(c => c.Numero).Take(maximo).ToListAsync(cancellationToken);
+    }
+
+    public async Task<Devolucion?> ObtenerDevolucionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+    }
+
+    public async Task<Conduce?> ObtenerConduceDeVentaAsync(Guid ventaId, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Conduces.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.VentaId == ventaId, cancellationToken);
+    }
+
+    public async Task<Venta?> BuscarVentaAsync(string numeroOENcf, CancellationToken cancellationToken)
+    {
+        var texto = numeroOENcf.Trim().ToUpperInvariant();
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var consulta = db.Ventas.AsNoTracking().Include(v => v.Lineas).Include(v => v.Pagos).AsSplitQuery();
+        if (NumeroENcf.TryLeer(texto, out _, out _))
+        {
+            return await consulta.FirstOrDefaultAsync(v => v.ENcf == texto, cancellationToken);
+        }
+
+        // Número de venta de esta caja: C2-000015 (o solo 15). Si trae otra caja, no es de aquí.
+        var digitos = texto.Contains('-') ? texto[(texto.LastIndexOf('-') + 1)..] : texto;
+        int? caja = texto.StartsWith('C') && texto.Contains('-') && int.TryParse(texto[1..texto.IndexOf('-')], out var c) ? c : null;
+        return long.TryParse(digitos, out var numero)
+            ? await consulta.FirstOrDefaultAsync(v => v.Numero == numero && (caja == null || v.NumeroCaja == caja), cancellationToken)
+            : null;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoLocalAsync(Guid ventaId, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var filas = await db.Devoluciones.AsNoTracking()
+            .Where(d => d.VentaId == ventaId)
+            .SelectMany(d => d.Lineas)
+            .Select(l => new { l.LineaVentaId, l.Cantidad, l.Total })
+            .ToListAsync(cancellationToken);
+        return filas.GroupBy(f => f.LineaVentaId).ToDictionary(g => g.Key, g => new DevueltoLinea(g.Sum(f => f.Cantidad), g.Sum(f => f.Total)));
+    }
 
     public async Task<CuadreTurno> CalcularCuadreAsync(Turno turno, CancellationToken cancellationToken)
     {
@@ -108,11 +244,19 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             .Select(m => new { m.Tipo, m.Monto })
             .ToListAsync(cancellationToken);
 
+        // Abonos de clientes y reembolsos de devoluciones del turno: solo el efectivo afecta la gaveta.
+        var abonos = await db.Abonos.AsNoTracking().Where(a => a.TurnoId == turno.Id).Select(a => new { a.Metodo, a.Monto }).ToListAsync(cancellationToken);
+        var devoluciones = await db.Devoluciones.AsNoTracking().Where(d => d.TurnoId == turno.Id).Select(d => new { d.FormaReembolso, d.Total }).ToListAsync(cancellationToken);
+
         return CuadreTurno.Calcular(
             turno.FondoInicial, cantidad, total,
             pagos.Select(p => new CobroPorMetodo(p.Metodo, p.Cantidad, p.Monto)).ToList(),
             cambio,
-            movimientos.Select(m => (m.Tipo, m.Monto)).ToList());
+            movimientos.Select(m => (m.Tipo, m.Monto)).ToList(),
+            abonos.Where(a => a.Metodo == MetodoPago.Efectivo).Sum(a => a.Monto),
+            abonos.Count,
+            devoluciones.Where(d => d.FormaReembolso == FormaReembolso.Efectivo).Sum(d => d.Total),
+            devoluciones.Count);
     }
 
     public async Task<IReadOnlyList<MovimientoCajaDto>> ListarMovimientosCajaAsync(Guid turnoId, CancellationToken cancellationToken)
@@ -192,7 +336,9 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
 
     private static async Task AgregarOperacionAsync(CajaDbContext db, string tipo, Guid entidadId, DateTimeOffset fecha, CancellationToken cancellationToken)
     {
-        var ultima = await db.OperacionesPendientes.MaxAsync(o => (long?)o.Secuencia, cancellationToken) ?? 0;
+        // Lo guardado y lo agregado en esta misma transacción (venta + conduce van juntos).
+        var guardada = await db.OperacionesPendientes.MaxAsync(o => (long?)o.Secuencia, cancellationToken) ?? 0;
+        var ultima = Math.Max(guardada, db.OperacionesPendientes.Local.Select(o => o.Secuencia).DefaultIfEmpty(0).Max());
         db.OperacionesPendientes.Add(new OperacionPendiente { Secuencia = ultima + 1, Tipo = tipo, EntidadId = entidadId, Fecha = fecha });
     }
 }

@@ -1,5 +1,6 @@
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Ventas;
@@ -15,6 +16,8 @@ public sealed class PuntoVentaService(
     IAutorizacionService autorizacion,
     IServicioImpresion impresion,
     IComprobantesFiscales comprobantes,
+    IClientesLocales clientes,
+    IMonitorConexion conexion,
     ISesionCaja sesion,
     TimeProvider reloj) : IPuntoVentaService
 {
@@ -51,7 +54,42 @@ public sealed class PuntoVentaService(
         return ResultadoOperacion.Ok();
     }
 
-    public async Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken)
+    public async Task<string?> MotivoAutorizacionCreditoAsync(decimal montoCredito, CancellationToken cancellationToken)
+    {
+        if (montoCredito <= 0 || venta.ClienteRegistrado is not { } seleccionado)
+        {
+            return null;
+        }
+
+        // Saldo conocido al momento (incluye lo que esta caja vendió a crédito y aún no sincronizó).
+        var cliente = await clientes.ObtenerAsync(seleccionado.Id, cancellationToken) ?? seleccionado;
+        if (!sesion.TienePermiso(Permisos.VenderACredito))
+        {
+            return "Su usuario no tiene permiso para vender a crédito.";
+        }
+
+        if (!cliente.CreditoHabilitado)
+        {
+            return $"{cliente.Nombre} no tiene crédito habilitado.";
+        }
+
+        if (cliente.SaldoConocido + montoCredito > cliente.LimiteCredito)
+        {
+            return $"La venta supera el límite de crédito de {cliente.Nombre} (disponible RD$ {cliente.Disponible:N2}).";
+        }
+
+        var sinConexion = conexion.Ultimo is not { ServidorDisponible: true };
+        var tope = (await parametros.ObtenerAsync(cancellationToken)).TopeCreditoSinConexion;
+        return sinConexion && montoCredito > tope
+            ? $"Venta a crédito sin conexión con el servidor por más de RD$ {tope:N2}."
+            : null;
+    }
+
+    public Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        CobrarAsync(pagos, formato, new OpcionesCobro(), cancellationToken);
+
+    public async Task<Resultado<VentaRegistradaDto>> CobrarAsync(
+        IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, OpcionesCobro opciones, CancellationToken cancellationToken)
     {
         if (sesion.Actual is not { } usuario)
         {
@@ -82,6 +120,29 @@ public sealed class PuntoVentaService(
         var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken)
             ?? throw new DominioException("La caja no está registrada.");
 
+        // Venta a crédito (flujo 3.8): cliente registrado; fuera de límite, sin crédito o sin conexión por
+        // encima del tope, necesita PIN de supervisor.
+        var credito = pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto);
+        if (credito > 0)
+        {
+            if (venta.ClienteRegistrado is null)
+            {
+                return Resultado<VentaRegistradaDto>.Falla("Para vender a crédito seleccione un cliente registrado (F3).");
+            }
+
+            if (await MotivoAutorizacionCreditoAsync(credito, cancellationToken) is { } motivo)
+            {
+                var autorizado = await autorizacion.AutorizarAsync(opciones.PinSupervisor, "VentaCredito", motivo, cancellationToken);
+                if (!autorizado.Exitoso)
+                {
+                    return Resultado<VentaRegistradaDto>.Falla($"{motivo} {autorizado.Error}");
+                }
+            }
+        }
+
+        var cliente = venta.ClienteRegistrado;
+        var datosConduce = opciones.Conduce;
+
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
             l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
             l.Cantidad, l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje,
@@ -90,9 +151,16 @@ public sealed class PuntoVentaService(
         Venta registrada;
         try
         {
-            registrada = await pos.GuardarVentaAsync(numero => Venta.Registrar(
-                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
-                usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos), cancellationToken);
+            registrada = await pos.GuardarVentaAsync(
+                numero => Venta.Registrar(
+                    Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
+                    usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
+                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId),
+                datosConduce is null
+                    ? null
+                    : v => Conduce.Crear(Guid.CreateVersion7(), v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,
+                        datosConduce.Lineas.Select(l => new DatosLineaConduce(l.LineaId, l.Cantidad)).ToList()),
+                cancellationToken);
         }
         catch (DominioException ex)
         {
@@ -107,6 +175,10 @@ public sealed class PuntoVentaService(
 
         var conEfectivo = registrada.Pagos.Any(p => p.Metodo == MetodoPago.Efectivo);
         var resultadoImpresion = await impresion.ImprimirVentaAsync(registrada.Id, formato, esCopia: false, abrirGaveta: conEfectivo, cancellationToken);
+        if (datosConduce is not null)
+        {
+            await impresion.ImprimirConduceAsync(registrada.Id, formato, cancellationToken);
+        }
 
         return Resultado<VentaRegistradaDto>.Ok(new VentaRegistradaDto(
             registrada.Id, registrada.NumeroTexto, registrada.Total, registrada.Cambio, resultadoImpresion,

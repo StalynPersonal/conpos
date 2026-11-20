@@ -1,5 +1,6 @@
 @inject IVentaEnCurso Venta
 @inject ISecuenciasLocales Secuencias
+@inject IClientesLocales Clientes
 
 <MudDialog>
     <TitleContent>Cliente y comprobante</TitleContent>
@@ -8,7 +9,40 @@
         {
             <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
         }
-        <MudStack Spacing="3" Style="min-width: 420px;">
+        <MudStack Spacing="3" Style="min-width: 460px;">
+            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar cliente registrado (nombre o RNC/cédula)"
+                          Variant="Variant.Outlined" Immediate="true" DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search" />
+            @if (_encontrados.Count > 0)
+            {
+                <MudList T="ClienteCajaDto" Dense="true" Class="pa-0" Style="max-height: 200px; overflow-y: auto;">
+                    @foreach (var c in _encontrados)
+                    {
+                        <MudListItem T="ClienteCajaDto" OnClick="() => Seleccionar(c)">
+                            <MudText Typo="Typo.body2"><b>@c.Nombre</b> @(c.Documento is null ? "" : $"· {c.Documento}")</MudText>
+                            @if (c.CreditoHabilitado)
+                            {
+                                <MudText Typo="Typo.caption">Crédito: disponible RD$ @c.Disponible.ToString("N2") de @c.LimiteCredito.ToString("N2") · @c.DiasCredito días</MudText>
+                            }
+                        </MudListItem>
+                    }
+                </MudList>
+            }
+            @if (_registrado is not null)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" ShowCloseIcon="true" CloseIconClicked="QuitarRegistrado">
+                    Cliente registrado: <b>@_registrado.Nombre</b>
+                    @if (_registrado.CreditoHabilitado)
+                    {
+                        <span> · crédito disponible RD$ @_registrado.Disponible.ToString("N2")</span>
+                    }
+                    @if (_registrado.ListaPrecioId is not null)
+                    {
+                        <span> · tiene lista de precios propia</span>
+                    }
+                </MudAlert>
+            }
+
             <MudRadioGroup T="TipoComprobanteFiscal" @bind-Value="_tipo">
                 @foreach (var (tipo, nombre) in Tipos)
                 {
@@ -30,17 +64,20 @@
                     Sincronice con el servidor para recibir más.
                 </MudAlert>
             }
-            <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined" AutoFocus="true"
-                          HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
-            <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
-            <MudText Typo="Typo.caption">El catálogo de clientes con crédito y listas de precio llega con el módulo de clientes.</MudText>
+            @if (_registrado is null)
+            {
+                <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined"
+                              HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
+                <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
+                <MudText Typo="Typo.caption">Para vender a crédito o con precios especiales, el cliente debe estar registrado en el servidor.</MudText>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="ConsumidorFinal">Consumidor final</MudButton>
         <MudSpacer />
         <MudButton OnClick="() => MudDialog.Cancel()">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Aceptar">Aceptar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AceptarAsync">Aceptar</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -55,12 +92,15 @@
     ];
 
     private TipoComprobanteFiscal _tipo;
-    private string? _documento, _nombre, _error;
+    private string? _documento, _nombre, _error, _busqueda;
     private IReadOnlyList<SecuenciaDisponibleDto>? _disponibles;
+    private IReadOnlyList<ClienteCajaDto> _encontrados = [];
+    private ClienteCajaDto? _registrado;
 
     protected override async Task OnInitializedAsync()
     {
         _tipo = Venta.TipoComprobante;
+        _registrado = Venta.ClienteRegistrado;
         _documento = Venta.Cliente.Documento;
         _nombre = Venta.Cliente.Nombre == ClienteVenta.ConsumidorFinal ? null : Venta.Cliente.Nombre;
         _disponibles = await Secuencias.ResumirAsync(CancellationToken.None);
@@ -68,11 +108,29 @@
 
     private long Restantes(TipoComprobanteFiscal tipo) => _disponibles?.FirstOrDefault(d => d.Tipo == tipo)?.Restantes ?? 0;
 
-    private void AlPresionarTecla(KeyboardEventArgs e)
+    private async Task BuscarAsync(string? texto)
+    {
+        _busqueda = texto;
+        _encontrados = string.IsNullOrWhiteSpace(texto) || texto.Trim().Length < 2
+            ? []
+            : await Clientes.BuscarAsync(texto, 20, CancellationToken.None);
+    }
+
+    private void Seleccionar(ClienteCajaDto cliente)
+    {
+        _registrado = cliente;
+        _tipo = cliente.TipoComprobante;
+        _encontrados = [];
+        _busqueda = null;
+    }
+
+    private void QuitarRegistrado() => _registrado = null;
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
         {
-            Aceptar();
+            await AceptarAsync();
         }
     }
 
@@ -82,9 +140,11 @@
         MudDialog.Close(DialogResult.Ok(true));
     }
 
-    private void Aceptar()
+    private async Task AceptarAsync()
     {
-        var resultado = Venta.EstablecerCliente(_nombre, _documento, _tipo);
+        var resultado = _registrado is not null
+            ? await Venta.EstablecerClienteRegistradoAsync(_registrado, _tipo, CancellationToken.None)
+            : Venta.EstablecerCliente(_nombre, _documento, _tipo);
         if (resultado.Exitoso)
         {
             MudDialog.Close(DialogResult.Ok(true));

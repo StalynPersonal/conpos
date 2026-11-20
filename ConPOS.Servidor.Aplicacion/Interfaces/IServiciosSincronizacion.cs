@@ -26,4 +26,6 @@ public interface IVentaService
 {
     Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken);
     Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken);
 }

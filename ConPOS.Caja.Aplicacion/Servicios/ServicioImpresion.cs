@@ -19,6 +19,7 @@ public sealed class ServicioImpresion(
     IImpresoraTermica termica,
     IImpresoraPaginas paginas,
     IComprobantesFiscales comprobantes,
+    IClientesLocales clientes,
     ISesionCaja sesion,
     ILogger<ServicioImpresion> logger) : IServicioImpresion
 {
@@ -147,10 +148,69 @@ public sealed class ServicioImpresion(
     }
 
     /// <summary>Cuadre y comprobantes de caja: en térmica como ticket; en carta o PDF, el mismo texto en una hoja.</summary>
-    private Task<ResultadoImpresion> ImprimirTextoAsync(DocumentoTexto documento, ParametrosCajaDto p, CancellationToken cancellationToken, bool abrirGaveta = false) =>
+    public async Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (await pos.ObtenerAbonoAsync(abonoId, cancellationToken) is not { } abono)
+        {
+            return ResultadoImpresion.Falla("El abono no existe en esta caja.");
+        }
+
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var pendientes = await clientes.CuentasPendientesAsync(abono.ClienteId, cancellationToken);
+        var facturas = pendientes.ToDictionary(c => c.CuentaId, c => c.NumeroVenta);
+        foreach (var aplicacion in abono.Aplicaciones.Where(a => !facturas.ContainsKey(a.CuentaId)))
+        {
+            // Facturas que este abono dejó saldadas: el número se busca en la venta local, si es de esta caja.
+            facturas[aplicacion.CuentaId] = (await pos.ObtenerVentaAsync(aplicacion.CuentaId, cancellationToken))?.NumeroTexto ?? "—";
+        }
+
+        var saldo = (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.SaldoConocido ?? 0;
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket);
+        return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta: abono.Metodo == MetodoPago.Efectivo, formato: formato);
+    }
+
+    public async Task<ResultadoImpresion> ImprimirCotizacionAsync(Guid cotizacionId, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (await pos.ObtenerCotizacionAsync(cotizacionId, cancellationToken) is not { } cotizacion)
+        {
+            return ResultadoImpresion.Falla("La cotización no existe en esta caja.");
+        }
+
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var documento = FormateadorTicket.Cotizacion(await EncabezadoAsync(cancellationToken), cotizacion, p.ColumnasTicket);
+        return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
+    }
+
+    public async Task<ResultadoImpresion> ImprimirDevolucionAsync(Guid devolucionId, FormatoImpresion formato, bool esCopia, bool abrirGaveta, CancellationToken cancellationToken)
+    {
+        if (await pos.ObtenerDevolucionAsync(devolucionId, cancellationToken) is not { } devolucion)
+        {
+            return ResultadoImpresion.Falla("La devolución no existe en esta caja.");
+        }
+
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var fiscal = await comprobantes.ObtenerParaImpresionAsync(devolucionId, cancellationToken);
+        var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket);
+        return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta, formato);
+    }
+
+    public async Task<ResultadoImpresion> ImprimirConduceAsync(Guid ventaId, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (await pos.ObtenerConduceDeVentaAsync(ventaId, cancellationToken) is not { } conduce)
+        {
+            return ResultadoImpresion.Falla("La venta no tiene conduce.");
+        }
+
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var documento = FormateadorTicket.Conduce(await EncabezadoAsync(cancellationToken), conduce, p.ColumnasTicket);
+        return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
+    }
+
+    private Task<ResultadoImpresion> ImprimirTextoAsync(
+        DocumentoTexto documento, ParametrosCajaDto p, CancellationToken cancellationToken, bool abrirGaveta = false, FormatoImpresion? formato = null) =>
         EjecutarAsync(documento.Titulo, async () =>
         {
-            switch (p.FormatoPredeterminado)
+            switch (formato ?? p.FormatoPredeterminado)
             {
                 case FormatoImpresion.Termica77:
                     if (string.IsNullOrWhiteSpace(p.ImpresoraTermica))

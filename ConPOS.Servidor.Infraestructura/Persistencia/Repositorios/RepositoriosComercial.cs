@@ -1,0 +1,122 @@
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
+
+internal sealed class ClienteRepository(ConPOSDbContext db) : IClienteRepository
+{
+    public async Task<IReadOnlyList<Cliente>> ListarAsync(string? texto, int maximo, CancellationToken cancellationToken)
+    {
+        var consulta = db.Clientes.AsNoTracking().Where(c => !c.Eliminado);
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var t = texto.Trim().ToLower();
+            var digitos = new string(t.Where(char.IsAsciiDigit).ToArray());
+            consulta = consulta.Where(c => c.Nombre.ToLower().Contains(t) || (digitos.Length > 0 && c.Documento != null && c.Documento.Contains(digitos)));
+        }
+
+        return await consulta.OrderBy(c => c.Nombre).Take(maximo).ToListAsync(cancellationToken);
+    }
+
+    public Task<Cliente?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Clientes.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
+        db.Clientes.FirstOrDefaultAsync(c => c.Documento == documento, cancellationToken);
+
+    public void Agregar(Cliente cliente) => db.Clientes.Add(cliente);
+}
+
+internal sealed class CuentaPorCobrarRepository(ConPOSDbContext db) : ICuentaPorCobrarRepository
+{
+    public Task<CuentaPorCobrar?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.CuentasCobrar.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<CuentaPorCobrar>> ListarPendientesAsync(Guid clienteId, CancellationToken cancellationToken) =>
+        await db.CuentasCobrar
+            .Where(c => c.ClienteId == clienteId && c.Estado == EstadoCuentaPorCobrar.Pendiente)
+            .OrderBy(c => c.Fecha)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CuentaPorCobrar>> ListarTodasPendientesAsync(CancellationToken cancellationToken) =>
+        await db.CuentasCobrar.AsNoTracking().Where(c => c.Estado == EstadoCuentaPorCobrar.Pendiente).ToListAsync(cancellationToken);
+
+    public Task<decimal> SumarSaldoAsync(Guid clienteId, CancellationToken cancellationToken) =>
+        db.CuentasCobrar.Where(c => c.ClienteId == clienteId && c.Estado == EstadoCuentaPorCobrar.Pendiente).SumAsync(c => c.Saldo, cancellationToken);
+
+    public void Agregar(CuentaPorCobrar cuenta) => db.CuentasCobrar.Add(cuenta);
+}
+
+internal sealed class AbonoRepository(ConPOSDbContext db) : IAbonoRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Abonos.AnyAsync(a => a.Id == id, cancellationToken);
+
+    public void Agregar(Abono abono) => db.Abonos.Add(abono);
+
+    public async Task<IReadOnlyList<Abono>> ListarAsync(Guid? clienteId, int maximo, CancellationToken cancellationToken) =>
+        await db.Abonos.AsNoTracking().Include(a => a.Aplicaciones)
+            .Where(a => clienteId == null || a.ClienteId == clienteId)
+            .OrderByDescending(a => a.Fecha)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+}
+
+internal sealed class CotizacionRepository(ConPOSDbContext db) : ICotizacionRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Cotizaciones.AnyAsync(c => c.Id == id, cancellationToken);
+
+    public Task<Cotizacion?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Cotizaciones.Include(c => c.Lineas).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public Task<Cotizacion?> ObtenerPorNumeroAsync(int numeroCaja, long numero, CancellationToken cancellationToken) =>
+        db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.NumeroCaja == numeroCaja && c.Numero == numero, cancellationToken);
+
+    public void Agregar(Cotizacion cotizacion) => db.Cotizaciones.Add(cotizacion);
+
+    public async Task<IReadOnlyList<Cotizacion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.Cotizaciones.AsNoTracking().OrderByDescending(c => c.Fecha).Take(maximo).ToListAsync(cancellationToken);
+}
+
+internal sealed class DevolucionRepository(ConPOSDbContext db) : IDevolucionRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Devoluciones.AnyAsync(d => d.Id == id, cancellationToken);
+
+    public Task<bool> ExisteENcfAsync(string encf, CancellationToken cancellationToken) => db.Devoluciones.AnyAsync(d => d.ENcf == encf, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoPorVentaAsync(Guid ventaId, CancellationToken cancellationToken)
+    {
+        var filas = await db.Devoluciones.AsNoTracking()
+            .Where(d => d.VentaId == ventaId)
+            .SelectMany(d => d.Lineas)
+            .GroupBy(l => l.LineaVentaId)
+            .Select(g => new { g.Key, Cantidad = g.Sum(l => l.Cantidad), Total = g.Sum(l => l.Total) })
+            .ToListAsync(cancellationToken);
+        return filas.ToDictionary(f => f.Key, f => new DevueltoLinea(f.Cantidad, f.Total));
+    }
+
+    public void Agregar(Devolucion devolucion) => db.Devoluciones.Add(devolucion);
+
+    public async Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.Devoluciones.AsNoTracking().OrderByDescending(d => d.Fecha).Take(maximo).ToListAsync(cancellationToken);
+}
+
+internal sealed class ConduceRepository(ConPOSDbContext db) : IConduceRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Conduces.AnyAsync(c => c.Id == id, cancellationToken);
+
+    public Task<Conduce?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Conduces.Include(c => c.Lineas).Include(c => c.Entregas).AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public void Agregar(Conduce conduce) => db.Conduces.Add(conduce);
+
+    public async Task<IReadOnlyList<Conduce>> ListarAsync(bool soloPendientes, int maximo, CancellationToken cancellationToken) =>
+        await db.Conduces.AsNoTracking().Include(c => c.Lineas).AsSplitQuery()
+            .Where(c => !soloPendientes || c.Estado != EstadoConduce.Cerrado)
+            .OrderBy(c => c.Fecha)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+}

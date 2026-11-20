@@ -260,8 +260,8 @@ public sealed record CobroPorMetodo(MetodoPago Metodo, int Transacciones, decima
 
 /// <summary>
 /// Cuadre del turno (flujo 3.21):
-/// efectivo esperado = fondo + ventas en efectivo (neto de cambio) + entradas − salidas − retiros.
-/// Los abonos de clientes y los reembolsos se suman con la fase 10.
+/// efectivo esperado = fondo + ventas en efectivo (neto de cambio) + abonos en efectivo + entradas
+/// − salidas − retiros − reembolsos en efectivo de devoluciones.
 /// </summary>
 public sealed record CuadreTurno(
     decimal FondoInicial,
@@ -272,9 +272,13 @@ public sealed record CuadreTurno(
     decimal Entradas,
     decimal Salidas,
     decimal Retiros,
-    int CantidadRetiros)
+    int CantidadRetiros,
+    decimal AbonosEfectivo = 0,
+    int CantidadAbonos = 0,
+    decimal Reembolsos = 0,
+    int CantidadDevoluciones = 0)
 {
-    public decimal EfectivoEsperado => FondoInicial + VentasEfectivo + Entradas - Salidas - Retiros;
+    public decimal EfectivoEsperado => FondoInicial + VentasEfectivo + AbonosEfectivo + Entradas - Salidas - Retiros - Reembolsos;
 
     /// <param name="pagosBrutos">Por método: cantidad y suma de lo entregado (en efectivo incluye el cambio).</param>
     /// <param name="cambioEntregado">Suma del cambio devuelto en las ventas del turno.</param>
@@ -284,7 +288,11 @@ public sealed record CuadreTurno(
         decimal totalVendido,
         IReadOnlyCollection<CobroPorMetodo> pagosBrutos,
         decimal cambioEntregado,
-        IReadOnlyCollection<(TipoMovimientoCaja Tipo, decimal Monto)> movimientos)
+        IReadOnlyCollection<(TipoMovimientoCaja Tipo, decimal Monto)> movimientos,
+        decimal abonosEfectivo = 0,
+        int cantidadAbonos = 0,
+        decimal reembolsosEfectivo = 0,
+        int cantidadDevoluciones = 0)
     {
         var cobros = pagosBrutos
             .GroupBy(p => p.Metodo)
@@ -306,6 +314,10 @@ public sealed record CuadreTurno(
             movimientos.Where(m => m.Tipo == TipoMovimientoCaja.Entrada).Sum(m => m.Monto),
             movimientos.Where(m => m.Tipo == TipoMovimientoCaja.Salida).Sum(m => m.Monto),
             movimientos.Where(m => m.Tipo == TipoMovimientoCaja.Retiro).Sum(m => m.Monto),
-            movimientos.Count(m => m.Tipo == TipoMovimientoCaja.Retiro));
+            movimientos.Count(m => m.Tipo == TipoMovimientoCaja.Retiro),
+            abonosEfectivo,
+            cantidadAbonos,
+            reembolsosEfectivo,
+            cantidadDevoluciones);
     }
 }

@@ -1,0 +1,343 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
+using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Contratos.Sincronizacion;
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Pruebas.Infraestructura;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Pruebas.Caja;
+
+/// <summary>Fase 10 en la caja (SQLite real, sin servidor): crédito, abonos, cotizaciones, devoluciones y conduces.</summary>
+public sealed class ComercialCajaTests : IAsyncLifetime
+{
+    private const string Clave = "Clave12345";
+    private const string Pin = "4321";
+    private static readonly Guid Almacen = Guid.CreateVersion7();
+    private static readonly DateOnly Vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+
+    private readonly TermicaFalsa _termica = new();
+    private CajaPruebas _caja = null!;
+    private Unidad _und = null!;
+    private ListaPrecio _mayorista = null!;
+    private Producto _cemento = null!, _clavo = null!;
+    private Cliente _constructora = null!, _contado = null!;
+
+    public async Task InitializeAsync()
+    {
+        _caja = await CajaPruebas.CrearAsync(s => CajaPruebas.Reemplazar<IImpresoraTermica>(s, _termica));
+
+        _und = new Unidad("UND", "Unidad", false);
+        var detalle = new ListaPrecio(ListaPrecio.Detalle, esPredeterminada: true);
+        _mayorista = new ListaPrecio("Mayorista", esPredeterminada: false);
+        var categoria = Guid.CreateVersion7();
+        _cemento = new Producto("CEM-425", null, "Cemento gris 42.5 kg", null, categoria, null, _und.Id, TasaItbis.General, 0);
+        _cemento.ReemplazarPrecios([new DatosPrecio(detalle.Id, 0, 500m, null), new DatosPrecio(_mayorista.Id, 0, 450m, null)], detalle.Id);
+        _clavo = new Producto("CLV-3", null, "Clavo corriente 3\"", null, categoria, null, _und.Id, TasaItbis.General, 0);
+        _clavo.ReemplazarPrecios([new DatosPrecio(detalle.Id, 0, 10m, null)], detalle.Id);
+
+        _constructora = Cliente.Replicar(Guid.CreateVersion7(), "Constructora Díaz SRL", "131922058", null, null, null, TipoComprobanteFiscal.CreditoFiscal,
+            _mayorista.Id, true, creditoHabilitado: true, limite: 3000m, dias: 30, saldo: 0, saldoAFavor: 0, version: 1, eliminado: false);
+        _contado = Cliente.Replicar(Guid.CreateVersion7(), "Juan Contado", "00112345678", null, null, null, TipoComprobanteFiscal.Consumo,
+            null, true, creditoHabilitado: false, limite: 0, dias: 0, saldo: 0, saldoAFavor: 0, version: 2, eliminado: false);
+
+        var roles = Rol.CrearRolesIniciales();
+        var cajero = new Usuario("cajero", "Juan Pérez", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Cajero).Id);
+        var supervisor = new Usuario("supervisor", "María Díaz", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Supervisor).Id);
+        supervisor.EstablecerPin(HasherContrasena.Hash(Pin));
+
+        await using var db = await DbAsync();
+        db.Configuracion.Add(new ConfiguracionLocal
+        {
+            TerminalId = Guid.CreateVersion7(), NumeroCaja = 2, EmpresaNombre = "Ferretería X", EmpresaRnc = "101000001",
+            SucursalNombre = "Centro", AlmacenId = Almacen, SecretoProtegido = [1],
+        });
+        db.AddRange(_und, detalle, _mayorista, _cemento, _clavo, _constructora, _contado);
+        db.Roles.AddRange(roles);
+        db.Usuarios.AddRange(cajero, supervisor);
+        db.SecuenciasNcf.AddRange(
+            new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.Consumo, Desde = 1, Hasta = 100, Siguiente = 1, Vencimiento = Vence },
+            new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.CreditoFiscal, Desde = 1, Hasta = 100, Siguiente = 1, Vencimiento = Vence },
+            new SecuenciaLocal { Id = Guid.CreateVersion7(), Tipo = TipoComprobanteFiscal.NotaCredito, Desde = 1, Hasta = 2, Siguiente = 1, Vencimiento = Vence });
+        await db.SaveChangesAsync();
+
+        await _caja.Obtener<IParametrosLocales>().GuardarAsync(
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = "Termica" }, CancellationToken.None);
+        Assert.True((await _caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync("cajero", Clave, CancellationToken.None)).Exitoso);
+        Assert.True((await _caja.Obtener<ITurnoService>().AbrirAsync(1000m, CancellationToken.None)).Exitoso);
+    }
+
+    public async Task DisposeAsync() => await _caja.DisposeAsync();
+
+    private Task<CajaDbContext> DbAsync() => _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync();
+
+    private IVentaEnCurso Venta => _caja.Obtener<IVentaEnCurso>();
+    private IPuntoVentaService PuntoVenta => _caja.Obtener<IPuntoVentaService>();
+    private IClientesLocales Clientes => _caja.Obtener<IClientesLocales>();
+
+    private async Task AgregarAsync(string codigo, decimal cantidad)
+    {
+        var producto = (await _caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync(codigo, CancellationToken.None))!;
+        Assert.True((await Venta.AgregarAsync(producto, cantidad, producto.UnidadSugeridaId, CancellationToken.None)).Exitoso);
+    }
+
+    private async Task ElegirAsync(Cliente cliente) =>
+        Assert.True((await Venta.EstablecerClienteRegistradoAsync((await Clientes.ObtenerAsync(cliente.Id, CancellationToken.None))!, cliente.TipoComprobante, CancellationToken.None)).Exitoso);
+
+    private Task<Resultado<VentaRegistradaDto>> CobrarAsync(OpcionesCobro? opciones = null, params DatosPago[] pagos) =>
+        PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica77, opciones ?? new OpcionesCobro(), CancellationToken.None);
+
+    private async Task<IReadOnlyList<OperacionSyncRequest>> PendientesAsync() =>
+        await _caja.Obtener<IAlmacenSincronizacion>().ObtenerPendientesAsync(100, CancellationToken.None);
+
+    [Fact]
+    public async Task La_venta_a_credito_respeta_el_limite_y_el_supervisor_puede_autorizar_el_exceso()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 4);   // lista mayorista: 4 × 450 = 1,800
+        Assert.Equal(1800m, Venta.Totales.Total);
+
+        var primera = await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 1800m, null));
+        Assert.True(primera.Exitoso, primera.Error);
+
+        await using (var db = await DbAsync())
+        {
+            var venta = await db.Ventas.SingleAsync();
+            Assert.Equal((_constructora.Id, 1800m, HoraHoy().AddDays(30)), (venta.ClienteId, venta.MontoCredito, venta.FechaLimitePago));
+        }
+
+        Assert.Equal(1800m, (await Clientes.ObtenerAsync(_constructora.Id, CancellationToken.None))!.SaldoConocido);   // aún sin servidor
+        var operacion = Assert.Single(await PendientesAsync(), o => o.Tipo == OperacionPendiente.Venta);
+        Assert.Equal((_constructora.Id, 30), (operacion.Venta!.ClienteId, operacion.Venta.DiasCredito));
+
+        // La segunda supera el límite (1,800 + 1,350 > 3,000): sin PIN no se cobra; con PIN sí.
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 3);
+        Assert.Contains("supera el límite", await PuntoVenta.MotivoAutorizacionCreditoAsync(1350m, CancellationToken.None));
+        var sinPin = await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 1350m, null));
+        Assert.False(sinPin.Exitoso);
+        Assert.False(Venta.EstaVacia);
+        Assert.True((await CobrarAsync(new OpcionesCobro(Pin), new DatosPago(MetodoPago.Credito, 1350m, null))).Exitoso);
+        Assert.Equal(3150m, (await Clientes.ObtenerAsync(_constructora.Id, CancellationToken.None))!.SaldoConocido);
+    }
+
+    [Fact]
+    public async Task Sin_cliente_registrado_o_sin_credito_habilitado_no_se_vende_a_credito_sin_supervisor()
+    {
+        await AgregarAsync("CLV-3", 10);
+        Assert.Contains("cliente registrado", (await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 100m, null))).Error);
+
+        await ElegirAsync(_contado);
+        Assert.Contains("no tiene crédito habilitado", await PuntoVenta.MotivoAutorizacionCreditoAsync(100m, CancellationToken.None));
+        Assert.False((await CobrarAsync(new OpcionesCobro("9999"), new DatosPago(MetodoPago.Credito, 100m, null))).Exitoso);
+        Assert.True((await CobrarAsync(new OpcionesCobro(Pin), new DatosPago(MetodoPago.Credito, 100m, null))).Exitoso);
+    }
+
+    [Fact]
+    public async Task Sin_conexion_el_credito_por_encima_del_tope_necesita_supervisor()
+    {
+        var parametros = _caja.Obtener<IParametrosLocales>();
+        await parametros.GuardarAsync((await parametros.ObtenerAsync(CancellationToken.None)) with { TopeCreditoSinConexion = 1000m }, CancellationToken.None);
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 3);   // 1,350: dentro del límite, pero sin servidor supera el tope
+
+        Assert.Contains("sin conexión", await PuntoVenta.MotivoAutorizacionCreditoAsync(1350m, CancellationToken.None));
+        Assert.Null(await PuntoVenta.MotivoAutorizacionCreditoAsync(900m, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task La_lista_de_precios_del_cliente_se_aplica_y_se_quita_al_cambiar_de_cliente()
+    {
+        await AgregarAsync("CEM-425", 2);
+        Assert.Equal(1000m, Venta.Totales.Total);
+
+        await ElegirAsync(_constructora);
+        Assert.Equal(900m, Venta.Totales.Total);
+
+        Assert.True(Venta.EstablecerCliente("Otro", null, TipoComprobanteFiscal.Consumo).Exitoso);
+        Assert.Equal(1000m, Venta.Totales.Total);
+    }
+
+    [Fact]
+    public async Task El_abono_se_aplica_a_las_facturas_mas_antiguas_y_suma_al_efectivo_del_cierre()
+    {
+        // Una factura que ya está en el servidor (300) y una venta a crédito de hoy sin sincronizar (900).
+        await using (var db = await DbAsync())
+        {
+            db.CuentasCobrar.Add(CuentaPorCobrar.Replicar(Guid.CreateVersion7(), _constructora.Id, "C1-000007", "E310000000900", DateTimeOffset.UtcNow.AddDays(-40),
+                HoraHoy().AddDays(-10), 500m, 300m, EstadoCuentaPorCobrar.Pendiente, 5, false));
+            await db.SaveChangesAsync();
+            await db.Clientes.Where(c => c.Id == _constructora.Id).ExecuteUpdateAsync(u => u.SetProperty(c => c.Saldo, 300m));
+        }
+
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 2);
+        Assert.True((await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 900m, null))).Exitoso);
+        Assert.Equal(1200m, (await Clientes.ObtenerAsync(_constructora.Id, CancellationToken.None))!.SaldoConocido);
+
+        var abono = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 500m, MetodoPago.Efectivo, null, FormatoImpresion.Termica77, CancellationToken.None);
+
+        Assert.True(abono.Exitoso, abono.Error);
+        Assert.Equal(700m, abono.Valor!.SaldoRestante);
+        var cuentas = await Clientes.CuentasPendientesAsync(_constructora.Id, CancellationToken.None);
+        Assert.Equal([700m], cuentas.Select(c => c.Saldo));          // la vieja quedó saldada; de la nueva quedan 700
+        Assert.True(cuentas[0].PendienteDeSincronizar);
+        Assert.Contains("RECIBO DE INGRESO", _termica.Tickets.Last().ComoTexto());
+
+        var operacion = Assert.Single(await PendientesAsync(), o => o.Tipo == OperacionPendiente.Abono);
+        Assert.Equal([200m, 300m], operacion.Abono!.Aplicaciones.Select(a => a.Monto).Order());
+
+        var turno = (await _caja.Obtener<IPosLocal>().ObtenerTurnoAbiertoAsync(CancellationToken.None))!;
+        var cuadre = await _caja.Obtener<IPosLocal>().CalcularCuadreAsync(turno, CancellationToken.None);
+        Assert.Equal((500m, 1, 1500m), (cuadre.AbonosEfectivo, cuadre.CantidadAbonos, cuadre.EfectivoEsperado));
+    }
+
+    [Fact]
+    public async Task La_cotizacion_guarda_el_precio_y_al_facturarla_se_puede_respetar()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 10);   // 4,500 con la lista mayorista
+        var cotizaciones = _caja.Obtener<ICotizacionService>();
+
+        var cotizada = await cotizaciones.CrearDesdeVentaAsync(FormatoImpresion.Termica77, CancellationToken.None);
+
+        Assert.True(cotizada.Exitoso, cotizada.Error);
+        Assert.Equal(("COT-C2-000001", 4500m), (cotizada.Valor!.Numero, cotizada.Valor.Total));
+        Assert.True(Venta.EstaVacia);
+        Assert.Contains("COTIZACIÓN", _termica.Tickets.Last().ComoTexto());
+        Assert.Single(await PendientesAsync(), o => o.Tipo == OperacionPendiente.Cotizacion);
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal(0, await db.MovimientosInventario.CountAsync());   // no mueve inventario
+        }
+
+        // Sube el precio mayorista: la cotización avisa y se puede respetar el precio cotizado.
+        await using (var db = await DbAsync())
+        {
+            await db.PreciosProducto.Where(p => p.ListaPrecioId == _mayorista.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Precio, 480m));
+        }
+
+        var encontrada = await cotizaciones.BuscarAsync("1", CancellationToken.None);
+        Assert.True(encontrada.Exitoso, encontrada.Error);
+        Assert.True(encontrada.Valor!.PreciosCambiaron);
+        Assert.Equal(4800m, encontrada.Valor.TotalActual);
+
+        Assert.True((await cotizaciones.CargarEnVentaAsync(encontrada.Valor, usarPreciosCotizados: true, CancellationToken.None)).Exitoso);
+        Assert.Equal(4500m, Venta.Totales.Total);
+        Assert.Equal(_constructora.Id, Venta.ClienteRegistrado?.Id);
+        Assert.True((await CobrarAsync(new OpcionesCobro(Pin), new DatosPago(MetodoPago.Efectivo, 4500m, null))).Exitoso);
+
+        await using var lectura = await DbAsync();
+        var venta = await lectura.Ventas.SingleAsync();
+        Assert.Equal(cotizada.Valor.Id, venta.CotizacionId);
+        Assert.Equal(EstadoCotizacion.Facturada, (await lectura.Cotizaciones.SingleAsync()).Estado);
+        Assert.False((await cotizaciones.CargarEnVentaAsync(encontrada.Valor with { Estado = EstadoCotizacion.Facturada }, true, CancellationToken.None)).Exitoso);
+    }
+
+    [Fact]
+    public async Task La_devolucion_emite_nota_de_credito_reingresa_inventario_y_reembolsa_efectivo()
+    {
+        await AgregarAsync("CLV-3", 10);
+        var venta = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 100m, null));
+        Assert.True(venta.Exitoso, venta.Error);
+        var devoluciones = _caja.Obtener<IDevolucionService>();
+
+        var encontrada = await devoluciones.BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None);
+        Assert.True(encontrada.Exitoso, encontrada.Error);
+        var linea = Assert.Single(encontrada.Valor!.Lineas);
+
+        // Sin PIN no se puede; con PIN se devuelven 4.
+        Assert.False((await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante",
+            FormaReembolso.Efectivo, null, FormatoImpresion.Termica77, CancellationToken.None)).Exitoso);
+        var devolucion = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante de obra",
+            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+
+        Assert.True(devolucion.Exitoso, devolucion.Error);
+        Assert.Equal(("E340000000001", 40m), (devolucion.Valor!.ENcf, devolucion.Valor.Total));
+        Assert.Contains("NOTA DE CRÉDITO", _termica.Tickets.Last().ComoTexto());
+        var existencia = await _caja.Obtener<IInventarioLocal>().ObtenerExistenciaAsync(_clavo.Id, CancellationToken.None);
+        Assert.Equal(-6m, existencia.CantidadEstimada);   // salieron 10 y volvieron 4
+
+        var operacion = Assert.Single(await PendientesAsync(), o => o.Tipo == OperacionPendiente.Devolucion);
+        Assert.Equal(("E340000000001", 40m), (operacion.Devolucion!.ENcf, operacion.Devolucion.Total));
+
+        var turno = (await _caja.Obtener<IPosLocal>().ObtenerTurnoAbiertoAsync(CancellationToken.None))!;
+        var cuadre = await _caja.Obtener<IPosLocal>().CalcularCuadreAsync(turno, CancellationToken.None);
+        Assert.Equal((40m, 1060m), (cuadre.Reembolsos, cuadre.EfectivoEsperado));
+
+        // No se puede devolver más de lo que queda (6).
+        var otra = await devoluciones.BuscarVentaAsync(venta.Valor.Numero, CancellationToken.None);
+        Assert.Equal(6m, otra.Valor!.Lineas.Single().Disponible);
+        var exceso = await devoluciones.RegistrarAsync(otra.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 7)], "Exceso",
+            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+        Assert.Contains("como máximo 6", exceso.Error);
+
+        // Una venta de otra caja no se encuentra sin servidor.
+        Assert.False((await devoluciones.BuscarVentaAsync("C1-000001", CancellationToken.None)).Exitoso);
+    }
+
+    [Fact]
+    public async Task Sin_e_ncf_E34_la_devolucion_no_se_guarda()
+    {
+        await using (var db = await DbAsync())
+        {
+            await db.SecuenciasNcf.Where(s => s.Tipo == TipoComprobanteFiscal.NotaCredito).ExecuteUpdateAsync(u => u.SetProperty(s => s.Siguiente, 3));
+        }
+
+        await AgregarAsync("CLV-3", 2);
+        var venta = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 20m, null));
+        var encontrada = (await _caja.Obtener<IDevolucionService>().BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
+
+        var resultado = await _caja.Obtener<IDevolucionService>().RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 1)],
+            "Defecto", FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+
+        Assert.Contains("No hay e-NCF E34", resultado.Error);
+        await using var lectura = await DbAsync();
+        Assert.Equal(0, await lectura.Devoluciones.CountAsync());
+    }
+
+    [Fact]
+    public async Task El_conduce_se_guarda_con_la_venta_y_se_imprime()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 20);
+        await AgregarAsync("CLV-3", 5);
+        var cemento = Venta.Lineas.First(l => l.Producto.Codigo == "CEM-425");
+        var conduce = new DatosConduceDto(DestinoConduce.Obra, "Residencial Las Palmas, lote 4", "Ing. Pérez", "809-555-1111",
+            [new LineaConduceEnCurso(cemento.Id, 15)]);
+
+        var venta = await CobrarAsync(new OpcionesCobro(Pin, conduce), new DatosPago(MetodoPago.Efectivo, 9100m, null));
+
+        Assert.True(venta.Exitoso, venta.Error);
+        Assert.Contains("CONDUCE DE DESPACHO", _termica.Tickets.Last().ComoTexto());
+        await using var db = await DbAsync();
+        var guardado = await db.Conduces.Include(c => c.Lineas).SingleAsync();
+        Assert.Equal((venta.Valor!.Id, 15m, cemento.Id), (guardado.VentaId, guardado.Lineas.Single().Cantidad, guardado.Lineas.Single().LineaVentaId));
+
+        var operaciones = await PendientesAsync();
+        Assert.Equal([OperacionPendiente.TurnoAbierto, OperacionPendiente.Venta, OperacionPendiente.Conduce], operaciones.Select(o => o.Tipo));
+        Assert.Equal(DestinoConduce.Obra, (DestinoConduce)operaciones[2].Conduce!.Destino);
+    }
+
+    private static DateOnly HoraHoy() => ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
+
+    private sealed class TermicaFalsa : IImpresoraTermica
+    {
+        public List<DocumentoTexto> Tickets { get; } = [];
+
+        public Task ImprimirAsync(string impresora, DocumentoTexto documento, bool abrirGaveta, CancellationToken cancellationToken)
+        {
+            Tickets.Add(documento);
+            return Task.CompletedTask;
+        }
+
+        public Task AbrirGavetaAsync(string impresora, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

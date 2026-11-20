@@ -33,11 +33,17 @@ internal sealed class ComprobantesFiscalesLocal(
         try
         {
             await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+
+            // El documento es una venta o una devolución (nota de crédito E34).
             var venta = await db.Ventas.AsNoTracking().Include(v => v.Lineas).Include(v => v.Pagos).AsSplitQuery()
                 .FirstOrDefaultAsync(v => v.Id == ventaId, cancellationToken);
-            if (venta?.ENcf is null)
+            var devolucion = venta is null
+                ? await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).FirstOrDefaultAsync(d => d.Id == ventaId, cancellationToken)
+                : null;
+            var encf = venta?.ENcf ?? devolucion?.ENcf;
+            if (encf is null)
             {
-                return new ResultadoEmisionDto(false, "La venta no existe o no tiene e-NCF.");
+                return new ResultadoEmisionDto(false, "El documento no existe o no tiene e-NCF.");
             }
 
             var comprobante = await db.Comprobantes.FirstOrDefaultAsync(c => c.VentaId == ventaId, cancellationToken);
@@ -48,7 +54,16 @@ internal sealed class ComprobantesFiscalesLocal(
 
             if (comprobante is null)
             {
-                comprobante = new ComprobanteLocal { VentaId = venta.Id, ENcf = venta.ENcf, Tipo = venta.TipoComprobante, Estado = EstadoFiscal.PendienteFirma };
+                comprobante = new ComprobanteLocal
+                {
+                    VentaId = ventaId,
+                    ENcf = encf,
+                    Tipo = venta?.TipoComprobante ?? TipoComprobanteFiscal.NotaCredito,
+                    Estado = EstadoFiscal.PendienteFirma,
+                    MontoTotal = venta is not null ? venta.Total : devolucion!.Total,
+                    RncComprador = venta is not null ? venta.ClienteDocumento : devolucion!.ClienteDocumento,
+                    FechaEmision = HoraDominicana.Fecha(venta is not null ? venta.Fecha : devolucion!.Fecha),
+                };
                 db.Comprobantes.Add(comprobante);
             }
 
@@ -57,7 +72,9 @@ internal sealed class ComprobantesFiscalesLocal(
             {
                 var configuracion = await db.Configuracion.AsNoTracking().FirstAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken);
                 using var certificado = await CertificadoAsync(db, cancellationToken);
-                var emitido = EmisionComprobante.Emitir(venta, Emisor(configuracion), certificado, reloj.GetUtcNow());
+                var emitido = venta is not null
+                    ? EmisionComprobante.Emitir(venta, Emisor(configuracion), certificado, reloj.GetUtcNow())
+                    : EmisionComprobante.EmitirNotaCredito(devolucion!, Emisor(configuracion), certificado, reloj.GetUtcNow());
 
                 comprobante.Xml = emitido.Xml;
                 comprobante.XmlResumen = emitido.XmlResumen;
@@ -72,7 +89,7 @@ internal sealed class ComprobantesFiscalesLocal(
                 error = ex.Message;
                 comprobante.IntentosFirma++;
                 comprobante.Mensajes = error.Length > 1000 ? error[..1000] : error;
-                logger.LogWarning("No se pudo firmar el e-CF {ENcf}: {Error}", venta.ENcf, error);
+                logger.LogWarning("No se pudo firmar el e-CF {ENcf}: {Error}", encf, error);
             }
 
             comprobante.ActualizadoEn = reloj.GetUtcNow();
@@ -101,6 +118,12 @@ internal sealed class ComprobantesFiscalesLocal(
                 .Select(v => v.Id)
                 .Take(200)
                 .ToListAsync(cancellationToken);
+            pendientes.AddRange(await db.Devoluciones.AsNoTracking()
+                .Where(d => d.ENcf != null && !db.Comprobantes.Any(c => c.VentaId == d.Id && c.Estado != EstadoFiscal.PendienteFirma))
+                .OrderBy(d => d.Numero)
+                .Select(d => d.Id)
+                .Take(200)
+                .ToListAsync(cancellationToken));
         }
 
         var firmados = 0;
@@ -129,10 +152,17 @@ internal sealed class ComprobantesFiscalesLocal(
             return new DatosFiscalesImpresionDto(comprobante.Estado, null, null, null);
         }
 
-        var venta = await db.Ventas.AsNoTracking().FirstAsync(v => v.Id == ventaId, cancellationToken);
+        var (rncComprador, fechaEmision, total) = (comprobante.RncComprador, comprobante.FechaEmision, comprobante.MontoTotal);
+        if (fechaEmision is null)
+        {
+            // Comprobantes de antes de la fase 10: los datos se toman de la venta.
+            var venta = await db.Ventas.AsNoTracking().FirstAsync(v => v.Id == ventaId, cancellationToken);
+            (rncComprador, fechaEmision, total) = (venta.ClienteDocumento, HoraDominicana.Fecha(venta.Fecha), venta.Total);
+        }
+
         var configuracion = await db.Configuracion.AsNoTracking().FirstAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken);
         var url = UrlsDgii.Timbre(configuracion.AmbienteDgii, comprobante.EsResumen, new string(configuracion.EmpresaRnc.Where(char.IsAsciiDigit).ToArray()),
-            venta.ClienteDocumento, comprobante.ENcf, HoraDominicana.Fecha(venta.Fecha), venta.Total, firma, codigo);
+            rncComprador, comprobante.ENcf, fechaEmision.Value, total, firma, codigo);
         return new DatosFiscalesImpresionDto(comprobante.Estado, codigo, firma, url);
     }
 
@@ -217,7 +247,8 @@ internal sealed class ComprobantesFiscalesLocal(
             .GroupBy(c => c.Estado)
             .Select(g => new { g.Key, Cantidad = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Cantidad, cancellationToken);
-        var sinComprobante = await db.Ventas.CountAsync(v => v.ENcf != null && !db.Comprobantes.Any(c => c.VentaId == v.Id), cancellationToken);
+        var sinComprobante = await db.Ventas.CountAsync(v => v.ENcf != null && !db.Comprobantes.Any(c => c.VentaId == v.Id), cancellationToken)
+            + await db.Devoluciones.CountAsync(d => d.ENcf != null && !db.Comprobantes.Any(c => c.VentaId == d.Id), cancellationToken);
         if (sinComprobante > 0)
         {
             porEstado[EstadoFiscal.PendienteFirma] = porEstado.GetValueOrDefault(EstadoFiscal.PendienteFirma) + sinComprobante;

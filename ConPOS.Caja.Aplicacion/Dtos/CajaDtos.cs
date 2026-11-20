@@ -39,7 +39,7 @@ public sealed record ResultadoOperacion(bool Exitoso, string? Error)
 
 /// <summary>Respuesta del servidor: el valor, o el mensaje de error para mostrar al usuario.</summary>
 /// <param name="NoAutorizado">El servidor rechazó el token (401): hay que pedir uno nuevo.</param>
-public sealed record ResultadoServidor<T>(T? Valor, string? Error, bool NoAutorizado = false) where T : class
+public sealed record ResultadoServidor<T>(T? Valor, string? Error, bool NoAutorizado = false, bool NoEncontrado = false) where T : class
 {
     public bool Exitoso => Valor is not null;
 }

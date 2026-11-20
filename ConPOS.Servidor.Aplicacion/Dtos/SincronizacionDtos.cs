@@ -12,7 +12,11 @@ public sealed record OperacionEntranteDto(
     DateTimeOffset Fecha,
     VentaEntranteDto? Venta,
     TurnoEntranteDto? Turno,
-    MovimientoCajaEntranteDto? MovimientoCaja);
+    MovimientoCajaEntranteDto? MovimientoCaja,
+    AbonoEntranteDto? Abono = null,
+    CotizacionEntranteDto? Cotizacion = null,
+    DevolucionEntranteDto? Devolucion = null,
+    ConduceEntranteDto? Conduce = null);
 
 public sealed record VentaEntranteDto(
     Guid Id,
@@ -26,7 +30,10 @@ public sealed record VentaEntranteDto(
     IReadOnlyList<DatosLineaVenta> Lineas,
     IReadOnlyList<DatosPago> Pagos,
     decimal Total,
-    string? ENcf = null);
+    string? ENcf = null,
+    Guid? ClienteId = null,
+    int DiasCredito = 0,
+    Guid? CotizacionId = null);
 
 public sealed record TurnoEntranteDto(
     Guid Id,

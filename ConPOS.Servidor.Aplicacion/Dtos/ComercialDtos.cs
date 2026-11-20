@@ -1,0 +1,98 @@
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+// ---------- Clientes y cuentas por cobrar ----------
+
+public sealed record ClienteDto(
+    Guid Id,
+    string Nombre,
+    string? Documento,
+    string? Telefono,
+    string? Correo,
+    string? Direccion,
+    TipoComprobanteFiscal TipoComprobante,
+    Guid? ListaPrecioId,
+    bool Activo,
+    bool CreditoHabilitado,
+    decimal LimiteCredito,
+    int DiasCredito,
+    decimal Saldo,
+    decimal SaldoAFavor)
+{
+    public decimal Disponible => Math.Max(0, LimiteCredito - Saldo);
+}
+
+public sealed record GuardarClienteDto(
+    string Nombre,
+    string? Documento,
+    string? Telefono,
+    string? Correo,
+    string? Direccion,
+    TipoComprobanteFiscal TipoComprobante,
+    Guid? ListaPrecioId,
+    bool Activo,
+    bool CreditoHabilitado,
+    decimal LimiteCredito,
+    int DiasCredito);
+
+public sealed record CuentaPorCobrarDto(
+    Guid Id, Guid ClienteId, string Cliente, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento,
+    decimal Monto, decimal Saldo, int DiasVencida);
+
+public sealed record AbonoDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, decimal Monto, MetodoPago Metodo, string? Referencia, string Usuario, decimal SinAplicar);
+
+public sealed record EstadoCuentaDto(ClienteDto Cliente, AntiguedadSaldos Antiguedad, IReadOnlyList<CuentaPorCobrarDto> Pendientes, IReadOnlyList<AbonoDto> Abonos);
+
+public sealed record SaldoClienteDto(Guid ClienteId, string Cliente, AntiguedadSaldos Antiguedad);
+
+public sealed record ResumenCuentasCobrarDto(AntiguedadSaldos Total, IReadOnlyList<SaldoClienteDto> PorCliente, IReadOnlyList<AbonoDto> AbonosRecientes);
+
+// ---------- Cotizaciones, devoluciones y conduces (panel) ----------
+
+public sealed record CotizacionResumenDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, DateOnly VenceEn, string Cliente, decimal Total, EstadoCotizacion Estado, string Usuario);
+
+public sealed record DevolucionResumenDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, decimal Total,
+    FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor);
+
+public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Entregada)
+{
+    public decimal Pendiente => Cantidad - Entregada;
+}
+
+public sealed record EntregaConduceDto(DateTimeOffset Fecha, string RecibidoPor, string Usuario, string Detalle);
+
+public sealed record ConduceDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono,
+    EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas);
+
+public sealed record RegistrarEntregaDto(string RecibidoPor, IReadOnlyDictionary<Guid, decimal> Cantidades);
+
+// ---------- Operaciones entrantes de las cajas ----------
+
+public sealed record AbonoEntranteDto(
+    Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, MetodoPago Metodo,
+    string? Referencia, string Usuario, IReadOnlyList<DatosAplicacion> Aplicaciones);
+
+public sealed record CotizacionEntranteDto(
+    Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, ClienteVenta Cliente,
+    TipoComprobanteFiscal TipoComprobante, IReadOnlyList<DatosLineaVenta> Lineas, decimal Total);
+
+public sealed record DevolucionEntranteDto(
+    Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
+    FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total);
+
+public sealed record ConduceEntranteDto(
+    Guid Id, Guid VentaId, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<DatosLineaConduce> Lineas);
+
+// ---------- Consultas en línea de las cajas ----------
+
+public sealed record CotizacionConsultaDto(Cotizacion Cotizacion);
+
+public sealed record VentaParaDevolucionDto(Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto);

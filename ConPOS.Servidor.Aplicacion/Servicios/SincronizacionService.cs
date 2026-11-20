@@ -1,4 +1,6 @@
+using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
@@ -26,6 +28,12 @@ public sealed class SincronizacionService(
     IMovimientoCajaRepository movimientosCaja,
     IProductoRepository productos,
     ISecuenciaRepository secuencias,
+    IClienteRepository clientes,
+    ICuentaPorCobrarRepository cuentas,
+    IAbonoRepository abonos,
+    ICotizacionRepository cotizaciones,
+    IDevolucionRepository devoluciones,
+    IConduceRepository conduces,
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -126,6 +134,10 @@ public sealed class SincronizacionService(
             TiposOperacion.TurnoCerrado => CerrarTurnoAsync(Requerido(operacion.Turno), terminal, cancellationToken),
             TiposOperacion.MovimientoCaja => RegistrarMovimientoAsync(Requerido(operacion.MovimientoCaja), terminal, cancellationToken),
             TiposOperacion.Venta => RegistrarVentaAsync(Requerido(operacion.Venta), terminal, almacenId, cancellationToken),
+            TiposOperacion.Abono => RegistrarAbonoAsync(Requerido(operacion.Abono), terminal, cancellationToken),
+            TiposOperacion.Cotizacion => RegistrarCotizacionAsync(Requerido(operacion.Cotizacion), terminal, cancellationToken),
+            TiposOperacion.Devolucion => RegistrarDevolucionAsync(Requerido(operacion.Devolucion), terminal, almacenId, cancellationToken),
+            TiposOperacion.Conduce => RegistrarConduceAsync(Requerido(operacion.Conduce), cancellationToken),
             _ => throw new DominioException($"Tipo de operación desconocido: {operacion.Tipo}."),
         };
 
@@ -195,14 +207,27 @@ public sealed class SincronizacionService(
 
         // Se reconstruye con las mismas reglas que usó la caja; el total debe coincidir.
         var venta = Venta.Registrar(v.Id, terminal.Id, terminal.Numero, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
-            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos);
+            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos, v.ClienteId, v.DiasCredito, v.CotizacionId);
         if (venta.Total != v.Total)
         {
             throw new DominioException($"El total de la venta {venta.NumeroTexto} no coincide: la caja envió {v.Total:N2} y el servidor calculó {venta.Total:N2}.");
         }
 
-        await ConfirmarENcfAsync(venta, v.ENcf, terminal, cancellationToken);
+        var (asignacion, secuencia) = await ConfirmarENcfAsync(
+            v.ENcf, venta.TipoComprobante, venta.Fecha, $"la venta {venta.NumeroTexto}", terminal, e => ventas.ExisteENcfAsync(e, cancellationToken), cancellationToken);
+        venta.AsignarENcf(v.ENcf!, asignacion.Vencimiento);
+        asignacion.RegistrarUso(secuencia);
         ventas.Agregar(venta);
+
+        if (venta.CotizacionId is { } cotizacionId && await cotizaciones.ObtenerAsync(cotizacionId, cancellationToken) is { } cotizacion)
+        {
+            cotizacion.MarcarFacturada(venta.Id);
+        }
+
+        if (venta.EsCredito)
+        {
+            await RegistrarCreditoAsync(venta, cancellationToken);
+        }
 
         // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007).
         foreach (var linea in venta.Lineas)
@@ -216,36 +241,200 @@ public sealed class SincronizacionService(
     }
 
     /// <summary>
-    /// El e-NCF debe pertenecer a un bloque asignado a esta caja, no haberse usado antes y estar vigente
-    /// en la fecha de la venta. Cada uso confirmado se suma al bloque (ADR 0010).
+    /// El e-NCF debe ser del tipo esperado, pertenecer a un bloque asignado a esta caja, no haberse usado
+    /// antes y estar vigente en la fecha del documento (ADR 0010).
     /// </summary>
-    private async Task ConfirmarENcfAsync(Venta venta, string? encf, Terminal terminal, CancellationToken cancellationToken)
+    private async Task<(AsignacionSecuencia Asignacion, long Secuencia)> ConfirmarENcfAsync(
+        string? encf, TipoComprobanteFiscal tipoEsperado, DateTimeOffset fecha, string documento, Terminal terminal,
+        Func<string, Task<bool>> yaUsado, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(encf))
         {
-            throw new DominioException($"La venta {venta.NumeroTexto} llegó sin e-NCF.");
+            throw new DominioException($"{Mayuscula(documento)} llegó sin e-NCF.");
         }
 
         if (!NumeroENcf.TryLeer(encf, out var tipo, out var secuencia))
         {
-            throw new DominioException($"La venta {venta.NumeroTexto} tiene un e-NCF con formato inválido ({encf}).");
+            throw new DominioException($"{Mayuscula(documento)} tiene un e-NCF con formato inválido ({encf}).");
+        }
+
+        if (tipo != tipoEsperado)
+        {
+            throw new DominioException($"El e-NCF {encf} de {documento} no es del tipo {TiposComprobante.Codigo(tipoEsperado)}.");
         }
 
         var asignacion = await secuencias.ObtenerAsignacionQueContieneAsync(terminal.Id, tipo, secuencia, cancellationToken)
-            ?? throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} no pertenece a ninguna secuencia asignada a la Caja {terminal.Numero}.");
+            ?? throw new DominioException($"El e-NCF {encf} de {documento} no pertenece a ninguna secuencia asignada a la Caja {terminal.Numero}.");
 
-        if (await ventas.ExisteENcfAsync(encf, cancellationToken))
+        if (await yaUsado(encf))
         {
-            throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} ya fue usado en otra venta.");
+            throw new DominioException($"El e-NCF {encf} de {documento} ya fue usado en otra venta.");
         }
 
-        if (HoraDominicana.Fecha(venta.Fecha) > asignacion.Vencimiento)
+        if (HoraDominicana.Fecha(fecha) > asignacion.Vencimiento)
         {
-            throw new DominioException($"El e-NCF {encf} de la venta {venta.NumeroTexto} se usó después del vencimiento de su secuencia ({asignacion.Vencimiento:dd/MM/yyyy}).");
+            throw new DominioException($"El e-NCF {encf} de {documento} se usó después del vencimiento de su secuencia ({asignacion.Vencimiento:dd/MM/yyyy}).");
         }
 
-        venta.AsignarENcf(encf, asignacion.Vencimiento);
+        return (asignacion, secuencia);
+    }
+
+    private static string Mayuscula(string texto) => char.ToUpperInvariant(texto[0]) + texto[1..];
+
+    /// <summary>
+    /// Factura a crédito: crea la cuenta por cobrar (descontando el saldo a favor del cliente, si tiene) y
+    /// recalcula el saldo del cliente, que llega a las cajas con la sincronización.
+    /// </summary>
+    private async Task RegistrarCreditoAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var cliente = await clientes.ObtenerAsync(venta.ClienteId!.Value, cancellationToken)
+            ?? throw new DominioException($"El cliente de la venta a crédito {venta.NumeroTexto} no existe en el servidor.");
+        var cuenta = CuentaPorCobrar.DeVenta(venta);
+        var aplicado = cuenta.Aplicar(cliente.SaldoAFavor);
+        cliente.ActualizarSaldo(cliente.Saldo, cliente.SaldoAFavor - aplicado);
+        cuentas.Agregar(cuenta);
+        await RecalcularSaldoAsync(cliente, cancellationToken);
+    }
+
+    /// <summary>Guarda lo pendiente de la transacción y recalcula el saldo del cliente con sus cuentas.</summary>
+    private async Task RecalcularSaldoAsync(Cliente cliente, CancellationToken cancellationToken)
+    {
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        cliente.ActualizarSaldo(await cuentas.SumarSaldoAsync(cliente.Id, cancellationToken), cliente.SaldoAFavor);
+    }
+
+    /// <summary>
+    /// Abono (flujo 3.18): se aplica primero a las facturas que eligió la caja, con los saldos reales del
+    /// servidor; lo que sobre va a las demás facturas del cliente (de la más antigua a la más nueva) y lo
+    /// que todavía sobre queda como saldo a favor. Puede pasar si dos cajas cobraron la misma factura.
+    /// </summary>
+    private async Task<Guid> RegistrarAbonoAsync(AbonoEntranteDto a, Terminal terminal, CancellationToken cancellationToken)
+    {
+        if (await abonos.ExisteAsync(a.Id, cancellationToken))
+        {
+            return a.Id;
+        }
+
+        var turno = await turnos.ObtenerAsync(a.TurnoId, cancellationToken)
+            ?? throw new DominioException("El abono llegó antes que la apertura de su turno.");
+        ValidarCaja(turno.TerminalId, terminal);
+        var cliente = await clientes.ObtenerAsync(a.ClienteId, cancellationToken)
+            ?? throw new DominioException("El cliente del abono no existe en el servidor.");
+
+        var abono = Abono.Registrar(a.Id, terminal.Id, terminal.Numero, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre,
+            a.Monto, a.Metodo, a.Referencia, a.Usuario, a.Aplicaciones);
+
+        var pendientes = await cuentas.ListarPendientesAsync(cliente.Id, cancellationToken);
+        var reales = new Dictionary<Guid, decimal>();
+        var restante = a.Monto;
+        foreach (var propuesta in a.Aplicaciones)
+        {
+            if (pendientes.FirstOrDefault(c => c.Id == propuesta.CuentaId) is { } cuenta)
+            {
+                var aplicado = cuenta.Aplicar(Math.Min(propuesta.Monto, restante));
+                restante -= aplicado;
+                reales[cuenta.Id] = reales.GetValueOrDefault(cuenta.Id) + aplicado;
+            }
+        }
+
+        foreach (var cuenta in pendientes.Where(c => c.Estado == EstadoCuentaPorCobrar.Pendiente))
+        {
+            if (restante <= 0)
+            {
+                break;
+            }
+
+            var aplicado = cuenta.Aplicar(restante);
+            restante -= aplicado;
+            reales[cuenta.Id] = reales.GetValueOrDefault(cuenta.Id) + aplicado;
+        }
+
+        abono.RegistrarAplicacionReal(reales.Select(r => new DatosAplicacion(r.Key, r.Value)).ToList());
+        cliente.ActualizarSaldo(cliente.Saldo, cliente.SaldoAFavor + restante);
+        abonos.Agregar(abono);
+        await RecalcularSaldoAsync(cliente, cancellationToken);
+        return abono.Id;
+    }
+
+    private async Task<Guid> RegistrarCotizacionAsync(CotizacionEntranteDto c, Terminal terminal, CancellationToken cancellationToken)
+    {
+        if (await cotizaciones.ExisteAsync(c.Id, cancellationToken))
+        {
+            return c.Id;
+        }
+
+        var cotizacion = Cotizacion.Registrar(c.Id, terminal.Id, terminal.Numero, c.Numero, c.Fecha, c.VigenciaDias, c.Usuario, c.Cliente,
+            c.ClienteId, c.TipoComprobante, c.Lineas);
+        if (cotizacion.Total != c.Total)
+        {
+            throw new DominioException($"El total de la cotización {cotizacion.NumeroTexto} no coincide: la caja envió {c.Total:N2} y el servidor calculó {cotizacion.Total:N2}.");
+        }
+
+        cotizaciones.Agregar(cotizacion);
+        return cotizacion.Id;
+    }
+
+    /// <summary>
+    /// Devolución (flujo 3.11): se reconstruye contra la venta del servidor y lo ya devuelto (no se puede
+    /// devolver más de lo vendido), se confirma el e-NCF E34, la mercancía vuelve al inventario y, si se
+    /// rebaja del crédito, baja la cuenta por cobrar (lo que exceda queda como saldo a favor).
+    /// </summary>
+    private async Task<Guid> RegistrarDevolucionAsync(DevolucionEntranteDto d, Terminal terminal, Guid almacenId, CancellationToken cancellationToken)
+    {
+        if (await devoluciones.ExisteAsync(d.Id, cancellationToken))
+        {
+            return d.Id;
+        }
+
+        var turno = await turnos.ObtenerAsync(d.TurnoId, cancellationToken)
+            ?? throw new DominioException("La devolución llegó antes que la apertura de su turno.");
+        ValidarCaja(turno.TerminalId, terminal);
+        var venta = await ventas.ObtenerAsync(d.VentaId, cancellationToken)
+            ?? throw new DominioException("La venta de la devolución no está en el servidor.");
+
+        var devolucion = Devolucion.Registrar(d.Id, terminal.Id, terminal.Numero, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor,
+            d.Motivo, venta, await devoluciones.DevueltoPorVentaAsync(venta.Id, cancellationToken), d.Lineas, d.FormaReembolso);
+        if (devolucion.Total != d.Total)
+        {
+            throw new DominioException($"El total de la devolución {devolucion.NumeroTexto} no coincide: la caja envió {d.Total:N2} y el servidor calculó {devolucion.Total:N2}.");
+        }
+
+        var (asignacion, secuencia) = await ConfirmarENcfAsync(d.ENcf, TipoComprobanteFiscal.NotaCredito, devolucion.Fecha,
+            $"la devolución {devolucion.NumeroTexto}", terminal, e => devoluciones.ExisteENcfAsync(e, cancellationToken), cancellationToken);
+        devolucion.AsignarENcf(d.ENcf!);
         asignacion.RegistrarUso(secuencia);
+        devoluciones.Agregar(devolucion);
+
+        foreach (var linea in devolucion.Lineas)
+        {
+            await motor.AplicarAsync(new MovimientoInventario(
+                linea.Id, linea.ProductoId, almacenId, TipoMovimiento.DevolucionVenta, linea.CantidadBase, null,
+                $"Devolución {devolucion.NumeroTexto} (venta {devolucion.NumeroVenta})", devolucion.Motivo, devolucion.Fecha, devolucion.Usuario, terminal.Id),
+                cancellationToken);
+        }
+
+        if (devolucion.FormaReembolso == FormaReembolso.RebajaCredito && venta.ClienteId is { } clienteId)
+        {
+            var cliente = await clientes.ObtenerAsync(clienteId, cancellationToken) ?? throw new DominioException("El cliente de la venta no existe.");
+            var aplicado = (await cuentas.ObtenerAsync(venta.Id, cancellationToken))?.Aplicar(devolucion.Total) ?? 0;
+            cliente.ActualizarSaldo(cliente.Saldo, cliente.SaldoAFavor + devolucion.Total - aplicado);
+            await RecalcularSaldoAsync(cliente, cancellationToken);
+        }
+
+        return devolucion.Id;
+    }
+
+    private async Task<Guid> RegistrarConduceAsync(ConduceEntranteDto c, CancellationToken cancellationToken)
+    {
+        if (await conduces.ExisteAsync(c.Id, cancellationToken))
+        {
+            return c.Id;
+        }
+
+        var venta = await ventas.ObtenerAsync(c.VentaId, cancellationToken)
+            ?? throw new DominioException("La venta del conduce no está en el servidor.");
+        conduces.Agregar(Conduce.Crear(c.Id, venta, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Lineas));
+        return c.Id;
     }
 
     private static void ValidarCaja(Guid terminalDelTurno, Terminal terminal)
@@ -263,7 +452,8 @@ public sealed class SincronizacionService(
             await sincronizacion.BloquearAsync(ct);
             if (await sincronizacion.ObtenerOperacionAsync(operacion.Id, ct) is null)
             {
-                var entidadId = operacion.Venta?.Id ?? operacion.Turno?.Id ?? operacion.MovimientoCaja?.Id ?? Guid.Empty;
+                var entidadId = operacion.Venta?.Id ?? operacion.Turno?.Id ?? operacion.MovimientoCaja?.Id ?? operacion.Abono?.Id
+                    ?? operacion.Cotizacion?.Id ?? operacion.Devolucion?.Id ?? operacion.Conduce?.Id ?? Guid.Empty;
                 sincronizacion.AgregarOperacion(OperacionRecibida.Rechazada(
                     operacion.Id, terminalId, operacion.Secuencia, operacion.Tipo, entidadId, operacion.Fecha, reloj.GetUtcNow(), error));
                 var terminal = await terminales.ObtenerPorIdAsync(terminalId, ct);
@@ -275,8 +465,19 @@ public sealed class SincronizacionService(
     }
 }
 
-public sealed class VentaService(IVentaRepository ventas) : IVentaService
+public sealed class VentaService(IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones) : IVentaService
 {
+    public async Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken) =>
+        (await cotizaciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
+            .Select(c => new CotizacionResumenDto(c.Id, c.NumeroTexto, c.Fecha, c.VenceEn, c.ClienteNombre, c.Total, c.Estado, c.Usuario))
+            .ToList();
+
+    public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken) =>
+        (await devoluciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
+            .Select(d => new DevolucionResumenDto(d.Id, d.NumeroTexto, d.Fecha, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.ClienteNombre, d.Total,
+                d.FormaReembolso, d.Motivo, d.AutorizadoPor))
+            .ToList();
+
     public async Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken)
     {
         var desde = HoraDominicana.InicioDelDia(dia);

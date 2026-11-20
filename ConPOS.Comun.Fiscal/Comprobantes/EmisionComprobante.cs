@@ -48,6 +48,14 @@ public static class EmisionComprobante
         return new ComprobanteEmitido(venta.ENcf!, tipo, xml, codigo, fechaFirma, esResumen, resumen);
     }
 
+    /// <summary>Nota de crédito (E34) de una devolución, firmada y validada contra su XSD.</summary>
+    public static ComprobanteEmitido EmitirNotaCredito(Devolucion devolucion, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    {
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearNotaCredito(devolucion, emisor, fechaFirma), certificado);
+        Validar(xml, ValidadorEsquemas.EsquemaEcf(34));
+        return new ComprobanteEmitido(devolucion.ENcf!, TipoComprobanteFiscal.NotaCredito, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
+    }
+
     /// <summary>Datos que se leen de un e-CF firmado (el servidor los usa al recibirlo de la caja).</summary>
     public static (string ENcf, int Tipo, string RncEmisor, string? RncComprador, decimal MontoTotal, string FechaEmision) Leer(string xml)
     {

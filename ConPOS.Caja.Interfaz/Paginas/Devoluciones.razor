@@ -1,0 +1,145 @@
+@page "/devoluciones"
+@using ConPOS.Comun.Dominio.Ventas
+@inject IDevolucionService Servicio
+@inject IParametrosLocales Parametros
+@inject ISnackbar Avisos
+
+<PageTitle>Devoluciones · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-2">Devoluciones</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Busque la venta por su número (de esta caja) o por el e-NCF del comprobante. Se emite una nota de crédito (E34), la mercancía vuelve al
+    inventario y se requiere el PIN de un supervisor. Una venta de otra caja solo se puede devolver con conexión al servidor.
+</MudText>
+
+<MudPaper Class="pa-4 mb-3" Elevation="1">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+        <MudTextField @bind-Value="_texto" Label="Número de venta (C2-000015) o e-NCF" Variant="Variant.Outlined" AutoFocus="true" OnKeyUp="AlTeclearAsync" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_trabajando">Buscar</MudButton>
+    </MudStack>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-3">@_error</MudAlert>
+    }
+</MudPaper>
+
+@if (_venta is { } v)
+{
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudPaper Elevation="1" Class="pa-3">
+                <MudText Typo="Typo.subtitle1"><b>Venta @v.Numero</b> · e-NCF @v.ENcf · @v.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") @(v.DeOtraCaja ? "· de otra caja" : "")</MudText>
+                <MudText Typo="Typo.body2" Class="mb-2">@v.Cliente · total RD$ @v.Total.ToString("N2") @(v.EsCredito ? "· a crédito" : "")</MudText>
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="text-align:right">Ya devuelto</th><th style="width: 140px;">Devolver</th></tr></thead>
+                    <tbody>
+                        @foreach (var linea in v.Lineas)
+                        {
+                            <tr>
+                                <td>@linea.Descripcion</td>
+                                <td style="text-align:right">@linea.Vendido.ToString("0.####") @linea.Unidad</td>
+                                <td style="text-align:right">@linea.Devuelto.ToString("0.####")</td>
+                                <td>
+                                    <MudNumericField T="decimal" Value="_cantidades.GetValueOrDefault(linea.LineaVentaId)" ValueChanged="x => _cantidades[linea.LineaVentaId] = x"
+                                                     Min="0" Max="linea.Disponible" Disabled="linea.Disponible <= 0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                <MudButton Size="Size.Small" Class="mt-2" OnClick="DevolverTodo">Devolver todo lo disponible</MudButton>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Elevation="1" Class="pa-4">
+                <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Lines="2" />
+                <MudSelect T="FormaReembolso" @bind-Value="_forma" Label="Reembolso" Variant="Variant.Outlined" Class="mt-2">
+                    <MudSelectItem T="FormaReembolso" Value="FormaReembolso.Efectivo">Efectivo (sale de la caja)</MudSelectItem>
+                    <MudSelectItem T="FormaReembolso" Value="FormaReembolso.MismoMedio">Mismo medio de pago (tarjeta/transferencia)</MudSelectItem>
+                    @if (v.EsCredito)
+                    {
+                        <MudSelectItem T="FormaReembolso" Value="FormaReembolso.RebajaCredito">Rebajar del crédito</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Class="mt-2" />
+                <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth="true" Class="mt-4" OnClick="RegistrarAsync"
+                           Disabled="_trabajando || _cantidades.Values.All(c => c <= 0)">
+                    Registrar devolución
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private string? _texto, _error, _motivo, _pin;
+    private bool _trabajando;
+    private VentaParaDevolverDto? _venta;
+    private Dictionary<Guid, decimal> _cantidades = [];
+    private FormaReembolso _forma = FormaReembolso.Efectivo;
+
+    private async Task AlTeclearAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await BuscarAsync();
+        }
+    }
+
+    private async Task BuscarAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_texto))
+        {
+            return;
+        }
+
+        _trabajando = true;
+        _error = null;
+        var resultado = await Servicio.BuscarVentaAsync(_texto, CancellationToken.None);
+        _venta = resultado.Valor;
+        _error = resultado.Error;
+        _cantidades = [];
+        _forma = _venta?.EsCredito == true ? FormaReembolso.RebajaCredito : FormaReembolso.Efectivo;
+        _trabajando = false;
+    }
+
+    private void DevolverTodo()
+    {
+        foreach (var linea in _venta!.Lineas)
+        {
+            _cantidades[linea.LineaVentaId] = linea.Disponible;
+        }
+    }
+
+    private async Task RegistrarAsync()
+    {
+        _trabajando = true;
+        _error = null;
+        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+        var lineas = _cantidades.Where(c => c.Value > 0).Select(c => new DatosLineaDevolucion(c.Key, c.Value)).ToList();
+        var resultado = await Servicio.RegistrarAsync(_venta!, lineas, _motivo ?? string.Empty, _forma, _pin, formato, CancellationToken.None);
+        _trabajando = false;
+        _pin = null;
+        if (resultado.Valor is { } d)
+        {
+            Avisos.Add($"Devolución {d.Numero} registrada (nota de crédito {d.ENcf}) por RD$ {d.Total:N2}.", Severity.Success);
+            if (d.AvisoFiscal is { } aviso)
+            {
+                Avisos.Add(aviso, Severity.Warning);
+            }
+
+            if (!d.Impresion.Exitoso)
+            {
+                Avisos.Add(d.Impresion.Mensaje!, Severity.Warning);
+            }
+
+            _venta = null;
+            _texto = null;
+            _motivo = null;
+        }
+        else
+        {
+            _error = resultado.Error;
+        }
+    }
+}

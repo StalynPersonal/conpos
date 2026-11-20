@@ -13,6 +13,10 @@ public sealed class OperacionPendiente
     public const string Venta = "Venta";
     public const string MovimientoCaja = "MovimientoCaja";
     public const string TurnoCerrado = "TurnoCerrado";
+    public const string Abono = "Abono";
+    public const string Cotizacion = "Cotizacion";
+    public const string Devolucion = "Devolucion";
+    public const string Conduce = "Conduce";
 
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public long Secuencia { get; set; }
@@ -54,4 +58,10 @@ public sealed class ParametrosLocales
 
     /// <summary>Huella del certificado de firma (almacén de Windows) con el que la caja firma los e-CF.</summary>
     public string? CertificadoHuella { get; set; }
+
+    /// <summary>Días de validez de las cotizaciones.</summary>
+    public int VigenciaCotizacionDias { get; set; } = 15;
+
+    /// <summary>Venta a crédito sin conexión por encima de este monto: requiere PIN de supervisor.</summary>
+    public decimal TopeCreditoSinConexion { get; set; } = 20_000m;
 }

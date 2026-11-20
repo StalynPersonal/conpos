@@ -5,6 +5,9 @@ using ConPOS.Comun.Contratos;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
@@ -33,6 +36,10 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             .Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, cancellationToken);
         var turnos = await db.Turnos.AsNoTracking().Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id, cancellationToken);
         var movimientos = await db.MovimientosCaja.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, cancellationToken);
+        var abonos = await db.Abonos.AsNoTracking().Include(a => a.Aplicaciones).Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, cancellationToken);
+        var cotizaciones = await db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
+        var devoluciones = await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, cancellationToken);
+        var conduces = await db.Conduces.AsNoTracking().Include(c => c.Lineas).Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
 
         return operaciones.Select(o => o.Tipo switch
         {
@@ -44,6 +51,14 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 Turno: turnos.TryGetValue(o.EntidadId, out var tc) ? Mapear(tc, incluirCierre: true) : null),
             OperacionPendiente.MovimientoCaja => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
                 MovimientoCaja: movimientos.TryGetValue(o.EntidadId, out var m) ? Mapear(m) : null),
+            OperacionPendiente.Abono => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                Abono: abonos.TryGetValue(o.EntidadId, out var a) ? Mapear(a) : null),
+            OperacionPendiente.Cotizacion => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                Cotizacion: cotizaciones.TryGetValue(o.EntidadId, out var c) ? Mapear(c) : null),
+            OperacionPendiente.Devolucion => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                Devolucion: devoluciones.TryGetValue(o.EntidadId, out var d) ? Mapear(d) : null),
+            OperacionPendiente.Conduce => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                Conduce: conduces.TryGetValue(o.EntidadId, out var cd) ? Mapear(cd) : null),
             _ => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha),
         }).ToList();
     }
@@ -57,6 +72,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         var operaciones = await db.OperacionesPendientes.Where(o => porId.Keys.Contains(o.Id)).ToListAsync(cancellationToken);
 
         var ventasConfirmadas = new List<Guid>();
+        var devolucionesConfirmadas = new List<Guid>();
         foreach (var operacion in operaciones)
         {
             var resultado = porId[operacion.Id];
@@ -67,6 +83,10 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 if (operacion.Tipo == OperacionPendiente.Venta)
                 {
                     ventasConfirmadas.Add(operacion.EntidadId);
+                }
+                else if (operacion.Tipo == OperacionPendiente.Devolucion)
+                {
+                    devolucionesConfirmadas.Add(operacion.EntidadId);
                 }
             }
             else if (resultado.Estado == EstadosOperacionSync.Rechazada)
@@ -80,6 +100,14 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         if (ventasConfirmadas.Count > 0)
         {
             var lineas = await db.LineasVenta.Where(l => ventasConfirmadas.Contains(l.VentaId)).Select(l => l.Id).ToListAsync(cancellationToken);
+            await db.MovimientosInventario.Where(m => lineas.Contains(m.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.Sincronizado, true).SetProperty(m => m.SincronizadoEn, ahora), cancellationToken);
+        }
+
+        // Igual con los reingresos de las devoluciones confirmadas.
+        if (devolucionesConfirmadas.Count > 0)
+        {
+            var lineas = await db.Devoluciones.Where(d => devolucionesConfirmadas.Contains(d.Id)).SelectMany(d => d.Lineas).Select(l => l.Id).ToListAsync(cancellationToken);
             await db.MovimientosInventario.Where(m => lineas.Contains(m.Id))
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.Sincronizado, true).SetProperty(m => m.SincronizadoEn, ahora), cancellationToken);
         }
@@ -143,6 +171,13 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => Usuario.Replicar(x.Id, x.NombreUsuario, x.NombreCompleto, x.HashContrasena, x.HashPin, x.RolId, x.Activo, x.ChangeVersion, x.Eliminado),
                 cancellationToken),
             IReadOnlyList<ExistenciaSync> l => await AplicarExistenciasAsync(db, l, cancellationToken),
+            IReadOnlyList<ClienteSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
+                    x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado),
+                cancellationToken),
+            IReadOnlyList<CuentaCobrarSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => CuentaPorCobrar.Replicar(x.Id, x.ClienteId, x.NumeroVenta, x.ENcf, x.Fecha, x.Vencimiento, x.Monto, x.Saldo,
+                    (EstadoCuentaPorCobrar)x.Estado, x.ChangeVersion, x.Eliminado), cancellationToken),
             _ => throw new NotSupportedException($"No se sabe aplicar {typeof(T).Name}."),
         };
 
@@ -213,7 +248,29 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
         v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
         v.Total,
-        v.ENcf);
+        v.ENcf,
+        v.ClienteId,
+        v.FechaLimitePago is { } limite ? limite.DayNumber - HoraDominicana.Fecha(v.Fecha).DayNumber : 0,
+        v.CotizacionId);
+
+    private static AbonoSync Mapear(Abono a) => new(
+        a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
+        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList());
+
+    private static CotizacionSync Mapear(Cotizacion c) => new(
+        c.Id, c.Numero, c.Fecha, c.VenceEn.DayNumber - HoraDominicana.Fecha(c.Fecha).DayNumber, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento,
+        (int)c.TipoComprobante,
+        c.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad,
+            l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null)).ToList(),
+        c.Total);
+
+    private static DevolucionSync Mapear(Devolucion d) => new(
+        d.Id, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId, (int)d.FormaReembolso, d.ENcf,
+        d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total);
+
+    private static ConduceSync Mapear(Conduce c) => new(
+        c.Id, c.VentaId, (int)c.Destino, c.Direccion, c.Contacto, c.Telefono,
+        c.Lineas.Select(l => new LineaConduceSync(l.LineaVentaId, l.Cantidad)).ToList());
 
     private static TurnoSync Mapear(Turno t, bool incluirCierre) => new(
         t.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn,

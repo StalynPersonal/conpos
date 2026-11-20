@@ -77,6 +77,12 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
         string token, EstadosFiscalesRequest solicitud, CancellationToken cancellationToken) =>
         ConTokenAsync<EstadosFiscalesResponse>(HttpMethod.Post, RutasApi.EstadosFiscales, token, solicitud, cancellationToken);
 
+    public Task<ResultadoServidor<CotizacionConsultaResponse>> ObtenerCotizacionAsync(string token, string numero, CancellationToken cancellationToken) =>
+        ConTokenAsync<CotizacionConsultaResponse>(HttpMethod.Get, $"{RutasApi.CotizacionPorNumero}/{Uri.EscapeDataString(numero)}", token, null, cancellationToken);
+
+    public Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken) =>
+        ConTokenAsync<VentaDevolucionResponse>(HttpMethod.Get, $"{RutasApi.VentaPorENcf}/{Uri.EscapeDataString(encf)}", token, null, cancellationToken);
+
     /// <summary>Llamada autenticada con el token de la caja. Un 401 se informa aparte para renovar el token.</summary>
     private async Task<ResultadoServidor<T>> ConTokenAsync<T>(
         HttpMethod metodo, string ruta, string token, object? cuerpo, CancellationToken cancellationToken, bool sinCuerpo = false) where T : class
@@ -100,6 +106,11 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
             if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
             {
                 return new ResultadoServidor<T>(null, "El servidor no aceptó la credencial de la caja.", NoAutorizado: true);
+            }
+
+            if (respuesta.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new ResultadoServidor<T>(null, "No se encontró en el servidor.", NoEncontrado: true);
             }
 
             if (!respuesta.IsSuccessStatusCode)

@@ -1,5 +1,7 @@
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Empresas;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
@@ -51,6 +53,13 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<ComprobanteFiscal> ComprobantesFiscales => Set<ComprobanteFiscal>();
     public DbSet<ConfiguracionFiscal> ConfiguracionesFiscales => Set<ConfiguracionFiscal>();
     public DbSet<AnulacionSecuencia> AnulacionesSecuencia => Set<AnulacionSecuencia>();
+
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<CuentaPorCobrar> CuentasCobrar => Set<CuentaPorCobrar>();
+    public DbSet<Abono> Abonos => Set<Abono>();
+    public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
+    public DbSet<Devolucion> Devoluciones => Set<Devolucion>();
+    public DbSet<Conduce> Conduces => Set<Conduce>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

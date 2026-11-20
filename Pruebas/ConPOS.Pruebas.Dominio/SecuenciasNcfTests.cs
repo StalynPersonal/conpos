@@ -140,12 +140,13 @@ public sealed class SecuenciasNcfTests
         Assert.Throws<DominioException>(() => new ParametroSecuencia(TipoComprobanteFiscal.Consumo, null, true, cantidad, umbral));
 
     [Fact]
-    public void Por_defecto_solo_se_reparten_E31_y_E32()
+    public void Por_defecto_se_reparten_E31_E32_y_E34()
     {
         Assert.True(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.Consumo).Habilitado);
         Assert.True(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.CreditoFiscal).Habilitado);
+        Assert.True(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.NotaCredito).Habilitado);   // devoluciones (fase 10)
         Assert.False(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.Gubernamental).Habilitado);
-        Assert.False(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.NotaCredito).Habilitado);
+        Assert.False(ParametroSecuencia.Predeterminado(TipoComprobanteFiscal.NotaDebito).Habilitado);
     }
 
     [Theory]

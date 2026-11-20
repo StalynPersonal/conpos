@@ -49,9 +49,17 @@ else
                     <tbody>
                         <tr><td>Fondo inicial</td><td style="text-align:right">@c.FondoInicial.ToString("N2")</td></tr>
                         <tr><td>+ Ventas en efectivo</td><td style="text-align:right">@c.VentasEfectivo.ToString("N2")</td></tr>
+                        @if (c.CantidadAbonos > 0)
+                        {
+                            <tr><td>+ Abonos en efectivo (@c.CantidadAbonos)</td><td style="text-align:right">@c.AbonosEfectivo.ToString("N2")</td></tr>
+                        }
                         <tr><td>+ Entradas de efectivo</td><td style="text-align:right">@c.Entradas.ToString("N2")</td></tr>
                         <tr><td>− Salidas</td><td style="text-align:right">@c.Salidas.ToString("N2")</td></tr>
                         <tr><td>− Retiros a bóveda (@c.CantidadRetiros)</td><td style="text-align:right">@c.Retiros.ToString("N2")</td></tr>
+                        @if (c.CantidadDevoluciones > 0)
+                        {
+                            <tr><td>− Reembolsos de devoluciones (@c.CantidadDevoluciones)</td><td style="text-align:right">@c.Reembolsos.ToString("N2")</td></tr>
+                        }
                         <tr><td><b>Efectivo esperado</b></td><td style="text-align:right"><b>@c.EfectivoEsperado.ToString("N2")</b></td></tr>
                     </tbody>
                 </MudSimpleTable>

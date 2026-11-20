@@ -47,17 +47,19 @@ public static class GeneradorEcf
             TiposComprobante.LlevaVencimiento(tipo) && venta.ENcfVence is { } vence ? new XElement("FechaVencimientoSecuencia", FormatoFiscal.Fecha(vence)) : null,
             hayGravados ? new XElement("IndicadorMontoGravado", 1) : null,
             new XElement("TipoIngresos", "01"),
-            new XElement("TipoPago", 1),
+            new XElement("TipoPago", venta.EsCredito ? 2 : 1),
+            venta.EsCredito && venta.FechaLimitePago is { } limite ? new XElement("FechaLimitePago", FormatoFiscal.Fecha(limite)) : null,
             FormasPago(venta));
 
         var raiz = new XElement("ECF",
             new XElement("Encabezado",
                 new XElement("Version", "1.0"),
                 idDoc,
-                Emisor(venta, emisor),
-                Comprador(venta),
+                Emisor(venta.NumeroTexto, venta.Fecha, emisor),
+                Comprador(venta.ClienteNombre, venta.ClienteDocumento),
                 Totales(desglose, venta.Total)),
-            new XElement("DetallesItems", venta.Lineas.OrderBy(l => l.Orden).Select(Item)),
+            new XElement("DetallesItems", venta.Lineas.OrderBy(l => l.Orden).Select(l =>
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total))),
             new XElement("FechaHoraFirma", FormatoFiscal.FechaHora(fechaFirma)));
 
         return raiz.ToString(SaveOptions.DisableFormatting);
@@ -76,15 +78,55 @@ public static class GeneradorEcf
                     new XElement("TipoeCF", 32),
                     new XElement("eNCF", venta.ENcf),
                     new XElement("TipoIngresos", "01"),
-                    new XElement("TipoPago", 1),
+                    new XElement("TipoPago", venta.EsCredito ? 2 : 1),
                     FormasPago(venta)),
                 new XElement("Emisor",
                     new XElement("RNCEmisor", FormatoFiscal.SoloDigitos(emisor.Rnc)),
                     new XElement("RazonSocialEmisor", FormatoFiscal.Recortar(emisor.RazonSocial, 150)),
                     new XElement("FechaEmision", FormatoFiscal.Fecha(HoraDominicana.Fecha(venta.Fecha)))),
-                Comprador(venta),
+                Comprador(venta.ClienteNombre, venta.ClienteDocumento),
                 Totales(venta.DesgloseItbis, venta.Total, conTasas: false),
                 new XElement("CodigoSeguridadeCF", codigoSeguridad)));
+
+        return raiz.ToString(SaveOptions.DisableFormatting);
+    }
+
+    /// <summary>
+    /// Nota de crédito (E34) de una devolución: referencia el e-NCF de la venta (InformacionReferencia),
+    /// indica si se emite a más de 30 días y el código de modificación (1 anula, 3 corrige montos).
+    /// </summary>
+    public static string CrearNotaCredito(Devolucion devolucion, EmisorFiscal emisor, DateTimeOffset fechaFirma)
+    {
+        if (devolucion.ENcf is null)
+        {
+            throw new InvalidOperationException("La devolución no tiene e-NCF.");
+        }
+
+        var desglose = devolucion.DesgloseItbis;
+        var hayGravados = desglose.Any(d => d.Tasa != TasaItbis.Exento && d.Total > 0);
+        var comprador = devolucion.ClienteDocumento is null ? null : Comprador(devolucion.ClienteNombre, devolucion.ClienteDocumento);
+
+        var raiz = new XElement("ECF",
+            new XElement("Encabezado",
+                new XElement("Version", "1.0"),
+                new XElement("IdDoc",
+                    new XElement("TipoeCF", 34),
+                    new XElement("eNCF", devolucion.ENcf),
+                    new XElement("IndicadorNotaCredito", devolucion.MasDe30Dias ? 1 : 0),
+                    hayGravados ? new XElement("IndicadorMontoGravado", 1) : null,
+                    new XElement("TipoIngresos", "01"),
+                    new XElement("TipoPago", 1)),
+                Emisor(devolucion.NumeroTexto, devolucion.Fecha, emisor),
+                comprador,
+                Totales(desglose, devolucion.Total)),
+            new XElement("DetallesItems", devolucion.Lineas.OrderBy(l => l.Orden).Select(l =>
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total))),
+            new XElement("InformacionReferencia",
+                new XElement("NCFModificado", devolucion.ENcfOriginal),
+                new XElement("FechaNCFModificado", FormatoFiscal.Fecha(HoraDominicana.Fecha(devolucion.FechaVenta))),
+                new XElement("CodigoModificacion", devolucion.CodigoModificacion),
+                new XElement("RazonModificacion", FormatoFiscal.Recortar(devolucion.Motivo, 90))),
+            new XElement("FechaHoraFirma", FormatoFiscal.FechaHora(fechaFirma)));
 
         return raiz.ToString(SaveOptions.DisableFormatting);
     }
@@ -98,7 +140,7 @@ public static class GeneradorEcf
         _ => throw new ArgumentOutOfRangeException(nameof(tasa)),
     };
 
-    private static XElement Emisor(Venta venta, EmisorFiscal emisor)
+    private static XElement Emisor(string numeroInterno, DateTimeOffset fecha, EmisorFiscal emisor)
     {
         var telefono = emisor.Telefono?.Trim();
         var telefonoValido = telefono is { Length: 12 } && System.Text.RegularExpressions.Regex.IsMatch(telefono, @"^\d{3}-\d{3}-\d{4}$");
@@ -112,17 +154,17 @@ public static class GeneradorEcf
             new XElement("DireccionEmisor", FormatoFiscal.Recortar(string.IsNullOrWhiteSpace(emisor.Direccion) ? "N/A" : emisor.Direccion, 100)),
             telefonoValido ? new XElement("TablaTelefonoEmisor", new XElement("TelefonoEmisor", telefono)) : null,
             correoValido ? new XElement("CorreoEmisor", FormatoFiscal.Recortar(emisor.Correo, 80)) : null,
-            new XElement("NumeroFacturaInterna", FormatoFiscal.Recortar(venta.NumeroTexto, 20)),
-            new XElement("FechaEmision", FormatoFiscal.Fecha(HoraDominicana.Fecha(venta.Fecha))));
+            new XElement("NumeroFacturaInterna", FormatoFiscal.Recortar(numeroInterno, 20)),
+            new XElement("FechaEmision", FormatoFiscal.Fecha(HoraDominicana.Fecha(fecha))));
     }
 
-    private static XElement Comprador(Venta venta)
+    private static XElement Comprador(string nombre, string? documento)
     {
-        var tieneNombre = venta.ClienteNombre != ClienteVenta.ConsumidorFinal;
+        var tieneNombre = nombre != ClienteVenta.ConsumidorFinal;
         return new XElement("Comprador",
-            venta.ClienteDocumento is { } documento ? new XElement("RNCComprador", documento) : null,
-            tieneNombre || venta.ClienteDocumento is not null
-                ? new XElement("RazonSocialComprador", FormatoFiscal.Recortar(venta.ClienteNombre, 150))
+            documento is not null ? new XElement("RNCComprador", documento) : null,
+            tieneNombre || documento is not null
+                ? new XElement("RazonSocialComprador", FormatoFiscal.Recortar(nombre, 150))
                 : null);
     }
 
@@ -173,32 +215,34 @@ public static class GeneradorEcf
             new XElement("MontoTotal", FormatoFiscal.Monto(total)));
     }
 
-    private static XElement Item(LineaVenta linea)
+    private static XElement Item(
+        int orden, string codigo, string descripcion, TasaItbis tasa, decimal cantidadOriginal, decimal precioUnitario, decimal importe,
+        decimal descuento, decimal total)
     {
-        // El formato admite 2 decimales en la cantidad. Si la venta usó más (fracciones), se informa la
-        // cantidad redondeada y el precio que da el mismo importe.
-        var cantidad = decimal.Round(linea.Cantidad, 2, MidpointRounding.AwayFromZero);
-        var precio = cantidad == linea.Cantidad || cantidad == 0 ? linea.PrecioUnitario : linea.Importe / cantidad;
+        // El formato admite 2 decimales en la cantidad. Si se usó más (fracciones), se informa la cantidad
+        // redondeada y el precio que da el mismo importe.
+        var cantidad = decimal.Round(cantidadOriginal, 2, MidpointRounding.AwayFromZero);
         if (cantidad == 0)
         {
             cantidad = 0.01m;
-            precio = linea.Importe / cantidad;
         }
 
+        var precio = cantidad == cantidadOriginal ? precioUnitario : importe / cantidad;
+
         return new XElement("Item",
-            new XElement("NumeroLinea", linea.Orden),
+            new XElement("NumeroLinea", orden),
             new XElement("TablaCodigosItem",
-                new XElement("CodigosItem", new XElement("TipoCodigo", "Interna"), new XElement("CodigoItem", FormatoFiscal.Recortar(linea.Codigo, 35)))),
-            new XElement("IndicadorFacturacion", IndicadorFacturacion(linea.TasaItbis)),
-            new XElement("NombreItem", FormatoFiscal.Recortar(linea.Descripcion, 80)),
+                new XElement("CodigosItem", new XElement("TipoCodigo", "Interna"), new XElement("CodigoItem", FormatoFiscal.Recortar(codigo, 35)))),
+            new XElement("IndicadorFacturacion", IndicadorFacturacion(tasa)),
+            new XElement("NombreItem", FormatoFiscal.Recortar(descripcion, 80)),
             new XElement("IndicadorBienoServicio", 1),
             new XElement("CantidadItem", FormatoFiscal.Monto(cantidad)),
             new XElement("PrecioUnitarioItem", FormatoFiscal.Precio(precio)),
-            linea.Descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(linea.Descuento)) : null,
-            linea.Descuento > 0
+            descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(descuento)) : null,
+            descuento > 0
                 ? new XElement("TablaSubDescuento", new XElement("SubDescuento",
-                    new XElement("TipoSubDescuento", "$"), new XElement("MontoSubDescuento", FormatoFiscal.Monto(linea.Descuento))))
+                    new XElement("TipoSubDescuento", "$"), new XElement("MontoSubDescuento", FormatoFiscal.Monto(descuento))))
                 : null,
-            new XElement("MontoItem", FormatoFiscal.Monto(linea.Total)));
+            new XElement("MontoItem", FormatoFiscal.Monto(total)));
     }
 }

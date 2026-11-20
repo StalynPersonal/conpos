@@ -1,0 +1,216 @@
+@page "/admin/clientes"
+@attribute [Authorize(Policy = Permisos.AdminClientes)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Fiscal
+@inject IClienteService Servicio
+@inject ICatalogoService Catalogo
+
+<PageTitle>Clientes · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Clientes</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Los clientes llegan a las cajas con la sincronización. El crédito se habilita por cliente con un límite y un plazo; el saldo se
+    consolida aquí con las ventas a crédito, los abonos y las devoluciones de todas las cajas.
+</MudText>
+
+<MudGrid>
+    <MudItem xs="12" lg="7">
+        <MudPaper Outlined="true" Class="pa-3">
+            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar (nombre o RNC/cédula)" Variant="Variant.Outlined"
+                          Immediate="true" DebounceInterval="300" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-2" />
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead><tr><th>Cliente</th><th>RNC/Cédula</th><th>Comprobante</th><th style="text-align:right">Límite</th><th style="text-align:right">Saldo</th><th style="text-align:right">Disponible</th><th></th></tr></thead>
+                <tbody>
+                    @if (_clientes.Count == 0)
+                    {
+                        <tr><td colspan="7">No hay clientes.</td></tr>
+                    }
+                    @foreach (var c in _clientes)
+                    {
+                        <tr>
+                            <td><b>@c.Nombre</b> @(c.Activo ? "" : "(inactivo)")</td>
+                            <td>@(c.Documento ?? "—")</td>
+                            <td>@TiposComprobante.Codigo(c.TipoComprobante)</td>
+                            <td style="text-align:right">@(c.CreditoHabilitado ? c.LimiteCredito.ToString("N2") : "—")</td>
+                            <td style="text-align:right">@c.Saldo.ToString("N2")</td>
+                            <td style="text-align:right">@(c.CreditoHabilitado ? c.Disponible.ToString("N2") : "—")</td>
+                            <td>
+                                <MudButton Size="Size.Small" OnClick="() => Editar(c)">Editar</MudButton>
+                                <MudButton Size="Size.Small" OnClick="() => EstadoCuentaAsync(c.Id)">Estado de cuenta</MudButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        @if (_estado is { } e)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mt-3">
+                <MudText Typo="Typo.h6">Estado de cuenta · @e.Cliente.Nombre</MudText>
+                <MudText Typo="Typo.body2" Class="mb-2">
+                    Por vencer: @e.Antiguedad.PorVencer.ToString("N2") · 1-30: @e.Antiguedad.De1a30.ToString("N2") · 31-60: @e.Antiguedad.De31a60.ToString("N2")
+                    · 61-90: @e.Antiguedad.De61a90.ToString("N2") · +90: @e.Antiguedad.MasDe90.ToString("N2") · <b>Total: @e.Antiguedad.Total.ToString("N2")</b>
+                    @if (e.Cliente.SaldoAFavor > 0)
+                    {
+                        <span> · Saldo a favor: @e.Cliente.SaldoAFavor.ToString("N2")</span>
+                    }
+                </MudText>
+                <MudSimpleTable Dense="true">
+                    <thead><tr><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th>Atraso</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in e.Pendientes)
+                        {
+                            <tr>
+                                <td>@c.NumeroVenta</td>
+                                <td style="font-family: monospace;">@c.ENcf</td>
+                                <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                <td>@c.Vencimiento.ToString("dd/MM/yyyy")</td>
+                                <td style="text-align:right">@c.Monto.ToString("N2")</td>
+                                <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
+                                <td style="color:@(c.DiasVencida > 0 ? "#B91C1C" : "inherit")">@(c.DiasVencida > 0 ? $"{c.DiasVencida} días" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                @if (e.Abonos.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-3">Abonos recientes</MudText>
+                    <MudSimpleTable Dense="true">
+                        <thead><tr><th>Recibo</th><th>Fecha</th><th>Forma</th><th style="text-align:right">Monto</th><th>Cajero</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in e.Abonos)
+                            {
+                                <tr><td>@a.Numero</td><td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@a.Metodo</td><td style="text-align:right">@a.Monto.ToString("N2")</td><td>@a.Usuario</td></tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        }
+    </MudItem>
+
+    <MudItem xs="12" lg="5">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">@(_editandoId is null ? "Nuevo cliente" : "Editar cliente")</MudText>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+            }
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
+                <MudSelect T="TipoComprobanteFiscal" @bind-Value="_f.Tipo" Label="Comprobante que se le emite" Variant="Variant.Outlined">
+                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Consumo">E32 · Consumo</MudSelectItem>
+                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.CreditoFiscal">E31 · Crédito fiscal</MudSelectItem>
+                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Gubernamental">E45 · Gubernamental</MudSelectItem>
+                </MudSelect>
+                <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
+                <MudSelect T="Guid?" @bind-Value="_f.ListaPrecioId" Label="Lista de precios" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var l in _listas)
+                    {
+                        <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSwitch T="bool" @bind-Value="_f.Activo" Color="Color.Primary" Label="Activo" />
+                <MudDivider />
+                <MudSwitch T="bool" @bind-Value="_f.Credito" Color="Color.Primary" Label="Crédito habilitado" />
+                @if (_f.Credito)
+                {
+                    <MudNumericField T="decimal" @bind-Value="_f.Limite" Label="Límite de crédito" Variant="Variant.Outlined" Format="N2" Min="0" />
+                    <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo (días)" Variant="Variant.Outlined" Min="0" Max="365" />
+                }
+                <MudStack Row="true" Spacing="2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
+                    @if (_editandoId is not null)
+                    {
+                        <MudButton OnClick="Nuevo">Cancelar</MudButton>
+                    }
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private sealed class Formulario
+    {
+        public string? Nombre { get; set; }
+        public string? Documento { get; set; }
+        public TipoComprobanteFiscal Tipo { get; set; } = TipoComprobanteFiscal.Consumo;
+        public string? Telefono { get; set; }
+        public string? Correo { get; set; }
+        public string? Direccion { get; set; }
+        public Guid? ListaPrecioId { get; set; }
+        public bool Activo { get; set; } = true;
+        public bool Credito { get; set; }
+        public decimal Limite { get; set; }
+        public int Dias { get; set; } = 30;
+    }
+
+    private IReadOnlyList<ClienteDto> _clientes = [];
+    private IReadOnlyList<ListaPrecioDto> _listas = [];
+    private EstadoCuentaDto? _estado;
+    private Formulario _f = new();
+    private Guid? _editandoId;
+    private string? _busqueda, _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
+        await BuscarAsync(null);
+    }
+
+    private async Task BuscarAsync(string? texto)
+    {
+        _busqueda = texto;
+        _clientes = await Servicio.ListarAsync(texto, 300, CancellationToken.None);
+    }
+
+    private void Editar(ClienteDto c)
+    {
+        _error = null;
+        _editandoId = c.Id;
+        _f = new Formulario
+        {
+            Nombre = c.Nombre, Documento = c.Documento, Tipo = c.TipoComprobante, Telefono = c.Telefono, Correo = c.Correo, Direccion = c.Direccion,
+            ListaPrecioId = c.ListaPrecioId, Activo = c.Activo, Credito = c.CreditoHabilitado, Limite = c.LimiteCredito, Dias = c.DiasCredito,
+        };
+    }
+
+    private void Nuevo()
+    {
+        _editandoId = null;
+        _f = new Formulario();
+        _error = null;
+    }
+
+    private async Task EstadoCuentaAsync(Guid id) => _estado = await Servicio.ObtenerEstadoCuentaAsync(id, CancellationToken.None);
+
+    private async Task GuardarAsync()
+    {
+        _error = null;
+        var dto = new GuardarClienteDto(_f.Nombre ?? string.Empty, _f.Documento, _f.Telefono, _f.Correo, _f.Direccion, _f.Tipo, _f.ListaPrecioId,
+            _f.Activo, _f.Credito, _f.Credito ? _f.Limite : 0, _f.Dias);
+        try
+        {
+            if (_editandoId is { } id)
+            {
+                await Servicio.ActualizarAsync(id, dto, CancellationToken.None);
+            }
+            else
+            {
+                await Servicio.CrearAsync(dto, CancellationToken.None);
+            }
+
+            Nuevo();
+            await BuscarAsync(_busqueda);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

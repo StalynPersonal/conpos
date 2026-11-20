@@ -2,6 +2,8 @@ using ConPOS.Caja.Infraestructura.Persistencia.Convertidores;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Comun.Dominio.Ventas;
@@ -37,6 +39,13 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<CursorSincronizacion> Cursores => Set<CursorSincronizacion>();
     public DbSet<SecuenciaLocal> SecuenciasNcf => Set<SecuenciaLocal>();
     public DbSet<ComprobanteLocal> Comprobantes => Set<ComprobanteLocal>();
+
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<CuentaPorCobrar> CuentasCobrar => Set<CuentaPorCobrar>();
+    public DbSet<Abono> Abonos => Set<Abono>();
+    public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
+    public DbSet<Devolucion> Devoluciones => Set<Devolucion>();
+    public DbSet<Conduce> Conduces => Set<Conduce>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

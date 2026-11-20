@@ -1,43 +1,106 @@
 @page "/admin/ventas"
+@using ConPOS.Comun.Dominio.Ventas
 @inject IVentaService ServicioVentas
 
 <PageTitle>Ventas · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-1">Ventas recibidas</MudText>
+<MudText Typo="Typo.h4" Class="mb-1">Ventas, devoluciones y cotizaciones</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    Últimas 200 ventas que enviaron las cajas. Una caja sin conexión las envía al volver a sincronizar.
+    Lo que enviaron las cajas (últimos 200 de cada uno). Una caja sin conexión los envía al volver a sincronizar.
 </MudText>
 
-<MudPaper Outlined="true">
-    <MudSimpleTable Hover="true" Dense="true">
-        <thead>
-            <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>e-NCF</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
-        </thead>
-        <tbody>
-            @if (_ventas.Count == 0)
-            {
-                <tr><td colspan="8">Todavía no se ha recibido ninguna venta.</td></tr>
-            }
-            @foreach (var v in _ventas)
-            {
-                <tr>
-                    <td><b>@v.Numero</b></td>
-                    <td>@v.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>Caja @v.NumeroCaja</td>
-                    <td>@v.Usuario</td>
-                    <td>@v.Cliente</td>
-                    <td>E@((int)v.TipoComprobante)</td>
-                    <td style="font-family: monospace;">@(v.ENcf ?? "—")</td>
-                    <td>@v.FormasPago</td>
-                    <td style="text-align:right">@v.Total.ToString("N2")</td>
-                </tr>
-            }
-        </tbody>
-    </MudSimpleTable>
-</MudPaper>
+<MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-2">
+    <MudTabPanel Text="Ventas">
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead>
+                <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>e-NCF</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
+            </thead>
+            <tbody>
+                @if (_ventas.Count == 0)
+                {
+                    <tr><td colspan="9">Todavía no se ha recibido ninguna venta.</td></tr>
+                }
+                @foreach (var v in _ventas)
+                {
+                    <tr>
+                        <td><b>@v.Numero</b></td>
+                        <td>@v.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>Caja @v.NumeroCaja</td>
+                        <td>@v.Usuario</td>
+                        <td>@v.Cliente</td>
+                        <td>E@((int)v.TipoComprobante)</td>
+                        <td style="font-family: monospace;">@(v.ENcf ?? "—")</td>
+                        <td>@v.FormasPago</td>
+                        <td style="text-align:right">@v.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Devoluciones">
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead>
+                <tr><th>Devolución</th><th>Fecha</th><th>Venta</th><th>e-NCF original</th><th>Nota de crédito</th><th>Cliente</th><th>Reembolso</th><th>Motivo</th><th>Autorizó</th><th style="text-align:right">Total</th></tr>
+            </thead>
+            <tbody>
+                @if (_devoluciones.Count == 0)
+                {
+                    <tr><td colspan="10">No hay devoluciones.</td></tr>
+                }
+                @foreach (var d in _devoluciones)
+                {
+                    <tr>
+                        <td><b>@d.Numero</b></td>
+                        <td>@d.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@d.NumeroVenta</td>
+                        <td style="font-family: monospace;">@d.ENcfOriginal</td>
+                        <td style="font-family: monospace;">@(d.ENcf ?? "—")</td>
+                        <td>@d.Cliente</td>
+                        <td>@(d.FormaReembolso switch { FormaReembolso.Efectivo => "Efectivo", FormaReembolso.RebajaCredito => "Rebaja de crédito", _ => "Mismo medio" })</td>
+                        <td>@d.Motivo</td>
+                        <td>@d.AutorizadoPor</td>
+                        <td style="text-align:right">@d.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Cotizaciones">
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead><tr><th>Cotización</th><th>Fecha</th><th>Cliente</th><th>Atendió</th><th>Válida hasta</th><th>Estado</th><th style="text-align:right">Total</th></tr></thead>
+            <tbody>
+                @if (_cotizaciones.Count == 0)
+                {
+                    <tr><td colspan="7">No hay cotizaciones.</td></tr>
+                }
+                @foreach (var c in _cotizaciones)
+                {
+                    <tr>
+                        <td><b>@c.Numero</b></td>
+                        <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@c.Cliente</td>
+                        <td>@c.Usuario</td>
+                        <td>@c.VenceEn.ToString("dd/MM/yyyy")</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="@(c.Estado == EstadoCotizacion.Facturada ? Color.Success : Color.Default)">@c.Estado</MudChip></td>
+                        <td style="text-align:right">@c.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+</MudTabs>
 
 @code {
     private IReadOnlyList<VentaRecibidaDto> _ventas = [];
+    private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
+    private IReadOnlyList<CotizacionResumenDto> _cotizaciones = [];
 
-    protected override async Task OnInitializedAsync() => _ventas = await ServicioVentas.ListarRecientesAsync(200, CancellationToken.None);
+    protected override async Task OnInitializedAsync()
+    {
+        _ventas = await ServicioVentas.ListarRecientesAsync(200, CancellationToken.None);
+        _devoluciones = await ServicioVentas.ListarDevolucionesAsync(200, CancellationToken.None);
+        _cotizaciones = await ServicioVentas.ListarCotizacionesAsync(200, CancellationToken.None);
+    }
 }

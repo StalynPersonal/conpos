@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
         services.AddSingleton<IAlmacenSincronizacion, AlmacenSincronizacion>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
+        services.AddSingleton<IClientesLocales, ClientesLocales>();
 
         // Facturación electrónica: firma con el certificado de la caja (almacén de Windows).
         services.AddSingleton<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados, ConPOS.Comun.Fiscal.Firma.AlmacenCertificadosWindows>();

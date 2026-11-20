@@ -1,0 +1,459 @@
+using ConPOS.Caja.Aplicacion.Dtos;
+using ConPOS.Caja.Aplicacion.Interfaces;
+using ConPOS.Comun.Contratos.Sincronizacion;
+using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Seguridad;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Caja.Aplicacion.Servicios;
+
+/// <summary>Consultas que necesitan el servidor, con el token de la caja (se renueva si vence).</summary>
+public sealed class ConsultasServidor(
+    IClienteServidor cliente,
+    IAlmacenLocal almacenLocal,
+    ICacheTokenServidor cacheToken,
+    IInformacionCaja informacion) : IConsultasServidor
+{
+    public Task<Resultado<CotizacionConsultaResponse?>> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken) =>
+        LlamarAsync(token => cliente.ObtenerCotizacionAsync(token, numero, cancellationToken), cancellationToken);
+
+    public Task<Resultado<VentaDevolucionResponse?>> ObtenerVentaAsync(string encf, CancellationToken cancellationToken) =>
+        LlamarAsync(token => cliente.ObtenerVentaParaDevolucionAsync(token, encf, cancellationToken), cancellationToken);
+
+    private async Task<Resultado<T?>> LlamarAsync<T>(Func<string, Task<ResultadoServidor<T>>> llamada, CancellationToken cancellationToken) where T : class
+    {
+        for (var intento = 0; intento < 2; intento++)
+        {
+            var token = cacheToken.Token;
+            if (token is null)
+            {
+                var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken);
+                var secreto = await almacenLocal.ObtenerSecretoAsync(cancellationToken);
+                if (configuracion is null || secreto is null)
+                {
+                    return Resultado<T?>.Falla("La caja no está registrada.");
+                }
+
+                var respuesta = await cliente.ObtenerTokenAsync(new TokenTerminalRequest(configuracion.TerminalId, secreto, informacion.VersionLocal), cancellationToken);
+                if (respuesta.Valor is null)
+                {
+                    return Resultado<T?>.Falla(respuesta.Error ?? "No hay conexión con el servidor.");
+                }
+
+                cacheToken.Guardar(respuesta.Valor.Token, respuesta.Valor.ExpiraEn);
+                token = respuesta.Valor.Token;
+            }
+
+            var resultado = await llamada(token);
+            if (resultado.Valor is { } valor)
+            {
+                return Resultado<T?>.Ok(valor);
+            }
+
+            if (resultado.NoEncontrado)
+            {
+                return Resultado<T?>.Ok(null);
+            }
+
+            if (!resultado.NoAutorizado)
+            {
+                return Resultado<T?>.Falla(resultado.Error ?? "No hay conexión con el servidor.");
+            }
+
+            cacheToken.Invalidar();
+        }
+
+        return Resultado<T?>.Falla("El servidor no acepta la credencial de esta caja.");
+    }
+}
+
+/// <summary>Abonos a cuentas por cobrar (flujo 3.18).</summary>
+public sealed class CobrosService(
+    IClientesLocales clientes,
+    IPosLocal pos,
+    IAlmacenLocal almacenLocal,
+    IServicioImpresion impresion,
+    ISesionCaja sesion,
+    TimeProvider reloj) : ICobrosService
+{
+    public async Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
+        Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } usuario)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla("Inicie sesión.");
+        }
+
+        if (!sesion.TienePermiso(Permisos.RecibirAbonos))
+        {
+            return Resultado<AbonoRegistradoDto>.Falla("Su usuario no tiene permiso para recibir abonos.");
+        }
+
+        if (monto <= 0)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla("Indique el monto del abono.");
+        }
+
+        var turno = await pos.ObtenerTurnoAbiertoAsync(cancellationToken);
+        if (turno is null || turno.UsuarioId != usuario.UsuarioId)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla("Abra su turno antes de cobrar.");
+        }
+
+        if (await clientes.ObtenerAsync(clienteId, cancellationToken) is not { } cliente)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla("El cliente no existe en esta caja.");
+        }
+
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
+
+        // Se aplica a las facturas más antiguas primero; lo que sobre queda como saldo a favor.
+        var pendientes = await clientes.CuentasPendientesAsync(clienteId, cancellationToken);
+        var aplicaciones = new List<DatosAplicacion>();
+        var restante = monto;
+        foreach (var cuenta in pendientes)
+        {
+            if (restante <= 0)
+            {
+                break;
+            }
+
+            var aplicado = Math.Min(restante, cuenta.Saldo);
+            aplicaciones.Add(new DatosAplicacion(cuenta.CuentaId, aplicado));
+            restante -= aplicado;
+        }
+
+        Abono abono;
+        try
+        {
+            abono = await pos.GuardarAbonoAsync(numero => Abono.Registrar(
+                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), cliente.Id, cliente.Nombre,
+                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones), cancellationToken);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla(ex.Message);
+        }
+
+        var saldo = (await clientes.ObtenerAsync(clienteId, cancellationToken))?.SaldoConocido ?? 0;
+        var impreso = await impresion.ImprimirAbonoAsync(abono.Id, formato, cancellationToken);
+        return Resultado<AbonoRegistradoDto>.Ok(new AbonoRegistradoDto(abono.Id, abono.NumeroTexto, abono.Monto, saldo, impreso));
+    }
+}
+
+/// <summary>Cotizaciones (flujo 3.6): no mueven inventario ni usan e-NCF.</summary>
+public sealed class CotizacionService(
+    IVentaEnCurso venta,
+    IPosLocal pos,
+    ICatalogoLocal catalogo,
+    IClientesLocales clientes,
+    IConsultasServidor servidor,
+    IAlmacenLocal almacenLocal,
+    IParametrosLocales parametros,
+    IServicioImpresion impresion,
+    ISesionCaja sesion,
+    TimeProvider reloj) : ICotizacionService
+{
+    public async Task<Resultado<CotizacionRegistradaDto>> CrearDesdeVentaAsync(FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } usuario)
+        {
+            return Resultado<CotizacionRegistradaDto>.Falla("Inicie sesión.");
+        }
+
+        if (!sesion.TienePermiso(Permisos.Cotizar))
+        {
+            return Resultado<CotizacionRegistradaDto>.Falla("Su usuario no tiene permiso para cotizar.");
+        }
+
+        if (venta.EstaVacia)
+        {
+            return Resultado<CotizacionRegistradaDto>.Falla("Agregue artículos para cotizar.");
+        }
+
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
+        var vigencia = (await parametros.ObtenerAsync(cancellationToken)).VigenciaCotizacionDias;
+        var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
+            Guid.CreateVersion7(), l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo, l.Cantidad,
+            l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje, l.Producto.TasaItbis, l.Precio.Etiqueta, null)).ToList();
+
+        Cotizacion cotizacion;
+        try
+        {
+            cotizacion = await pos.GuardarCotizacionAsync(numero => Cotizacion.Registrar(
+                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, numero, reloj.GetUtcNow(), vigencia, usuario.NombreUsuario,
+                venta.Cliente, venta.ClienteRegistrado?.Id, venta.TipoComprobante, lineas), cancellationToken);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<CotizacionRegistradaDto>.Falla(ex.Message);
+        }
+
+        venta.Limpiar();
+        var impreso = await impresion.ImprimirCotizacionAsync(cotizacion.Id, formato, cancellationToken);
+        return Resultado<CotizacionRegistradaDto>.Ok(new CotizacionRegistradaDto(cotizacion.Id, cotizacion.NumeroTexto, cotizacion.Total, cotizacion.VenceEn, impreso));
+    }
+
+    public async Task<IReadOnlyList<CotizacionResumenCajaDto>> ListarAsync(CancellationToken cancellationToken) =>
+        (await pos.ListarCotizacionesAsync(200, cancellationToken))
+            .Select(c => new CotizacionResumenCajaDto(c.Id, c.NumeroTexto, c.Fecha, c.VenceEn, c.ClienteNombre, c.Total, c.Estado))
+            .ToList();
+
+    public async Task<Resultado<CotizacionCajaDto>> BuscarAsync(string numero, CancellationToken cancellationToken)
+    {
+        var texto = numero.Trim().ToUpperInvariant();
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
+        var hoy = HoraDominicana.Fecha(reloj.GetUtcNow());
+
+        // De esta caja: "COT-C2-000005" o solo el número.
+        var digitos = texto.Contains('-') ? texto[(texto.LastIndexOf('-') + 1)..] : texto;
+        var esDeEstaCaja = !texto.StartsWith("COT-C", StringComparison.Ordinal) || texto.StartsWith($"COT-C{configuracion.NumeroCaja}-", StringComparison.Ordinal);
+        if (esDeEstaCaja && long.TryParse(digitos, out var n) && await pos.ObtenerCotizacionPorNumeroAsync(n, cancellationToken) is { } local)
+        {
+            return Resultado<CotizacionCajaDto>.Ok(await MapearAsync(
+                local.Id, local.NumeroTexto, local.Fecha, local.VenceEn, local.Estado, local.ClienteId, local.ClienteNombre, local.ClienteDocumento,
+                local.TipoComprobante, local.Lineas.OrderBy(l => l.Orden).Select(l => new LineaCotizacionCajaDto(
+                    l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje, l.Total)).ToList(),
+                local.Total, hoy, deOtraCaja: false, cancellationToken));
+        }
+
+        if (!texto.StartsWith("COT-C", StringComparison.Ordinal))
+        {
+            return Resultado<CotizacionCajaDto>.Falla("No hay una cotización con ese número en esta caja. Para una de otra caja escriba el número completo (COT-C1-000012).");
+        }
+
+        // De otra caja: se consulta al servidor (requiere conexión).
+        var remota = await servidor.ObtenerCotizacionAsync(texto, cancellationToken);
+        if (!remota.Exitoso)
+        {
+            return Resultado<CotizacionCajaDto>.Falla($"Para cargar una cotización de otra caja se necesita el servidor: {remota.Error}");
+        }
+
+        if (remota.Valor is not { } r)
+        {
+            return Resultado<CotizacionCajaDto>.Falla($"La cotización {texto} no existe.");
+        }
+
+        var c = r.Cotizacion;
+        return Resultado<CotizacionCajaDto>.Ok(await MapearAsync(
+            c.Id, texto, c.Fecha, r.VenceEn, (EstadoCotizacion)r.Estado, c.ClienteId, c.ClienteNombre, c.ClienteDocumento, (TipoComprobanteFiscal)c.TipoComprobante,
+            c.Lineas.Select(l => new LineaCotizacionCajaDto(l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
+                l.Importe - Montos.Redondear(l.Importe * l.DescuentoPorcentaje / 100m))).ToList(),
+            c.Total, hoy, deOtraCaja: true, cancellationToken));
+    }
+
+    public async Task<ResultadoOperacion> CargarEnVentaAsync(CotizacionCajaDto cotizacion, bool usarPreciosCotizados, CancellationToken cancellationToken)
+    {
+        if (cotizacion.Estado != EstadoCotizacion.Vigente)
+        {
+            return ResultadoOperacion.Falla($"La cotización {cotizacion.Numero} ya fue facturada o anulada.");
+        }
+
+        var productos = new List<(ProductoVentaDto, LineaCotizacionCajaDto)>();
+        foreach (var linea in cotizacion.Lineas)
+        {
+            var producto = await catalogo.ObtenerParaVentaAsync(linea.Codigo, cancellationToken);
+            if (producto is null)
+            {
+                return ResultadoOperacion.Falla($"El producto {linea.Codigo} ({linea.Descripcion}) ya no se vende.");
+            }
+
+            productos.Add((producto, linea));
+        }
+
+        // Si venció se recotiza con los precios de hoy.
+        var resultado = await venta.CargarCotizacionAsync(cotizacion.Id, cotizacion.Numero, productos, usarPreciosCotizados && !cotizacion.Vencida, cancellationToken);
+        if (!resultado.Exitoso)
+        {
+            return resultado;
+        }
+
+        if (cotizacion.ClienteId is { } clienteId && await clientes.ObtenerAsync(clienteId, cancellationToken) is { } registrado)
+        {
+            return await venta.EstablecerClienteRegistradoAsync(registrado, cotizacion.TipoComprobante, cancellationToken);
+        }
+
+        return venta.EstablecerCliente(cotizacion.ClienteNombre, cotizacion.ClienteDocumento, cotizacion.TipoComprobante);
+    }
+
+    public Task<ResultadoImpresion> ImprimirAsync(Guid id, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        impresion.ImprimirCotizacionAsync(id, formato, cancellationToken);
+
+    private async Task<CotizacionCajaDto> MapearAsync(
+        Guid id, string numero, DateTimeOffset fecha, DateOnly venceEn, EstadoCotizacion estado, Guid? clienteId, string clienteNombre, string? documento,
+        TipoComprobanteFiscal tipo, IReadOnlyList<LineaCotizacionCajaDto> lineas, decimal total, DateOnly hoy, bool deOtraCaja, CancellationToken cancellationToken)
+    {
+        // Total con los precios de hoy, para avisar si cambiaron.
+        var lista = clienteId is { } cid ? (await clientes.ObtenerAsync(cid, cancellationToken))?.ListaPrecioId : null;
+        var actual = 0m;
+        foreach (var linea in lineas)
+        {
+            var producto = await catalogo.ObtenerParaVentaAsync(linea.Codigo, cancellationToken);
+            if (producto is null)
+            {
+                actual = -1;
+                break;
+            }
+
+            try
+            {
+                var precio = await catalogo.CalcularPrecioAsync(producto.Id, linea.Cantidad, linea.UnidadId, lista, cancellationToken);
+                actual += precio.Total - Montos.Redondear(precio.Total * linea.DescuentoPorcentaje / 100m);
+            }
+            catch (DominioException)
+            {
+                actual = -1;
+                break;
+            }
+        }
+
+        return new CotizacionCajaDto(id, numero, fecha, venceEn, hoy > venceEn, estado, clienteId, clienteNombre, documento, tipo, lineas, total, actual, deOtraCaja);
+    }
+}
+
+/// <summary>Devoluciones con nota de crédito E34 (flujo 3.11).</summary>
+public sealed class DevolucionService(
+    IPosLocal pos,
+    IConsultasServidor servidor,
+    IComprobantesFiscales comprobantes,
+    IAlmacenLocal almacenLocal,
+    IAutorizacionService autorizacion,
+    IServicioImpresion impresion,
+    ISesionCaja sesion,
+    TimeProvider reloj) : IDevolucionService
+{
+    public async Task<Resultado<VentaParaDevolverDto>> BuscarVentaAsync(string texto, CancellationToken cancellationToken)
+    {
+        var encontrada = await ObtenerVentaAsync(texto, cancellationToken);
+        if (!encontrada.Exitoso)
+        {
+            return Resultado<VentaParaDevolverDto>.Falla(encontrada.Error!);
+        }
+
+        var (venta, devuelto, deOtraCaja) = encontrada.Valor;
+        return Resultado<VentaParaDevolverDto>.Ok(new VentaParaDevolverDto(
+            venta.Id, venta.NumeroTexto, venta.ENcf!, venta.Fecha, venta.ClienteNombre, venta.EsCredito, venta.Total,
+            venta.Lineas.OrderBy(l => l.Orden).Select(l => new LineaParaDevolverDto(
+                l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, devuelto.GetValueOrDefault(l.Id)?.Cantidad ?? 0, l.PrecioUnitario, l.Total)).ToList(),
+            deOtraCaja));
+    }
+
+    public async Task<Resultado<DevolucionRegistradaDto>> RegistrarAsync(
+        VentaParaDevolverDto encontrada, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, FormaReembolso forma, string? pinSupervisor,
+        FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } usuario)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla("Inicie sesión.");
+        }
+
+        var turno = await pos.ObtenerTurnoAbiertoAsync(cancellationToken);
+        if (turno is null || turno.UsuarioId != usuario.UsuarioId)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla("Abra su turno antes de registrar una devolución.");
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla("Indique el motivo de la devolución.");
+        }
+
+        if (forma == FormaReembolso.Efectivo)
+        {
+            var cuadre = await pos.CalcularCuadreAsync(turno, cancellationToken);
+            var total = lineas.Sum(l => l.Cantidad * (encontrada.Lineas.FirstOrDefault(x => x.LineaVentaId == l.LineaVentaId)?.PrecioUnitario ?? 0));
+            if (total > cuadre.EfectivoEsperado)
+            {
+                return Resultado<DevolucionRegistradaDto>.Falla($"No hay suficiente efectivo en la caja para el reembolso (hay RD$ {cuadre.EfectivoEsperado:N2}).");
+            }
+        }
+
+        // Toda devolución necesita PIN de supervisor (queda auditado).
+        var autorizado = await autorizacion.AutorizarAsync(pinSupervisor, "Devolucion", $"{encontrada.Numero}: {motivo}", cancellationToken);
+        if (!autorizado.Exitoso)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla(autorizado.Error!);
+        }
+
+        // Se vuelve a leer la venta (y lo ya devuelto) justo antes de registrar.
+        var actual = await ObtenerVentaAsync(encontrada.ENcf, cancellationToken);
+        if (!actual.Exitoso)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla(actual.Error!);
+        }
+
+        var datos = actual.Valor;
+
+        var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
+        Devolucion devolucion;
+        try
+        {
+            devolucion = await pos.GuardarDevolucionAsync(numero => Devolucion.Registrar(
+                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
+                autorizado.Valor!, motivo, datos.Venta, datos.Devuelto, lineas, forma), cancellationToken);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla(ex.Message);
+        }
+
+        var emision = await comprobantes.EmitirAsync(devolucion.Id, cancellationToken);
+        var impreso = await impresion.ImprimirDevolucionAsync(devolucion.Id, formato, esCopia: false, abrirGaveta: forma == FormaReembolso.Efectivo, cancellationToken);
+        return Resultado<DevolucionRegistradaDto>.Ok(new DevolucionRegistradaDto(
+            devolucion.Id, devolucion.NumeroTexto, devolucion.ENcf, devolucion.Total, forma, impreso,
+            emision.Firmado ? null : $"La nota de crédito no se pudo firmar: {emision.Error} Se firmará automáticamente cuando se corrija."));
+    }
+
+    /// <summary>
+    /// La venta de esta caja (con lo devuelto aquí) o, si no está, la del servidor por su e-NCF (con lo
+    /// devuelto en todas las cajas). Sin servidor no se puede devolver una venta de otra caja.
+    /// </summary>
+    private async Task<Resultado<(Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto, bool DeOtraCaja)>> ObtenerVentaAsync(
+        string texto, CancellationToken cancellationToken)
+    {
+        if (await pos.BuscarVentaAsync(texto, cancellationToken) is { } local)
+        {
+            if (local.ENcf is null)
+            {
+                return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla("La venta no tiene e-NCF.");
+            }
+
+            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Ok((local, await pos.DevueltoLocalAsync(local.Id, cancellationToken), false));
+        }
+
+        var encf = texto.Trim().ToUpperInvariant();
+        if (!NumeroENcf.TryLeer(encf, out _, out _))
+        {
+            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla(
+                "No se encontró la venta en esta caja. Si es de otra caja, búsquela por su e-NCF.");
+        }
+
+        var remota = await servidor.ObtenerVentaAsync(encf, cancellationToken);
+        if (!remota.Exitoso)
+        {
+            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla(
+                $"La venta no es de esta caja y no hay conexión con el servidor: no se puede devolver sin consultarla. ({remota.Error})");
+        }
+
+        if (remota.Valor is not { } r)
+        {
+            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla($"No existe una venta con el e-NCF {encf}.");
+        }
+
+        var v = r.Venta;
+        var venta = Venta.Registrar(v.Id, r.TerminalId, r.NumeroCaja, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
+            new ClienteVenta(v.ClienteNombre, v.ClienteDocumento), (TipoComprobanteFiscal)v.TipoComprobante,
+            v.Lineas.Select(l => new DatosLineaVenta(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase,
+                l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
+            v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
+            v.ClienteId, v.DiasCredito, v.CotizacionId);
+        venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
+        var devuelto = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
+        return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Ok((venta, devuelto, true));
+    }
+}

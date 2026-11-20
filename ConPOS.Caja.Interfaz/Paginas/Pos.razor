@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject ICatalogoLocal Catalogo
 @inject IVentaEnCurso Venta
+@inject ICotizacionService Cotizaciones
 @inject ITurnoService Turnos
 @inject IParametrosLocales Parametros
 @inject ISesionCaja Sesion
@@ -142,6 +143,14 @@ else if (_listo)
                         {
                             <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
                         }
+                        @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
+                        {
+                            <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
+                        }
+                        @if (Venta.CotizacionNumero is { } cotizacion)
+                        {
+                            <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
+                        }
                     </div>
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
                 </MudStack>
@@ -168,6 +177,10 @@ else if (_listo)
                            OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
                     F12 · COBRAR
                 </MudButton>
+                <MudStack Row="true" Spacing="1" Class="mt-2">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CotizarAsync" Disabled="Venta.EstaVacia" Style="flex:1;">F6 · Cotizar</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CargarCotizacionAsync" Style="flex:1;">F8 · Cargar cotización</MudButton>
+                </MudStack>
                 <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
                     Cancelar venta
                 </MudButton>
@@ -179,6 +192,8 @@ else if (_listo)
         <span><b>F2</b>Buscar</span>
         <span><b>F3</b>Cliente</span>
         <span><b>F4</b>Descuento</span>
+        <span><b>F6</b>Cotizar</span>
+        <span><b>F8</b>Cargar cotización</span>
         <span><b>F7</b>Movimiento de caja</span>
         <span><b>F9</b>Ventas del turno</span>
         <span><b>F10</b>Cerrar turno</span>
@@ -249,6 +264,8 @@ else if (_listo)
             case "F2": await EnfocarBusquedaAsync(); break;
             case "F3": await ElegirClienteAsync(); break;
             case "F4": await AbrirDescuentoAsync(); break;
+            case "F6": await CotizarAsync(); break;
+            case "F8": await CargarCotizacionAsync(); break;
             case "F7": Navegacion.NavigateTo("/movimientos"); break;
             case "F9": Navegacion.NavigateTo("/ventas"); break;
             case "F10": Navegacion.NavigateTo("/cierre"); break;
@@ -402,6 +419,48 @@ else if (_listo)
                 new DialogParameters<DialogoVentaCompletada> { { d => d.Venta, registrada } }, MaxWidth.Small);
             await EnfocarBusquedaAsync();
         }
+    }
+
+    private async Task CotizarAsync()
+    {
+        if (Venta.EstaVacia)
+        {
+            return;
+        }
+
+        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+        var resultado = await Cotizaciones.CrearDesdeVentaAsync(formato, CancellationToken.None);
+        if (resultado.Valor is { } c)
+        {
+            Avisos.Add($"Cotización {c.Numero} por RD$ {c.Total:N2}, válida hasta el {c.VenceEn:dd/MM/yyyy}.", Severity.Success);
+            if (!c.Impresion.Exitoso)
+            {
+                Avisos.Add(c.Impresion.Mensaje!, Severity.Warning);
+            }
+        }
+        else
+        {
+            Avisos.Add(resultado.Error!, Severity.Error);
+        }
+
+        await EnfocarBusquedaAsync();
+    }
+
+    private async Task CargarCotizacionAsync()
+    {
+        if (!Venta.EstaVacia)
+        {
+            _dialogoAbierto = true;
+            var reemplazar = await Dialogos.ShowMessageBoxAsync("Cargar cotización", "La venta en curso se reemplaza por la cotización. ¿Continuar?", yesText: "Sí", cancelText: "No");
+            _dialogoAbierto = false;
+            if (reemplazar != true)
+            {
+                return;
+            }
+        }
+
+        await MostrarAsync<DialogoCargarCotizacion>("Cargar cotización", new DialogParameters(), MaxWidth.Small);
+        await EnfocarBusquedaAsync();
     }
 
     private async Task CancelarVentaAsync()

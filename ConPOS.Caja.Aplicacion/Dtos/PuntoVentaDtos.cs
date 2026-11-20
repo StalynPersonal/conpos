@@ -28,7 +28,9 @@ public sealed record ParametrosCajaDto(
     decimal DescuentoMaximoSinAutorizacion,
     decimal ToleranciaCierre,
     decimal FondoSugerido,
-    string? CertificadoHuella = null)
+    string? CertificadoHuella = null,
+    int VigenciaCotizacionDias = 15,
+    decimal TopeCreditoSinConexion = 20_000m)
 {
     public static ParametrosCajaDto Predeterminados { get; } = new(
         FormatoImpresion.NoImprimir, null, null, 42, true, null, 10m, 50m, 0m);

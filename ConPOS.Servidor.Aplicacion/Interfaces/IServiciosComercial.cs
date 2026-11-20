@@ -1,0 +1,32 @@
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Servidor.Aplicacion.Dtos;
+
+namespace ConPOS.Servidor.Aplicacion.Interfaces;
+
+/// <summary>Clientes y cuentas por cobrar (flujos 3.8 y 3.18).</summary>
+public interface IClienteService
+{
+    Task<IReadOnlyList<ClienteDto>> ListarAsync(string? texto, int maximo, CancellationToken cancellationToken);
+    Task<ClienteDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    Task<Guid> CrearAsync(GuardarClienteDto dto, CancellationToken cancellationToken);
+    Task ActualizarAsync(Guid id, GuardarClienteDto dto, CancellationToken cancellationToken);
+    Task<EstadoCuentaDto?> ObtenerEstadoCuentaAsync(Guid id, CancellationToken cancellationToken);
+    Task<ResumenCuentasCobrarDto> ResumirCuentasCobrarAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Despachos / conduces (flujo 3.15): el almacén entrega lo pendiente.</summary>
+public interface IDespachoService
+{
+    Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken);
+    Task<ConduceDto> RegistrarEntregaAsync(Guid conduceId, RegistrarEntregaDto dto, CancellationToken cancellationToken);
+}
+
+/// <summary>Consultas que las cajas hacen en línea (requieren conexión con el servidor).</summary>
+public interface IConsultasCajaService
+{
+    /// <summary>Cotización de cualquier caja por su número (COT-C2-000005).</summary>
+    Task<Cotizacion?> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken);
+
+    /// <summary>Venta de cualquier caja, por su e-NCF, con lo ya devuelto de cada línea.</summary>
+    Task<VentaParaDevolucionDto?> ObtenerVentaParaDevolucionAsync(string encf, CancellationToken cancellationToken);
+}

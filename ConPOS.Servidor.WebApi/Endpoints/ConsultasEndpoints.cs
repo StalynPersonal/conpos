@@ -1,0 +1,63 @@
+using ConPOS.Comun.Contratos;
+using ConPOS.Comun.Contratos.Sincronizacion;
+using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Servidor.WebApi.Seguridad;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace ConPOS.Servidor.WebApi.Endpoints;
+
+/// <summary>Consultas en línea desde la caja: cotización de otra caja y venta para una devolución.</summary>
+public sealed class ConsultasEndpoints : IEndpointModule
+{
+    public void MapEndpoints(IEndpointRouteBuilder app)
+    {
+        var grupo = app.MapGroup("/api/consultas")
+            .WithTags("Consultas de la caja")
+            .RequireAuthorization(ReclamosConPOS.PoliticaTerminal);
+
+        grupo.MapGet("/cotizaciones/{numero}", ObtenerCotizacion)
+            .WithSummary("Cotización de cualquier caja por su número (para cargarla en el POS)");
+
+        grupo.MapGet("/ventas/{encf}", ObtenerVenta)
+            .WithSummary("Venta de cualquier caja por su e-NCF, con lo ya devuelto (para una devolución)");
+    }
+
+    private static async Task<Results<Ok<CotizacionConsultaResponse>, NotFound>> ObtenerCotizacion(
+        string numero, IConsultasCajaService servicio, CancellationToken cancellationToken)
+    {
+        var c = await servicio.ObtenerCotizacionAsync(numero, cancellationToken);
+        if (c is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var vigencia = c.VenceEn.DayNumber - Comun.Dominio.Comun.HoraDominicana.Fecha(c.Fecha).DayNumber;
+        return TypedResults.Ok(new CotizacionConsultaResponse(
+            new CotizacionSync(c.Id, c.Numero, c.Fecha, vigencia, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento, (int)c.TipoComprobante,
+                c.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
+                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null)).ToList(),
+                c.Total),
+            c.NumeroCaja, (int)c.Estado, c.VenceEn));
+    }
+
+    private static async Task<Results<Ok<VentaDevolucionResponse>, NotFound>> ObtenerVenta(
+        string encf, IConsultasCajaService servicio, CancellationToken cancellationToken)
+    {
+        if (await servicio.ObtenerVentaParaDevolucionAsync(encf, cancellationToken) is not { } datos)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var v = datos.Venta;
+        var diasCredito = v.FechaLimitePago is { } limite ? limite.DayNumber - Comun.Dominio.Comun.HoraDominicana.Fecha(v.Fecha).DayNumber : 0;
+        return TypedResults.Ok(new VentaDevolucionResponse(
+            new VentaSync(v.Id, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario, v.ClienteNombre, v.ClienteDocumento, (int)v.TipoComprobante,
+                v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
+                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
+                v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
+                v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId),
+            v.TerminalId, v.NumeroCaja, v.NumeroTexto,
+            datos.Devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList()));
+    }
+}

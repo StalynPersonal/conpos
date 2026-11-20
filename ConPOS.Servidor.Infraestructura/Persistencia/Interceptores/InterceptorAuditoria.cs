@@ -34,6 +34,8 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
         "UltimaSincronizacion", "OperacionesPendientes", "DesfaseRelojSegundos", "DiscoLibreMb", "UltimaSecuencia",
         // Uso de los bloques de e-NCF: cambia con cada venta recibida y cada latido.
         "Usadas", "UltimaUsada", "UltimaReportada",
+        // Saldos de clientes y cuentas por cobrar: cambian con cada venta a crédito, abono o devolución.
+        "Saldo", "SaldoAFavor",
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
@@ -151,7 +153,9 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
             }
 
             var registro = CrearRegistro(entrada, ahora, autor, info.TerminalId);
-            var huboCambio = registro is not null;
+
+            // Lo que no se audita (saldos, datos del latido) igual cambia la réplica de las cajas: también toma versión.
+            var huboCambio = registro is not null || HayCambioReplicable(entrada);
             if (entrada.Entity is INoAuditable)
             {
                 registro = null;
@@ -230,6 +234,16 @@ public sealed class InterceptorAuditoria(IUsuarioActual usuarioActual, TimeProvi
             anteriores is null ? null : JsonSerializer.Serialize(anteriores, OpcionesJson),
             nuevos is null ? null : JsonSerializer.Serialize(nuevos, OpcionesJson));
     }
+
+    private static readonly HashSet<string> SinVersion =
+    [
+        nameof(EntidadAuditable.CreadoEn), nameof(EntidadAuditable.CreadoPor),
+        nameof(EntidadAuditable.ModificadoEn), nameof(EntidadAuditable.ModificadoPor), nameof(EntidadSincronizable.ChangeVersion),
+    ];
+
+    private static bool HayCambioReplicable(EntityEntry<BaseEntity> entrada) =>
+        entrada.State is EntityState.Added or EntityState.Deleted
+        || entrada.Properties.Any(p => p.IsModified && !SinVersion.Contains(p.Metadata.Name) && !Equals(p.OriginalValue, p.CurrentValue));
 
     /// <summary>Los hashes y secretos nunca se copian a la auditoría.</summary>
     private static object? Valor(string propiedad, object? valor) =>

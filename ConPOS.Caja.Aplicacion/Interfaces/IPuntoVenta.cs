@@ -1,5 +1,7 @@
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Comun.Dominio.Ventas;
@@ -24,6 +26,33 @@ public interface IPosLocal
     /// de cada línea y la operación pendiente. Sin e-NCF disponible no se guarda nada.
     /// </summary>
     Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, CancellationToken cancellationToken);
+
+    /// <summary>Igual que la anterior; además guarda el conduce de despacho (si hay) y marca facturada la cotización de origen.</summary>
+    Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken);
+
+    /// <summary>Abono con el siguiente número de recibo de la caja y su operación pendiente.</summary>
+    Task<Abono> GuardarAbonoAsync(Func<long, Abono> crear, CancellationToken cancellationToken);
+
+    Task<Cotizacion> GuardarCotizacionAsync(Func<long, Cotizacion> crear, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// En una transacción: siguiente número de devolución, e-NCF E34, reingreso de inventario por línea y
+    /// operación pendiente. Sin e-NCF E34 disponible no se guarda nada.
+    /// </summary>
+    Task<Devolucion> GuardarDevolucionAsync(Func<long, Devolucion> crear, CancellationToken cancellationToken);
+
+    Task<Abono?> ObtenerAbonoAsync(Guid id, CancellationToken cancellationToken);
+    Task<Cotizacion?> ObtenerCotizacionAsync(Guid id, CancellationToken cancellationToken);
+    Task<Cotizacion?> ObtenerCotizacionPorNumeroAsync(long numero, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Cotizacion>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
+    Task<Devolucion?> ObtenerDevolucionAsync(Guid id, CancellationToken cancellationToken);
+    Task<Conduce?> ObtenerConduceDeVentaAsync(Guid ventaId, CancellationToken cancellationToken);
+
+    /// <summary>Venta de esta caja por su número (C2-000015) o su e-NCF.</summary>
+    Task<Venta?> BuscarVentaAsync(string numeroOENcf, CancellationToken cancellationToken);
+
+    /// <summary>Lo devuelto en esta caja de cada línea de la venta.</summary>
+    Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoLocalAsync(Guid ventaId, CancellationToken cancellationToken);
 
     Task<CuadreTurno> CalcularCuadreAsync(Turno turno, CancellationToken cancellationToken);
 
@@ -82,7 +111,8 @@ public sealed record LineaEnCurso(
     decimal Cantidad,
     ResultadoPrecio Precio,
     decimal DescuentoPorcentaje,
-    string? AutorizadoPor)
+    string? AutorizadoPor,
+    bool PrecioCotizado = false)
 {
     public decimal Importe => Precio.Total;
     public decimal Descuento => Montos.Redondear(Importe * DescuentoPorcentaje / 100m);
@@ -97,6 +127,14 @@ public interface IVentaEnCurso
     IReadOnlyList<LineaEnCurso> Lineas { get; }
     ClienteVenta Cliente { get; }
     TipoComprobanteFiscal TipoComprobante { get; }
+
+    /// <summary>Cliente registrado (para crédito y lista de precios), o null si es consumidor o datos sueltos.</summary>
+    ClienteCajaDto? ClienteRegistrado { get; }
+
+    /// <summary>Cotización cargada en la venta (se marca facturada al cobrar).</summary>
+    Guid? CotizacionId { get; }
+
+    string? CotizacionNumero { get; }
     TotalesVenta Totales { get; }
     bool EstaVacia { get; }
 
@@ -114,6 +152,14 @@ public interface IVentaEnCurso
 
     ResultadoOperacion EstablecerCliente(string? nombre, string? documento, TipoComprobanteFiscal tipo);
 
+    /// <summary>Cliente registrado: toma sus datos y su lista de precios (recalcula los precios no cotizados).</summary>
+    Task<ResultadoOperacion> EstablecerClienteRegistradoAsync(ClienteCajaDto cliente, TipoComprobanteFiscal tipo, CancellationToken cancellationToken);
+
+    /// <summary>Reemplaza la venta por las líneas de una cotización (con su precio fijo o con el de hoy).</summary>
+    Task<ResultadoOperacion> CargarCotizacionAsync(
+        Guid cotizacionId, string numero, IReadOnlyList<(ProductoVentaDto Producto, LineaCotizacionCajaDto Linea)> lineas, bool usarPreciosCotizados,
+        CancellationToken cancellationToken);
+
     void Limpiar();
 }
 
@@ -125,6 +171,15 @@ public interface IPuntoVentaService
 
     /// <summary>Registra la venta en curso con sus pagos y la imprime. La venta queda guardada aunque falle la impresión.</summary>
     Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>Cobro con PIN de supervisor para el crédito y conduce de despacho.</summary>
+    Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, OpcionesCobro opciones, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Por qué la parte a crédito necesita PIN de supervisor (sin crédito habilitado, supera el límite o
+    /// supera el tope sin conexión), o null si no lo necesita.
+    /// </summary>
+    Task<string?> MotivoAutorizacionCreditoAsync(decimal montoCredito, CancellationToken cancellationToken);
 }
 
 public interface IServicioImpresion
@@ -134,6 +189,14 @@ public interface IServicioImpresion
     Task<ResultadoImpresion> ImprimirCierreAsync(Guid turnoId, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirMovimientoCajaAsync(Guid movimientoId, CancellationToken cancellationToken);
+
+    Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    Task<ResultadoImpresion> ImprimirCotizacionAsync(Guid cotizacionId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    Task<ResultadoImpresion> ImprimirDevolucionAsync(Guid devolucionId, FormatoImpresion formato, bool esCopia, bool abrirGaveta, CancellationToken cancellationToken);
+
+    Task<ResultadoImpresion> ImprimirConduceAsync(Guid ventaId, FormatoImpresion formato, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> AbrirGavetaAsync(CancellationToken cancellationToken);
 

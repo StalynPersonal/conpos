@@ -12,7 +12,7 @@ public enum MetodoPago
     Transferencia = 3,
     Cheque = 4,
 
-    /// <summary>Venta a crédito (cuentas por cobrar): fase 10.</summary>
+    /// <summary>Venta a crédito: genera una cuenta por cobrar del cliente.</summary>
     Credito = 5,
 }
 
@@ -95,6 +95,18 @@ public sealed class Venta : BaseEntity, INoAuditable
     public string? ClienteDocumento { get; private set; }
     public TipoComprobanteFiscal TipoComprobante { get; private set; }
 
+    /// <summary>Cliente registrado (obligatorio para vender a crédito).</summary>
+    public Guid? ClienteId { get; private set; }
+
+    /// <summary>Parte del total que queda a crédito (cuenta por cobrar).</summary>
+    public decimal MontoCredito { get; private set; }
+
+    /// <summary>Fecha límite de pago de la parte a crédito.</summary>
+    public DateOnly? FechaLimitePago { get; private set; }
+
+    /// <summary>Cotización de la que salió la venta.</summary>
+    public Guid? CotizacionId { get; private set; }
+
     /// <summary>e-NCF tomado de la secuencia asignada a la caja, en la misma transacción que la venta.</summary>
     public string? ENcf { get; private set; }
 
@@ -118,6 +130,8 @@ public sealed class Venta : BaseEntity, INoAuditable
 
     public decimal CantidadArticulos => _lineas.Sum(l => l.Cantidad);
 
+    public bool EsCredito => MontoCredito > 0;
+
     /// <summary>Base e ITBIS por tasa del documento (los mismos montos del e-CF).</summary>
     public IReadOnlyList<DesgloseTasa> DesgloseItbis => Catalogo.Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.TasaItbis)));
 
@@ -135,7 +149,10 @@ public sealed class Venta : BaseEntity, INoAuditable
         ClienteVenta cliente,
         TipoComprobanteFiscal tipoComprobante,
         IReadOnlyCollection<DatosLineaVenta> lineas,
-        IReadOnlyCollection<DatosPago> pagos)
+        IReadOnlyCollection<DatosPago> pagos,
+        Guid? clienteId = null,
+        int diasCredito = 0,
+        Guid? cotizacionId = null)
     {
         if (numero < 1)
         {
@@ -156,6 +173,8 @@ public sealed class Venta : BaseEntity, INoAuditable
             Fecha = fecha,
             UsuarioId = Guardia.Id(usuarioId, "El usuario"),
             Usuario = Guardia.Texto(usuario, "El usuario", 50),
+            ClienteId = clienteId == Guid.Empty ? null : clienteId,
+            CotizacionId = cotizacionId == Guid.Empty ? null : cotizacionId,
         };
 
         venta.EstablecerCliente(cliente, tipoComprobante);
@@ -173,6 +192,11 @@ public sealed class Venta : BaseEntity, INoAuditable
         venta.Total = venta._lineas.Sum(l => l.Total);
 
         venta.RegistrarPagos(pagos);
+        if (venta.EsCredito)
+        {
+            venta.FechaLimitePago = HoraDominicana.Fecha(fecha).AddDays(Math.Max(0, diasCredito));
+        }
+
         return venta;
     }
 
@@ -244,9 +268,9 @@ public sealed class Venta : BaseEntity, INoAuditable
             throw new DominioException("Cada pago debe tener un monto mayor que cero.");
         }
 
-        if (pagos.Any(p => p.Metodo == MetodoPago.Credito))
+        if (pagos.Any(p => p.Metodo == MetodoPago.Credito) && ClienteId is null)
         {
-            throw new DominioException("La venta a crédito todavía no está disponible en la caja.");
+            throw new DominioException("Para vender a crédito seleccione un cliente registrado.");
         }
 
         if (pagos.Any(p => !Enum.IsDefined(p.Metodo)))
@@ -257,7 +281,7 @@ public sealed class Venta : BaseEntity, INoAuditable
         var sinEfectivo = pagos.Where(p => p.Metodo != MetodoPago.Efectivo).Sum(p => p.Monto);
         if (sinEfectivo > Total)
         {
-            throw new DominioException("Los pagos con tarjeta, transferencia o cheque no pueden superar el total: solo el efectivo da cambio.");
+            throw new DominioException("Los pagos con tarjeta, transferencia, cheque o crédito no pueden superar el total: solo el efectivo da cambio.");
         }
 
         var recibido = pagos.Sum(p => p.Monto);
@@ -272,6 +296,7 @@ public sealed class Venta : BaseEntity, INoAuditable
         }
 
         Cambio = recibido - Total;
+        MontoCredito = pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto);
     }
 }
 

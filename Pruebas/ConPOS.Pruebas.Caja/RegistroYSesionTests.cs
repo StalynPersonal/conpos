@@ -163,5 +163,11 @@ public sealed class RegistroYSesionTests
         public Task<ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>> ConsultarEstadosFiscalesAsync(
             string token, ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesRequest solicitud, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CotizacionConsultaResponse>> ObtenerCotizacionAsync(
+            string token, string numero, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(
+            string token, string encf, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

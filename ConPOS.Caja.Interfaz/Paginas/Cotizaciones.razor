@@ -1,0 +1,72 @@
+@page "/cotizaciones"
+@inject ICotizacionService Servicio
+@inject IParametrosLocales Parametros
+@inject IDialogService Dialogos
+@inject ISnackbar Avisos
+@inject NavigationManager Navegacion
+
+<PageTitle>Cotizaciones · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-2">Cotizaciones</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Para cotizar, arme la venta en el POS y pulse <b>F6</b>. Una cotización no mueve inventario ni usa e-NCF. Para facturarla, cárguela en el POS
+    con <b>F8</b> (las de otra caja se cargan por su número completo, con conexión al servidor).
+</MudText>
+
+<MudPaper Elevation="1">
+    <MudSimpleTable Hover="true" Dense="true">
+        <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th style="text-align:right">Total</th><th>Válida hasta</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @if (_lista.Count == 0)
+            {
+                <tr><td colspan="7">Todavía no hay cotizaciones en esta caja.</td></tr>
+            }
+            @foreach (var c in _lista)
+            {
+                var vencida = c.Estado == ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente && ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow) > c.VenceEn;
+                <tr>
+                    <td><b>@c.Numero</b></td>
+                    <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@c.Cliente</td>
+                    <td style="text-align:right">@c.Total.ToString("N2")</td>
+                    <td>@c.VenceEn.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        <MudChip T="string" Size="Size.Small" Color="@(vencida ? Color.Warning : c.Estado == ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente ? Color.Success : Color.Default)">
+                            @(vencida ? "Vencida" : c.Estado.ToString())
+                        </MudChip>
+                    </td>
+                    <td>
+                        <MudButton Size="Size.Small" OnClick="() => ImprimirAsync(c.Id)">Reimprimir</MudButton>
+                        @if (c.Estado == ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente)
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => CargarAsync(c.Numero)">Facturar</MudButton>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    private IReadOnlyList<CotizacionResumenCajaDto> _lista = [];
+
+    protected override async Task OnInitializedAsync() => _lista = await Servicio.ListarAsync(CancellationToken.None);
+
+    private async Task ImprimirAsync(Guid id)
+    {
+        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+        var r = await Servicio.ImprimirAsync(id, formato, CancellationToken.None);
+        Avisos.Add(r.Exitoso ? r.ArchivoPdf is { } pdf ? $"Guardada en {pdf}" : "Enviada a la impresora." : r.Mensaje!, r.Exitoso ? Severity.Success : Severity.Warning);
+    }
+
+    private async Task CargarAsync(string numero)
+    {
+        var referencia = await Dialogos.ShowAsync<DialogoCargarCotizacion>("Cargar cotización",
+            new DialogParameters<DialogoCargarCotizacion> { { d => d.Numero, numero } }, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await referencia.Result is { Canceled: false })
+        {
+            Navegacion.NavigateTo("/pos");
+        }
+    }
+}

@@ -361,6 +361,16 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
             string token, ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesRequest solicitud, CancellationToken cancellationToken) =>
             Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Fiscal.EstadosFiscalesResponse>(null, SinConexion))
                   : real.ConsultarEstadosFiscalesAsync(token, solicitud, cancellationToken);
+
+        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CotizacionConsultaResponse>> ObtenerCotizacionAsync(
+            string token, string numero, CancellationToken cancellationToken) =>
+            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.CotizacionConsultaResponse>(null, SinConexion))
+                  : real.ObtenerCotizacionAsync(token, numero, cancellationToken);
+
+        public Task<ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(
+            string token, string encf, CancellationToken cancellationToken) =>
+            Caido ? Task.FromResult(new ConPOS.Caja.Aplicacion.Dtos.ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.VentaDevolucionResponse>(null, SinConexion))
+                  : real.ObtenerVentaParaDevolucionAsync(token, encf, cancellationToken);
     }
 
     private Task<CajaPruebas> CrearCajaConectadaAsync(CertificadosPrueba? certificados = null) =>

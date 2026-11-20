@@ -1,5 +1,6 @@
 @inject IPuntoVentaService PuntoVenta
 @inject IVentaEnCurso Venta
+@using ConPOS.Comun.Dominio.Despachos
 
 <MudDialog>
     <TitleContent>
@@ -43,8 +44,54 @@
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)">+ Tarjeta</MudButton>
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)">+ Transferencia</MudButton>
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)">+ Cheque</MudButton>
+            @if (Venta.ClienteRegistrado is not null)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Credito)">+ Crédito</MudButton>
+            }
         </MudStack>
-        <MudText Typo="Typo.caption">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia). La venta a crédito llega con cuentas por cobrar.</MudText>
+        <MudText Typo="Typo.caption">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia).</MudText>
+        @if (Venta.ClienteRegistrado is { } cliente)
+        {
+            <MudText Typo="Typo.caption" Style="display:block;">
+                @cliente.Nombre: @(cliente.CreditoHabilitado ? $"crédito disponible RD$ {cliente.Disponible:N2} · {cliente.DiasCredito} días" : "sin crédito habilitado")
+            </MudText>
+        }
+        @if (_motivoCredito is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-2" Dense="true">@_motivoCredito Se necesita el PIN de un supervisor.</MudAlert>
+            <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1" />
+        }
+
+        <MudSwitch T="bool" @bind-Value="_conConduce" Color="Color.Primary" Label="El cliente no se lleva todo: generar conduce de despacho" Class="mt-3" />
+        @if (_conConduce)
+        {
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                    <MudSelect T="DestinoConduce" @bind-Value="_destino" Label="Destino" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 160px;">
+                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Almacen">Retira en almacén</MudSelectItem>
+                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Domicilio">Domicilio</MudSelectItem>
+                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Obra">Obra</MudSelectItem>
+                    </MudSelect>
+                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" />
+                    <MudTextField @bind-Value="_contacto" Label="Contacto" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudStack>
+                <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
+                    <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="width: 140px;">Pendiente de entregar</th></tr></thead>
+                    <tbody>
+                        @foreach (var linea in Venta.Lineas)
+                        {
+                            <tr>
+                                <td>@linea.Producto.Nombre</td>
+                                <td style="text-align:right">@linea.Cantidad.ToString("0.####") @linea.Unidad.Codigo</td>
+                                <td><MudNumericField T="decimal" Value="PorEntregar(linea.Id)" ValueChanged="v => _pendientes[linea.Id] = v" Min="0" Max="linea.Cantidad"
+                                                     Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
 
         <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
             <tbody>
@@ -76,8 +123,13 @@
 
     private readonly List<PagoEditable> _pagos = [];
     private FormatoImpresion _formato;
-    private string? _error;
-    private bool _confirmando;
+    private string? _error, _motivoCredito, _pin, _direccion, _contacto, _telefono;
+    private bool _confirmando, _conConduce;
+    private DestinoConduce _destino = DestinoConduce.Almacen;
+    private readonly Dictionary<Guid, decimal> _pendientes = [];
+
+    private decimal PorEntregar(Guid lineaId) =>
+        _pendientes.TryGetValue(lineaId, out var valor) ? valor : Venta.Lineas.FirstOrDefault(l => l.Id == lineaId)?.Cantidad ?? 0;
 
     private decimal Total => Venta.Totales.Total;
     private decimal Pagado => _pagos.Sum(p => p.Monto ?? 0);
@@ -122,7 +174,21 @@
         _confirmando = true;
         _error = null;
         var pagos = _pagos.Where(p => p.Monto > 0).Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Referencia)).ToList();
-        var resultado = await PuntoVenta.CobrarAsync(pagos, _formato, CancellationToken.None);
+
+        // Crédito fuera de lo permitido: primero se pide el PIN del supervisor.
+        var credito = pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto);
+        _motivoCredito = await PuntoVenta.MotivoAutorizacionCreditoAsync(credito, CancellationToken.None);
+        if (_motivoCredito is not null && string.IsNullOrWhiteSpace(_pin))
+        {
+            _confirmando = false;
+            return;
+        }
+
+        var conduce = _conConduce
+            ? new DatosConduceDto(_destino, _direccion, _contacto, _telefono,
+                Venta.Lineas.Select(l => new LineaConduceEnCurso(l.Id, PorEntregar(l.Id))).Where(l => l.Cantidad > 0).ToList())
+            : null;
+        var resultado = await PuntoVenta.CobrarAsync(pagos, _formato, new OpcionesCobro(_pin, conduce), CancellationToken.None);
         _confirmando = false;
 
         if (resultado.Valor is { } registrada)

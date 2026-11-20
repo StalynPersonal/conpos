@@ -17,7 +17,8 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         return p is null
             ? ParametrosCajaDto.Predeterminados
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
-                p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella);
+                p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
+                p.VigenciaCotizacionDias, p.TopeCreditoSinConexion);
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -41,6 +42,8 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.DescuentoMaximoSinAutorizacion = parametros.DescuentoMaximoSinAutorizacion;
         p.ToleranciaCierre = parametros.ToleranciaCierre;
         p.FondoSugerido = parametros.FondoSugerido;
+        p.VigenciaCotizacionDias = parametros.VigenciaCotizacionDias;
+        p.TopeCreditoSinConexion = parametros.TopeCreditoSinConexion;
         p.CertificadoHuella = Limpiar(parametros.CertificadoHuella)?.Replace(" ", string.Empty).ToUpperInvariant();
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -65,6 +68,16 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         if (p.DescuentoMaximoSinAutorizacion is < 0 or > 100)
         {
             throw new DominioException("El descuento máximo debe estar entre 0% y 100%.");
+        }
+
+        if (p.VigenciaCotizacionDias is < 1 or > ConPOS.Comun.Dominio.Ventas.Cotizacion.VigenciaMaximaDias)
+        {
+            throw new DominioException("La vigencia de las cotizaciones debe estar entre 1 y 180 días.");
+        }
+
+        if (p.TopeCreditoSinConexion < 0)
+        {
+            throw new DominioException("El tope de crédito sin conexión no puede ser negativo.");
         }
 
         if (p.ToleranciaCierre < 0 || p.FondoSugerido < 0)

@@ -11,7 +11,7 @@ namespace ConPOS.Caja.Aplicacion.Impresion;
 /// Arma los documentos de ancho fijo (ticket de 77 mm, cuadre y comprobante de caja).
 /// No sabe de impresoras: el resultado se codifica a ESC/POS o se dibuja en hoja carta.
 /// </summary>
-public static class FormateadorTicket
+public static partial class FormateadorTicket
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;
 
@@ -138,9 +138,19 @@ public static class FormateadorTicket
         t.Texto("EFECTIVO", negrita: true);
         t.Fila("Fondo inicial", Monto(cuadre.FondoInicial));
         t.Fila("+ Ventas en efectivo", Monto(cuadre.VentasEfectivo));
+        if (cuadre.CantidadAbonos > 0)
+        {
+            t.Fila($"+ Abonos en efectivo ({cuadre.CantidadAbonos})", Monto(cuadre.AbonosEfectivo));
+        }
+
         t.Fila("+ Entradas", Monto(cuadre.Entradas));
         t.Fila("- Salidas", Monto(cuadre.Salidas));
         t.Fila($"- Retiros a bóveda ({cuadre.CantidadRetiros})", Monto(cuadre.Retiros));
+        if (cuadre.CantidadDevoluciones > 0)
+        {
+            t.Fila($"- Reembolsos de devoluciones ({cuadre.CantidadDevoluciones})", Monto(cuadre.Reembolsos));
+        }
+
         t.Fila("Efectivo esperado", Monto(turno.EfectivoEsperado ?? cuadre.EfectivoEsperado), negrita: true);
 
         if (turno.EfectivoContado is { } contado)

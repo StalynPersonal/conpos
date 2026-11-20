@@ -3,6 +3,8 @@ using ConPOS.Comun.Contratos;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Clientes;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Seguridad;
@@ -52,6 +54,11 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             r => new RolCajaResponse(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado));
         MapCambios<Usuario, UsuarioCajaResponse>(grupo, EntidadesSincronizadas.Usuarios,
             u => new UsuarioCajaResponse(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado));
+        MapCambios<Cliente, ClienteSync>(grupo, EntidadesSincronizadas.Clientes,
+            c => new ClienteSync(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, (int)c.TipoComprobante, c.ListaPrecioId, c.Activo,
+                c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado));
+        MapCambios<CuentaPorCobrar, CuentaCobrarSync>(grupo, EntidadesSincronizadas.CuentasCobrar,
+            c => new CuentaCobrarSync(c.Id, c.ClienteId, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, (int)c.Estado, c.ChangeVersion, c.Eliminado));
 
         grupo.MapGet($"/cambios/{EntidadesSincronizadas.Existencias}", async (
                 ClaimsPrincipal usuario, ISincronizacionService servicio, long desde, int? limite, CancellationToken cancellationToken) =>
@@ -112,7 +119,10 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                     l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
                 v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
                 v.Total,
-                v.ENcf?.Trim())
+                v.ENcf?.Trim(),
+                v.ClienteId,
+                v.DiasCredito,
+                v.CotizacionId)
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(
@@ -125,5 +135,25 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.MovimientoCaja is { } m
             ? new MovimientoCajaEntranteDto(m.Id, m.TurnoId, (TipoMovimientoCaja)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha.ToUniversalTime())
+            : null,
+        o.Abono is { } a
+            ? new AbonoEntranteDto(a.Id, a.TurnoId, a.Numero, a.Fecha.ToUniversalTime(), a.ClienteId, a.ClienteNombre, a.Monto, (MetodoPago)a.Metodo,
+                a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList())
+            : null,
+        o.Cotizacion is { } c
+            ? new CotizacionEntranteDto(c.Id, c.Numero, c.Fecha.ToUniversalTime(), c.VigenciaDias, c.Usuario, c.ClienteId,
+                new ClienteVenta(c.ClienteNombre, c.ClienteDocumento), (TipoComprobanteFiscal)c.TipoComprobante, c.Lineas.Select(MapearLinea).ToList(), c.Total)
+            : null,
+        o.Devolucion is { } d
+            ? new DevolucionEntranteDto(d.Id, d.TurnoId, d.Numero, d.Fecha.ToUniversalTime(), d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId,
+                (FormaReembolso)d.FormaReembolso, d.ENcf?.Trim(), d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), d.Total)
+            : null,
+        o.Conduce is { } cd
+            ? new ConduceEntranteDto(cd.Id, cd.VentaId, (DestinoConduce)cd.Destino, cd.Direccion, cd.Contacto, cd.Telefono,
+                cd.Lineas.Select(l => new DatosLineaConduce(l.LineaVentaId, l.Cantidad)).ToList())
             : null);
+
+    private static DatosLineaVenta MapearLinea(LineaVentaSync l) => new(
+        l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
+        l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor);
 }

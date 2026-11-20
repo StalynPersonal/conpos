@@ -43,6 +43,14 @@ public interface IClienteServidor
 
     Task<ResultadoServidor<EstadosFiscalesResponse>> ConsultarEstadosFiscalesAsync(
         string token, EstadosFiscalesRequest solicitud, CancellationToken cancellationToken);
+
+    // ---- Consultas en línea ----
+
+    /// <summary>NoEncontrado si no existe.</summary>
+    Task<ResultadoServidor<CotizacionConsultaResponse>> ObtenerCotizacionAsync(string token, string numero, CancellationToken cancellationToken);
+
+    /// <summary>NoEncontrado si no existe.</summary>
+    Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken);
 }
 
 /// <summary>Dirección del servidor: la guardada al registrar la caja, o la de appsettings.json.</summary>

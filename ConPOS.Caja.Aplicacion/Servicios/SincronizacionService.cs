@@ -207,6 +207,8 @@ public sealed class SincronizacionService(
         EntidadesSincronizadas.Roles => BajarAsync<RolCajaResponse>(entidad, cancellationToken),
         EntidadesSincronizadas.Usuarios => BajarAsync<UsuarioCajaResponse>(entidad, cancellationToken),
         EntidadesSincronizadas.Existencias => BajarAsync<ExistenciaSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.Clientes => BajarAsync<ClienteSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.CuentasCobrar => BajarAsync<CuentaCobrarSync>(entidad, cancellationToken),
         _ => throw new ErrorSincronizacion($"Entidad desconocida: {entidad}."),
     };
 

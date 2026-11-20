@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 9)
+Última actualización: 20/11/2026 (fase 10)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -12,8 +12,106 @@
 | 6 | POS sin conexión: apertura, venta, impresión, movimientos de caja, cierre | Completa |
 | 7 | Sincronización Push/Pull — MVP: 1 caja + servidor | Completa |
 | 8 | Asignación de secuencia e-NCF | Completa |
-| 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | **Completa** (falta la certificación ante la DGII) |
-| 10 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | Completa (falta la certificación ante la DGII) |
+| 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | **Completa** |
+| 11 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 10 — qué quedó hecho
+
+**Dominio**
+- `Cliente` (se replica a las cajas) y `CuentaPorCobrar` (su Id es el de la venta; también se replica).
+- `Abono` con sus aplicaciones y antigüedad de saldos.
+- `Cotizacion`, `Devolucion` (nota de crédito E34) y `Conduce` (con sus entregas).
+- La venta guarda el cliente, la parte a crédito con su fecha límite y la cotización de origen.
+- El cuadre suma los abonos en efectivo y resta los reembolsos.
+- E34 queda habilitado de fábrica.
+- Fiscal: nota de crédito E34 (referencia al e-NCF original, código de modificación e indicador de más de 30
+  días). La venta a crédito lleva `TipoPago` 2, `FechaLimitePago` y forma de pago 4.
+
+**Servidor**
+- Migración `Comercial`, con estas tablas nuevas:
+  - `clientes` y `cuentas_cobrar`.
+  - `abonos` y `abono_aplicaciones`.
+  - `cotizaciones` y `cotizacion_lineas`.
+  - `devoluciones` y `devolucion_lineas`.
+  - `conduces`, `conduce_lineas` y `conduce_entregas`.
+- En `ventas`, columnas nuevas para el cliente, el crédito y la cotización.
+- Operaciones nuevas que llegan de las cajas:
+  - **Venta a crédito:** crea la cuenta por cobrar y descuenta el saldo a favor.
+  - **Abono:** aplica con los saldos reales; lo que sobra va a otras facturas y luego a saldo a favor.
+  - **Cotización.**
+  - **Devolución:** valida lo que queda por devolver, confirma el E34, reingresa el inventario y rebaja el
+    crédito.
+  - **Conduce.**
+- Réplicas nuevas hacia la caja: `clientes` y `cuentas-cobrar`.
+- Consultas en línea para las cajas: cotización por número y venta por e-NCF, con lo ya devuelto.
+- Panel:
+  - **Clientes:** crédito, lista de precios y estado de cuenta.
+  - **Finanzas:** antigüedad de saldos y abonos.
+  - **Despachos:** entregas parciales y totales.
+  - **Ventas:** pestañas de devoluciones y cotizaciones.
+- Corrección: los cambios que no se auditan (saldos, datos del latido) igual suben la versión de
+  sincronización. Antes, un cambio de saldo no llegaba a las cajas.
+
+**Caja**
+- Migración `Comercial`, con estas tablas nuevas: `clientes`, `cuentas_cobrar`, `abonos`, `cotizaciones`,
+  `devoluciones` y `conduces`.
+- Parámetros nuevos: vigencia de las cotizaciones (15 días) y tope de crédito sin conexión (RD$20,000).
+- **Cliente registrado:** se busca en el diálogo de cliente. Aplica su lista de precios y su comprobante, y
+  muestra el crédito disponible.
+- **Cobro a crédito:**
+  - Valida contra el saldo conocido; el supervisor autoriza con PIN los excesos.
+  - Conduce opcional, con destino y cantidades pendientes.
+- **Cotizaciones:** F6 cotiza y F8 carga una cotización (las de otra caja, con el servidor). Se elige entre
+  precio cotizado y precio actual.
+- Páginas nuevas:
+  - **Cobros:** abonos con recibo de ingreso.
+  - **Devoluciones:** venta local o del servidor, PIN, E34 firmado y reembolso.
+  - **Cotizaciones.**
+- Cierre: muestra los abonos y los reembolsos.
+- Impresión nueva: recibo de abono, cotización, nota de crédito (con código de seguridad y QR) y conduce.
+
+## Verificación (fase 10)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **287 pruebas correctas** (136 Dominio, 68 Caja, 75 Servidor, 8 Integración). Destacadas:
+  - **Dominio:**
+    - La venta a crédito exige cliente y fija la fecha límite; el e-CF a crédito cumple el XSD.
+    - Una devolución parcial más el resto suman exactamente lo vendido; no se devuelve de más.
+    - La nota de crédito E34 firmada cumple el XSD con su referencia.
+    - Cuenta por cobrar, antigüedad, abonos, conduce por partes y vencimiento de la cotización.
+  - **Caja:**
+    - El crédito respeta el límite y el PIN autoriza el exceso; también el tope sin conexión.
+    - La lista de precios del cliente se aplica y se quita.
+    - El abono va a las facturas más antiguas y suma al cierre.
+    - La cotización respeta el precio cotizado y queda facturada.
+    - La devolución emite E34, reingresa el inventario, reembolsa y no deja devolver de más; sin E34 no se
+      guarda nada.
+    - El conduce se guarda con la venta y se imprime.
+  - **Servidor:**
+    - Crédito, abono con saldo a favor que la siguiente factura consume, y estado de cuenta.
+    - Devolución desde otra caja: inventario y crédito correctos; el exceso y el e-NCF ajeno se rechazan.
+    - Cotización consultada desde otra caja y luego facturada.
+    - Conduce entregado por partes.
+    - El RNC o la cédula de un cliente no se repite.
+    - Las páginas nuevas del panel se renderizan.
+  - **Integración (2 cajas SQLite reales + servidor PostgreSQL real):**
+    1. Venta a crédito en la caja A.
+    2. Abono en la caja B.
+    3. Devolución en la caja B de la venta de la caja A, buscada en el servidor por su e-NCF.
+    4. Resultado: inventario 50 − 10 + 2 y saldo 1,000 − 400 − 200 = 400 en el servidor y en la caja A.
+- Ejecución real:
+  - El servidor aplicó la migración `Comercial`.
+  - Las consultas y réplicas nuevas responden 401 sin token y las páginas redirigen al login.
+  - La caja de escritorio aplicó su migración.
+
+## Pendiente de la fase 10 para fases posteriores
+
+- Alta de clientes desde la caja sin conexión, con deduplicación por RNC o cédula.
+- Elegir a qué facturas aplicar un abono (hoy, a las más antiguas).
+- Anular cotizaciones.
+- Nota de débito (E33).
+- Compras, CxP y gastos (fase 11) y reportes (fase 12).
 
 ## Fase 9 — qué quedó hecho
 
@@ -107,7 +205,7 @@
 - **Certificación ante la DGII** (la hace la empresa): autorización como emisor, certificado digital y set de
   pruebas en `certecf`. Antes de producción, confirmar los puntos "verificar" del ADR 0011 (rutas, QR, plazos
   y respuesta del ANECF).
-- E34 y venta a crédito (fase 10); E41 y E43 (fase 11).
+- ~~E34 y venta a crédito~~: resuelto en la fase 10. E41 y E43 (fase 11).
 - Bloqueo de emisión por reloj desfasado; envío del PDF por correo; purga de los XML aceptados en la caja.
 
 ## Fase 8 — qué quedó hecho
@@ -200,7 +298,7 @@
 ## Pendiente de las secuencias para fases posteriores
 
 - ~~Envío del ANECF y estados fiscales~~: resuelto en la fase 9.
-- E34 para devoluciones en la caja (fase 10); E41 y E43 emitidos desde el servidor (fase 11).
+- ~~E34 para devoluciones en la caja~~: resuelto en la fase 10. E41 y E43 emitidos desde el servidor (fase 11).
 - Bloquear la emisión si el reloj de la caja está muy desfasado (hoy solo se alerta).
 
 ## Fase 7 — qué quedó hecho
@@ -274,7 +372,7 @@
 ## Pendiente de la sincronización para fases posteriores
 
 - ~~Asignación de secuencias e-NCF en la sincronización~~: resuelto en la fase 8. ~~Estados fiscales hacia la caja~~: resuelto en la fase 9.
-- Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox (fase 10).
+- ~~Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox~~: resuelto en la fase 10.
 - Configuración de la empresa y la sucursal hacia la caja. Hoy solo se envían al registrarla.
 - Purga de lo ya sincronizado en SQLite (retención).
 - Prueba con 4 cajas vendiendo el mismo producto sin conexión (fase 13).
@@ -352,8 +450,8 @@
 
 - ~~Catálogo, usuarios y existencias hacia la caja~~: resuelto en la fase 7.
 - ~~Asignación del e-NCF a cada venta~~: resuelto en la fase 8. ~~Firma, QR y código de seguridad en el ticket~~: resuelto en la fase 9.
-- Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
-  conduces (fase 10).
+- ~~Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
+  conduces~~: resuelto en la fase 10.
 - Suspender y recuperar una venta en curso.
 - Los límites de operación (descuento máximo y tolerancia) son por caja. Más adelante pueden venir del
   servidor.
