@@ -116,7 +116,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 (TipoComprobanteFiscal)v.TipoComprobante,
                 v.Lineas.Select(l => new DatosLineaVenta(
                     l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
-                    l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor)).ToList(),
+                    l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId)).ToList(),
                 v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
                 v.Total,
                 v.ENcf?.Trim(),

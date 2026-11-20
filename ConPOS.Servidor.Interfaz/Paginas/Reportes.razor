@@ -1,0 +1,177 @@
+@page "/admin/reportes"
+@attribute [Authorize(Policy = Permisos.AdminReportes)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Reportes
+@inject IReportesService Servicio
+@inject IInventarioService Inventario
+
+<PageTitle>Reportes · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Reportes</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Reportes consolidados de todas las cajas: ventas, ganancias y márgenes, compras, inventario, caja, finanzas, fiscales y
+    sincronización. Si alguna caja tiene operaciones sin enviar, el reporte lo advierte. Se exportan a Excel y PDF.
+</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="3">
+        <MudPaper Outlined="true" Class="pa-2">
+            @foreach (var grupo in Servicio.Catalogo.GroupBy(d => d.Grupo))
+            {
+                <MudText Typo="Typo.overline" Class="px-2">@grupo.Key</MudText>
+                @foreach (var d in grupo)
+                {
+                    <MudButton FullWidth="true" Variant="@(d.Tipo == _seleccion.Tipo ? Variant.Filled : Variant.Text)" Color="Color.Primary"
+                               Style="justify-content:flex-start; text-transform:none" OnClick="() => Elegir(d)">@d.Nombre</MudButton>
+                }
+            }
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-3 mt-3">
+            <MudText Typo="Typo.subtitle1"><b>Formatos de la DGII</b></MudText>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">
+                606 (compras y gastos con comprobante) y 607 (ventas y notas de crédito) del mes, en texto para la herramienta de la
+                DGII. Verifique el formato vigente antes de enviarlos.
+            </MudText>
+            <MudStack Row="true" Spacing="2">
+                <MudSelect T="int" @bind-Value="_anio" Label="Año" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @for (var a = DateTime.Today.Year; a >= DateTime.Today.Year - 4; a--)
+                    {
+                        <MudSelectItem T="int" Value="@a">@a</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="int" @bind-Value="_mes" Label="Mes" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        <MudSelectItem T="int" Value="@m">@m.ToString("00")</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+            <MudStack Row="true" Spacing="2" Class="mt-2">
+                <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/606?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">606</MudButton>
+                <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/607?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">607</MudButton>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="9">
+        <MudPaper Outlined="true" Class="pa-3 mb-3">
+            <MudText Typo="Typo.h6">@_definicion.Nombre</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">@_definicion.Descripcion</MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                @if (_definicion.UsaPeriodo)
+                {
+                    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
+                    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
+                    <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                        <MudButton OnClick="() => Rango(0)">Hoy</MudButton>
+                        <MudButton OnClick="() => Rango(1)">Este mes</MudButton>
+                        <MudButton OnClick="() => Rango(2)">Mes pasado</MudButton>
+                    </MudButtonGroup>
+                }
+                @if (_definicion.UsaAgrupacion)
+                {
+                    <MudSelect T="AgrupacionPeriodo" @bind-Value="_agrupacion" Label="Agrupar por" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:150px">
+                        <MudSelectItem T="AgrupacionPeriodo" Value="AgrupacionPeriodo.Dia">Día</MudSelectItem>
+                        <MudSelectItem T="AgrupacionPeriodo" Value="AgrupacionPeriodo.Mes">Mes</MudSelectItem>
+                    </MudSelect>
+                }
+                @if (_definicion.UsaAlmacen)
+                {
+                    <MudSelect T="Guid?" @bind-Value="_almacen" Label="Almacén" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:220px">
+                        @foreach (var a in _almacenes)
+                        {
+                            <MudSelectItem T="Guid?" Value="@a.Id">@a.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerAsync" StartIcon="@Icons.Material.Filled.PlayArrow">Ver</MudButton>
+                <MudButton Variant="Variant.Outlined" Href="@Descarga("xlsx")" Target="_blank" StartIcon="@Icons.Material.Filled.TableView">Excel</MudButton>
+                <MudButton Variant="Variant.Outlined" Href="@Descarga("pdf")" Target="_blank" StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
+            </MudStack>
+        </MudPaper>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+        }
+        @if (_documento is { } documento)
+        {
+            <VisorReporte Documento="documento" />
+        }
+    </MudItem>
+</MudGrid>
+
+@code {
+    private DefinicionReporteDto _definicion = null!;
+    private SolicitudReporteDto _seleccion = null!;
+    private DocumentoReporte? _documento;
+    private IReadOnlyList<AlmacenDto> _almacenes = [];
+    private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
+    private AgrupacionPeriodo _agrupacion = AgrupacionPeriodo.Dia;
+    private Guid? _almacen;
+    private int _anio = DateTime.Today.AddMonths(-1).Year, _mes = DateTime.Today.AddMonths(-1).Month;
+    private bool _cargando;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _definicion = Servicio.Catalogo[0];
+        _seleccion = Solicitud();
+        _almacenes = await Inventario.ListarAlmacenesAsync(CancellationToken.None);
+    }
+
+    private SolicitudReporteDto Solicitud() => new(
+        _definicion.Tipo, DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), _agrupacion, _almacen);
+
+    private void Elegir(DefinicionReporteDto definicion)
+    {
+        _definicion = definicion;
+        _seleccion = Solicitud();
+        _documento = null;
+        _error = null;
+    }
+
+    private void Rango(int opcion)
+    {
+        var hoy = DateTime.Today;
+        var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+        (_desde, _hasta) = opcion switch
+        {
+            0 => (hoy, hoy),
+            1 => (inicioMes, hoy),
+            _ => (inicioMes.AddMonths(-1), inicioMes.AddDays(-1)),
+        };
+    }
+
+    private string Descarga(string formato)
+    {
+        var s = Solicitud();
+        return $"/reportes/exportar?tipo={(int)s.Tipo}&formato={formato}&desde={s.Desde:yyyy-MM-dd}&hasta={s.Hasta:yyyy-MM-dd}&agrupacion={(int)s.Agrupacion}" +
+               (s.AlmacenId is { } a ? $"&almacen={a}" : "");
+    }
+
+    private async Task VerAsync()
+    {
+        _error = null;
+        _cargando = true;
+        try
+        {
+            _seleccion = Solicitud();
+            _documento = await Servicio.GenerarAsync(_seleccion, CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+            _documento = null;
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+}

@@ -1,0 +1,84 @@
+using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Ventas;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+public enum TipoReporte
+{
+    VentasPorPeriodo = 1,
+    VentasPorProducto = 2,
+    MargenPorCategoria = 3,
+    VentasPorCajero = 4,
+    VentasPorCaja = 5,
+    VentasPorListaPrecio = 6,
+    VentasPorFormaPago = 7,
+    ComprasPorSuplidor = 10,
+    InventarioValorizado = 20,
+    Reposicion = 21,
+    MovimientosInventario = 22,
+    CierresDeCaja = 30,
+    CuentasPorCobrar = 40,
+    CuentasPorPagar = 41,
+    Gastos = 42,
+    ComprobantesFiscales = 50,
+    Sincronizacion = 60,
+}
+
+public enum AgrupacionPeriodo
+{
+    Dia = 1,
+    Mes = 2,
+}
+
+public enum FormatoExportacion
+{
+    Excel = 1,
+    Pdf = 2,
+}
+
+public sealed record DefinicionReporteDto(
+    TipoReporte Tipo, string Grupo, string Nombre, string Descripcion, bool UsaPeriodo = true, bool UsaAgrupacion = false, bool UsaAlmacen = false);
+
+/// <param name="Desde">Primer día (incluido), en hora dominicana.</param>
+/// <param name="Hasta">Último día (incluido).</param>
+public sealed record SolicitudReporteDto(
+    TipoReporte Tipo, DateOnly Desde, DateOnly Hasta, AgrupacionPeriodo Agrupacion = AgrupacionPeriodo.Dia, Guid? AlmacenId = null);
+
+public sealed record ArchivoDto(string Nombre, string TipoContenido, byte[] Contenido);
+
+// ---------- Filas que devuelven las consultas de Infraestructura ----------
+
+/// <param name="Venta">Base imponible (sin ITBIS, después del descuento).</param>
+/// <param name="Costo">Costo de lo vendido: costo promedio del movimiento de inventario × cantidad base.</param>
+public sealed record LineaVendidaFila(
+    DateTimeOffset Fecha, int NumeroCaja, string Usuario, Guid ProductoId, string Codigo, string Descripcion, string Categoria, string? ListaPrecio,
+    string? Etiqueta, decimal CantidadBase, decimal Venta, decimal Itbis, decimal Total, decimal Costo);
+
+public sealed record PagoFila(MetodoPago Metodo, decimal Monto);
+
+public sealed record VentaFila(
+    Guid Id, DateTimeOffset Fecha, int NumeroCaja, string Usuario, string? ClienteDocumento, TipoComprobanteFiscal Tipo, string? ENcf,
+    decimal Itbis, decimal Total, decimal Cambio, IReadOnlyList<PagoFila> Pagos)
+{
+    public decimal Base => Total - Itbis;
+}
+
+public sealed record LineaDevueltaFila(Guid ProductoId, string Codigo, string Descripcion, string Categoria, decimal CantidadBase, decimal Venta, decimal Costo);
+
+public sealed record DevolucionFila(
+    DateTimeOffset Fecha, int NumeroCaja, string Usuario, string? ClienteDocumento, string? ENcf, string ENcfOriginal, FormaReembolso Forma,
+    decimal Itbis, decimal Total, IReadOnlyList<LineaDevueltaFila> Lineas)
+{
+    public decimal Base => Total - Itbis;
+}
+
+public sealed record ExistenciaFila(string Almacen, string Codigo, string Producto, string Categoria, decimal Cantidad, decimal CostoPromedio, decimal StockMinimo);
+
+public sealed record MovimientosPorTipoFila(TipoMovimiento Tipo, int Movimientos, decimal Unidades, decimal Valor);
+
+public sealed record CierreFila(
+    int NumeroCaja, string Cajero, DateTimeOffset Apertura, DateTimeOffset? Cierre, decimal Fondo, decimal? Vendido, decimal? Esperado, decimal? Contado,
+    decimal? Diferencia, string? Motivo);
+
+public sealed record ComprobantesFila(TipoComprobanteFiscal Tipo, EstadoFiscal Estado, int Cantidad, decimal Monto);

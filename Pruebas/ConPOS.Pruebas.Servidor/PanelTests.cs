@@ -28,7 +28,7 @@ public sealed class PanelTests(ServidorPruebas servidor) : IClassFixture<Servido
     [InlineData("/admin/cajas", "Cajas y sincronización")]
     [InlineData("/admin/usuarios", "Usuarios y permisos")]
     [InlineData("/admin/configuracion", "Licencia")]
-    [InlineData("/admin/reportes", "en construcción", true)]
+    [InlineData("/admin/reportes", "Reportes consolidados de todas las cajas")]
     public async Task La_pantalla_se_renderiza(string ruta, string textoEsperado, bool ignorarMayusculas = false)
     {
         var cliente = await servidor.CrearClienteAdminAsync();

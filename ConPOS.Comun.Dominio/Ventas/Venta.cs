@@ -40,6 +40,7 @@ public static class MetodosPago
 
 /// <param name="Importe">Cantidad × precio de la unidad vendida, con ITBIS y antes del descuento.</param>
 /// <param name="AutorizadoPor">Supervisor que autorizó el descuento, si hizo falta.</param>
+/// <param name="ListaPrecioId">Lista de precios que se aplicó (detalle, mayorista...), para los reportes.</param>
 public sealed record DatosLineaVenta(
     Guid Id,
     Guid ProductoId,
@@ -54,7 +55,8 @@ public sealed record DatosLineaVenta(
     decimal DescuentoPorcentaje,
     TasaItbis TasaItbis,
     string? Etiqueta,
-    string? AutorizadoPor);
+    string? AutorizadoPor,
+    Guid? ListaPrecioId = null);
 
 public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia);
 
@@ -339,6 +341,7 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
         (BaseImponible, Itbis) = Catalogo.Itbis.Desglosar(Total, datos.TasaItbis);
         Etiqueta = Guardia.TextoOpcional(datos.Etiqueta, "La etiqueta", 50);
         AutorizadoPor = datos.AutorizadoPor;
+        ListaPrecioId = datos.ListaPrecioId;
     }
 
     public Guid VentaId { get; private set; }
@@ -369,6 +372,9 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
 
     /// <summary>Escalón de precio aplicado (ej. "Mayorista").</summary>
     public string? Etiqueta { get; private set; }
+
+    /// <summary>Lista de precios aplicada; null en ventas anteriores a la fase 12.</summary>
+    public Guid? ListaPrecioId { get; private set; }
 
     public string? AutorizadoPor { get; private set; }
 }

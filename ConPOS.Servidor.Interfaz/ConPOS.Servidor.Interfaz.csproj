@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ConPOS.Servidor.Aplicacion\ConPOS.Servidor.Aplicacion.csproj" />
+    <ProjectReference Include="..\ConPOS.Comun.Reportes\ConPOS.Comun.Reportes.csproj" />
   </ItemGroup>
 
 </Project>

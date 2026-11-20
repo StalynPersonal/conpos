@@ -146,7 +146,7 @@ public sealed class PuntoVentaService(
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
             l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
             l.Cantidad, l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje,
-            l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor)).ToList();
+            l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor, l.Precio.ListaPrecioId == Guid.Empty ? null : l.Precio.ListaPrecioId)).ToList();
 
         Venta registrada;
         try

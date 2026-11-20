@@ -1,0 +1,129 @@
+@page "/reportes"
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Reportes
+@inject IReportesCaja Servicio
+@inject IExploradorArchivos Explorador
+@inject ISesionCaja Sesion
+@inject ISnackbar Avisos
+
+<PageTitle>Reportes · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Reportes de esta caja</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Con los datos guardados en esta caja: funcionan sin conexión. Los reportes consolidados de todas las cajas están en el panel del servidor.
+</MudText>
+
+@if (!Sesion.TienePermiso(Permisos.AdminReportes))
+{
+    <MudAlert Severity="Severity.Warning">Su usuario no tiene permiso para ver reportes.</MudAlert>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="3">
+            <MudPaper Elevation="1" Class="pa-2">
+                @foreach (var d in Servicio.Catalogo)
+                {
+                    <MudButton FullWidth="true" Variant="@(d.Tipo == _definicion.Tipo ? Variant.Filled : Variant.Text)" Color="Color.Primary"
+                               Style="justify-content:flex-start; text-transform:none" OnClick="() => Elegir(d)">@d.Nombre</MudButton>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="9">
+            <MudPaper Elevation="1" Class="pa-3 mb-3">
+                <MudText Typo="Typo.h6">@_definicion.Nombre</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">@_definicion.Descripcion</MudText>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
+                    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
+                    <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                        <MudButton OnClick="() => Rango(0)">Hoy</MudButton>
+                        <MudButton OnClick="() => Rango(1)">Este mes</MudButton>
+                    </MudButtonGroup>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerAsync" StartIcon="@Icons.Material.Filled.PlayArrow">Ver</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ExportarAsync(false)" StartIcon="@Icons.Material.Filled.TableView">Excel</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ExportarAsync(true)" StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
+                </MudStack>
+                @if (_archivo is not null)
+                {
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-3">
+                        <MudText Typo="Typo.body2">Guardado en <b>@_archivo</b></MudText>
+                        <MudButton Size="Size.Small" OnClick="() => Abrir(_archivo)">Abrir</MudButton>
+                        <MudButton Size="Size.Small" OnClick="() => Abrir(Path.GetDirectoryName(_archivo)!)">Abrir carpeta</MudButton>
+                    </MudStack>
+                }
+            </MudPaper>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+            }
+            @if (_documento is { } documento)
+            {
+                <VisorReporte Documento="documento" />
+            }
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private DefinicionReporteCaja _definicion = null!;
+    private DocumentoReporte? _documento;
+    private DateTime? _desde = DateTime.Today, _hasta = DateTime.Today;
+    private string? _error, _archivo;
+
+    protected override void OnInitialized() => _definicion = Servicio.Catalogo[0];
+
+    private DateOnly Desde => DateOnly.FromDateTime(_desde ?? DateTime.Today);
+    private DateOnly Hasta => DateOnly.FromDateTime(_hasta ?? DateTime.Today);
+
+    private void Elegir(DefinicionReporteCaja definicion)
+    {
+        _definicion = definicion;
+        _documento = null;
+        _error = null;
+    }
+
+    private void Rango(int opcion) =>
+        (_desde, _hasta) = opcion == 0 ? (DateTime.Today, DateTime.Today) : (new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today);
+
+    private async Task VerAsync()
+    {
+        _error = null;
+        try
+        {
+            _documento = await Servicio.GenerarAsync(_definicion.Tipo, Desde, Hasta, CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+            _documento = null;
+        }
+    }
+
+    private async Task ExportarAsync(bool pdf)
+    {
+        _error = null;
+        try
+        {
+            _archivo = await Servicio.ExportarAsync(_definicion.Tipo, Desde, Hasta, pdf, CancellationToken.None);
+            Avisos.Add("Reporte guardado.", Severity.Success);
+        }
+        catch (Exception ex) when (ex is DominioException or IOException or UnauthorizedAccessException)
+        {
+            _error = $"No se pudo guardar el reporte: {ex.Message}";
+        }
+    }
+
+    private void Abrir(string ruta)
+    {
+        try
+        {
+            Explorador.Abrir(ruta);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Avisos.Add($"No se pudo abrir: {ex.Message}", Severity.Warning);
+        }
+    }
+}

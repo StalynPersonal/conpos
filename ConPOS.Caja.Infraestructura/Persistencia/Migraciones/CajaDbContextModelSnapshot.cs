@@ -1578,6 +1578,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Itbis")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("ListaPrecioId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Orden")
                         .HasColumnType("INTEGER");
 

@@ -71,7 +71,8 @@ public sealed record LineaVentaSync(
     decimal DescuentoPorcentaje,
     int TasaItbis,
     string? Etiqueta,
-    string? AutorizadoPor);
+    string? AutorizadoPor,
+    Guid? ListaPrecioId = null);
 
 public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia);
 

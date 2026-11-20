@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ICobrosService, CobrosService>();
         services.AddScoped<ICotizacionService, CotizacionService>();
         services.AddScoped<IDevolucionService, DevolucionService>();
+        services.AddScoped<IReportesCaja, ReportesCajaService>();
 
         // Sincronización con el servidor (fase 7).
         services.AddSingleton<ICacheTokenServidor, CacheTokenServidor>();

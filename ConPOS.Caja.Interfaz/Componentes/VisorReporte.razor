@@ -1,0 +1,67 @@
+@* Muestra un DocumentoReporte: avisos y una tabla por sección, con los mismos formatos que el PDF y el Excel. *@
+@using ConPOS.Comun.Reportes
+
+@foreach (var aviso in Documento.Avisos)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@aviso</MudAlert>
+}
+<MudText Typo="Typo.caption" Class="mb-2 d-block">@Documento.Empresa · @Documento.Periodo</MudText>
+
+@foreach (var seccion in Documento.Secciones)
+{
+    <MudPaper Outlined="true" Class="mb-4">
+        <MudText Typo="Typo.subtitle1" Class="px-3 pt-2"><b>@seccion.Titulo</b> <span style="color:#6B7280">(@seccion.Filas.Count)</span></MudText>
+        <div style="overflow-x:auto">
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        @foreach (var c in seccion.Columnas)
+                        {
+                            <th style="@Alinear(c)">@c.Titulo</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (seccion.Filas.Count == 0)
+                    {
+                        <tr><td colspan="@seccion.Columnas.Count">Sin datos para el período.</td></tr>
+                    }
+                    @foreach (var fila in seccion.Filas.Take(MaximoFilas))
+                    {
+                        <tr>
+                            @for (var i = 0; i < seccion.Columnas.Count; i++)
+                            {
+                                var c = seccion.Columnas[i];
+                                <td style="@Alinear(c)">@FormatoReporte.Texto(i < fila.Count ? fila[i] : null, c.Tipo)</td>
+                            }
+                        </tr>
+                    }
+                    @if (seccion.Filas.Count > MaximoFilas)
+                    {
+                        <tr><td colspan="@seccion.Columnas.Count" style="color:#6B7280">… y @(seccion.Filas.Count - MaximoFilas) filas más (están completas en Excel y PDF).</td></tr>
+                    }
+                    @if (seccion.Totales is { } totales)
+                    {
+                        <tr style="font-weight:600; border-top:2px solid #9CA3AF">
+                            @for (var i = 0; i < seccion.Columnas.Count; i++)
+                            {
+                                var c = seccion.Columnas[i];
+                                <td style="@Alinear(c)">@FormatoReporte.Texto(i < totales.Count ? totales[i] : null, c.Tipo)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    /// <summary>En pantalla se limitan las filas para no cargar el navegador; las exportaciones van completas.</summary>
+    public const int MaximoFilas = 500;
+
+    [Parameter, EditorRequired]
+    public DocumentoReporte Documento { get; set; } = null!;
+
+    private static string Alinear(ColumnaReporte c) => c.AlineadaDerecha ? "text-align:right; white-space:nowrap" : "";
+}

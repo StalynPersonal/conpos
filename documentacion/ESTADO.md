@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 11)
+Última actualización: 20/11/2026 (fase 12)
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -14,8 +14,88 @@
 | 8 | Asignación de secuencia e-NCF | Completa |
 | 9 | Facturación electrónica DGII (e-CF, firma, envío, ANECF) | Completa (falta la certificación ante la DGII) |
 | 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | Completa |
-| 11 | Compras y recepción, cuentas por pagar y gastos | **Completa** |
-| 12 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 11 | Compras y recepción, cuentas por pagar y gastos | Completa |
+| 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | **Completa** |
+| 13 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 12 — qué quedó hecho
+
+Decisiones en `ADR/0014-reportes.md`.
+
+**Común**
+- Proyecto nuevo `ConPOS.Comun.Reportes`:
+  - `DocumentoReporte`: secciones con columnas tipadas y avisos.
+  - Exportadores propios a **Excel (.xlsx)** y **PDF**, sin librerías de terceros. El PDF se pagina, repite el encabezado y
+    pone el número de página; con muchas columnas va apaisado.
+  - Formatos **606** y **607** de la DGII.
+- La línea de venta guarda la **lista de precios aplicada** (`ListaPrecioId`), para el reporte "detalle vs. mayor".
+  Viaja en la sincronización.
+
+**Servidor**
+- Migración `ListaPrecioEnVenta`: `venta_lineas.lista_precio_id`.
+- `ReportesService` con 17 reportes:
+  - Ventas: por período (día/mes), producto, categoría (márgenes), cajero, caja, lista de precios y forma de pago.
+  - Compras por suplidor.
+  - Inventario: valorizado, reposición y movimientos.
+  - Caja: cierres.
+  - Finanzas: CxC, CxP y gastos.
+  - Fiscal: comprobantes por tipo y estado.
+  - Sistema: sincronización.
+- Costo de lo vendido tomado del movimiento de inventario de cada línea; las devoluciones se restan.
+- Aviso "Faltan datos de Caja N (...)" cuando una caja tiene operaciones sin enviar o no sincroniza.
+- `ConsultasReportes` (Infraestructura): consultas de solo lectura con EF.
+- Descargas con la sesión del panel: `/reportes/exportar` (Excel o PDF) y `/reportes/dgii/606|607`.
+- Panel **Reportes** (reemplaza la página "en construcción"): catálogo por grupos, filtros (período, agrupación,
+  almacén), visor y botones de Excel y PDF. Tarjeta para descargar el 606 y el 607 del mes.
+
+**Caja**
+- Migración `ListaPrecioEnVenta`.
+- Página **Reportes**: 7 reportes locales ("solo esta caja"), que funcionan sin conexión.
+  - Ventas por día, producto, forma de pago y cajero.
+  - Abonos, movimientos de caja, turnos y cierres.
+- Guarda Excel y PDF en `<carpeta PDF>\Reportes` y los abre con el programa de Windows.
+
+## Verificación (fase 12)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **321 pruebas correctas** (153 Dominio, 71 Caja, 89 Servidor, 8 Integración). Nuevas:
+  - **Dominio:**
+    - Formato dominicano de los valores y nombre de archivo.
+    - El Excel es un libro válido: XML bien formado, una hoja por sección, números como números, fechas como fechas.
+    - En el PDF, cada entrada de la tabla de referencias apunta a su objeto y cada contenido tiene su longitud correcta.
+    - Las tablas largas se paginan con "Página 1 de N" y los acentos van en WinAnsi.
+    - El texto que no cabe se recorta, pero el valor más ancho de su columna no; con muchas columnas la hoja va apaisada.
+    - El 606 y el 607 llevan 23 campos y sus códigos.
+  - **Servidor:**
+    - Venta sincronizada: costo 60 × 2, venta neta 200, ganancia 80, margen 40 %.
+    - La lista de precios aplicada aparece en "detalle vs. mayor".
+    - El cobro en efectivo sale neto del cambio, también en el 607.
+    - Los 17 reportes se generan (con agrupación por día y por mes) y se exportan a Excel y PDF.
+    - Inventario valorizado y reposición.
+    - El 606 incluye: compra con NCF, E41 con retención (03, 10 %), E43 con el RNC de la empresa y gasto por
+      transferencia (02). No incluye los gastos sin comprobante.
+    - Aviso de la caja que nunca sincronizó.
+    - Las descargas sin sesión redirigen al inicio de sesión; con sesión entregan el Excel, el PDF y el 606.
+      Los parámetros inválidos dan 400.
+  - **Caja:**
+    - Reportes locales con los avisos "solo esta caja" y de operaciones pendientes.
+    - El efectivo sale neto del cambio.
+    - La línea guarda la lista de precios y la envía al servidor.
+    - Los 7 reportes se guardan en Excel y PDF en la carpeta de la caja.
+- Ejecución real:
+  - El servidor aplicó la migración `ListaPrecioEnVenta`. Las descargas sin sesión redirigen al inicio de sesión.
+  - La caja aplicó su migración: `venta_lineas.ListaPrecioId` existe en `caja.db`.
+  - Se generó un PDF de muestra de 60 productos y se revisó visualmente: 2 páginas apaisadas, acentos, ½ y ¾,
+    encabezado repetido, aviso en rojo y totales. Ahí se vio que el valor más ancho de una columna salía recortado
+    por un redondeo de punto flotante; se corrigió y quedó una prueba.
+
+## Pendiente de la fase 12 para fases posteriores
+
+- Verificar con la DGII el formato vigente del 606 y el 607:
+  - Tipo de retención para informales, RNC en el E43, bienes vs. servicios.
+  - Si el 607 aplica a emisores electrónicos.
+- Gráficos en el dashboard y en los reportes. Filtro por sucursal.
+- Costo y margen en la ficha de producto.
 
 ## Fase 11 — qué quedó hecho
 

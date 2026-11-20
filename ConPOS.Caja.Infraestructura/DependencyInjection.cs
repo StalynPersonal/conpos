@@ -40,6 +40,8 @@ public static class DependencyInjection
         services.AddSingleton<IPosLocal, PosLocal>();
         services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
         services.AddSingleton<IAlmacenSincronizacion, AlmacenSincronizacion>();
+        services.AddSingleton<IConsultasLocales, ConsultasLocales>();
+        services.AddSingleton<IExploradorArchivos, ExploradorArchivosWindows>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
         services.AddSingleton<IClientesLocales, ClientesLocales>();
 

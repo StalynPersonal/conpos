@@ -3704,6 +3704,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("itbis");
 
+                    b.Property<Guid?>("ListaPrecioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lista_precio_id");
+
                     b.Property<int>("Orden")
                         .HasColumnType("integer")
                         .HasColumnName("orden");

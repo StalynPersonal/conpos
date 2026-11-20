@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ConPOS.Comun.Dominio\ConPOS.Comun.Dominio.csproj" />
+    <ProjectReference Include="..\ConPOS.Comun.Reportes\ConPOS.Comun.Reportes.csproj" />
   </ItemGroup>
 
   <ItemGroup>
