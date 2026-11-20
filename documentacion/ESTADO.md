@@ -1,14 +1,66 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026
+Última actualización: 20/11/2026 (fase 4)
 
 | Fase | Descripción | Estado |
 |---|---|---|
 | 1 | Análisis y arquitectura (`PLAN_CONPOS.txt`, maquetas) | Completa |
 | 2 | Solución .NET 10, estructura, instalador básico, actualización base | Completa |
-| 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | **Completa** |
-| 4 | Productos, unidades, conversiones y precios | Pendiente |
-| 5 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 3 | PostgreSQL + SQLite, migraciones, auditoría, seguridad, licencia por caja | Completa |
+| 4 | Productos, unidades, conversiones y precios | **Completa** |
+| 5 | Inventario | Pendiente |
+| 6 – 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+
+## Fase 4 — qué quedó hecho
+
+**Dominio común** (`Catalogo`)
+- `Unidad`, `Categoria`, `Marca`, `ListaPrecio` y `Producto`, con `ConversionUnidad` y `PrecioProducto`
+  como entidades sincronizables propias.
+- `CalculadoraPrecio`: convierte a unidad base y elige el escalón por cantidad; la lista del cliente
+  tiene prioridad sobre la predeterminada. Controla las fracciones según la unidad y desglosa el ITBIS
+  (ADR 0006). La usan el servidor y la caja.
+- `Itbis` (18%, 16% y exento, con el precio que ya incluye el ITBIS) y `Montos.Redondear` (2 decimales, 0.005 sube).
+
+**Servidor**
+- Migración `Catalogo`. Al arrancar se cargan, si faltan, 12 unidades comunes, las listas Detalle
+  (predeterminada) y Mayorista y la categoría General.
+- `ProductoService`:
+  - Búsqueda paginada sin distinguir mayúsculas, por nombre, código o código de barras, incluido el de
+    una presentación.
+  - Alta y edición atómicas: datos, presentaciones y escalones se guardan en un solo paso.
+  - Valida códigos y códigos de barras únicos (también entre presentaciones) y que la unidad base no cambie.
+  - Simulador de precio.
+- `CatalogoService`: unidades, categorías, marcas y listas de precios.
+- Panel:
+  - **Productos y precios:** buscador, filtros y paginación.
+  - **Ficha del producto:** datos, escalones de precio, presentaciones y simulador.
+  - **Catálogos:** pestañas de unidades, categorías, marcas y listas.
+
+**Caja**
+- Migración `Catalogo` con las mismas tablas.
+- `ICatalogoLocal`, que funciona sin conexión:
+  - Búsqueda de productos.
+  - Lectura del código escaneado: el de la presentación sugiere esa unidad.
+  - Cálculo del precio con la misma regla del servidor. El POS lo usará en la fase 6.
+
+## Verificación (fase 4)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **109 pruebas correctas** (61 Dominio, 19 Caja, 26 Servidor, 3 Integración).
+  - Precio de detalle, por volumen, por caja y por lista de cliente con su respaldo; fracciones; ITBIS
+    18/16/exento; borrado lógico y nuevas versiones al cambiar precios, con su auditoría.
+  - Validaciones de códigos y códigos de barras repetidos, producto sin precio de detalle y cambio de
+    unidad base.
+  - Cada pantalla del panel se renderiza con la sesión del administrador.
+- Ejecución real: el servidor de desarrollo aplicó la migración y cargó las unidades y las listas.
+
+## Pendiente del catálogo para fases posteriores
+
+- Importar productos desde Excel (aparece en las maquetas).
+- Costo y margen por producto: dependen del costo promedio (fase 5, inventario).
+- Llevar el catálogo a las cajas (fase 7, sincronización). Por ahora las tablas locales existen pero
+  solo las llenan las pruebas.
+- La búsqueda en la caja (SQLite) solo ignora mayúsculas en letras sin tilde.
 
 ## Fase 3 — qué quedó hecho
 

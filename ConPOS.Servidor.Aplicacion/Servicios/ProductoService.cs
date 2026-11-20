@@ -1,0 +1,165 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Servidor.Aplicacion.Dtos;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+using FluentValidation;
+
+namespace ConPOS.Servidor.Aplicacion.Servicios;
+
+public sealed class ProductoService(
+    IProductoRepository productos,
+    IUnidadRepository unidades,
+    ICategoriaRepository categorias,
+    IMarcaRepository marcas,
+    IListaPrecioRepository listas,
+    IUnidadDeTrabajo unidadDeTrabajo,
+    IValidator<GuardarProductoDto> validador) : IProductoService
+{
+    private const int TamanoMaximoPagina = 200;
+
+    public async Task<PaginaDto<ProductoResumenDto>> BuscarAsync(FiltroProductosDto filtro, CancellationToken cancellationToken)
+    {
+        var pagina = Math.Max(1, filtro.Pagina);
+        var tamano = Math.Clamp(filtro.TamanoPagina, 1, TamanoMaximoPagina);
+        var (elementos, total) = await productos.BuscarAsync(
+            new FiltroProductos(filtro.Texto?.Trim(), filtro.CategoriaId, filtro.SoloActivos, pagina, tamano), cancellationToken);
+
+        var nombresCategorias = (await categorias.ListarAsync(false, cancellationToken)).ToDictionary(c => c.Id, c => c.Nombre);
+        var nombresMarcas = (await marcas.ListarAsync(false, cancellationToken)).ToDictionary(m => m.Id, m => m.Nombre);
+        var codigosUnidades = (await unidades.ListarAsync(false, cancellationToken)).ToDictionary(u => u.Id, u => u.Codigo);
+        var predeterminada = await listas.ObtenerPredeterminadaAsync(cancellationToken);
+
+        var resumen = elementos.Select(p => new ProductoResumenDto(
+            p.Id, p.Codigo, p.CodigoBarras, p.Nombre,
+            nombresCategorias.GetValueOrDefault(p.CategoriaId, "—"),
+            p.MarcaId is { } marcaId ? nombresMarcas.GetValueOrDefault(marcaId) : null,
+            codigosUnidades.GetValueOrDefault(p.UnidadBaseId, "—"),
+            p.PreciosVigentes().FirstOrDefault(x => x.ListaPrecioId == predeterminada?.Id && x.CantidadMinima == 0)?.Precio,
+            p.TasaItbis, p.Activo, p.ChangeVersion)).ToList();
+
+        return new PaginaDto<ProductoResumenDto>(resumen, total, pagina, tamano);
+    }
+
+    public async Task<ProductoDetalleDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var p = await productos.ObtenerPorIdAsync(id, cancellationToken);
+        return p is null
+            ? null
+            : new ProductoDetalleDto(
+                p.Id, p.Codigo, p.CodigoBarras, p.Nombre, p.Descripcion, p.CategoriaId, p.MarcaId, p.UnidadBaseId,
+                p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.ModificadoEn ?? p.CreadoEn,
+                p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
+                p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
+                    .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList());
+    }
+
+    public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
+    {
+        await validador.ValidateAndThrowAsync(dto, cancellationToken);
+        await ValidarReferenciasAsync(dto, null, cancellationToken);
+
+        var producto = new Producto(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId,
+            dto.MarcaId, dto.UnidadBaseId, dto.TasaItbis, dto.StockMinimo);
+        await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
+
+        productos.Agregar(producto);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return producto.Id;
+    }
+
+    public async Task ActualizarAsync(Guid id, GuardarProductoDto dto, CancellationToken cancellationToken)
+    {
+        await validador.ValidateAndThrowAsync(dto, cancellationToken);
+        var producto = await productos.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("El producto no existe.");
+        if (dto.UnidadBaseId != producto.UnidadBaseId)
+        {
+            throw new DominioException("La unidad base no se puede cambiar: el inventario y las ventas se registran en esa unidad.");
+        }
+
+        await ValidarReferenciasAsync(dto, id, cancellationToken);
+        producto.Actualizar(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId, dto.MarcaId, dto.TasaItbis, dto.StockMinimo);
+        await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
+
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    public async Task CambiarEstadoAsync(Guid id, bool activo, CancellationToken cancellationToken)
+    {
+        var producto = await productos.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("El producto no existe.");
+        producto.CambiarEstado(activo);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    public async Task<ResultadoPrecioDto> SimularPrecioAsync(SimularPrecioDto dto, CancellationToken cancellationToken)
+    {
+        var producto = await productos.ObtenerPorIdAsync(dto.ProductoId, cancellationToken) ?? throw new DominioException("El producto no existe.");
+        var unidad = await unidades.ObtenerPorIdAsync(dto.UnidadId, cancellationToken) ?? throw new DominioException("La unidad no existe.");
+        var todas = await listas.ListarAsync(false, cancellationToken);
+        var predeterminada = todas.Single(l => l.EsPredeterminada);
+
+        var r = CalculadoraPrecio.Calcular(producto, dto.Cantidad, unidad.Id, unidad.PermiteDecimales, predeterminada.Id, dto.ListaClienteId);
+        return new ResultadoPrecioDto(r.Cantidad, r.CantidadBase, r.PrecioUnidadVendida, r.Total, r.BaseImponible, r.Itbis,
+            todas.FirstOrDefault(l => l.Id == r.ListaPrecioId)?.Nombre ?? "—", r.CantidadMinimaAplicada, r.Etiqueta);
+    }
+
+    private async Task ValidarReferenciasAsync(GuardarProductoDto dto, Guid? productoId, CancellationToken cancellationToken)
+    {
+        if (await productos.ExisteCodigoAsync(dto.Codigo.Trim().ToUpperInvariant(), productoId, cancellationToken))
+        {
+            throw new DominioException($"Ya existe un producto con el código '{dto.Codigo.Trim().ToUpperInvariant()}'.");
+        }
+
+        var codigosBarras = dto.Conversiones.Select(c => c.CodigoBarras).Append(dto.CodigoBarras)
+            .Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim()).ToList();
+        if (codigosBarras.Count != codigosBarras.Distinct().Count())
+        {
+            throw new DominioException("El mismo código de barras aparece dos veces en el producto.");
+        }
+
+        foreach (var codigo in codigosBarras)
+        {
+            if (await productos.ExisteCodigoBarrasAsync(codigo, productoId, cancellationToken))
+            {
+                throw new DominioException($"El código de barras '{codigo}' ya pertenece a otro producto.");
+            }
+        }
+
+        if (await categorias.ObtenerPorIdAsync(dto.CategoriaId, cancellationToken) is null)
+        {
+            throw new DominioException("La categoría no existe.");
+        }
+
+        if (dto.MarcaId is { } marcaId && marcaId != Guid.Empty && await marcas.ObtenerPorIdAsync(marcaId, cancellationToken) is null)
+        {
+            throw new DominioException("La marca no existe.");
+        }
+
+        foreach (var unidadId in dto.Conversiones.Select(c => c.UnidadId).Append(dto.UnidadBaseId).Distinct())
+        {
+            if (await unidades.ObtenerPorIdAsync(unidadId, cancellationToken) is null)
+            {
+                throw new DominioException("Una de las unidades no existe.");
+            }
+        }
+    }
+
+    private async Task AplicarConversionesYPreciosAsync(Producto producto, GuardarProductoDto dto, CancellationToken cancellationToken)
+    {
+        var predeterminada = await listas.ObtenerPredeterminadaAsync(cancellationToken)
+            ?? throw new DominioException("No existe la lista de precios predeterminada.");
+
+        foreach (var listaId in dto.Precios.Select(p => p.ListaPrecioId).Distinct())
+        {
+            if (await listas.ObtenerPorIdAsync(listaId, cancellationToken) is null)
+            {
+                throw new DominioException("Una de las listas de precios no existe.");
+            }
+        }
+
+        producto.ReemplazarConversiones(dto.Conversiones.Select(c => new DatosConversion(c.UnidadId, c.Factor, c.CodigoBarras)).ToList());
+        producto.ReemplazarPrecios(
+            dto.Precios.Select(p => new DatosPrecio(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
+            predeterminada.Id);
+    }
+}

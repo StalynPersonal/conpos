@@ -1,0 +1,71 @@
+using ConPOS.Comun.Dominio.Excepciones;
+
+namespace ConPOS.Comun.Dominio.Catalogo;
+
+/// <param name="CantidadBase">Cantidad convertida a la unidad base (ej. 2 CAJAS de 50 = 100 UND).</param>
+/// <param name="PrecioUnitarioBase">Precio por unidad base del escalón aplicado (con ITBIS).</param>
+/// <param name="PrecioUnidadVendida">Precio por la unidad en que se vende (precio base × factor).</param>
+/// <param name="Total">Cantidad × precio de la unidad vendida, redondeado a 2 decimales (con ITBIS).</param>
+public sealed record ResultadoPrecio(
+    decimal Cantidad,
+    decimal CantidadBase,
+    decimal PrecioUnitarioBase,
+    decimal PrecioUnidadVendida,
+    decimal Total,
+    decimal BaseImponible,
+    decimal Itbis,
+    Guid ListaPrecioId,
+    decimal CantidadMinimaAplicada,
+    string? Etiqueta)
+{
+    /// <summary>Se aplicó un escalón por volumen (no el precio base de la lista).</summary>
+    public bool EsPrecioPorVolumen => CantidadMinimaAplicada > 0;
+}
+
+/// <summary>
+/// Regla de precios de ConPOS (servidor y caja usan la misma):
+/// 1. Se convierte la cantidad a unidad base.
+/// 2. En una lista se toma el escalón con la mayor cantidad mínima que no supere la cantidad base.
+/// 3. Si el cliente tiene lista propia y esa lista tiene escalón aplicable, se usa; si no, la predeterminada.
+/// </summary>
+public static class CalculadoraPrecio
+{
+    public static ResultadoPrecio Calcular(
+        Producto producto,
+        decimal cantidad,
+        Guid unidadId,
+        bool unidadPermiteDecimales,
+        Guid listaPredeterminadaId,
+        Guid? listaClienteId = null)
+    {
+        if (cantidad <= 0)
+        {
+            throw new DominioException("La cantidad debe ser mayor que cero.");
+        }
+
+        if (!unidadPermiteDecimales && cantidad != decimal.Truncate(cantidad))
+        {
+            throw new DominioException("Esta unidad no se vende en fracciones.");
+        }
+
+        var factor = producto.FactorDe(unidadId);
+        var cantidadBase = cantidad * factor;
+
+        var escalon = (listaClienteId is { } listaCliente ? EscalonAplicable(producto, listaCliente, cantidadBase) : null)
+            ?? EscalonAplicable(producto, listaPredeterminadaId, cantidadBase)
+            ?? throw new DominioException($"El producto {producto.Codigo} no tiene precio en la lista predeterminada.");
+
+        var precioUnidadVendida = Montos.Redondear(escalon.Precio * factor);
+        var total = Montos.Redondear(precioUnidadVendida * cantidad);
+        var (baseImponible, itbis) = Itbis.Desglosar(total, producto.TasaItbis);
+
+        return new ResultadoPrecio(
+            cantidad, cantidadBase, escalon.Precio, precioUnidadVendida, total, baseImponible, itbis,
+            escalon.ListaPrecioId, escalon.CantidadMinima, escalon.Etiqueta);
+    }
+
+    private static PrecioProducto? EscalonAplicable(Producto producto, Guid listaId, decimal cantidadBase) =>
+        producto.PreciosVigentes()
+            .Where(p => p.ListaPrecioId == listaId && p.CantidadMinima <= cantidadBase)
+            .MaxBy(p => p.CantidadMinima);
+}

@@ -85,6 +85,481 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("registros_auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Categoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categorias");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_categorias_change_version");
+
+                    b.ToTable("categorias", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_barras");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<decimal>("Factor")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("factor");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("producto_id");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unidad_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_producto_conversiones");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_producto_conversiones_change_version");
+
+                    b.HasIndex("CodigoBarras")
+                        .HasDatabaseName("ix_producto_conversiones_codigo_barras");
+
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_producto_conversiones_unidad_id");
+
+                    b.HasIndex("ProductoId", "UnidadId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_producto_conversiones_producto_id_unidad_id")
+                        .HasFilter("eliminado = false");
+
+                    b.ToTable("producto_conversiones", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ListaPrecio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<bool>("EsPredeterminada")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_predeterminada");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id")
+                        .HasName("pk_listas_precio");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_listas_precio_change_version");
+
+                    b.ToTable("listas_precio", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Marca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id")
+                        .HasName("pk_marcas");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_marcas_change_version");
+
+                    b.ToTable("marcas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.PrecioProducto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("CantidadMinima")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("cantidad_minima");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("etiqueta");
+
+                    b.Property<Guid>("ListaPrecioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lista_precio_id");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<decimal>("Precio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("precio");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("producto_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_producto_precios");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_producto_precios_change_version");
+
+                    b.HasIndex("ListaPrecioId")
+                        .HasDatabaseName("ix_producto_precios_lista_precio_id");
+
+                    b.HasIndex("ProductoId", "ListaPrecioId", "CantidadMinima")
+                        .IsUnique()
+                        .HasDatabaseName("ix_producto_precios_producto_id_lista_precio_id_cantidad_minima")
+                        .HasFilter("eliminado = false");
+
+                    b.ToTable("producto_precios", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_barras");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<Guid?>("MarcaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marca_id");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.Property<decimal>("StockMinimo")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("stock_minimo");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("integer")
+                        .HasColumnName("tasa_itbis");
+
+                    b.Property<Guid>("UnidadBaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unidad_base_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_productos");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_productos_categoria_id");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_productos_change_version");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_productos_codigo")
+                        .HasFilter("eliminado = false");
+
+                    b.HasIndex("CodigoBarras")
+                        .IsUnique()
+                        .HasDatabaseName("ix_productos_codigo_barras")
+                        .HasFilter("codigo_barras IS NOT NULL AND eliminado = false");
+
+                    b.HasIndex("MarcaId")
+                        .HasDatabaseName("ix_productos_marca_id");
+
+                    b.HasIndex("Nombre")
+                        .HasDatabaseName("ix_productos_nombre");
+
+                    b.HasIndex("UnidadBaseId")
+                        .HasDatabaseName("ix_productos_unidad_base_id");
+
+                    b.ToTable("productos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Unidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("nombre");
+
+                    b.Property<bool>("PermiteDecimales")
+                        .HasColumnType("boolean")
+                        .HasColumnName("permite_decimales");
+
+                    b.HasKey("Id")
+                        .HasName("pk_unidades");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_unidades_change_version");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_unidades_codigo")
+                        .HasFilter("eliminado = false");
+
+                    b.ToTable("unidades", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Empresas.Almacen", b =>
                 {
                     b.Property<Guid>("Id")
@@ -522,6 +997,63 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("terminales", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("Conversiones")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_producto_conversiones_productos_producto_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_producto_conversiones_unidades_unidad_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.PrecioProducto", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.ListaPrecio", null)
+                        .WithMany()
+                        .HasForeignKey("ListaPrecioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_producto_precios_listas_precio_lista_precio_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("Precios")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_producto_precios_productos_producto_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_productos_categorias_categoria_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Marca", null)
+                        .WithMany()
+                        .HasForeignKey("MarcaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_productos_marcas_marca_id");
+
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadBaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_productos_unidades_unidad_base_id");
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Empresas.Almacen", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Empresas.Sucursal", null)
@@ -560,6 +1092,13 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_terminales_sucursales_sucursal_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
+                {
+                    b.Navigation("Conversiones");
+
+                    b.Navigation("Precios");
                 });
 #pragma warning restore 612, 618
         }

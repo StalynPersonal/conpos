@@ -1,4 +1,5 @@
 using ConPOS.Servidor.Aplicacion;
+using ConPOS.Servidor.Aplicacion.Interfaces;
 using ConPOS.Servidor.Infraestructura;
 using ConPOS.Servidor.WebApi.Extensiones;
 using Microsoft.Extensions.Hosting.WindowsServices;
@@ -30,6 +31,10 @@ try
     if (app.Configuration.GetValue("BaseDatos:MigrarAlIniciar", true))
     {
         await app.Services.AplicarMigracionesAsync();
+
+        // Unidades, listas de precios y categoría base (solo si faltan).
+        await using var alcance = app.Services.CreateAsyncScope();
+        await alcance.ServiceProvider.GetRequiredService<IDatosBaseService>().AsegurarAsync(CancellationToken.None);
     }
 
     app.UsePresentation();

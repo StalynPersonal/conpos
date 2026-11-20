@@ -1,0 +1,199 @@
+using ConPOS.Comun.Dominio.Comun;
+using ConPOS.Comun.Dominio.Excepciones;
+
+namespace ConPOS.Comun.Dominio.Catalogo;
+
+/// <summary>Conversión de una presentación a la unidad base. Ej.: 1 CAJA = 50 UND (Factor = 50).</summary>
+public sealed class ConversionUnidad : EntidadSincronizable
+{
+    private ConversionUnidad() { }
+
+    internal ConversionUnidad(Guid productoId, Guid unidadId, decimal factor, string? codigoBarras)
+    {
+        ProductoId = productoId;
+        UnidadId = Guardia.Id(unidadId, "La unidad de la conversión");
+        Actualizar(factor, codigoBarras);
+    }
+
+    public Guid ProductoId { get; private set; }
+    public Guid UnidadId { get; private set; }
+    public decimal Factor { get; private set; }
+    public string? CodigoBarras { get; private set; }
+
+    internal void Actualizar(decimal factor, string? codigoBarras)
+    {
+        Factor = factor > 0 ? factor : throw new DominioException("El factor de conversión debe ser mayor que cero.");
+        CodigoBarras = Guardia.TextoOpcional(codigoBarras, "El código de barras", 50);
+    }
+}
+
+/// <summary>
+/// Escalón de precio: en la lista indicada, desde <see cref="CantidadMinima"/> (en unidad base),
+/// cada unidad base cuesta <see cref="Precio"/> (con ITBIS).
+/// </summary>
+public sealed class PrecioProducto : EntidadSincronizable
+{
+    private PrecioProducto() { }
+
+    internal PrecioProducto(Guid productoId, Guid listaPrecioId, decimal cantidadMinima, decimal precio, string? etiqueta)
+    {
+        ProductoId = productoId;
+        ListaPrecioId = Guardia.Id(listaPrecioId, "La lista de precios");
+        CantidadMinima = cantidadMinima >= 0 ? cantidadMinima : throw new DominioException("La cantidad mínima no puede ser negativa.");
+        Actualizar(precio, etiqueta);
+    }
+
+    public Guid ProductoId { get; private set; }
+    public Guid ListaPrecioId { get; private set; }
+    public decimal CantidadMinima { get; private set; }
+    public decimal Precio { get; private set; }
+    public string? Etiqueta { get; private set; }
+
+    internal void Actualizar(decimal precio, string? etiqueta)
+    {
+        Precio = precio > 0 ? precio : throw new DominioException("El precio debe ser mayor que cero.");
+        Etiqueta = Guardia.TextoOpcional(etiqueta, "La etiqueta del precio", 40);
+    }
+}
+
+public sealed record DatosConversion(Guid UnidadId, decimal Factor, string? CodigoBarras);
+
+public sealed record DatosPrecio(Guid ListaPrecioId, decimal CantidadMinima, decimal Precio, string? Etiqueta);
+
+public sealed class Producto : EntidadSincronizable
+{
+    private readonly List<ConversionUnidad> _conversiones = [];
+    private readonly List<PrecioProducto> _precios = [];
+
+    private Producto() { }
+
+    public Producto(
+        string codigo, string? codigoBarras, string nombre, string? descripcion,
+        Guid categoriaId, Guid? marcaId, Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo)
+    {
+        UnidadBaseId = Guardia.Id(unidadBaseId, "La unidad base");
+        Actualizar(codigo, codigoBarras, nombre, descripcion, categoriaId, marcaId, tasaItbis, stockMinimo);
+        Activo = true;
+    }
+
+    public string Codigo { get; private set; } = string.Empty;
+    public string? CodigoBarras { get; private set; }
+    public string Nombre { get; private set; } = string.Empty;
+    public string? Descripcion { get; private set; }
+    public Guid CategoriaId { get; private set; }
+    public Guid? MarcaId { get; private set; }
+    public Guid UnidadBaseId { get; private set; }
+    public TasaItbis TasaItbis { get; private set; }
+    public decimal StockMinimo { get; private set; }
+    public bool Activo { get; private set; }
+
+    /// <summary>Incluye las eliminadas solo si se cargaron; los repositorios cargan únicamente las vigentes.</summary>
+    public IReadOnlyCollection<ConversionUnidad> Conversiones => _conversiones;
+    public IReadOnlyCollection<PrecioProducto> Precios => _precios;
+
+    public void Actualizar(
+        string codigo, string? codigoBarras, string nombre, string? descripcion,
+        Guid categoriaId, Guid? marcaId, TasaItbis tasaItbis, decimal stockMinimo)
+    {
+        Codigo = Guardia.Texto(codigo, "El código del producto", 30).ToUpperInvariant();
+        CodigoBarras = Guardia.TextoOpcional(codigoBarras, "El código de barras", 50);
+        Nombre = Guardia.Texto(nombre, "El nombre del producto", 200);
+        Descripcion = Guardia.TextoOpcional(descripcion, "La descripción", 500);
+        CategoriaId = Guardia.Id(categoriaId, "La categoría");
+        MarcaId = marcaId == Guid.Empty ? null : marcaId;
+        TasaItbis = Enum.IsDefined(tasaItbis) ? tasaItbis : throw new DominioException("Tasa de ITBIS no reconocida.");
+        StockMinimo = stockMinimo >= 0 ? stockMinimo : throw new DominioException("El stock mínimo no puede ser negativo.");
+    }
+
+    public void CambiarEstado(bool activo) => Activo = activo;
+
+    /// <summary>Cuántas unidades base contiene la unidad indicada (1 si es la unidad base).</summary>
+    public decimal FactorDe(Guid unidadId)
+    {
+        if (unidadId == UnidadBaseId)
+        {
+            return 1m;
+        }
+
+        return ConversionesVigentes().FirstOrDefault(c => c.UnidadId == unidadId)?.Factor
+            ?? throw new DominioException("El producto no se vende en esa unidad.");
+    }
+
+    public IEnumerable<ConversionUnidad> ConversionesVigentes() => _conversiones.Where(c => !c.Eliminado);
+
+    public IEnumerable<PrecioProducto> PreciosVigentes() => _precios.Where(p => !p.Eliminado);
+
+    /// <summary>Deja exactamente estas conversiones: actualiza las que siguen, agrega las nuevas y elimina (lógico) las demás.</summary>
+    public void ReemplazarConversiones(IReadOnlyCollection<DatosConversion> nuevas)
+    {
+        if (nuevas.Any(c => c.UnidadId == UnidadBaseId))
+        {
+            throw new DominioException("La unidad base no lleva conversión.");
+        }
+
+        if (nuevas.GroupBy(c => c.UnidadId).Any(g => g.Count() > 1))
+        {
+            throw new DominioException("Hay una unidad repetida en las conversiones.");
+        }
+
+        foreach (var existente in ConversionesVigentes().ToList())
+        {
+            var dato = nuevas.FirstOrDefault(n => n.UnidadId == existente.UnidadId);
+            if (dato is null)
+            {
+                existente.MarcarEliminado();
+            }
+            else
+            {
+                existente.Actualizar(dato.Factor, dato.CodigoBarras);
+            }
+        }
+
+        foreach (var dato in nuevas.Where(n => ConversionesVigentes().All(c => c.UnidadId != n.UnidadId)))
+        {
+            _conversiones.Add(new ConversionUnidad(Id, dato.UnidadId, dato.Factor, dato.CodigoBarras));
+        }
+    }
+
+    /// <summary>
+    /// Deja exactamente estos escalones de precio. Exige un precio desde cantidad 0 en la lista predeterminada,
+    /// para que el producto siempre tenga precio.
+    /// </summary>
+    public void ReemplazarPrecios(IReadOnlyCollection<DatosPrecio> nuevos, Guid listaPredeterminadaId)
+    {
+        if (!nuevos.Any(p => p.ListaPrecioId == listaPredeterminadaId && p.CantidadMinima == 0))
+        {
+            throw new DominioException("El producto necesita un precio desde cantidad 0 en la lista predeterminada.");
+        }
+
+        if (nuevos.GroupBy(p => (p.ListaPrecioId, p.CantidadMinima)).Any(g => g.Count() > 1))
+        {
+            throw new DominioException("Hay dos precios con la misma lista y cantidad mínima.");
+        }
+
+        foreach (var existente in PreciosVigentes().ToList())
+        {
+            var dato = nuevos.FirstOrDefault(n => n.ListaPrecioId == existente.ListaPrecioId && n.CantidadMinima == existente.CantidadMinima);
+            if (dato is null)
+            {
+                existente.MarcarEliminado();
+            }
+            else
+            {
+                existente.Actualizar(dato.Precio, dato.Etiqueta);
+            }
+        }
+
+        foreach (var dato in nuevos.Where(n => PreciosVigentes().All(p => p.ListaPrecioId != n.ListaPrecioId || p.CantidadMinima != n.CantidadMinima)))
+        {
+            _precios.Add(new PrecioProducto(Id, dato.ListaPrecioId, dato.CantidadMinima, dato.Precio, dato.Etiqueta));
+        }
+    }
+
+    /// <summary>Copia recibida del servidor (caja): agrega hijos ya existentes.</summary>
+    public void AgregarReplicas(IEnumerable<ConversionUnidad> conversiones, IEnumerable<PrecioProducto> precios)
+    {
+        _conversiones.AddRange(conversiones);
+        _precios.AddRange(precios);
+    }
+}

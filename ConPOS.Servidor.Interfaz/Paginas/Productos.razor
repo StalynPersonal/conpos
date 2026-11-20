@@ -1,0 +1,102 @@
+@page "/admin/productos"
+@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@using ConPOS.Comun.Dominio.Catalogo
+@inject IProductoService ServicioProductos
+@inject ICatalogoService Catalogo
+
+<PageTitle>Productos · ConPOS</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4" Wrap="Wrap.Wrap">
+    <MudText Typo="Typo.h4">Productos y precios</MudText>
+    <MudStack Row="true" Spacing="2">
+        <MudButton Href="/admin/catalogos" Variant="Variant.Outlined" Color="Color.Primary">Catálogos</MudButton>
+        <MudButton Href="/admin/productos/nuevo" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Nuevo producto</MudButton>
+    </MudStack>
+</MudStack>
+
+<MudPaper Outlined="true" Class="pa-3 mb-4">
+    <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudTextField @bind-Value="_texto" Label="Buscar por nombre, código o código de barras" Variant="Variant.Outlined"
+                      Style="min-width: 320px;" OnKeyUp="AlPresionarTecla" Immediate="true" />
+        <MudSelect T="Guid?" @bind-Value="_categoriaId" Label="Categoría" Variant="Variant.Outlined" Clearable="true" Style="min-width: 200px;">
+            @foreach (var c in _categorias)
+            {
+                <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudCheckBox T="bool" @bind-Value="_soloActivos" Label="Solo activos" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => BuscarAsync(1)">Buscar</MudButton>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Outlined="true">
+    <MudSimpleTable Hover="true">
+        <thead>
+            <tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Unidad</th><th style="text-align:right">Precio detalle</th><th>ITBIS</th><th style="text-align:right">Versión</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+            @if (_pagina is null)
+            {
+                <tr><td colspan="8"><MudProgressLinear Indeterminate="true" /></td></tr>
+            }
+            else if (_pagina.Total == 0)
+            {
+                <tr><td colspan="8">No hay productos que coincidan.</td></tr>
+            }
+            else
+            {
+                @foreach (var p in _pagina.Elementos)
+                {
+                    <tr>
+                        <td style="font-family: monospace;">@p.Codigo</td>
+                        <td>
+                            <MudLink Href="@($"/admin/productos/{p.Id}")"><b>@p.Nombre</b></MudLink>
+                            @if (p.CodigoBarras is not null)
+                            {
+                                <br /><span style="color: #4B5563; font-size: 12px; font-family: monospace;">@p.CodigoBarras</span>
+                            }
+                        </td>
+                        <td>@p.Categoria</td>
+                        <td>@p.Unidad</td>
+                        <td style="text-align:right">@(p.PrecioDetalle?.ToString("N2") ?? "—")</td>
+                        <td>@((int)p.TasaItbis)%</td>
+                        <td style="text-align:right; font-family: monospace; color: #4B5563;">@p.ChangeVersion</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="@(p.Activo ? Color.Success : Color.Default)">@(p.Activo ? "Activo" : "Inactivo")</MudChip></td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </MudSimpleTable>
+    @if (_pagina is { TotalPaginas: > 1 })
+    {
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="pa-3">
+            <MudText Typo="Typo.body2">@_pagina.Total productos</MudText>
+            <MudPagination Count="_pagina.TotalPaginas" Selected="_pagina.Pagina" SelectedChanged="BuscarAsync" />
+        </MudStack>
+    }
+</MudPaper>
+
+@code {
+    private PaginaDto<ProductoResumenDto>? _pagina;
+    private IReadOnlyList<CategoriaDto> _categorias = [];
+    private string? _texto;
+    private Guid? _categoriaId;
+    private bool _soloActivos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
+        await BuscarAsync(1);
+    }
+
+    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await BuscarAsync(1);
+        }
+    }
+
+    private async Task BuscarAsync(int pagina) =>
+        _pagina = await ServicioProductos.BuscarAsync(new FiltroProductosDto(_texto, _categoriaId, _soloActivos, pagina, 25), CancellationToken.None);
+}

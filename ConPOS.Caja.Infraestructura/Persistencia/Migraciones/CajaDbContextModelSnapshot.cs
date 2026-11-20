@@ -106,6 +106,316 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("registros_auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Categoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("categorias", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Factor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UnidadId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodigoBarras");
+
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("producto_conversiones", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ListaPrecio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EsPredeterminada")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("listas_precio", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Marca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("marcas", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.PrecioProducto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CantidadMinima")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Etiqueta")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ListaPrecioId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Precio")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("producto_precios", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("MarcaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("StockMinimo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TasaItbis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UnidadBaseId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo");
+
+                    b.HasIndex("CodigoBarras");
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("productos", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Unidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PermiteDecimales")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("unidades", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Seguridad.Rol", b =>
                 {
                     b.Property<Guid>("Id")
@@ -201,6 +511,31 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("NombreUsuario");
 
                     b.ToTable("usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("Conversiones")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.PrecioProducto", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("Precios")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
+                {
+                    b.Navigation("Conversiones");
+
+                    b.Navigation("Precios");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,0 +1,79 @@
+using ConPOS.Comun.Dominio.Catalogo;
+
+namespace ConPOS.Servidor.Aplicacion.Dtos;
+
+public sealed record UnidadDto(Guid Id, string Codigo, string Nombre, bool PermiteDecimales, bool Activa);
+
+public sealed record CategoriaDto(Guid Id, string Nombre, bool Activa);
+
+public sealed record MarcaDto(Guid Id, string Nombre, bool Activa);
+
+public sealed record ListaPrecioDto(Guid Id, string Nombre, bool EsPredeterminada, bool Activa);
+
+public sealed record PaginaDto<T>(IReadOnlyList<T> Elementos, int Total, int Pagina, int TamanoPagina)
+{
+    public int TotalPaginas => TamanoPagina <= 0 ? 0 : (int)Math.Ceiling(Total / (double)TamanoPagina);
+}
+
+public sealed record FiltroProductosDto(string? Texto = null, Guid? CategoriaId = null, bool SoloActivos = false, int Pagina = 1, int TamanoPagina = 25);
+
+public sealed record ProductoResumenDto(
+    Guid Id,
+    string Codigo,
+    string? CodigoBarras,
+    string Nombre,
+    string Categoria,
+    string? Marca,
+    string Unidad,
+    decimal? PrecioDetalle,
+    TasaItbis TasaItbis,
+    bool Activo,
+    long ChangeVersion);
+
+public sealed record ConversionDto(Guid UnidadId, decimal Factor, string? CodigoBarras);
+
+public sealed record PrecioDto(Guid ListaPrecioId, decimal CantidadMinima, decimal Precio, string? Etiqueta);
+
+/// <summary>Datos completos para crear o actualizar un producto (datos, conversiones y precios en una sola operación).</summary>
+public sealed record GuardarProductoDto(
+    string Codigo,
+    string? CodigoBarras,
+    string Nombre,
+    string? Descripcion,
+    Guid CategoriaId,
+    Guid? MarcaId,
+    Guid UnidadBaseId,
+    TasaItbis TasaItbis,
+    decimal StockMinimo,
+    IReadOnlyList<ConversionDto> Conversiones,
+    IReadOnlyList<PrecioDto> Precios);
+
+public sealed record ProductoDetalleDto(
+    Guid Id,
+    string Codigo,
+    string? CodigoBarras,
+    string Nombre,
+    string? Descripcion,
+    Guid CategoriaId,
+    Guid? MarcaId,
+    Guid UnidadBaseId,
+    TasaItbis TasaItbis,
+    decimal StockMinimo,
+    bool Activo,
+    long ChangeVersion,
+    DateTimeOffset? ModificadoEn,
+    IReadOnlyList<ConversionDto> Conversiones,
+    IReadOnlyList<PrecioDto> Precios);
+
+public sealed record SimularPrecioDto(Guid ProductoId, decimal Cantidad, Guid UnidadId, Guid? ListaClienteId);
+
+public sealed record ResultadoPrecioDto(
+    decimal Cantidad,
+    decimal CantidadBase,
+    decimal PrecioUnidadVendida,
+    decimal Total,
+    decimal BaseImponible,
+    decimal Itbis,
+    string Lista,
+    decimal CantidadMinimaAplicada,
+    string? Etiqueta);

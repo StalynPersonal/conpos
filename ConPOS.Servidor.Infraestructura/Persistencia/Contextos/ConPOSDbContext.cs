@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Auditoria;
+using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Empresas;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Terminales;
@@ -19,6 +20,14 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Terminal> Terminales => Set<Terminal>();
     public DbSet<CodigoRegistro> CodigosRegistro => Set<CodigoRegistro>();
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
+
+    public DbSet<Unidad> Unidades => Set<Unidad>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Marca> Marcas => Set<Marca>();
+    public DbSet<ListaPrecio> ListasPrecio => Set<ListaPrecio>();
+    public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();
+    public DbSet<PrecioProducto> PreciosProducto => Set<PrecioProducto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,0 +1,340 @@
+@page "/admin/productos/nuevo"
+@page "/admin/productos/{Id:guid}"
+@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@using ConPOS.Comun.Dominio.Catalogo
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IProductoService Productos
+@inject ICatalogoService Catalogo
+@inject NavigationManager Navegacion
+
+<PageTitle>@(EsNuevo ? "Nuevo producto" : _nombre) · ConPOS</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4" Wrap="Wrap.Wrap">
+    <div>
+        <MudLink Href="/admin/productos" Typo="Typo.body2">← Productos</MudLink>
+        <MudText Typo="Typo.h4">@(EsNuevo ? "Nuevo producto" : _nombre)</MudText>
+        @if (!EsNuevo && _detalle is not null)
+        {
+            <MudText Typo="Typo.body2">Versión @_detalle.ChangeVersion · las cajas reciben solo lo que cambia</MudText>
+        }
+    </div>
+    <MudStack Row="true" Spacing="2">
+        @if (!EsNuevo && _detalle is not null)
+        {
+            <MudButton Variant="Variant.Outlined" OnClick="CambiarEstadoAsync">@(_detalle.Activo ? "Desactivar" : "Activar")</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync" Disabled="_guardando">Guardar</MudButton>
+    </MudStack>
+</MudStack>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" Style="white-space: pre-line;">@_error</MudAlert>
+}
+@if (_ok is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-4">@_ok</MudAlert>
+}
+
+<MudGrid>
+    <MudItem xs="12" lg="7">
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-3">Datos generales</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="_codigo" Label="Código" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_codigoBarras" Label="Código de barras (opcional)" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="!EsNuevo"
+                               HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : "No se puede cambiar")">
+                        @foreach (var u in _unidades)
+                        {
+                            <MudSelectItem T="Guid" Value="@u.Id">@u.Codigo · @u.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="Guid" @bind-Value="_categoriaId" Label="Categoría" Variant="Variant.Outlined">
+                        @foreach (var c in _categorias)
+                        {
+                            <MudSelectItem T="Guid" Value="@c.Id">@c.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="Guid?" @bind-Value="_marcaId" Label="Marca (opcional)" Variant="Variant.Outlined" Clearable="true">
+                        @foreach (var m in _marcas)
+                        {
+                            <MudSelectItem T="Guid?" Value="@m.Id">@m.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="TasaItbis" @bind-Value="_tasaItbis" Label="ITBIS (incluido en el precio)" Variant="Variant.Outlined">
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.General">18%</MudSelectItem>
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Reducida">16%</MudSelectItem>
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6"><MudNumericField @bind-Value="_stockMinimo" Label="Stock mínimo" Variant="Variant.Outlined" Min="0" /></MudItem>
+                <MudItem xs="12"><MudTextField @bind-Value="_descripcion" Label="Descripción (opcional)" Variant="Variant.Outlined" Lines="2" /></MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6">Precios (con ITBIS, por unidad base)</MudText>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarPrecio">Agregar escalón</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                En cada lista se aplica el escalón con la mayor "desde cantidad" que no supere lo vendido (en unidad base).
+                La lista predeterminada necesita un precio desde 0.
+            </MudText>
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in _precios)
+                    {
+                        <tr>
+                            <td style="min-width: 160px;">
+                                <MudSelect T="Guid" @bind-Value="p.ListaPrecioId" Variant="Variant.Text" Dense="true">
+                                    @foreach (var l in _listas)
+                                    {
+                                        <MudSelectItem T="Guid" Value="@l.Id">@l.Nombre</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </td>
+                            <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" /></td>
+                            <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" /></td>
+                            <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
+                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6">Presentaciones (conversiones)</MudText>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarConversion">Agregar presentación</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="mb-3">Ej.: 1 CAJA = 50 unidades base. Cada presentación puede tener su propio código de barras.</MudText>
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>Unidad</th><th>Contiene (unidades base)</th><th>Código de barras</th><th></th></tr></thead>
+                <tbody>
+                    @if (_conversiones.Count == 0)
+                    {
+                        <tr><td colspan="4">Solo se vende en la unidad base.</td></tr>
+                    }
+                    @foreach (var c in _conversiones)
+                    {
+                        <tr>
+                            <td style="min-width: 160px;">
+                                <MudSelect T="Guid" @bind-Value="c.UnidadId" Variant="Variant.Text" Dense="true">
+                                    @foreach (var u in _unidades.Where(u => u.Id != _unidadBaseId))
+                                    {
+                                        <MudSelectItem T="Guid" Value="@u.Id">@u.Codigo</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </td>
+                            <td><MudNumericField @bind-Value="c.Factor" Variant="Variant.Text" Min="0" /></td>
+                            <td><MudTextField @bind-Value="c.CodigoBarras" Variant="Variant.Text" /></td>
+                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar presentación" OnClick="() => _conversiones.Remove(c)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" lg="5">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-1">Simulador de precio</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">Calcula con los precios guardados, igual que la caja.</MudText>
+            @if (EsNuevo)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">Guarde el producto para simular precios.</MudAlert>
+            }
+            else
+            {
+                <MudStack Spacing="3">
+                    <MudStack Row="true" Spacing="2">
+                        <MudNumericField @bind-Value="_simCantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" />
+                        <MudSelect T="Guid" @bind-Value="_simUnidadId" Label="Unidad" Variant="Variant.Outlined">
+                            @foreach (var u in UnidadesDelProducto())
+                            {
+                                <MudSelectItem T="Guid" Value="@u.Id">@u.Codigo</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudStack>
+                    <MudSelect T="Guid?" @bind-Value="_simListaId" Label="Lista del cliente (opcional)" Variant="Variant.Outlined" Clearable="true">
+                        @foreach (var l in _listas.Where(l => !l.EsPredeterminada))
+                        {
+                            <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SimularAsync">Calcular</MudButton>
+                    @if (_simError is not null)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true">@_simError</MudAlert>
+                    }
+                    @if (_simulacion is { } s)
+                    {
+                        <MudSimpleTable Dense="true">
+                            <tbody>
+                                <tr><td>Lista aplicada</td><td><b>@s.Lista</b>@(s.Etiqueta is null ? "" : $" · {s.Etiqueta}")@(s.CantidadMinimaAplicada > 0 ? $" (desde {s.CantidadMinimaAplicada:0.##})" : "")</td></tr>
+                                <tr><td>Cantidad en unidad base</td><td>@s.CantidadBase.ToString("0.####")</td></tr>
+                                <tr><td>Precio por unidad vendida</td><td>@s.PrecioUnidadVendida.ToString("N2")</td></tr>
+                                <tr><td>Base imponible</td><td>@s.BaseImponible.ToString("N2")</td></tr>
+                                <tr><td>ITBIS</td><td>@s.Itbis.ToString("N2")</td></tr>
+                                <tr><td><b>Total</b></td><td><b>RD$ @s.Total.ToString("N2")</b></td></tr>
+                            </tbody>
+                        </MudSimpleTable>
+                    }
+                </MudStack>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private sealed class FilaPrecio
+    {
+        public Guid ListaPrecioId { get; set; }
+        public decimal CantidadMinima { get; set; }
+        public decimal Precio { get; set; }
+        public string? Etiqueta { get; set; }
+    }
+
+    private sealed class FilaConversion
+    {
+        public Guid UnidadId { get; set; }
+        public decimal Factor { get; set; } = 1;
+        public string? CodigoBarras { get; set; }
+    }
+
+    private bool EsNuevo => Id is null;
+
+    private IReadOnlyList<UnidadDto> _unidades = [];
+    private IReadOnlyList<CategoriaDto> _categorias = [];
+    private IReadOnlyList<MarcaDto> _marcas = [];
+    private IReadOnlyList<ListaPrecioDto> _listas = [];
+    private ProductoDetalleDto? _detalle;
+
+    private string _codigo = "", _nombre = "";
+    private string? _codigoBarras, _descripcion, _error, _ok, _simError;
+    private Guid _unidadBaseId, _categoriaId;
+    private Guid? _marcaId, _simListaId;
+    private TasaItbis _tasaItbis = TasaItbis.General;
+    private decimal _stockMinimo;
+    private List<FilaPrecio> _precios = [];
+    private List<FilaConversion> _conversiones = [];
+    private bool _guardando;
+
+    private decimal _simCantidad = 1;
+    private Guid _simUnidadId;
+    private ResultadoPrecioDto? _simulacion;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _unidades = await Catalogo.ListarUnidadesAsync(true, CancellationToken.None);
+        _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
+        _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
+        _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
+
+        if (EsNuevo)
+        {
+            _unidadBaseId = _unidades.FirstOrDefault(u => u.Codigo == "UND")?.Id ?? _unidades.FirstOrDefault()?.Id ?? Guid.Empty;
+            _categoriaId = _categorias.FirstOrDefault()?.Id ?? Guid.Empty;
+            _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty });
+            return;
+        }
+
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        _detalle = await Productos.ObtenerAsync(Id!.Value, CancellationToken.None);
+        if (_detalle is null)
+        {
+            _error = "El producto no existe.";
+            return;
+        }
+
+        (_codigo, _codigoBarras, _nombre, _descripcion) = (_detalle.Codigo, _detalle.CodigoBarras, _detalle.Nombre, _detalle.Descripcion);
+        (_categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo) =
+            (_detalle.CategoriaId, _detalle.MarcaId, _detalle.UnidadBaseId, _detalle.TasaItbis, _detalle.StockMinimo);
+        _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
+        _conversiones = _detalle.Conversiones.Select(c => new FilaConversion { UnidadId = c.UnidadId, Factor = c.Factor, CodigoBarras = c.CodigoBarras }).ToList();
+        _simUnidadId = _unidadBaseId;
+    }
+
+    private IEnumerable<UnidadDto> UnidadesDelProducto() =>
+        _unidades.Where(u => u.Id == _unidadBaseId || (_detalle?.Conversiones.Any(c => c.UnidadId == u.Id) ?? false));
+
+    private void AgregarPrecio() =>
+        _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty, CantidadMinima = 10 });
+
+    private void AgregarConversion() =>
+        _conversiones.Add(new FilaConversion { UnidadId = _unidades.FirstOrDefault(u => u.Id != _unidadBaseId)?.Id ?? Guid.Empty });
+
+    private async Task GuardarAsync()
+    {
+        _guardando = true;
+        _error = _ok = null;
+        var dto = new GuardarProductoDto(
+            _codigo, _codigoBarras, _nombre, _descripcion, _categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo,
+            _conversiones.Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
+            _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList());
+        try
+        {
+            if (EsNuevo)
+            {
+                var id = await Productos.CrearAsync(dto, CancellationToken.None);
+                Navegacion.NavigateTo($"/admin/productos/{id}");
+                return;
+            }
+
+            await Productos.ActualizarAsync(Id!.Value, dto, CancellationToken.None);
+            await CargarAsync();
+            _ok = "Producto guardado.";
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private async Task CambiarEstadoAsync()
+    {
+        await Productos.CambiarEstadoAsync(Id!.Value, !_detalle!.Activo, CancellationToken.None);
+        await CargarAsync();
+    }
+
+    private async Task SimularAsync()
+    {
+        _simError = null;
+        _simulacion = null;
+        try
+        {
+            _simulacion = await Productos.SimularPrecioAsync(new SimularPrecioDto(Id!.Value, _simCantidad, _simUnidadId, _simListaId), CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _simError = ex.Message;
+        }
+    }
+}

@@ -78,6 +78,22 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
         }
     }
 
+    /// <summary>Cliente HTTP con la sesión del administrador iniciada (cookie).</summary>
+    public async Task<HttpClient> CrearClienteAdminAsync()
+    {
+        await ConfigurarSiFaltaAsync();
+        var cliente = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        var respuesta = await cliente.PostAsync("/cuenta/entrar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["usuario"] = AdminUsuario,
+            ["contrasena"] = AdminContrasena,
+            ["returnUrl"] = "/admin",
+        }));
+        return respuesta.Headers.Location?.OriginalString == "/admin"
+            ? cliente
+            : throw new InvalidOperationException("No se pudo iniciar sesión como administrador en el servidor de pruebas.");
+    }
+
     public async Task EjecutarAsync<TServicio>(Func<TServicio, Task> accion) where TServicio : notnull
     {
         await using var alcance = Services.CreateAsyncScope();

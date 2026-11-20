@@ -44,6 +44,11 @@ public static class DependencyInjection
         services.AddScoped<ITerminalRepository, TerminalRepository>();
         services.AddScoped<ICodigoRegistroRepository, CodigoRegistroRepository>();
         services.AddScoped<IAuditoriaRepository, AuditoriaRepository>();
+        services.AddScoped<IUnidadRepository, UnidadRepository>();
+        services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+        services.AddScoped<IMarcaRepository, MarcaRepository>();
+        services.AddScoped<IListaPrecioRepository, ListaPrecioRepository>();
+        services.AddScoped<IProductoRepository, ProductoRepository>();
 
         return services;
     }

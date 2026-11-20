@@ -1,0 +1,50 @@
+using ConPOS.Comun.Dominio.Catalogo;
+
+namespace ConPOS.Comun.Dominio.Repositorios;
+
+public interface IUnidadRepository
+{
+    Task<IReadOnlyList<Unidad>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);
+    Task<Unidad?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirId, CancellationToken cancellationToken);
+    void Agregar(Unidad unidad);
+}
+
+public interface ICategoriaRepository
+{
+    Task<IReadOnlyList<Categoria>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);
+    Task<Categoria?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Categoria categoria);
+}
+
+public interface IMarcaRepository
+{
+    Task<IReadOnlyList<Marca>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);
+    Task<Marca?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(Marca marca);
+}
+
+public interface IListaPrecioRepository
+{
+    Task<IReadOnlyList<ListaPrecio>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);
+    Task<ListaPrecio?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<ListaPrecio?> ObtenerPredeterminadaAsync(CancellationToken cancellationToken);
+    void Agregar(ListaPrecio lista);
+}
+
+public sealed record FiltroProductos(string? Texto, Guid? CategoriaId, bool SoloActivos, int Pagina, int TamanoPagina);
+
+public interface IProductoRepository
+{
+    Task<(IReadOnlyList<Producto> Elementos, int Total)> BuscarAsync(FiltroProductos filtro, CancellationToken cancellationToken);
+
+    /// <summary>Con sus conversiones y precios vigentes.</summary>
+    Task<Producto?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirProductoId, CancellationToken cancellationToken);
+
+    /// <summary>Busca el código de barras en productos y en presentaciones (conversiones).</summary>
+    Task<bool> ExisteCodigoBarrasAsync(string codigoBarras, Guid? excluirProductoId, CancellationToken cancellationToken);
+
+    void Agregar(Producto producto);
+}

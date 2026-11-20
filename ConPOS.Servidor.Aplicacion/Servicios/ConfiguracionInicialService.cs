@@ -16,6 +16,7 @@ public sealed class ConfiguracionInicialService(
     IAlmacenRepository almacenes,
     IRolRepository roles,
     IUnidadDeTrabajo unidadDeTrabajo,
+    IDatosBaseService datosBase,
     IValidator<ConfiguracionInicialDto> validador) : IConfiguracionInicialService
 {
     public Task<bool> EstaConfiguradoAsync(CancellationToken cancellationToken) =>
@@ -54,5 +55,6 @@ public sealed class ConfiguracionInicialService(
             administrador.Id));
 
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        await datosBase.AsegurarAsync(cancellationToken);
     }
 }

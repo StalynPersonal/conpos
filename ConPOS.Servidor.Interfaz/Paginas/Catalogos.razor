@@ -1,0 +1,152 @@
+@page "/admin/catalogos"
+@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject ICatalogoService Catalogo
+
+<PageTitle>Catálogos · ConPOS</PageTitle>
+
+<MudLink Href="/admin/productos" Typo="Typo.body2">← Productos</MudLink>
+<MudText Typo="Typo.h4" Class="mb-4">Catálogos</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudTabs Outlined="true" Rounded="true" Class="pa-2">
+    <MudTabPanel Text="Unidades">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+            <MudTextField @bind-Value="_unidadCodigo" Label="Código" Variant="Variant.Outlined" Style="max-width: 120px;" />
+            <MudTextField @bind-Value="_unidadNombre" Label="Nombre" Variant="Variant.Outlined" Style="max-width: 220px;" />
+            <MudCheckBox T="bool" @bind-Value="_unidadDecimales" Label="Se vende en fracciones" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearUnidadAsync">Agregar</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Código</th><th>Nombre</th><th>Fracciones</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in _unidades)
+                {
+                    <tr>
+                        <td style="font-family: monospace;"><b>@u.Codigo</b></td>
+                        <td>@u.Nombre</td>
+                        <td>@(u.PermiteDecimales ? "Sí" : "No")</td>
+                        <td>@(u.Activa ? "Activa" : "Inactiva")</td>
+                        <td><MudButton Size="Size.Small" OnClick="() => Ejecutar(() => Catalogo.GuardarUnidadAsync(u with { Activa = !u.Activa }, CancellationToken.None))">@(u.Activa ? "Desactivar" : "Activar")</MudButton></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Categorías">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_categoriaNombre" Label="Nueva categoría" Variant="Variant.Outlined" Style="max-width: 300px;" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Ejecutar(async () => { await Catalogo.GuardarCategoriaAsync(new CategoriaDto(Guid.Empty, _categoriaNombre, true), CancellationToken.None); _categoriaNombre = string.Empty; })">Agregar</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Nombre</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in _categorias)
+                {
+                    <tr>
+                        <td>@c.Nombre</td>
+                        <td>@(c.Activa ? "Activa" : "Inactiva")</td>
+                        <td><MudButton Size="Size.Small" OnClick="() => Ejecutar(() => Catalogo.GuardarCategoriaAsync(c with { Activa = !c.Activa }, CancellationToken.None))">@(c.Activa ? "Desactivar" : "Activar")</MudButton></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Marcas">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_marcaNombre" Label="Nueva marca" Variant="Variant.Outlined" Style="max-width: 300px;" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Ejecutar(async () => { await Catalogo.GuardarMarcaAsync(new MarcaDto(Guid.Empty, _marcaNombre, true), CancellationToken.None); _marcaNombre = string.Empty; })">Agregar</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Nombre</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var m in _marcas)
+                {
+                    <tr>
+                        <td>@m.Nombre</td>
+                        <td>@(m.Activa ? "Activa" : "Inactiva")</td>
+                        <td><MudButton Size="Size.Small" OnClick="() => Ejecutar(() => Catalogo.GuardarMarcaAsync(m with { Activa = !m.Activa }, CancellationToken.None))">@(m.Activa ? "Desactivar" : "Activar")</MudButton></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Listas de precios">
+        <MudText Typo="Typo.body2" Class="mb-3">La lista predeterminada aplica a todos. Las demás se asignan a clientes (fase 10) y tienen prioridad cuando el producto tiene precio en ellas.</MudText>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_listaNombre" Label="Nueva lista (ej. Contratistas)" Variant="Variant.Outlined" Style="max-width: 300px;" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Ejecutar(async () => { await Catalogo.GuardarListaPrecioAsync(new ListaPrecioDto(Guid.Empty, _listaNombre, false, true), CancellationToken.None); _listaNombre = string.Empty; })">Agregar</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Nombre</th><th>Tipo</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var l in _listas)
+                {
+                    <tr>
+                        <td>@l.Nombre</td>
+                        <td>@(l.EsPredeterminada ? "Predeterminada" : "Por cliente")</td>
+                        <td>@(l.Activa ? "Activa" : "Inactiva")</td>
+                        <td>
+                            @if (!l.EsPredeterminada)
+                            {
+                                <MudButton Size="Size.Small" OnClick="() => Ejecutar(() => Catalogo.GuardarListaPrecioAsync(l with { Activa = !l.Activa }, CancellationToken.None))">@(l.Activa ? "Desactivar" : "Activar")</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private IReadOnlyList<UnidadDto> _unidades = [];
+    private IReadOnlyList<CategoriaDto> _categorias = [];
+    private IReadOnlyList<MarcaDto> _marcas = [];
+    private IReadOnlyList<ListaPrecioDto> _listas = [];
+    private string _unidadCodigo = "", _unidadNombre = "", _categoriaNombre = "", _marcaNombre = "", _listaNombre = "";
+    private bool _unidadDecimales;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _unidades = await Catalogo.ListarUnidadesAsync(false, CancellationToken.None);
+        _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
+        _marcas = await Catalogo.ListarMarcasAsync(false, CancellationToken.None);
+        _listas = await Catalogo.ListarListasPrecioAsync(false, CancellationToken.None);
+    }
+
+    private Task CrearUnidadAsync() => Ejecutar(async () =>
+    {
+        await Catalogo.GuardarUnidadAsync(new UnidadDto(Guid.Empty, _unidadCodigo, _unidadNombre, _unidadDecimales, true), CancellationToken.None);
+        _unidadCodigo = _unidadNombre = string.Empty;
+        _unidadDecimales = false;
+    });
+
+    private async Task Ejecutar(Func<Task> accion)
+    {
+        _error = null;
+        try
+        {
+            await accion();
+            await CargarAsync();
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join(" ", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

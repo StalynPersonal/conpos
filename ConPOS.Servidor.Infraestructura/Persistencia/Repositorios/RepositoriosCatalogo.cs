@@ -1,0 +1,116 @@
+using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
+
+internal sealed class UnidadRepository(ConPOSDbContext db) : IUnidadRepository
+{
+    public async Task<IReadOnlyList<Unidad>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>
+        await db.Unidades.Where(u => !u.Eliminado && (!soloActivas || u.Activa)).OrderBy(u => u.Codigo).ToListAsync(cancellationToken);
+
+    public Task<Unidad?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Unidades.FirstOrDefaultAsync(u => u.Id == id && !u.Eliminado, cancellationToken);
+
+    public Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirId, CancellationToken cancellationToken) =>
+        db.Unidades.AnyAsync(u => u.Codigo == codigo && !u.Eliminado && u.Id != excluirId, cancellationToken);
+
+    public void Agregar(Unidad unidad) => db.Unidades.Add(unidad);
+}
+
+internal sealed class CategoriaRepository(ConPOSDbContext db) : ICategoriaRepository
+{
+    public async Task<IReadOnlyList<Categoria>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>
+        await db.Categorias.Where(c => !c.Eliminado && (!soloActivas || c.Activa)).OrderBy(c => c.Nombre).ToListAsync(cancellationToken);
+
+    public Task<Categoria?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Categorias.FirstOrDefaultAsync(c => c.Id == id && !c.Eliminado, cancellationToken);
+
+    public void Agregar(Categoria categoria) => db.Categorias.Add(categoria);
+}
+
+internal sealed class MarcaRepository(ConPOSDbContext db) : IMarcaRepository
+{
+    public async Task<IReadOnlyList<Marca>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>
+        await db.Marcas.Where(m => !m.Eliminado && (!soloActivas || m.Activa)).OrderBy(m => m.Nombre).ToListAsync(cancellationToken);
+
+    public Task<Marca?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Marcas.FirstOrDefaultAsync(m => m.Id == id && !m.Eliminado, cancellationToken);
+
+    public void Agregar(Marca marca) => db.Marcas.Add(marca);
+}
+
+internal sealed class ListaPrecioRepository(ConPOSDbContext db) : IListaPrecioRepository
+{
+    public async Task<IReadOnlyList<ListaPrecio>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>
+        await db.ListasPrecio.Where(l => !l.Eliminado && (!soloActivas || l.Activa))
+            .OrderByDescending(l => l.EsPredeterminada).ThenBy(l => l.Nombre).ToListAsync(cancellationToken);
+
+    public Task<ListaPrecio?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.ListasPrecio.FirstOrDefaultAsync(l => l.Id == id && !l.Eliminado, cancellationToken);
+
+    public Task<ListaPrecio?> ObtenerPredeterminadaAsync(CancellationToken cancellationToken) =>
+        db.ListasPrecio.FirstOrDefaultAsync(l => l.EsPredeterminada && !l.Eliminado, cancellationToken);
+
+    public void Agregar(ListaPrecio lista) => db.ListasPrecio.Add(lista);
+}
+
+internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoRepository
+{
+    public async Task<(IReadOnlyList<Producto> Elementos, int Total)> BuscarAsync(FiltroProductos filtro, CancellationToken cancellationToken)
+    {
+        var consulta = db.Productos.Where(p => !p.Eliminado);
+
+        if (filtro.SoloActivos)
+        {
+            consulta = consulta.Where(p => p.Activo);
+        }
+
+        if (filtro.CategoriaId is { } categoriaId)
+        {
+            consulta = consulta.Where(p => p.CategoriaId == categoriaId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Texto))
+        {
+            var texto = filtro.Texto.Trim();
+            var patron = $"%{EscaparLike(texto)}%";
+            consulta = consulta.Where(p =>
+                EF.Functions.ILike(p.Nombre, patron, "\\")
+                || EF.Functions.ILike(p.Codigo, patron, "\\")
+                || p.CodigoBarras == texto
+                || p.Conversiones.Any(c => c.CodigoBarras == texto && !c.Eliminado));
+        }
+
+        var total = await consulta.CountAsync(cancellationToken);
+        var elementos = await consulta
+            .Include(p => p.Precios.Where(x => !x.Eliminado))
+            .OrderBy(p => p.Nombre)
+            .Skip((filtro.Pagina - 1) * filtro.TamanoPagina)
+            .Take(filtro.TamanoPagina)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        return (elementos, total);
+    }
+
+    public Task<Producto?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Productos
+            .Include(p => p.Conversiones.Where(c => !c.Eliminado))
+            .Include(p => p.Precios.Where(x => !x.Eliminado))
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(p => p.Id == id && !p.Eliminado, cancellationToken);
+
+    public Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirProductoId, CancellationToken cancellationToken) =>
+        db.Productos.AnyAsync(p => p.Codigo == codigo && !p.Eliminado && p.Id != excluirProductoId, cancellationToken);
+
+    public async Task<bool> ExisteCodigoBarrasAsync(string codigoBarras, Guid? excluirProductoId, CancellationToken cancellationToken) =>
+        await db.Productos.AnyAsync(p => p.CodigoBarras == codigoBarras && !p.Eliminado && p.Id != excluirProductoId, cancellationToken)
+        || await db.ConversionesUnidad.AnyAsync(c => c.CodigoBarras == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken);
+
+    public void Agregar(Producto producto) => db.Productos.Add(producto);
+
+    private static string EscaparLike(string texto) =>
+        texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+}
