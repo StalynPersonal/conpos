@@ -1,4 +1,6 @@
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ConPOS.Servidor.WebApi.Seguridad;
@@ -31,6 +33,30 @@ public sealed class ClaveFirmaJwt
         Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
         var nueva = RandomNumberGenerator.GetBytes(64);
         File.WriteAllBytes(ruta, nueva);
+        Restringir(ruta);
         return nueva;
+    }
+
+    /// <summary>Sin herencia de permisos: control total para Administradores, SYSTEM y la cuenta que la creó (el servicio).</summary>
+    private static void Restringir(string ruta)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var seguridad = new FileSecurity();
+        seguridad.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        foreach (var identidad in new[]
+                 {
+                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+                     new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                     WindowsIdentity.GetCurrent().User!,
+                 }.Distinct())
+        {
+            seguridad.AddAccessRule(new FileSystemAccessRule(identidad, FileSystemRights.FullControl, AccessControlType.Allow));
+        }
+
+        new FileInfo(ruta).SetAccessControl(seguridad);
     }
 }

@@ -22,7 +22,7 @@ internal sealed class AlmacenLocal(
         return c is null
             ? null
             : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId,
-                c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalDireccion);
+                c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalDireccion, c.RestauradaEn);
     }
 
     public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)

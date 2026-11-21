@@ -32,6 +32,12 @@ try
         builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.EnvioFiscalWorker>();
     }
 
+    // Respaldo diario de la base (las pruebas lo apagan).
+    if (builder.Configuration.GetValue("Respaldos:Automatico", true))
+    {
+        builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.RespaldoWorker>();
+    }
+
     var app = builder.Build();
 
     if (app.Configuration.GetValue("BaseDatos:MigrarAlIniciar", true))

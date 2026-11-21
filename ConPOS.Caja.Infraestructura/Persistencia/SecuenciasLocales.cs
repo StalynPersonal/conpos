@@ -38,20 +38,49 @@ internal sealed class SecuenciasLocales(IDbContextFactory<CajaDbContext> fabrica
 
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var ids = asignaciones.Select(a => a.Id).ToList();
-        var conocidas = await db.SecuenciasNcf.Where(s => ids.Contains(s.Id)).Select(s => s.Id).ToListAsync(cancellationToken);
-        var nuevas = asignaciones.Where(a => !conocidas.Contains(a.Id)).ToList();
+        var conocidas = await db.SecuenciasNcf.Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+        var nuevas = asignaciones.Where(a => !conocidas.ContainsKey(a.Id)).ToList();
+
+        // Primer número que se puede emitir según el servidor (después del último que sabe usado).
+        static long Minimo(AsignacionSecuenciaSync a) => a.UltimaUsada is { } u ? Math.Clamp(u + 1, a.Desde, a.Hasta + 1) : a.Desde;
+
+        foreach (var a in asignaciones.Where(a => conocidas.ContainsKey(a.Id)))
+        {
+            var local = conocidas[a.Id];
+            local.Siguiente = Math.Max(local.Siguiente, Minimo(a));
+        }
 
         foreach (var a in nuevas)
         {
             db.SecuenciasNcf.Add(new SecuenciaLocal
             {
-                Id = a.Id, Tipo = (TipoComprobanteFiscal)a.Tipo, Desde = a.Desde, Hasta = a.Hasta, Siguiente = a.Desde,
+                Id = a.Id, Tipo = (TipoComprobanteFiscal)a.Tipo, Desde = a.Desde, Hasta = a.Hasta, Siguiente = Minimo(a),
                 Vencimiento = a.Vencimiento, RecibidaEn = reloj.GetUtcNow(),
             });
         }
 
         await db.SaveChangesAsync(cancellationToken);
         return nuevas.Count;
+    }
+
+    public async Task ConfirmarAlDiaAsync(NumerosCajaSync? ultimosNumeros, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        if (await db.Configuracion.FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken) is not { } configuracion)
+        {
+            return;
+        }
+
+        if (ultimosNumeros is { } n)
+        {
+            configuracion.UltimaVentaServidor = Math.Max(configuracion.UltimaVentaServidor, n.Venta);
+            configuracion.UltimoAbonoServidor = Math.Max(configuracion.UltimoAbonoServidor, n.Abono);
+            configuracion.UltimaCotizacionServidor = Math.Max(configuracion.UltimaCotizacionServidor, n.Cotizacion);
+            configuracion.UltimaDevolucionServidor = Math.Max(configuracion.UltimaDevolucionServidor, n.Devolucion);
+        }
+
+        configuracion.RestauradaEn = null;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<ConsumoSecuenciaSync>> ObtenerConsumoAsync(CancellationToken cancellationToken)
@@ -70,6 +99,12 @@ internal sealed class SecuenciasLocales(IDbContextFactory<CajaDbContext> fabrica
     internal static async Task<(string ENcf, DateOnly Vence)> TomarAsync(
         CajaDbContext db, TipoComprobanteFiscal tipo, DateOnly hoy, CancellationToken cancellationToken)
     {
+        if (await db.Configuracion.AnyAsync(c => c.Id == ConfiguracionLocal.IdUnico && c.RestauradaEn != null, cancellationToken))
+        {
+            throw new DominioException(
+                "Esta caja se restauró desde un respaldo: sincronice con el servidor antes de emitir comprobantes (así no se repite ningún e-NCF).");
+        }
+
         var secuencia = await db.SecuenciasNcf
             .Where(s => s.Tipo == tipo && s.Siguiente <= s.Hasta && s.Vencimiento >= hoy)
             .OrderBy(s => s.Vencimiento).ThenBy(s => s.Desde)

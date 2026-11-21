@@ -38,6 +38,28 @@ internal sealed class ActualizadorVelopack(IOptions<OpcionesCaja> opciones, ILog
         _gestor.Value.ApplyUpdatesAndRestart(_pendiente);
     }
 
+    public async Task<string?> PrepararAsync(CancellationToken cancellationToken)
+    {
+        if (await BuscarActualizacionAsync(cancellationToken) is not { } version || _pendiente is null)
+        {
+            return null;
+        }
+
+        await _gestor.Value!.DownloadUpdatesAsync(_pendiente, cancelToken: cancellationToken);
+        // Se instala sola al cerrar la caja (nunca en medio de una venta) y la próxima vez abre la versión nueva.
+        _gestor.Value.WaitExitThenApplyUpdates(_pendiente, silent: true, restart: false);
+        logger.LogInformation("Versión {Version} descargada; se instala al cerrar", version);
+        return version;
+    }
+
+    public void ReiniciarParaActualizar()
+    {
+        if (_pendiente is not null && _gestor.Value is not null)
+        {
+            _gestor.Value.ApplyUpdatesAndRestart(_pendiente);
+        }
+    }
+
     private static UpdateManager? CrearGestor(string? url, ILogger logger)
     {
         if (string.IsNullOrWhiteSpace(url))

@@ -10,6 +10,7 @@ public static class RutasApi
     public const string RegistrarTerminal = Terminales + "/registrar";
     public const string TokenTerminal = Terminales + "/token";
     public const string ConfiguracionTerminal = Terminales + "/configuracion";
+    public const string RespaldoTerminal = Terminales + "/respaldo";
 
     public const string Sincronizacion = "/api/sincronizacion";
 

@@ -51,6 +51,9 @@ public interface IClienteServidor
 
     /// <summary>NoEncontrado si no existe.</summary>
     Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken);
+
+    /// <summary>Sube la copia de la base local (flujo 3.23); el servidor guarda las últimas de cada caja.</summary>
+    Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken);
 }
 
 /// <summary>Dirección del servidor: la guardada al registrar la caja, o la de appsettings.json.</summary>

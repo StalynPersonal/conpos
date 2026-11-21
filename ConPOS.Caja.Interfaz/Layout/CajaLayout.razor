@@ -8,6 +8,7 @@
 @inject IPosLocal Pos
 @inject IMotorSincronizacion Sincronizacion
 @inject NavigationManager Navegacion
+@inject IActualizacionesCaja Actualizaciones
 
 <MudThemeProvider Theme="TemaCaja.Tema" />
 <MudPopoverProvider />
@@ -33,6 +34,12 @@
             <MudButton Href="/configuracion" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Settings">Configuración</MudButton>
 
             <MudSpacer />
+            @if (Actualizaciones.VersionLista is { } versionLista)
+            {
+                <MudTooltip Text="Se instala sola al cerrar ConPOS (o al cerrar el turno, si elige reiniciar).">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.SystemUpdate">Versión @versionLista lista</MudChip>
+                </MudTooltip>
+            }
             @if (_turno is not null)
             {
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit" Icon="@Icons.Material.Filled.Schedule">
@@ -58,6 +65,12 @@
 
         <MudMainContent>
             <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-4">
+                @if (_restaurada)
+                {
+                    <MudAlert Severity="Severity.Warning" Class="mb-3">
+                        Esta caja se restauró desde un respaldo. Sincronice con el servidor antes de vender: hasta entonces no se emiten comprobantes.
+                    </MudAlert>
+                }
                 @Body
             </MudContainer>
         </MudMainContent>
@@ -71,7 +84,7 @@
     private Turno? _turno;
     private int _pendientes;
     private string _caja = "";
-    private bool _listo;
+    private bool _listo, _restaurada;
 
     protected override async Task OnInitializedAsync()
     {
@@ -135,6 +148,7 @@
     {
         _turno = await Pos.ObtenerTurnoAbiertoAsync(_cancelacion.Token);
         _pendientes = await Pos.ContarOperacionesPendientesAsync(_cancelacion.Token);
+        _restaurada = (await Almacen.ObtenerConfiguracionAsync(_cancelacion.Token))?.RestauradaEn is not null;
     }
 
     private string TextoSincronizacion => Sincronizacion.Ultimo is { } u

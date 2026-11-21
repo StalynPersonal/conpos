@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 20/11/2026 (fase 13)
+Última actualización: 21/11/2026 (fase 14) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -16,8 +16,97 @@
 | 10 | Crédito/CxC, cotizaciones, despachos, devoluciones | Completa |
 | 11 | Compras y recepción, cuentas por pagar y gastos | Completa |
 | 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | Completa |
-| 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | **Completa** |
-| 14 | Ver `PLAN_CONPOS.txt`, sección 4 | Pendiente |
+| 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | Completa |
+| 14 | Instaladores finales y despliegue: paquete 1.0.0, respaldos, restauración, actualizaciones | **Completa** |
+
+Las 14 fases del plan están completas. Lo que queda abierto está en las secciones "Pendiente" de cada fase,
+y la certificación ante la DGII la hace la empresa (ADR 0011).
+
+## Fase 14 — qué quedó hecho
+
+Decisiones en `ADR/0016-despliegue-respaldos-y-actualizaciones.md`. Guía para el técnico: `documentacion/INSTALACION.md`.
+
+**Paquete de entrega (versión 1.0.0)**
+- `instaladores\empaquetar.ps1`: publica el servidor y la caja, y arma `ConPOS-1.0.0.zip` (176 MB). Lleva:
+  - `Instalar-Servidor.cmd`;
+  - los scripts;
+  - el servidor autocontenido;
+  - `ConPOS.Caja-win-Setup.exe`;
+  - los paquetes de actualización;
+  - la guía de instalación.
+- **Servidor:** `instalar-servidor.ps1`, que se lanza con `Instalar-Servidor.cmd` (pide permisos de administrador).
+  - Revisa el equipo e instala PostgreSQL en modo desatendido si se le pasa su instalador.
+  - Crea el usuario y la base con una clave aleatoria, instala el servicio y abre el firewall.
+  - Publica las actualizaciones de la caja, verifica y abre el panel.
+  - Al actualizar, conserva la base y la configuración.
+- `restaurar-respaldo.ps1`: `pg_restore` en una sola transacción.
+- **Caja:** `Setup.exe` de Velopack con WebView2 como requisito. Firma de código opcional (`-ParametrosFirma`).
+  `-Reemplazar` regenera una versión ya empaquetada.
+
+**Respaldos (flujo 3.23)**
+- **Servidor:**
+  - `pg_dump` diario a la hora configurada, copia a una segunda carpeta, retención y reintento a la hora si falla.
+  - Panel **Respaldos**: configuración, "Respaldar ahora", listas y descargas. Migración `Respaldos`.
+  - `pg_dump` se encuentra solo, aunque no esté en el PATH.
+- **Caja:**
+  - Copia en caliente de SQLite al cerrar el turno y una vez al día (se conservan 14).
+  - Subida al servidor al sincronizar (el servidor guarda las últimas 7 por caja).
+  - Purga de lo ya sincronizado.
+  - Restaurar desde Configuración, solo respaldos de la misma caja.
+- **Restauración segura** (defectos encontrados por la prueba de punta a punta):
+  - La caja restaurada no emite hasta sincronizar.
+  - El servidor le manda sus bloques, incluidos los agotados, con el último número usado, y sus últimos consecutivos de
+    venta, abono, cotización y devolución.
+  - La caja nunca repite un e-NCF ni un número que el servidor ya tiene. Migración de la caja `Respaldos`.
+
+**Actualizaciones automáticas (flujo 3.24)**
+- La caja revisa, como mucho una vez por hora, cuando ve al servidor (también si está por debajo de la versión mínima).
+- Descarga en segundo plano e instala al cerrar ConPOS. Al cerrar el turno se ofrece reiniciar. Nunca durante una venta.
+
+**Seguridad (pendientes del ADR 0005)**
+- Registro de cajas serializado con el candado global.
+- `clave-jwt.key` sin herencia de permisos (Administradores, SYSTEM y la cuenta del servicio).
+- El servicio sigue como LocalSystem (ver ADR 0016).
+
+## Verificación (fase 14)
+
+- `dotnet build`: 0 advertencias, 0 errores.
+- `dotnet test`: **343 pruebas correctas** (155 Dominio, 78 Caja, 96 Servidor, 14 Integración). Nuevas:
+  - **Dominio:** cuándo toca el respaldo diario y el reintento; validación de carpetas.
+  - **Servidor:**
+    - `pg_dump` real de la base de pruebas: `pg_restore --list` lo lee, la copia queda en la segunda carpeta y no queda
+      ningún `.parcial`.
+    - Retención (solo borra los `conpos-*.dump` vencidos) y registro del fallo.
+    - La caja sube su base con su token; se conservan las últimas 7.
+    - Descarga desde el panel con sesión; se rechaza `..\` en la ruta.
+    - Bloques agotados con su último número.
+    - 5 registros simultáneos con un puesto: entra uno.
+    - La página Respaldos se renderiza.
+  - **Caja:**
+    - Tras restaurar no se emite; después de sincronizar sigue en el número correcto.
+    - Un bloque agotado no se usa y uno atrasado no retrocede.
+    - No se restaura un respaldo de otra caja ni un archivo cualquiera.
+    - La purga borra solo lo sincronizado y viejo.
+    - Las actualizaciones se revisan cada hora como mucho y quedan listas.
+  - **Integración** (caja real + servidor real):
+    - El respaldo sube al servidor.
+    - Tras restaurar uno anterior a dos ventas ya enviadas, la caja sincroniza y vende con el e-NCF siguiente.
+    - El servidor queda con 4 ventas consecutivas sin rechazos y el inventario cuadra.
+- **Ejecución real:**
+  - `empaquetar.ps1` generó el paquete 1.0.0: Velopack aceptó WebView2 como requisito.
+  - Los scripts pasan el analizador de PowerShell.
+  - El servidor 1.0.0 aplicó la migración `Respaldos`. Las rutas nuevas responden 302 en el panel sin sesión y 401 sin token
+    de caja.
+  - La caja **publicada** (1.0.0, autocontenida) arrancó y aplicó su migración en `caja.db`.
+  - **No se ejecutó `Instalar-Servidor.cmd`:** la sesión no tenía permisos de administrador. Falta probarlo en un equipo
+    limpio.
+
+## Pendiente de la fase 14
+
+- Probar `Instalar-Servidor.cmd` en un equipo limpio (con y sin PostgreSQL) y el `Setup.exe` en Windows 10 sin WebView2.
+- Certificado de firma de código del proveedor (sin él, SmartScreen advierte).
+- Un error técnico (no de negocio) en una operación detiene la cola de esa caja hasta corregirlo (ADR 0016).
+- Bloquear la emisión con el reloj muy desfasado (hoy solo se alerta).
 
 ## Fase 13 — qué quedó hecho
 

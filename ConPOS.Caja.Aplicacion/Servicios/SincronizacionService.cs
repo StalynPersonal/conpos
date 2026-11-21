@@ -45,6 +45,8 @@ public sealed class SincronizacionService(
     IInformacionCaja informacion,
     ISesionCaja sesion,
     IVentaEnCurso ventaEnCurso,
+    IRespaldoLocal respaldoLocal,
+    IActualizacionesCaja actualizaciones,
     TimeProvider reloj) : ISincronizacionService
 {
     public const int LoteSubida = 50;
@@ -63,6 +65,10 @@ public sealed class SincronizacionService(
         {
             return await ResultadoAsync(false, "Servidor no disponible: la caja sigue vendiendo y enviará todo al reconectarse.", 0, 0, 0, cancellationToken);
         }
+
+        // Con el servidor a la vista: buscar versión nueva (como mucho una vez por hora). Si la caja quedó por debajo de la
+        // mínima, es la única forma de volver a sincronizar.
+        await actualizaciones.RevisarAsync(cancellationToken);
 
         if (estado.RequiereActualizacion)
         {
@@ -87,6 +93,7 @@ public sealed class SincronizacionService(
             var consumo = await secuencias.ObtenerConsumoAsync(cancellationToken);
             await LlamarAsync(token => cliente.EnviarLatidoAsync(
                 token, new LatidoRequest(informacion.VersionLocal, pendientes, reloj.GetUtcNow(), informacion.DiscoLibreMb, consumo), cancellationToken), cancellationToken);
+            await SubirRespaldoAsync(avisos, cancellationToken);
         }
         catch (ErrorSincronizacion ex)
         {
@@ -97,6 +104,29 @@ public sealed class SincronizacionService(
             ? $"Sincronizada con {rechazadas} operación(es) rechazada(s) por el servidor: revise Estado."
             : avisos.Count > 0 ? "Sincronizada con avisos: revise Estado." : "Sincronizada.";
         return await ResultadoAsync(rechazadas == 0, mensaje, enviadas, rechazadas, recibidos, cancellationToken, secuenciasRecibidas, avisos, comprobantesEnviados);
+    }
+
+    /// <summary>Sube al servidor el respaldo local más nuevo que todavía no subió (flujo 3.23). Si falla, solo avisa.</summary>
+    private async Task SubirRespaldoAsync(List<string> avisos, CancellationToken cancellationToken)
+    {
+        if (respaldoLocal.Listar().FirstOrDefault() is not { Subido: false } respaldo)
+        {
+            return;
+        }
+
+        try
+        {
+            await LlamarAsync(async token =>
+            {
+                await using var contenido = respaldoLocal.Abrir(respaldo.Ruta);
+                return await cliente.EnviarRespaldoAsync(token, respaldo.Nombre, contenido, cancellationToken);
+            }, cancellationToken);
+            respaldoLocal.MarcarSubido(respaldo.Ruta);
+        }
+        catch (ErrorSincronizacion ex)
+        {
+            avisos.Add($"No se pudo subir el respaldo de la caja: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -145,6 +175,7 @@ public sealed class SincronizacionService(
     {
         var estado = await LlamarAsync(token => cliente.ObtenerSecuenciasAsync(token, cancellationToken), cancellationToken);
         var recibidas = await secuencias.GuardarAsignacionesAsync(estado.Asignaciones, cancellationToken);
+        await secuencias.ConfirmarAlDiaAsync(estado.UltimosNumeros, cancellationToken);
 
         foreach (var parametro in estado.Parametros.Where(p => p.Habilitado))
         {
@@ -334,6 +365,16 @@ public sealed class MotorSincronizacion(
         {
             Cambio?.Invoke();
             await using var alcance = alcances.CreateAsyncScope();
+            try
+            {
+                // Respaldo local una vez al día (no depende del servidor); se sube en esta misma sincronización.
+                await alcance.ServiceProvider.GetRequiredService<IRespaldosCaja>().RespaldarSiCorrespondeAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "No se pudo hacer el respaldo local");
+            }
+
             ResultadoSincronizacionDto resultado;
             try
             {

@@ -27,4 +27,13 @@ public sealed class ConfiguracionLocal
     public byte[] SecretoProtegido { get; set; } = [];
 
     public DateTimeOffset RegistradaEn { get; set; }
+
+    /// <summary>La base se restauró desde un respaldo: no se emiten comprobantes hasta sincronizar con el servidor.</summary>
+    public DateTimeOffset? RestauradaEn { get; set; }
+
+    // Últimos consecutivos que el servidor recibió de esta caja: nunca se numera por debajo (caja restaurada).
+    public long UltimaVentaServidor { get; set; }
+    public long UltimoAbonoServidor { get; set; }
+    public long UltimaCotizacionServidor { get; set; }
+    public long UltimaDevolucionServidor { get; set; }
 }

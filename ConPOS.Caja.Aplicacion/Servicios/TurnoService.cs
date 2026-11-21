@@ -13,9 +13,24 @@ public sealed class TurnoService(
     IParametrosLocales parametros,
     IAutorizacionService autorizacion,
     ISesionCaja sesion,
+    IRespaldosCaja respaldos,
     TimeProvider reloj) : ITurnoService
 {
     public Task<Turno?> ObtenerAbiertoAsync(CancellationToken cancellationToken) => pos.ObtenerTurnoAbiertoAsync(cancellationToken);
+
+    /// <summary>Respaldo local al cerrar el turno (flujo 3.23). Si falla, el turno queda cerrado igual: se reintenta en el diario.</summary>
+    private async Task RespaldarAlCerrarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await respaldos.RespaldarAhoraAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                       or System.Data.Common.DbException)
+        {
+            await almacenLocal.RegistrarAuditoriaAsync("RespaldoFallido", "Turno", Guid.Empty, ex.Message, "sistema", cancellationToken);
+        }
+    }
 
     public async Task<ResultadoOperacion> AbrirAsync(decimal fondoInicial, CancellationToken cancellationToken)
     {
@@ -162,6 +177,7 @@ public sealed class TurnoService(
                 "CierreTurno", "Turno", cerrado.Id,
                 $"Esperado {cerrado.EfectivoEsperado:N2} · contado {cerrado.EfectivoContado:N2} · diferencia {cerrado.Diferencia:N2}",
                 usuario.NombreUsuario, cancellationToken);
+            await RespaldarAlCerrarAsync(cancellationToken);
             return Resultado<Guid>.Ok(cerrado.Id);
         }
         catch (DominioException ex)

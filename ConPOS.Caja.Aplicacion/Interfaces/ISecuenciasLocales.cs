@@ -17,8 +17,17 @@ public interface ISecuenciasLocales
 
     Task<long> ContarRestantesAsync(TipoComprobanteFiscal tipo, CancellationToken cancellationToken);
 
-    /// <summary>Guarda las asignaciones nuevas. Las que ya tiene no se tocan (la caja lleva su consumo).</summary>
+    /// <summary>
+    /// Guarda las asignaciones nuevas. En las que ya tiene, la caja lleva su consumo, pero nunca queda por detrás del último
+    /// número que el servidor sabe usado (caso de una caja restaurada desde un respaldo).
+    /// </summary>
     Task<int> GuardarAsignacionesAsync(IReadOnlyList<AsignacionSecuenciaSync> asignaciones, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// La caja ya recibió del servidor el estado de todos sus bloques y sus últimos consecutivos: si se había restaurado,
+    /// vuelve a emitir, y nunca numera por debajo de lo que el servidor ya tiene.
+    /// </summary>
+    Task ConfirmarAlDiaAsync(NumerosCajaSync? ultimosNumeros, CancellationToken cancellationToken);
 
     /// <summary>Último número usado de cada bloque, para el latido.</summary>
     Task<IReadOnlyList<ConsumoSecuenciaSync>> ObtenerConsumoAsync(CancellationToken cancellationToken);

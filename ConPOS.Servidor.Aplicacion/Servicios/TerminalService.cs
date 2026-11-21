@@ -17,6 +17,7 @@ public sealed class TerminalService(
     IAlmacenConsultaRepository almacenes,
     IProveedorLicencia proveedorLicencia,
     IUnidadDeTrabajo unidadDeTrabajo,
+    ITransaccion transaccion,
     ISincronizacionRepository sincronizacion,
     ISecuenciaRepository secuencias,
     IValidator<RegistrarTerminalDto> validador,
@@ -56,8 +57,15 @@ public sealed class TerminalService(
     public async Task<TerminalRegistradaDto> RegistrarAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken)
     {
         await validador.ValidateAndThrowAsync(dto, cancellationToken);
-        var ahora = reloj.GetUtcNow();
 
+        // Serializado: dos registros simultáneos no pueden pasarse de los puestos de la licencia ni usar el mismo código.
+        return await transaccion.EjecutarAsync(ct => RegistrarBloqueadoAsync(dto, ct), cancellationToken);
+    }
+
+    private async Task<TerminalRegistradaDto> RegistrarBloqueadoAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken)
+    {
+        await sincronizacion.BloquearAsync(cancellationToken);
+        var ahora = reloj.GetUtcNow();
         var codigo = await codigos.ObtenerPorCodigoAsync(CodigoRegistro.Normalizar(dto.CodigoRegistro), cancellationToken)
             ?? throw new DominioException("El código de registro no existe.");
         codigo.ValidarUso(ahora);

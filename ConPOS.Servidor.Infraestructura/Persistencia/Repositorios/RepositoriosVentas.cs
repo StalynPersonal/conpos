@@ -60,6 +60,12 @@ internal sealed class MovimientoCajaRepository(ConPOSDbContext db) : IMovimiento
 
 internal sealed class SincronizacionRepository(ConPOSDbContext db) : ISincronizacionRepository
 {
+    public async Task<UltimosNumerosCaja> UltimosNumerosAsync(Guid terminalId, int numeroCaja, CancellationToken cancellationToken) => new(
+        await db.Ventas.Where(v => v.TerminalId == terminalId).MaxAsync(v => (long?)v.Numero, cancellationToken) ?? 0,
+        await db.Abonos.Where(a => a.TerminalId == terminalId).MaxAsync(a => (long?)a.Numero, cancellationToken) ?? 0,
+        await db.Cotizaciones.Where(c => c.NumeroCaja == numeroCaja).MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0,
+        await db.Devoluciones.Where(d => d.TerminalId == terminalId).MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0);
+
     public async Task BloquearAsync(CancellationToken cancellationToken)
     {
         if (db.Database.CurrentTransaction is null)

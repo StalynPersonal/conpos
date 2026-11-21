@@ -30,7 +30,8 @@ public sealed class SecuenciasEndpoints : IEndpointModule
         var datos = await servicio.ObtenerParaCajaAsync(TerminalId(usuario), cancellationToken);
         return TypedResults.Ok(new SecuenciasCajaResponse(
             datos.Asignaciones.Select(Mapear).ToList(),
-            datos.Parametros.Select(p => new ParametroSecuenciaSync((int)p.Tipo, p.Habilitado, p.Cantidad, p.Umbral)).ToList()));
+            datos.Parametros.Select(p => new ParametroSecuenciaSync((int)p.Tipo, p.Habilitado, p.Cantidad, p.Umbral)).ToList(),
+            datos.UltimosNumeros is { } n ? new NumerosCajaSync(n.Venta, n.Abono, n.Cotizacion, n.Devolucion) : null));
     }
 
     private static async Task<Ok<SolicitarSecuenciaResponse>> Solicitar(
@@ -41,7 +42,7 @@ public sealed class SecuenciasEndpoints : IEndpointModule
         return TypedResults.Ok(new SolicitarSecuenciaResponse(resultado.Asignacion is { } a ? Mapear(a) : null, resultado.Error));
     }
 
-    private static AsignacionSecuenciaSync Mapear(AsignacionCajaDto a) => new(a.Id, (int)a.Tipo, a.Desde, a.Hasta, a.Vencimiento);
+    private static AsignacionSecuenciaSync Mapear(AsignacionCajaDto a) => new(a.Id, (int)a.Tipo, a.Desde, a.Hasta, a.Vencimiento, a.UltimaUsada);
 
     private static Guid TerminalId(ClaimsPrincipal usuario) => Guid.Parse(usuario.FindFirstValue(ReclamosConPOS.Terminal)!);
 }

@@ -5,6 +5,8 @@
 @inject IVentaEnCurso Venta
 @inject ISnackbar Avisos
 @inject NavigationManager Navegacion
+@inject IActualizacionesCaja Actualizaciones
+@inject IDialogService Dialogos
 
 <PageTitle>Cierre de turno · ConPOS</PageTitle>
 
@@ -178,6 +180,15 @@ else
         else if (impresion.ArchivoPdf is { } pdf)
         {
             Avisos.Add($"Cuadre guardado en {pdf}", Severity.Info);
+        }
+
+        // Buen momento para actualizar: no hay turno abierto ni venta en curso.
+        if (Actualizaciones.VersionLista is { } version
+            && await Dialogos.ShowMessageBoxAsync("Actualización lista", $"La versión {version} de ConPOS está descargada. ¿Reiniciar ahora para instalarla?",
+                yesText: "Reiniciar ahora", cancelText: "Más tarde") == true)
+        {
+            Actualizaciones.ReiniciarParaActualizar();
+            return;
         }
 
         Navegacion.NavigateTo("/apertura");

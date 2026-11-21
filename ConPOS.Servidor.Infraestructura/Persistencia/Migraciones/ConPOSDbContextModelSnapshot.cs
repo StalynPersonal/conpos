@@ -2749,6 +2749,76 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("transferencias", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Respaldos.ConfiguracionRespaldo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<string>("CarpetaPrincipal")
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("carpeta_principal");
+
+                    b.Property<string>("CarpetaSecundaria")
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("carpeta_secundaria");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<int>("DiasRetencion")
+                        .HasColumnType("integer")
+                        .HasColumnName("dias_retencion");
+
+                    b.Property<TimeOnly>("Hora")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("UltimoArchivo")
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("ultimo_archivo");
+
+                    b.Property<string>("UltimoError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("ultimo_error");
+
+                    b.Property<DateTimeOffset?>("UltimoExitoso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_exitoso");
+
+                    b.Property<DateTimeOffset?>("UltimoIntento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_intento");
+
+                    b.HasKey("Id")
+                        .HasName("pk_configuracion_respaldo");
+
+                    b.ToTable("configuracion_respaldo", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Seguridad.Rol", b =>
                 {
                     b.Property<Guid>("Id")

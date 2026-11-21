@@ -64,7 +64,9 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
                 ?? throw new DominioException("La caja no está registrada.");
 
-            var ultimo = await db.Ventas.Where(v => v.TerminalId == configuracion.TerminalId).MaxAsync(v => (long?)v.Numero, cancellationToken) ?? 0;
+            var ultimo = Math.Max(
+                await db.Ventas.Where(v => v.TerminalId == configuracion.TerminalId).MaxAsync(v => (long?)v.Numero, cancellationToken) ?? 0,
+                configuracion.UltimaVentaServidor);
             var venta = crear(ultimo + 1);
 
             // El e-NCF sale del bloque asignado a esta caja en la misma transacción: si algo falla, el
@@ -109,7 +111,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
     public Task<Abono> GuardarAbonoAsync(Func<long, Abono> crear, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
-            var ultimo = await db.Abonos.MaxAsync(a => (long?)a.Numero, cancellationToken) ?? 0;
+            var ultimo = Math.Max(await db.Abonos.MaxAsync(a => (long?)a.Numero, cancellationToken) ?? 0, await PisoAsync(db, c => c.UltimoAbonoServidor, cancellationToken));
             var abono = crear(ultimo + 1);
             db.Abonos.Add(abono);
             await AgregarOperacionAsync(db, OperacionPendiente.Abono, abono.Id, abono.Fecha, cancellationToken);
@@ -119,7 +121,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
     public Task<Cotizacion> GuardarCotizacionAsync(Func<long, Cotizacion> crear, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
-            var ultimo = await db.Cotizaciones.MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0;
+            var ultimo = Math.Max(await db.Cotizaciones.MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0, await PisoAsync(db, c => c.UltimaCotizacionServidor, cancellationToken));
             var cotizacion = crear(ultimo + 1);
             db.Cotizaciones.Add(cotizacion);
             await AgregarOperacionAsync(db, OperacionPendiente.Cotizacion, cotizacion.Id, cotizacion.Fecha, cancellationToken);
@@ -131,7 +133,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         {
             var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
                 ?? throw new DominioException("La caja no está registrada.");
-            var ultimo = await db.Devoluciones.MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0;
+            var ultimo = Math.Max(await db.Devoluciones.MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0, configuracion.UltimaDevolucionServidor);
             var devolucion = crear(ultimo + 1);
 
             // La nota de crédito toma su e-NCF E34 en la misma transacción (ADR 0010).
@@ -333,6 +335,10 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             Escritura.Release();
         }
     }
+
+    /// <summary>Último consecutivo que el servidor ya tiene de esta caja (0 si no se sabe).</summary>
+    private static async Task<long> PisoAsync(CajaDbContext db, System.Linq.Expressions.Expression<Func<ConfiguracionLocal, long>> campo, CancellationToken cancellationToken) =>
+        await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(campo).FirstOrDefaultAsync(cancellationToken);
 
     private static async Task AgregarOperacionAsync(CajaDbContext db, string tipo, Guid entidadId, DateTimeOffset fecha, CancellationToken cancellationToken)
     {

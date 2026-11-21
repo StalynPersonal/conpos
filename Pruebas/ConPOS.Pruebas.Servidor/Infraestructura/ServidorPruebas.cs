@@ -58,6 +58,7 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             ["Actualizaciones:Ruta"] = Path.Combine(_carpetaTemporal, "actualizaciones"),
             // El envío a la DGII lo ejecutan las pruebas a mano (y contra la DGII falsa).
             ["Fiscal:EnvioAutomatico"] = "false",
+            ["Respaldos:Automatico"] = "false",
         }));
         builder.ConfigureTestServices(servicios =>
         {

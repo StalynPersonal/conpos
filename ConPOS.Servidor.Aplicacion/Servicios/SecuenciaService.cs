@@ -16,6 +16,7 @@ namespace ConPOS.Servidor.Aplicacion.Servicios;
 public sealed class SecuenciaService(
     ISecuenciaRepository secuencias,
     ITerminalRepository terminales,
+    ISincronizacionRepository sincronizacion,
     IUsuarioActual usuarioActual,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -210,17 +211,20 @@ public sealed class SecuenciaService(
 
     public async Task<SecuenciasCajaDto> ObtenerParaCajaAsync(Guid terminalId, CancellationToken cancellationToken)
     {
-        await TerminalActivaAsync(terminalId, cancellationToken);
+        var terminal = await TerminalActivaAsync(terminalId, cancellationToken);
         var parametros = await secuencias.ListarParametrosAsync(cancellationToken);
         var asignaciones = await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken);
+        var numeros = await sincronizacion.UltimosNumerosAsync(terminalId, terminal.Numero, cancellationToken);
 
         return new SecuenciasCajaDto(
-            asignaciones.Where(a => a.Estado == EstadoAsignacion.Activa).Select(MapearCaja).ToList(),
+            // También las agotadas: una caja restaurada desde un respaldo debe saber que ya las gastó.
+            asignaciones.Where(a => a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada).Select(MapearCaja).ToList(),
             TiposConSecuencia.Admitidos.Select(t =>
             {
                 var p = Efectivo(t, terminalId, parametros);
                 return new ParametroCajaDto(t, p.Habilitado, p.Cantidad, p.Umbral);
-            }).ToList());
+            }).ToList(),
+            numeros);
     }
 
     public async Task<ResultadoSolicitudDto> SolicitarAsync(Guid terminalId, SolicitudSecuenciaDto solicitud, CancellationToken cancellationToken)
@@ -279,18 +283,16 @@ public sealed class SecuenciaService(
         return p is null ? ParametroSecuencia.Predeterminado(tipo) : (p.Habilitado, p.Cantidad, p.Umbral);
     }
 
-    private async Task TerminalActivaAsync(Guid terminalId, CancellationToken cancellationToken)
-    {
-        if (await terminales.ObtenerPorIdAsync(terminalId, cancellationToken) is not { EstaActiva: true })
-        {
-            throw new DominioException("La caja no está registrada o fue dada de baja.");
-        }
-    }
+    private async Task<Comun.Dominio.Terminales.Terminal> TerminalActivaAsync(Guid terminalId, CancellationToken cancellationToken) =>
+        await terminales.ObtenerPorIdAsync(terminalId, cancellationToken) is { EstaActiva: true } terminal
+            ? terminal
+            : throw new DominioException("La caja no está registrada o fue dada de baja.");
 
     private async Task<Dictionary<Guid, int>> NumerosCajaAsync(CancellationToken cancellationToken) =>
         (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
 
-    private static AsignacionCajaDto MapearCaja(AsignacionSecuencia a) => new(a.Id, a.Tipo, a.Desde, a.Hasta, a.Vencimiento);
+    private static AsignacionCajaDto MapearCaja(AsignacionSecuencia a) => new(a.Id, a.Tipo, a.Desde, a.Hasta, a.Vencimiento,
+        a.UltimaUsada is null && a.UltimaReportada is null ? null : Math.Max(a.UltimaUsada ?? 0, a.UltimaReportada ?? 0));
 
     private static AsignacionDto Mapear(AsignacionSecuencia a, int numeroCaja) => new(
         a.Id, numeroCaja, a.TerminalId, a.Tipo, a.Desde, a.Hasta, a.Vencimiento, a.AsignadaEn, a.Estado, a.Usadas,

@@ -112,6 +112,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("RegistradaEn")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("RestauradaEn")
+                        .HasColumnType("INTEGER");
+
                     b.Property<byte[]>("SecretoProtegido")
                         .IsRequired()
                         .HasColumnType("BLOB");
@@ -129,6 +132,18 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<Guid>("TerminalId")
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("UltimaCotizacionServidor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UltimaDevolucionServidor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UltimaVentaServidor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UltimoAbonoServidor")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("UrlServidor")
                         .IsRequired()

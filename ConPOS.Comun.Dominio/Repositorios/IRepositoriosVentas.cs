@@ -38,6 +38,8 @@ public interface IMovimientoCajaRepository
 
 public interface ISincronizacionRepository
 {
+    Task<UltimosNumerosCaja> UltimosNumerosAsync(Guid terminalId, int numeroCaja, CancellationToken cancellationToken);
+
     /// <summary>
     /// Candado global de la transacción en curso (pg_advisory_xact_lock): las operaciones de las cajas
     /// se procesan de a una y en el mismo orden en que toman versión.

@@ -5,6 +5,9 @@
 @inject ISesionCaja Sesion
 @inject ISnackbar Avisos
 @inject ICertificadosCaja Certificados
+@inject IRespaldosCaja Respaldos
+@inject IExploradorArchivos Explorador
+@inject IDialogService Dialogos
 
 <PageTitle>Configuración de la caja · ConPOS</PageTitle>
 
@@ -102,6 +105,37 @@ else if (_p is not null)
     </MudGrid>
 
     <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="GuardarAsync">Guardar</MudButton>
+
+    <MudPaper Class="pa-4 mt-4" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="mb-1"><b>Respaldos de esta caja</b></MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">
+            Se hace una copia de la base al cerrar cada turno y una vez al día, y se sube al servidor al sincronizar. Restaure solo si la base
+            de esta caja se dañó: después hay que reiniciar ConPOS y sincronizar antes de vender.
+        </MudText>
+        <MudStack Row="true" Spacing="2" Class="mb-2">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Backup" OnClick="RespaldarAsync" Disabled="_respaldando">Respaldar ahora</MudButton>
+            <MudButton Variant="Variant.Text" OnClick="AbrirCarpeta">Abrir carpeta</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true">
+            <thead><tr><th>Respaldo</th><th>Fecha</th><th style="text-align:right">Tamaño</th><th>En el servidor</th><th></th></tr></thead>
+            <tbody>
+                @if (_respaldos.Count == 0)
+                {
+                    <tr><td colspan="5">Todavía no hay respaldos.</td></tr>
+                }
+                @foreach (var r in _respaldos.Take(10))
+                {
+                    <tr>
+                        <td style="font-family:monospace">@r.Nombre</td>
+                        <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td style="text-align:right">@((r.Bytes / 1024d / 1024).ToString("N1")) MB</td>
+                        <td>@(r.Subido ? "Sí" : "Pendiente")</td>
+                        <td><MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => RestaurarAsync(r)">Restaurar</MudButton></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
 }
 
 @code {
@@ -132,6 +166,61 @@ else if (_p is not null)
         _certificados = Certificados.Listar();
         _impresoras = Impresion.ImpresorasInstaladas();
         _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None);
+        _respaldos = Respaldos.Listar();
+    }
+
+    private IReadOnlyList<RespaldoLocalDto> _respaldos = [];
+    private bool _respaldando;
+
+    private async Task RespaldarAsync()
+    {
+        _respaldando = true;
+        try
+        {
+            var creado = await Respaldos.RespaldarAhoraAsync(CancellationToken.None);
+            Avisos.Add($"Respaldo {creado.Nombre} creado. Se sube al servidor en la próxima sincronización.", Severity.Success);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Avisos.Add($"No se pudo respaldar: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _respaldando = false;
+            _respaldos = Respaldos.Listar();
+        }
+    }
+
+    private void AbrirCarpeta()
+    {
+        if (_respaldos.FirstOrDefault() is { } r)
+        {
+            Explorador.Abrir(Path.GetDirectoryName(r.Ruta)!);
+        }
+    }
+
+    private async Task RestaurarAsync(RespaldoLocalDto respaldo)
+    {
+        var confirmado = await Dialogos.ShowMessageBoxAsync("Restaurar respaldo",
+            $"Se reemplaza la base de esta caja por {respaldo.Nombre} ({respaldo.Fecha.ToLocalTime():dd/MM/yyyy HH:mm}). Lo hecho después de esa hora " +
+            "que no llegó al servidor se pierde. Antes se guarda una copia de la base actual. ¿Continuar?", yesText: "Restaurar", cancelText: "Cancelar");
+        if (confirmado != true)
+        {
+            return;
+        }
+
+        var resultado = await Respaldos.RestaurarAsync(respaldo.Ruta, CancellationToken.None);
+        await Almacen.RegistrarAuditoriaAsync("RestaurarRespaldo", "Caja", null, respaldo.Nombre, Sesion.Actual?.NombreUsuario, CancellationToken.None);
+        if (resultado.Exitoso)
+        {
+            await Dialogos.ShowMessageBoxAsync("Base restaurada", resultado.Valor!, yesText: "Entendido");
+        }
+        else
+        {
+            Avisos.Add(resultado.Error!, Severity.Error);
+        }
+
+        _respaldos = Respaldos.Listar();
     }
 
     private ParametrosCajaDto Crear() => new(

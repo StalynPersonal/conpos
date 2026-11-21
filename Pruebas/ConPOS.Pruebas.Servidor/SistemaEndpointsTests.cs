@@ -17,7 +17,7 @@ public sealed class SistemaEndpointsTests(ServidorPruebas servidor) : IClassFixt
         var estado = await cliente.GetFromJsonAsync<EstadoServidorResponse>(RutasApi.EstadoSistema);
 
         Assert.NotNull(estado);
-        Assert.Equal("0.1.0", estado.Version);
+        Assert.Equal(typeof(Program).Assembly.GetName().Version!.ToString(3), estado.Version); // la de Directory.Build.props
         Assert.Equal("0.1.0", estado.VersionMinimaCaja);
         Assert.Equal("Desarrollo", estado.Ambiente);
         Assert.True((DateTimeOffset.UtcNow - estado.HoraServidor).Duration() < TimeSpan.FromMinutes(1));

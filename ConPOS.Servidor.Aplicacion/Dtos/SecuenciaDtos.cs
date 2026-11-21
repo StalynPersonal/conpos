@@ -65,11 +65,13 @@ public sealed record AlertaSecuenciaDto(NivelAlerta Nivel, string Mensaje);
 
 // ---------- Caja ----------
 
-public sealed record AsignacionCajaDto(Guid Id, TipoComprobanteFiscal Tipo, long Desde, long Hasta, DateOnly Vencimiento);
+/// <param name="UltimaUsada">Último número que el servidor sabe usado (confirmado o informado en el latido).</param>
+public sealed record AsignacionCajaDto(Guid Id, TipoComprobanteFiscal Tipo, long Desde, long Hasta, DateOnly Vencimiento, long? UltimaUsada = null);
 
 public sealed record ParametroCajaDto(TipoComprobanteFiscal Tipo, bool Habilitado, int Cantidad, int Umbral);
 
-public sealed record SecuenciasCajaDto(IReadOnlyList<AsignacionCajaDto> Asignaciones, IReadOnlyList<ParametroCajaDto> Parametros);
+public sealed record SecuenciasCajaDto(
+    IReadOnlyList<AsignacionCajaDto> Asignaciones, IReadOnlyList<ParametroCajaDto> Parametros, Comun.Dominio.Sincronizacion.UltimosNumerosCaja? UltimosNumeros = null);
 
 public sealed record SolicitudSecuenciaDto(Guid SolicitudId, TipoComprobanteFiscal Tipo, long Restantes);
 

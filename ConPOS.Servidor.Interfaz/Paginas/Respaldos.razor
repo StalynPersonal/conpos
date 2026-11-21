@@ -1,0 +1,178 @@
+@page "/admin/respaldos"
+@attribute [Authorize(Policy = Permisos.AdminConfiguracion)]
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IRespaldoService Servicio
+
+<PageTitle>Respaldos · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Respaldos</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Copia diaria de la base de datos del servidor (pg_dump) y copias de la base de cada caja, que las cajas suben solas.
+    Configure una segunda carpeta en otro disco o fuera del equipo: si el disco del servidor falla, el respaldo sobrevive.
+</MudText>
+
+@if (_mensaje is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
+}
+
+@if (_resumen is { } r)
+{
+    @if (r.PgDump is null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3">
+            No se encontró pg_dump.exe en este equipo: instale las herramientas de línea de comandos de PostgreSQL o indique su ruta en
+            Respaldos:RutaPgDump (appsettings.json).
+        </MudAlert>
+    }
+    @if (r.Configuracion.UltimoError is { } fallo)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">El último intento falló (@r.Configuracion.UltimoIntento?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")): @fallo</MudAlert>
+    }
+
+    <MudGrid>
+        <MudItem xs="12" lg="5">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3">Respaldo automático</MudText>
+                <MudStack Spacing="2">
+                    <MudSwitch T="bool" @bind-Value="_f.Activo" Color="Color.Primary" Label="Respaldar todos los días" />
+                    <MudTimePicker @bind-Time="_f.Hora" Label="Hora" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_f.CarpetaPrincipal" Label="Carpeta del respaldo" Placeholder="@r.CarpetaEfectiva" Variant="Variant.Outlined"
+                                  HelperText="Vacía: la carpeta predeterminada del servidor" />
+                    <MudTextField @bind-Value="_f.CarpetaSecundaria" Label="Copia en otro disco o en la red" Placeholder="D:\Respaldos o \\nas\respaldos" Variant="Variant.Outlined" />
+                    <MudNumericField T="int" @bind-Value="_f.Dias" Label="Días que se conservan" Variant="Variant.Outlined" Min="1" Max="365" />
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RespaldarAsync" Disabled="_trabajando || r.PgDump is null"
+                                   StartIcon="@Icons.Material.Filled.Backup">Respaldar ahora</MudButton>
+                    </MudStack>
+                    @if (_trabajando)
+                    {
+                        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+                    }
+                    <MudText Typo="Typo.caption">
+                        Último respaldo correcto: @(r.Configuracion.UltimoExitoso?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "nunca")
+                        @(r.Configuracion.UltimoArchivo is { } u ? $" · {u}" : "")
+                    </MudText>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" lg="7">
+            <MudPaper Outlined="true" Class="mb-3">
+                <MudText Typo="Typo.h6" Class="pa-3">Base del servidor</MudText>
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Archivo</th><th>Fecha</th><th style="text-align:right">Tamaño</th><th></th></tr></thead>
+                    <tbody>
+                        @if (r.Servidor.Count == 0)
+                        {
+                            <tr><td colspan="4">Todavía no hay respaldos.</td></tr>
+                        }
+                        @foreach (var a in r.Servidor)
+                        {
+                            <tr>
+                                <td style="font-family:monospace">@a.Archivo</td>
+                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td style="text-align:right">@Tamano(a.Bytes)</td>
+                                <td><MudButton Size="Size.Small" Href="@Descarga(a.Archivo)" Target="_blank">Descargar</MudButton></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+            <MudPaper Outlined="true">
+                <MudText Typo="Typo.h6" Class="pa-3">Bases de las cajas</MudText>
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Caja</th><th>Archivo</th><th>Recibido</th><th style="text-align:right">Tamaño</th><th></th></tr></thead>
+                    <tbody>
+                        @if (r.Cajas.Count == 0)
+                        {
+                            <tr><td colspan="5">Las cajas suben su copia al sincronizar, una vez al día.</td></tr>
+                        }
+                        @foreach (var a in r.Cajas)
+                        {
+                            <tr>
+                                <td>Caja @a.NumeroCaja</td>
+                                <td style="font-family:monospace">@Path.GetFileName(a.Archivo)</td>
+                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td style="text-align:right">@Tamano(a.Bytes)</td>
+                                <td><MudButton Size="Size.Small" Href="@Descarga(a.Archivo)" Target="_blank">Descargar</MudButton></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private sealed class Formulario
+    {
+        public bool Activo { get; set; }
+        public TimeSpan? Hora { get; set; }
+        public string? CarpetaPrincipal { get; set; }
+        public string? CarpetaSecundaria { get; set; }
+        public int Dias { get; set; }
+    }
+
+    private ResumenRespaldosDto? _resumen;
+    private Formulario _f = new();
+    private bool _trabajando;
+    private string? _mensaje, _error;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _resumen = await Servicio.ObtenerAsync(CancellationToken.None);
+        var c = _resumen.Configuracion;
+        _f = new Formulario
+        {
+            Activo = c.Activo, Hora = c.Hora.ToTimeSpan(), CarpetaPrincipal = c.CarpetaPrincipal, CarpetaSecundaria = c.CarpetaSecundaria, Dias = c.DiasRetencion,
+        };
+    }
+
+    private static string Descarga(string archivo) => $"/respaldos/descargar?archivo={Uri.EscapeDataString(archivo)}";
+
+    private static string Tamano(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024d / 1024:N1} MB" : $"{bytes / 1024d:N0} KB";
+
+    private async Task GuardarAsync()
+    {
+        _error = _mensaje = null;
+        try
+        {
+            await Servicio.GuardarConfiguracionAsync(new GuardarConfiguracionRespaldoDto(
+                _f.Activo, TimeOnly.FromTimeSpan(_f.Hora ?? new TimeSpan(23, 0, 0)), _f.CarpetaPrincipal, _f.CarpetaSecundaria, _f.Dias), CancellationToken.None);
+            _mensaje = "Configuración guardada.";
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task RespaldarAsync()
+    {
+        _error = _mensaje = null;
+        _trabajando = true;
+        try
+        {
+            var archivo = await Servicio.RespaldarAhoraAsync(CancellationToken.None);
+            _mensaje = $"Respaldo {archivo.Archivo} creado ({Tamano(archivo.Bytes)}).";
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _trabajando = false;
+            await CargarAsync();
+        }
+    }
+}

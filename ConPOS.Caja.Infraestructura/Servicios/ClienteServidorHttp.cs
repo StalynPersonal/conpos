@@ -10,14 +10,29 @@ using ConPOS.Comun.Contratos.Secuencias;
 using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Sistema;
 using ConPOS.Comun.Contratos.Terminales;
+using ConPOS.Caja.Infraestructura.Configuracion;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace ConPOS.Caja.Infraestructura.Servicios;
 
-public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubicacion, ILogger<ClienteServidorHttp> logger)
+/// <remarks>
+/// El tiempo de espera va por llamada (el HttpClient no tiene límite propio): las consultas normales esperan
+/// <see cref="OpcionesCaja.TiempoEsperaSegundos"/>; la subida del respaldo, hasta <see cref="EsperaRespaldo"/>.
+/// </remarks>
+public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubicacion, ILogger<ClienteServidorHttp> logger, IOptions<OpcionesCaja>? opciones = null)
     : IClienteServidor
 {
     private const string SinConexion = "No se pudo conectar con el servidor. Revise la dirección y que el servidor esté encendido.";
+    public static readonly TimeSpan EsperaRespaldo = TimeSpan.FromMinutes(10);
+    private readonly TimeSpan _espera = TimeSpan.FromSeconds(opciones?.Value.TiempoEsperaSegundos ?? 30);
+
+    private CancellationTokenSource Limite(CancellationToken cancellationToken, TimeSpan? espera = null)
+    {
+        var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(espera ?? _espera);
+        return limite;
+    }
 
     public async Task<EstadoServidorResponse?> ObtenerEstadoAsync(CancellationToken cancellationToken)
     {
@@ -28,7 +43,8 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
 
         try
         {
-            return await http.GetFromJsonAsync<EstadoServidorResponse>(new Uri(servidor, RutasApi.EstadoSistema), cancellationToken);
+            using var limite = Limite(cancellationToken);
+            return await http.GetFromJsonAsync<EstadoServidorResponse>(new Uri(servidor, RutasApi.EstadoSistema), limite.Token);
         }
         catch (HttpRequestException ex)
         {
@@ -83,9 +99,14 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
     public Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken) =>
         ConTokenAsync<VentaDevolucionResponse>(HttpMethod.Get, $"{RutasApi.VentaPorENcf}/{Uri.EscapeDataString(encf)}", token, null, cancellationToken);
 
+    public Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken) =>
+        ConTokenAsync<string>(HttpMethod.Post, $"{RutasApi.RespaldoTerminal}?nombre={Uri.EscapeDataString(nombre)}", token,
+            new StreamContent(contenido), cancellationToken, sinCuerpo: true, espera: EsperaRespaldo);
+
     /// <summary>Llamada autenticada con el token de la caja. Un 401 se informa aparte para renovar el token.</summary>
     private async Task<ResultadoServidor<T>> ConTokenAsync<T>(
-        HttpMethod metodo, string ruta, string token, object? cuerpo, CancellationToken cancellationToken, bool sinCuerpo = false) where T : class
+        HttpMethod metodo, string ruta, string token, object? cuerpo, CancellationToken cancellationToken, bool sinCuerpo = false, TimeSpan? espera = null)
+        where T : class
     {
         if (ubicacion.Url is not { } servidor)
         {
@@ -99,10 +120,11 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
             solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             if (cuerpo is not null)
             {
-                solicitud.Content = JsonContent.Create(cuerpo);
+                solicitud.Content = cuerpo as HttpContent ?? JsonContent.Create(cuerpo);
             }
 
-            using var respuesta = await http.SendAsync(solicitud, cancellationToken);
+            using var limite = Limite(cancellationToken, espera);
+            using var respuesta = await http.SendAsync(solicitud, limite.Token);
             if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
             {
                 return new ResultadoServidor<T>(null, "El servidor no aceptó la credencial de la caja.", NoAutorizado: true);
@@ -140,7 +162,8 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
     {
         try
         {
-            using var respuesta = await http.PostAsJsonAsync(destino, cuerpo, cancellationToken);
+            using var limite = Limite(cancellationToken);
+            using var respuesta = await http.PostAsJsonAsync(destino, cuerpo, limite.Token);
             if (respuesta.IsSuccessStatusCode)
             {
                 return new ResultadoServidor<T>(await respuesta.Content.ReadFromJsonAsync<T>(cancellationToken), null);

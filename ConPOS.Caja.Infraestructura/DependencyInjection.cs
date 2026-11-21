@@ -26,8 +26,8 @@ public static class DependencyInjection
             opciones.UseSqlite($"Data Source={ruta}");
         });
 
-        services.AddHttpClient<IClienteServidor, ClienteServidorHttp>((proveedor, http) =>
-            http.Timeout = TimeSpan.FromSeconds(proveedor.GetRequiredService<IOptions<OpcionesCaja>>().Value.TiempoEsperaSegundos));
+        // Sin límite en el HttpClient: ClienteServidorHttp pone el tiempo de espera de cada llamada (la subida del respaldo tarda más).
+        services.AddHttpClient<IClienteServidor, ClienteServidorHttp>(http => http.Timeout = Timeout.InfiniteTimeSpan);
 
         services.AddSingleton<IProtectorDatos, ProtectorDatosDpapi>();
         services.AddSingleton<IUbicacionServidor, UbicacionServidor>();
@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddSingleton<IParametrosLocales, ParametrosLocalesSqlite>();
         services.AddSingleton<IAlmacenSincronizacion, AlmacenSincronizacion>();
         services.AddSingleton<IConsultasLocales, ConsultasLocales>();
+        services.AddSingleton<IRespaldoLocal, RespaldoLocalSqlite>();
         services.AddSingleton<IExploradorArchivos, ExploradorArchivosWindows>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
         services.AddSingleton<IClientesLocales, ClientesLocales>();
