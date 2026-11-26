@@ -19,8 +19,63 @@
 | 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | Completa |
 | 14 | Instaladores finales y despliegue: paquete 1.0.0, respaldos, restauración, actualizaciones | **Completa** |
 
-Las 14 fases del plan están completas. Lo que queda abierto está en las secciones "Pendiente" de cada fase,
-y la certificación ante la DGII la hace la empresa (ADR 0011).
+Las 14 fases del plan están completas. Lo que queda abierto está en "Pendientes" (abajo); el detalle de cada
+fase sigue en sus secciones.
+
+## Pendientes
+
+Lista única y vigente (21/11/2026). Reemplaza las listas de pendientes que tenía cada fase: lo que ya se resolvió
+en fases posteriores se quitó.
+
+### Antes de producción
+- **Certificación ante la DGII** (la hace la empresa): autorización como emisor electrónico, certificado digital y
+  set de pruebas en `certecf`.
+- **Confirmar con la DGII los puntos marcados "verificar":**
+  - Facturación electrónica (ADR 0011): rutas de los servicios, enlace del QR, plazos y respuesta del ANECF.
+  - Formatos 606 y 607 (ADR 0014): tipo de retención de ISR para informales, RNC en el E43, bienes vs. servicios.
+    Si el 607 sigue siendo obligatorio para los emisores electrónicos.
+  - Compras (ADR 0013): tabla de tipos de bienes y servicios del 606 y porcentajes de retención a informales.
+- **Probar la instalación en un equipo limpio con permisos de administrador:**
+  - `Instalar-Servidor.cmd`, con y sin PostgreSQL instalado.
+  - `ConPOS.Caja-win-Setup.exe` en Windows 10 sin WebView2.
+- **Probar la impresión térmica con la impresora real del negocio** (Configuración → Imprimir prueba). En este equipo
+  hay una EPSON TM-T a la que no se le envió nada.
+- **Certificado de firma de código del proveedor** (recomendado): sin él, Windows SmartScreen advierte al instalar.
+
+### Robustez
+- Una operación de caja que falla en el servidor con un error técnico (no de negocio) detiene la sincronización de
+  esa caja hasta corregirlo (ADR 0016). Conviene apartarla como rechazada para que no frene las demás.
+- Bloquear la emisión cuando el reloj de la caja está muy desfasado. Hoy solo se alerta en la pantalla Estado.
+- Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
+
+### Funciones
+- **Caja:**
+  - Alta de clientes sin conexión, con deduplicación por RNC o cédula.
+  - Suspender y recuperar una venta en curso.
+  - Elegir a qué facturas aplicar un abono (hoy, a las más antiguas).
+  - Anular cotizaciones.
+  - Pago a suplidores desde la caja como operación propia (hoy se registra como salida de efectivo y se clasifica
+    como gasto).
+- **Comprobantes:**
+  - Nota de débito (E33).
+  - Devoluciones de compra y notas de crédito o débito de suplidores.
+  - Enviar el PDF de la factura por correo.
+- **Panel:**
+  - Importar productos desde Excel.
+  - Costo y margen en la ficha de producto (ya están en los reportes).
+  - Gráficos en el dashboard y en los reportes. Filtro por sucursal.
+  - Configurar si se permite vender con existencia negativa (hoy siempre se permite y se alerta).
+- **Sincronización y configuración:**
+  - Los cambios de datos de la empresa y la sucursal no llegan a las cajas ya registradas: solo se envían al
+    registrar.
+  - Descuento máximo y tolerancia del cierre se configuran en cada caja. Pueden venir del servidor.
+- **Búsqueda en la caja:** SQLite ignora mayúsculas solo en letras sin tilde ("Ñ" y "ñ", "Á" y "á" no coinciden).
+
+### Decisiones tomadas en lugar de pendientes
+- El servicio del servidor sigue como LocalSystem en lugar de una cuenta dedicada: necesita la clave privada del
+  certificado de la DGII en el almacén del equipo (ADR 0016).
+- La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
+  dependen del usuario (ADR 0016).
 
 ## Fase 14 — qué quedó hecho
 
@@ -101,13 +156,6 @@ Decisiones en `ADR/0016-despliegue-respaldos-y-actualizaciones.md`. Guía para e
   - **No se ejecutó `Instalar-Servidor.cmd`:** la sesión no tenía permisos de administrador. Falta probarlo en un equipo
     limpio.
 
-## Pendiente de la fase 14
-
-- Probar `Instalar-Servidor.cmd` en un equipo limpio (con y sin PostgreSQL) y el `Setup.exe` en Windows 10 sin WebView2.
-- Certificado de firma de código del proveedor (sin él, SmartScreen advierte).
-- Un error técnico (no de negocio) en una operación detiene la cola de esa caja hasta corregirlo (ADR 0016).
-- Bloquear la emisión con el reloj muy desfasado (hoy solo se alerta).
-
 ## Fase 13 — qué quedó hecho
 
 Decisiones y mediciones en `ADR/0015-pruebas-de-integracion-y-concurrencia.md`.
@@ -153,12 +201,6 @@ Decisiones y mediciones en `ADR/0015-pruebas-de-integracion-y-concurrencia.md`.
   7 en vez de 4 y 2 en vez de −6.
 - Ejecución real: el servidor arranca y responde; la caja arranca con la búsqueda optimizada. Esta fase no trae
   migraciones.
-
-## Pendiente de la fase 13 para fases posteriores
-
-- Bloquear la emisión con el reloj muy desfasado (hoy solo se alerta).
-- Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
-- Escenario de restauración desde el respaldo local (fase 14).
 
 ## Fase 12 — qué quedó hecho
 
@@ -231,14 +273,6 @@ Decisiones en `ADR/0014-reportes.md`.
     encabezado repetido, aviso en rojo y totales. Ahí se vio que el valor más ancho de una columna salía recortado
     por un redondeo de punto flotante; se corrigió y quedó una prueba.
 
-## Pendiente de la fase 12 para fases posteriores
-
-- Verificar con la DGII el formato vigente del 606 y el 607:
-  - Tipo de retención para informales, RNC en el E43, bienes vs. servicios.
-  - Si el 607 aplica a emisores electrónicos.
-- Gráficos en el dashboard y en los reportes. Filtro por sucursal.
-- Costo y margen en la ficha de producto.
-
 ## Fase 11 — qué quedó hecho
 
 Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
@@ -296,13 +330,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - El servidor aplicó la migración `Compras` sobre la base de desarrollo.
   - `/admin/compras`, `/admin/suplidores` y `/admin/finanzas` responden (302 al inicio de sesión sin cookie).
   - La caja no cambió en esta fase.
-
-## Pendiente de la fase 11 para fases posteriores
-
-- Reporte 606 (fase 12) con los datos ya guardados.
-- Verificar con la DGII la tabla de tipos de bienes y servicios y los porcentajes de retención a informales.
-- Devoluciones de compra y notas de crédito o débito de suplidores.
-- Pago a suplidores desde la caja como operación propia.
 
 ## Fase 10 — qué quedó hecho
 
@@ -393,14 +420,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - Las consultas y réplicas nuevas responden 401 sin token y las páginas redirigen al login.
   - La caja de escritorio aplicó su migración.
 
-## Pendiente de la fase 10 para fases posteriores
-
-- Alta de clientes desde la caja sin conexión, con deduplicación por RNC o cédula.
-- Elegir a qué facturas aplicar un abono (hoy, a las más antiguas).
-- Anular cotizaciones.
-- Nota de débito (E33).
-- Compras, CxP y gastos (fase 11) y reportes (fase 12).
-
 ## Fase 9 — qué quedó hecho
 
 **Biblioteca fiscal (`ConPOS.Comun.Fiscal`)**
@@ -487,14 +506,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
     formato coinciden con lo implementado.
 - Las pruebas nunca usan los certificados de `documentacion/certificados/`: generan certificados
   autofirmados en memoria.
-
-## Pendiente de la facturación electrónica
-
-- **Certificación ante la DGII** (la hace la empresa): autorización como emisor, certificado digital y set de
-  pruebas en `certecf`. Antes de producción, confirmar los puntos "verificar" del ADR 0011 (rutas, QR, plazos
-  y respuesta del ANECF).
-- ~~E34 y venta a crédito~~: resuelto en la fase 10. E41 y E43 (fase 11).
-- Bloqueo de emisión por reloj desfasado; envío del PDF por correo; purga de los XML aceptados en la caja.
 
 ## Fase 8 — qué quedó hecho
 
@@ -583,12 +594,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - `/api/secuencias` responde 401 sin token y `/admin/secuencias` redirige al login.
   - La caja de escritorio arrancó y aplicó su migración en `C:\ProgramData\ConPOS\Caja\datos\caja.db`.
 
-## Pendiente de las secuencias para fases posteriores
-
-- ~~Envío del ANECF y estados fiscales~~: resuelto en la fase 9.
-- ~~E34 para devoluciones en la caja~~: resuelto en la fase 10. E41 y E43 emitidos desde el servidor (fase 11).
-- Bloquear la emisión si el reloj de la caja está muy desfasado (hoy solo se alerta).
-
 ## Fase 7 — qué quedó hecho
 
 **Servidor**
@@ -656,14 +661,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - **Fechas del día en el Dashboard:** las fechas con desfase −04:00 no se pueden escribir en PostgreSQL.
     Ahora el servidor normaliza a UTC.
   - **Resumen por caja:** la consulta no se traducía a SQL. Se reescribió.
-
-## Pendiente de la sincronización para fases posteriores
-
-- ~~Asignación de secuencias e-NCF en la sincronización~~: resuelto en la fase 8. ~~Estados fiscales hacia la caja~~: resuelto en la fase 9.
-- ~~Clientes, cotizaciones, devoluciones y abonos como operaciones nuevas del outbox~~: resuelto en la fase 10.
-- Configuración de la empresa y la sucursal hacia la caja. Hoy solo se envían al registrarla.
-- Purga de lo ya sincronizado en SQLite (retención).
-- Prueba con 4 cajas vendiendo el mismo producto sin conexión (fase 13).
 
 ## Fase 6 — qué quedó hecho
 
@@ -734,18 +731,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - **Error:** las líneas de firma del cuadre perdían sus espacios al partir el texto en palabras.
   - **Corrección:** ahora se escriben tal cual. Lo cubre una prueba.
 
-## Pendiente del POS para fases posteriores
-
-- ~~Catálogo, usuarios y existencias hacia la caja~~: resuelto en la fase 7.
-- ~~Asignación del e-NCF a cada venta~~: resuelto en la fase 8. ~~Firma, QR y código de seguridad en el ticket~~: resuelto en la fase 9.
-- ~~Venta a crédito, catálogo de clientes con lista de precios, cotizaciones, devoluciones, abonos y
-  conduces~~: resuelto en la fase 10.
-- Suspender y recuperar una venta en curso.
-- Los límites de operación (descuento máximo y tolerancia) son por caja. Más adelante pueden venir del
-  servidor.
-- Probar la impresión térmica con la impresora real del negocio. Hay una EPSON TM-T instalada en este
-  equipo; no se le envió nada para no imprimir sin aviso. Se prueba desde Configuración → Imprimir prueba.
-
 ## Fase 5 — qué quedó hecho
 
 **Dominio común** (`Inventario`)
@@ -793,12 +778,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
   - Las pantallas nuevas del panel se renderizan.
 - Ejecución real: el servidor creó las 6 tablas de inventario y la caja creó su base nueva y arrancó.
 
-## Pendiente del inventario para fases posteriores
-
-- Mostrar costo y margen en la ficha de producto y en los reportes (fase 12).
-- Las cajas reciben la existencia del servidor en la sincronización (fase 7).
-- Configurar si se permite vender con existencia negativa (hoy siempre se permite y se alerta).
-
 ## Fase 4 — qué quedó hecho
 
 **Dominio común** (`Catalogo`)
@@ -841,14 +820,6 @@ Decisiones en `ADR/0013-compras-cuentas-por-pagar-y-gastos.md`.
     unidad base.
   - Cada pantalla del panel se renderiza con la sesión del administrador.
 - Ejecución real: el servidor de desarrollo aplicó la migración y cargó las unidades y las listas.
-
-## Pendiente del catálogo para fases posteriores
-
-- Importar productos desde Excel (aparece en las maquetas).
-- Costo y margen por producto: dependen del costo promedio (fase 5, inventario).
-- Llevar el catálogo a las cajas (fase 7, sincronización). Por ahora las tablas locales existen pero
-  solo las llenan las pruebas.
-- La búsqueda en la caja (SQLite) solo ignora mayúsculas en letras sin tilde.
 
 ## Fase 3 — qué quedó hecho
 
@@ -920,11 +891,3 @@ para administradores y el servicio. README actualizado con PostgreSQL, primer us
   `ConPOS.Pruebas.Servidor` y `ConPOS.Pruebas.Integracion`.
 - Claves del proveedor y licencia de desarrollo (5 cajas): `C:\Users\scontreras\ConPOS-Proveedor\`.
   **La clave privada hay que respaldarla**: si se pierde, no se pueden emitir más licencias válidas.
-
-## Pendiente para fases posteriores
-
-- Sincronización de usuarios y roles después del registro (fase 7). Por ahora la caja solo tiene lo
-  descargado al registrarse.
-- Uso del PIN de supervisor en la caja (fases 6 y 10).
-- Serializar los registros de caja simultáneos y usar una cuenta de servicio dedicada (fase 15, ADR 0005).
-- `Setup.exe` sin firma de código (fase 14).

@@ -1,0 +1,541 @@
+================================================================================
+ CONPOS - MANUAL DE PRUEBAS PASO A PASO (CON DATOS DE EJEMPLO)
+================================================================================
+
+Para probar ConPOS en este equipo: se arranca el servidor y la caja, se cargan
+datos de una ferretería de ejemplo y se recorren las operaciones del día
+(ventas, crédito, cotizaciones, devoluciones, abonos, cierre, compras, gastos
+y reportes).
+
+En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
+anote el paso: es un posible error.
+
+Tiempo estimado: 1 hora y media la primera vez.
+
+Contenido
+  0. Antes de empezar
+  1. Arrancar el sistema
+  2. Configuración inicial del panel
+  3. Usuarios
+  4. Catálogos (categorías y marcas)
+  5. Productos
+  6. Inventario inicial
+  7. Clientes y suplidores
+  8. Secuencias e-NCF (comprobantes)
+  9. Registrar la caja
+ 10. Un día de ventas en la caja
+ 11. Revisar en el panel
+ 12. Compras, cuentas por pagar y gastos
+ 13. Reportes
+ 14. Respaldos
+ 15. Empezar de cero
+
+
+--------------------------------------------------------------------------------
+ 0. ANTES DE EMPEZAR
+--------------------------------------------------------------------------------
+
+Necesita:
+  - PostgreSQL encendido (servicio "postgresql-x64-18" en services.msc).
+  - El SDK de .NET 10 (ya está en este equipo).
+  - La licencia de desarrollo:
+      C:\Users\scontreras\ConPOS-Proveedor\licencia-desarrollo.conpos
+
+Se ejecutan DOS proyectos de la solución:
+  - ConPOS.Servidor.WebApi   -> servidor y panel (http://localhost:5080/admin)
+  - ConPOS.Caja.Escritorio   -> la caja (punto de venta)
+
+Nota sobre la facturación electrónica:
+  Sin un certificado digital instalado, las ventas se hacen igual, pero el
+  comprobante queda "pendiente de firma". El envío a la DGII está apagado por
+  defecto: no se envía nada real. Las pruebas con certificado van aparte.
+
+Nota sobre la impresora:
+  En la caja se usará el formato "No imprimir (PDF)" para no gastar papel.
+  Si quiere probar la impresora térmica, vea el paso 10.1.
+
+
+--------------------------------------------------------------------------------
+ 1. ARRANCAR EL SISTEMA
+--------------------------------------------------------------------------------
+
+Opción A - Visual Studio:
+  1. Clic derecho en la solución > Configurar proyectos de inicio.
+  2. Elija "Varios proyectos de inicio".
+  3. Ponga "Iniciar" en ConPOS.Servidor.WebApi (primero) y en
+     ConPOS.Caja.Escritorio.
+  4. Pulse F5.
+
+Opción B - Dos ventanas de PowerShell en la carpeta del proyecto:
+  Ventana 1:  dotnet run --project ConPOS.Servidor.WebApi
+  Ventana 2:  dotnet run --project ConPOS.Caja.Escritorio
+
+Debería ver:
+  - En el navegador, http://localhost:5080/admin lleva a la "Configuración
+    inicial" (la base de desarrollo todavía no tiene empresa).
+  - La caja abre en la pantalla "Registrar esta caja". Déjela abierta; se usa
+    en el paso 9.
+
+
+--------------------------------------------------------------------------------
+ 2. CONFIGURACIÓN INICIAL DEL PANEL
+--------------------------------------------------------------------------------
+
+2.1 En http://localhost:5080/admin complete:
+
+      Empresa ..................... Ferretería Demo SRL
+      RNC ......................... 130000001
+      Nombre comercial ............ Ferretería Demo
+      Dirección ................... Av. Duarte 100, Santo Domingo
+      Teléfono .................... 809-555-0100
+      Sucursal principal .......... Principal
+      Nombre del administrador .... Administrador Demo
+      Usuario ..................... admin
+      Contraseña .................. Admin12345
+
+    Debería ver: la pantalla de inicio de sesión. Entre con admin / Admin12345.
+
+2.2 Menú Configuración > Licencia > elija el archivo
+      C:\Users\scontreras\ConPOS-Proveedor\licencia-desarrollo.conpos
+
+    Debería ver: la licencia cargada, con 5 cajas.
+
+
+--------------------------------------------------------------------------------
+ 3. USUARIOS
+--------------------------------------------------------------------------------
+
+Menú Usuarios y permisos > Crear usuario:
+
+  Usuario    Nombre completo     Contraseña   Rol          PIN de supervisor
+  ---------  ------------------  -----------  -----------  -----------------
+  cajero1    Ana Cajera          Cajero123    Cajero       (vacío)
+  super1     Luis Supervisor     Super123     Supervisor   1234
+
+Debería ver: los dos usuarios activos en la lista.
+
+El cajero no puede aplicar descuentos, mover efectivo ni hacer devoluciones
+sin autorización. En esos casos la caja pide el PIN 1234 del supervisor.
+
+
+--------------------------------------------------------------------------------
+ 4. CATÁLOGOS
+--------------------------------------------------------------------------------
+
+Menú Catálogos. El sistema ya trae:
+  - Unidades: UND, M, PIE, LB, KG, GAL, FUNDA, CAJA, ROLLO, PAQ, PAR...
+  - Listas de precios: Detalle (predeterminada) y Mayorista.
+  - Categoría "General".
+
+4.1 Pestaña Categorías > agregue:
+      Herramientas, Construcción, Plomería, Fijaciones, Electricidad, Pinturas
+
+4.2 Pestaña Marcas > agregue (marcas inventadas para la prueba):
+      Ferrex, Tubotec, Lumina
+
+
+--------------------------------------------------------------------------------
+ 5. PRODUCTOS
+--------------------------------------------------------------------------------
+
+Menú Productos y precios > Nuevo producto. Los precios van CON ITBIS (18 %)
+y por unidad base. En "Precios", ponga el precio de la lista Detalle y, si la
+tabla lo indica, una segunda línea para la lista Mayorista.
+
+ Código   Cód. barras    Nombre                          Categoría     Unidad  Mín.  Detalle  Mayorista
+ -------  -------------  ------------------------------  ------------  ------  ----  -------  ---------
+ MAR-16   7460000000016  Martillo de uña 16 oz           Herramientas  UND     5     450.00   400.00
+ CEM-425  7460000000425  Cemento gris 42.5 kg            Construcción  FUNDA   20    650.00   610.00
+ VAR-38   7460000000038  Varilla corrugada 3/8" x 20'    Construcción  UND     30    380.00   350.00
+ TUB-12   7460000000012  Tubo PVC 1/2" x 19'             Plomería      UND     10    190.00   175.00
+ CLV-3    7460000000003  Clavo corriente 3" (libra)      Fijaciones    LB      20    85.00    -
+ CAB-12   7460000000120  Cable THHN #12 (metro)          Electricidad  M       100   35.00    -
+ PIN-BL   7460000000999  Pintura acrílica blanca         Pinturas      GAL     5     1,250.00 -
+ CIN-MT   7460000000005  Cinta métrica 5 m               Herramientas  UND     5     275.00   -
+ BOM-01   7460000000009  Bombillo LED 9W                 Electricidad  UND     10    95.00    -
+
+Además:
+  - MAR-16: marca Ferrex. TUB-12: marca Tubotec. BOM-01: marca Lumina.
+  - CEM-425: en la lista Detalle, "Agregar escalón": desde 10 unidades,
+    precio 620.00, etiqueta "Por volumen".
+  - CLV-3: "Agregar presentación": unidad CAJA, cantidad 50 (1 caja = 50 lb).
+  - CAB-12: "Agregar presentación": unidad ROLLO, cantidad 100 (1 rollo = 100 m).
+
+Debería ver:
+  - Los 9 productos en la lista.
+  - En la ficha de CEM-425, el botón "Calcular": 12 fundas a Detalle dan
+    620 x 12 = 7,440.00 (precio por volumen).
+
+
+--------------------------------------------------------------------------------
+ 6. INVENTARIO INICIAL
+--------------------------------------------------------------------------------
+
+Menú Inventario > pestaña Ajuste. Para cada producto: elija el producto y el
+almacén principal, marque "Entrada (+)", escriba la cantidad, el costo
+unitario SIN ITBIS y el motivo "Inventario inicial". Pulse "Registrar ajuste".
+
+  Producto   Cantidad   Costo unitario
+  --------   --------   --------------
+  MAR-16        30          280.00
+  CEM-425      100          500.00
+  VAR-38       200          260.00
+  TUB-12        60          120.00
+  CLV-3        200           55.00     (200 libras)
+  CAB-12       500           22.00     (500 metros)
+  PIN-BL        15          800.00
+  CIN-MT        25          160.00
+  BOM-01         4           55.00     (a propósito, por debajo del mínimo de 10)
+
+Debería ver:
+  - En la pestaña Existencias, las cantidades y el valor de cada producto
+    (por ejemplo, CEM-425: 100 x 500 = 50,000.00).
+  - Con el filtro "Bajo mínimo", solo BOM-01.
+  - En "Kárdex" de cualquier producto, el movimiento de entrada.
+
+
+--------------------------------------------------------------------------------
+ 7. CLIENTES Y SUPLIDORES
+--------------------------------------------------------------------------------
+
+7.1 Menú Clientes > Nuevo cliente:
+
+  a) Constructora del Este SRL
+       RNC 131000077 - Comprobante E31 (Crédito fiscal)
+       Lista de precios: Mayorista
+       Crédito habilitado: sí - Límite 50,000.00 - Plazo 30 días
+       Teléfono 809-555-0200
+
+  b) Juan Pérez
+       Cédula 00112345678 - Comprobante E32 (Consumo)
+       Sin lista de precios - Sin crédito
+
+7.2 Menú Suplidores > Nuevo suplidor:
+
+  a) Distribuidora Central SRL
+       RNC 101234567 - Plazo de crédito 30 días - Formal (no informal)
+
+  b) (Opcional) Pedro Bloques
+       Cédula 00198765432 - Informal
+       El E41 a informales necesita el certificado del servidor; sin él, la
+       recepción con E41 dará un aviso. Es lo esperado.
+
+
+--------------------------------------------------------------------------------
+ 8. SECUENCIAS e-NCF (COMPROBANTES)
+--------------------------------------------------------------------------------
+
+Menú Secuencias e-NCF > pestaña "Rangos autorizados" > Registrar rango:
+
+  Tipo de comprobante        Desde   Hasta     Fecha de vencimiento
+  -------------------------  ------  --------  --------------------
+  E32 Consumo                1       100000    31/12/2027
+  E31 Crédito fiscal         1       10000     31/12/2027
+  E34 Nota de crédito        1       1000      31/12/2027
+
+En la vida real estos rangos los autoriza la DGII; aquí son de prueba.
+
+Debería ver: los tres rangos con todos sus números disponibles. Al
+sincronizar, la caja recibe un bloque de cada tipo: 500 de E32, 100 de E31
+y 50 de E34.
+
+
+--------------------------------------------------------------------------------
+ 9. REGISTRAR LA CAJA
+--------------------------------------------------------------------------------
+
+9.1 Panel > Cajas y sincronización > elija la sucursal "Principal" > botón
+    "Generar código de registro". Copie el código (vale 24 horas).
+
+9.2 En la caja, pantalla "Registrar esta caja":
+      Servidor: http://localhost:5080
+      Código:   (el copiado)
+
+    Debería ver: la pantalla de inicio de sesión de la caja.
+
+9.3 Entre con super1 / Super123 (supervisor). Vaya a Configuración:
+      - Formato predeterminado: "No imprimir (PDF)".
+      - Guarde.
+
+9.4 Pulse el botón de sincronizar (arriba a la derecha, "Pendientes: 0").
+
+    Debería ver:
+      - Que dice "Sincronizada".
+      - En la pantalla Estado, los e-NCF disponibles: E32 500, E31 100, E34 50.
+
+9.5 Salga (botón Salir) y entre con cajero1 / Cajero123.
+
+
+--------------------------------------------------------------------------------
+ 10. UN DÍA DE VENTAS EN LA CAJA (con cajero1)
+--------------------------------------------------------------------------------
+
+Atajos del punto de venta:
+  F2 buscar · F3 cliente · F4 descuento · F6 cotizar · F7 movimiento de caja
+  F8 cargar cotización · F9 ventas del turno · F10 cerrar turno · F12 cobrar
+
+10.1 (Opcional) Impresora térmica
+     Requiere entrar como super1 en Configuración: elija la impresora, ponga
+     42 caracteres por línea y pulse "Imprimir prueba". Para el resto del
+     manual, deje "No imprimir (PDF)".
+
+10.2 APERTURA
+     Fondo inicial: 2,000.00
+     Debería ver: el punto de venta con "Turno abierto" arriba.
+
+10.3 VENTA 1 - Contado, consumidor final, con fracciones
+     - Busque MAR-16 (o escanee/escriba 7460000000016), cantidad 2 > Agregar.
+     - Busque CLV-3, cantidad 3.5, unidad LB > Agregar.
+     - F12 Cobrar > Efectivo, recibido 1,500.00.
+     Debería ver:
+       Total 1,197.50 (2 x 450 + 3.5 x 85) y cambio 302.50.
+       La venta queda como C1-000001 con un e-NCF E32 (E320000000001).
+
+10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
+     - F3 > busque "Constructora" > Aceptar. Debe salir comprobante E31.
+     - CEM-425, cantidad 12 > Agregar.
+     - F12 > Tarjeta 5,000.00 (referencia 123456) + Transferencia 2,320.00
+       (referencia TR-001).
+     Debería ver: precio 610.00 (lista Mayorista) y total 7,320.00. e-NCF E31.
+
+10.5 VENTA 3 - A crédito con conduce de despacho
+     - F3 > Constructora del Este.
+     - VAR-38, cantidad 20 > Agregar (total 20 x 350 = 7,000.00).
+     - F12 > "+ Crédito" por 7,000.00. Debe mostrar el crédito disponible
+       (50,000.00).
+     - Marque "El cliente no se lleva todo: generar conduce". Se lleva 5;
+       quedan 15 por entregar. Destino: Obra, dirección "Calle 5, Los Mina",
+       contacto "Maestro Ramón".
+     Debería ver: la venta a crédito y el conduce generados.
+
+10.6 VENTA 4 - Descuento que necesita supervisor
+     - F3 > Juan Pérez.
+     - PIN-BL, cantidad 1.
+     - F4 Descuento 15 %. El cajero no tiene permiso: pide el PIN.
+       Escriba 1234.
+     - F12 > Efectivo, use "Exacto".
+     Debería ver: total 1,062.50 (1,250 - 15 %).
+
+10.7 COTIZACIÓN Y SU FACTURACIÓN
+     - F3 > Juan Pérez. Agregue CIN-MT cantidad 2 y CAB-12 cantidad 10 (metros).
+     - F6 Cotizar.
+     Debería ver: una cotización por 900.00 (550 + 350) con su número y
+     vigencia de 15 días.
+     - F8 Cargar cotización > elija la recién hecha.
+     - F12 > Efectivo, recibido 1,000.00.
+     Debería ver: cambio 100.00. En el menú Cotizaciones aparece "Facturada".
+
+10.8 DEVOLUCIÓN (nota de crédito E34)
+     - Menú Devoluciones > busque C1-000001 (la venta 1).
+     - Devuelva 1 martillo (MAR-16). Motivo "Mango defectuoso".
+       Reembolso: Efectivo. PIN de supervisor: 1234.
+     Debería ver: la devolución por 450.00 con su e-NCF E34
+     (E340000000001), que referencia el e-NCF de la venta 1. No deja devolver
+     más de lo vendido.
+
+10.9 ABONO A CRÉDITO
+     - Menú Cobros > busque "Constructora".
+     Debería ver: la factura de la venta 3 con saldo 7,000.00.
+     - Monto del abono 3,000.00 > Efectivo > Registrar abono.
+     Debería ver: recibo de ingreso (no es comprobante fiscal) y saldo 4,000.00.
+
+10.10 MOVIMIENTOS DE EFECTIVO
+     F7 (o menú Movimientos):
+       - Salida 500.00, motivo "Botellones de agua" (pide PIN 1234).
+       - Retiro 2,000.00, motivo "Retiro de mediodía" (pide PIN 1234).
+     La salida llegará al panel como un gasto "por clasificar" (paso 12.4).
+
+10.11 SIN CONEXIÓN
+     - Detenga el servidor (cierre la ventana 1 o pare ConPOS.Servidor.WebApi
+       en Visual Studio).
+     Debería ver: arriba "Sin conexión".
+     - Venda 1 BOM-01 en efectivo exacto (95.00).
+     Debería ver: la venta se hace igual y el contador "Pendientes" sube.
+     - Arranque el servidor de nuevo y pulse sincronizar.
+     Debería ver: "Pendientes: 0".
+
+10.12 REPORTES DE LA CAJA
+     Menú Reportes > Hoy:
+       - Ventas por día: 6 ventas.
+       - Ventas por forma de pago: el efectivo sin contar el cambio dado.
+     Debería ver: el aviso "Solo esta caja". Pruebe "Excel" y "PDF": se
+     guardan en Documentos\ConPOS\Reportes; "Abrir" los muestra.
+
+10.13 CIERRE DE TURNO
+     F10. Si hizo exactamente los pasos anteriores, el efectivo esperado debe
+     ser 5,305.00:
+
+        Fondo inicial ........................  2,000.00
+      + Venta 1 (efectivo, sin el cambio) ....  1,197.50
+      + Venta 4 ..............................  1,062.50
+      + Cotización facturada .................    900.00
+      + Venta sin conexión ...................     95.00
+      + Abono ................................  3,000.00
+      - Reembolso de la devolución ...........    450.00
+      - Salida (agua) ........................    500.00
+      - Retiro ...............................  2,000.00
+        Esperado .............................  5,305.00
+
+     Prueba de diferencia: cuente 5,200.00.
+     Debería ver: una diferencia de -105.00. Como supera la tolerancia
+     (50.00), pide motivo y PIN del supervisor.
+     Cierre el turno.
+
+     Si el esperado no da 5,305.00, anote la diferencia: puede ser un error,
+     o un paso que se hizo distinto.
+
+     Al terminar, sincronice una vez más.
+
+
+--------------------------------------------------------------------------------
+ 11. REVISAR EN EL PANEL (como admin)
+--------------------------------------------------------------------------------
+
+11.1 Ventas
+     - Pestaña Ventas: las 6 ventas de la Caja 1.
+     - Pestaña Devoluciones: la de 450.00.
+     - Pestaña Cotizaciones: la cotización facturada.
+
+11.2 Inventario > Existencias
+     Debería ver:
+       MAR-16 29      CEM-425 88     VAR-38 180     TUB-12 60     CLV-3 196.5
+       CAB-12 490     PIN-BL 14      CIN-MT 23      BOM-01 3
+     BOM-01 aparece con el filtro "Bajo mínimo". El kárdex de MAR-16 muestra
+     la entrada, la venta y la devolución.
+
+11.3 Despachos
+     - El conduce de la venta 3 con 15 varillas pendientes.
+     - Registre una entrega de 10 (quién recibe: "Maestro Ramón").
+     Debería ver: el conduce sigue abierto con 5 pendientes.
+     - Entregue "Todo lo pendiente".
+     Debería ver: el conduce cerrado.
+
+11.4 Finanzas > Cuentas por cobrar
+     Debería ver: Constructora del Este con saldo 4,000.00 en "Por vencer" y
+     el abono de 3,000.00 en "Abonos recientes".
+
+11.5 Facturación electrónica > Comprobantes
+     Debería ver: los comprobantes de las ventas y de la nota de crédito.
+     Sin certificado quedan pendientes de firma; es lo esperado.
+
+11.6 Cajas y sincronización
+     Debería ver: la Caja 1 con su última sincronización y 0 pendientes.
+     Secuencias e-NCF > Asignaciones: los números usados por la caja.
+
+
+--------------------------------------------------------------------------------
+ 12. COMPRAS, CUENTAS POR PAGAR Y GASTOS (panel)
+--------------------------------------------------------------------------------
+
+12.1 Orden de compra
+     Compras > pestaña Órdenes de compra > Nueva orden:
+       Suplidor Distribuidora Central SRL
+       Agregue CEM-425, cantidad 50, costo esperado 520.00
+       Crear orden
+     Debería ver: la orden OC-000001 pendiente por 26,000.00.
+
+12.2 Recepción con diferencia (debe rechazarla)
+     Pestaña Recibir mercancía:
+       Suplidor Distribuidora Central SRL - Orden OC-000001 (se cargan las líneas)
+       Comprobante "NCF del suplidor": B0100000001
+       Condición: Crédito
+       Cambie la cantidad a 55 > Registrar recepción
+     Debería ver: un error que dice que difiere de la orden y pide autorización.
+
+12.3 Recepción correcta
+     Vuelva la cantidad a 50 > Registrar recepción.
+     Debería ver:
+       - Recepción RC-000001 por 30,680.00 (26,000 + 18 % de ITBIS).
+       - La orden pasa a recibida.
+       - En Inventario, CEM-425 sube a 138 y su costo promedio queda en
+         unos 507.25 ((88 x 500 + 50 x 520) / 138).
+
+12.4 Cuentas por pagar y pago
+     Finanzas > pestaña Cuentas por pagar:
+     Debería ver: la factura B0100000001 por 30,680.00, que vence en 30 días.
+     - Registrar pago: Distribuidora Central, 10,000.00, Transferencia,
+       referencia TR-500.
+     Debería ver: el saldo baja a 20,680.00.
+
+12.5 Gastos
+     Finanzas > pestaña Gastos:
+     a) La salida de la caja (500.00, "Botellones de agua") aparece resaltada
+        "Por clasificar" > Clasificar:
+          Categoría Agua - Proveedor "Agua Planeta" - Comprobante "Sin
+          comprobante" - Subtotal 500.00 - Guardar.
+     b) Registrar gasto:
+          Categoría Energía eléctrica - Descripción "Luz de noviembre" -
+          NCF del proveedor B0100000777 - Subtotal 4,500.00 - ITBIS 810.00 -
+          Forma de pago Transferencia - Guardar.
+     Debería ver: el resumen por categoría con Agua 500.00 y Energía
+     eléctrica 5,310.00.
+
+
+--------------------------------------------------------------------------------
+ 13. REPORTES (panel > Reportes)
+--------------------------------------------------------------------------------
+
+Elija cada reporte con "Hoy" y pulse "Ver". Pruebe también Excel y PDF.
+
+  - Ventas por producto: CEM-425 con 12 fundas y su costo, ganancia y margen.
+    MAR-16 con cantidad neta 1 (2 vendidos - 1 devuelto).
+  - Detalle vs. mayor: ventas a la lista Detalle y a la Mayorista por separado.
+  - Ventas por forma de pago: efectivo, tarjeta, transferencia y crédito, y
+    la devolución en efectivo.
+  - Cierres de caja: el turno con esperado 5,305.00, contado 5,200.00 y
+    diferencia -105.00.
+  - Inventario valorizado y Stock mínimo y reposición: BOM-01 en reposición.
+  - Compras por suplidor: la recepción de Distribuidora Central.
+  - Cuentas por cobrar, Cuentas por pagar y Gastos: lo de los pasos 11 y 12.
+  - Sincronización de cajas: la Caja 1 al día.
+
+Formatos de la DGII (tarjeta a la izquierda): elija el año y el mes actuales.
+  - 606: debería traer la compra B0100000001 y el gasto B0100000777.
+  - 607: debería traer las ventas con e-NCF y la nota de crédito.
+  Son archivos de texto para la herramienta de la DGII.
+
+
+--------------------------------------------------------------------------------
+ 14. RESPALDOS
+--------------------------------------------------------------------------------
+
+14.1 Panel > Respaldos:
+     - Carpeta secundaria: por ejemplo C:\Temp\RespaldosConPOS > Guardar.
+     - "Respaldar ahora".
+     Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
+     copia en la carpeta secundaria.
+
+14.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
+     - Debería ver: al menos el respaldo hecho al cerrar el turno.
+     - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
+       "Bases de las cajas".
+
+14.3 (Avanzado, opcional) Restaurar la caja
+     - En Configuración > Respaldos, pulse "Restaurar" en el respaldo más
+       reciente y confirme.
+     - Cierre y abra la caja. Arriba aparece el aviso "se restauró desde un
+       respaldo".
+     - Intente vender: no lo deja.
+     - Sincronice: ya deja vender, y el siguiente e-NCF no repite ninguno de
+       los ya usados.
+
+
+--------------------------------------------------------------------------------
+ 15. EMPEZAR DE CERO
+--------------------------------------------------------------------------------
+
+ATENCIÓN: esto borra TODOS los datos de prueba.
+
+  1. Cierre la caja y detenga el servidor.
+  2. Caja: borre la carpeta C:\ProgramData\ConPOS\Caja (base y respaldos
+     locales).
+  3. Servidor: borre la base de datos de desarrollo de PostgreSQL. Use la
+     base indicada en la cadena de conexión de los user-secrets de
+     ConPOS.Servidor.WebApi:
+       - con pgAdmin: clic derecho en la base > Delete; o
+       - con psql:  DROP DATABASE <nombre_de_la_base>;
+     Al arrancar de nuevo, el servidor la crea vacía.
+  4. Si quiere, borre también C:\ProgramData\ConPOS\Servidor\respaldos.
+  5. Vuelva al paso 1.
+
+================================================================================
