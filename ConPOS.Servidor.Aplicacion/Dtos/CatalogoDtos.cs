@@ -34,6 +34,12 @@ public sealed record ConversionDto(Guid UnidadId, decimal Factor, string? Codigo
 
 public sealed record PrecioDto(Guid ListaPrecioId, decimal CantidadMinima, decimal Precio, string? Etiqueta);
 
+/// <param name="Cantidad">Unidades base del componente por cada unidad del kit.</param>
+public sealed record ComponenteDto(Guid ProductoId, decimal Cantidad);
+
+/// <param name="Existencia">Existencia del componente sumando todos los almacenes.</param>
+public sealed record ComponenteDetalleDto(Guid ProductoId, string Codigo, string Nombre, string Unidad, decimal Cantidad, decimal Existencia);
+
 /// <summary>Datos completos para crear o actualizar un producto (datos, conversiones y precios en una sola operación).</summary>
 public sealed record GuardarProductoDto(
     string Codigo,
@@ -46,7 +52,8 @@ public sealed record GuardarProductoDto(
     TasaItbis TasaItbis,
     decimal StockMinimo,
     IReadOnlyList<ConversionDto> Conversiones,
-    IReadOnlyList<PrecioDto> Precios);
+    IReadOnlyList<PrecioDto> Precios,
+    IReadOnlyList<ComponenteDto>? Componentes = null);
 
 public sealed record ProductoDetalleDto(
     Guid Id,
@@ -63,7 +70,10 @@ public sealed record ProductoDetalleDto(
     long ChangeVersion,
     DateTimeOffset? ModificadoEn,
     IReadOnlyList<ConversionDto> Conversiones,
-    IReadOnlyList<PrecioDto> Precios);
+    IReadOnlyList<PrecioDto> Precios,
+    bool EsKit = false,
+    IReadOnlyList<ComponenteDetalleDto>? Componentes = null,
+    decimal? DisponibleKit = null);
 
 public sealed record SimularPrecioDto(Guid ProductoId, decimal Cantidad, Guid UnidadId, Guid? ListaClienteId);
 

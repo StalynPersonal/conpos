@@ -25,4 +25,7 @@ public sealed class MovimientoInventarioLocal
     public DateTimeOffset Fecha { get; set; }
     public bool Sincronizado { get; set; }
     public DateTimeOffset? SincronizadoEn { get; set; }
+
+    /// <summary>Línea del kit que originó este movimiento de componente (fase 16); null en productos simples.</summary>
+    public Guid? OrigenLineaId { get; set; }
 }

@@ -99,6 +99,7 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
         db.Productos
             .Include(p => p.Conversiones.Where(c => !c.Eliminado))
             .Include(p => p.Precios.Where(x => !x.Eliminado))
+            .Include(p => p.Componentes.Where(c => !c.Eliminado))
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id && !p.Eliminado, cancellationToken);
 
@@ -115,6 +116,24 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
             .ToDictionaryAsync(p => p.Id, p => (p.Codigo, p.Nombre), cancellationToken);
 
     public void Agregar(Producto producto) => db.Productos.Add(producto);
+
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ComponenteKit>>> ObtenerComponentesAsync(
+        IReadOnlyCollection<Guid> kitIds, CancellationToken cancellationToken) =>
+        (await db.ComponentesKit.AsNoTracking()
+            .Where(c => kitIds.Contains(c.KitId) && !c.Eliminado && db.Productos.Any(p => p.Id == c.KitId && p.EsKit))
+            .ToListAsync(cancellationToken))
+        .GroupBy(c => c.KitId)
+        .ToDictionary(g => g.Key, g => (IReadOnlyList<ComponenteKit>)g.OrderBy(c => c.ComponenteId).ToList());
+
+    public Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken) =>
+        db.Productos.AnyAsync(p => p.Id == productoId && p.EsKit, cancellationToken);
+
+    public Task<string?> KitQueLoUsaAsync(Guid productoId, CancellationToken cancellationToken) =>
+        (from c in db.ComponentesKit
+         where c.ComponenteId == productoId && !c.Eliminado
+         join p in db.Productos on c.KitId equals p.Id
+         where p.EsKit && !p.Eliminado
+         select p.Nombre).FirstOrDefaultAsync(cancellationToken);
 
     private static string EscaparLike(string texto) =>
         texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");

@@ -13,6 +13,7 @@ public sealed class ProductoService(
     ICategoriaRepository categorias,
     IMarcaRepository marcas,
     IListaPrecioRepository listas,
+    IInventarioRepository inventario,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<GuardarProductoDto> validador) : IProductoService
 {
@@ -44,14 +45,39 @@ public sealed class ProductoService(
     public async Task<ProductoDetalleDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken)
     {
         var p = await productos.ObtenerPorIdAsync(id, cancellationToken);
-        return p is null
-            ? null
-            : new ProductoDetalleDto(
-                p.Id, p.Codigo, p.CodigoBarras, p.Nombre, p.Descripcion, p.CategoriaId, p.MarcaId, p.UnidadBaseId,
-                p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.ModificadoEn ?? p.CreadoEn,
-                p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
-                p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
-                    .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList());
+        if (p is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<ComponenteDetalleDto> componentes = [];
+        decimal? disponible = null;
+        if (p.EsKit)
+        {
+            var ids = p.ComponentesVigentes().Select(c => c.ComponenteId).ToList();
+            var nombres = await productos.ObtenerNombresAsync(ids, cancellationToken);
+            var existencias = await inventario.ObtenerCantidadesTotalesAsync(ids, cancellationToken);
+            var codigosUnidades = (await unidades.ListarAsync(true, cancellationToken)).ToDictionary(u => u.Id, u => u.Codigo);
+            var lista = new List<ComponenteDetalleDto>();
+            foreach (var c in p.ComponentesVigentes())
+            {
+                var unidad = (await productos.ObtenerPorIdAsync(c.ComponenteId, cancellationToken))?.UnidadBaseId;
+                lista.Add(new ComponenteDetalleDto(c.ComponenteId, nombres.GetValueOrDefault(c.ComponenteId).Codigo ?? "—",
+                    nombres.GetValueOrDefault(c.ComponenteId).Nombre ?? "—", unidad is { } u ? codigosUnidades.GetValueOrDefault(u, "—") : "—",
+                    c.Cantidad, existencias.GetValueOrDefault(c.ComponenteId)));
+            }
+
+            componentes = lista;
+            disponible = InventarioKits.Disponible(lista.Select(c => (c.Existencia, c.Cantidad)));
+        }
+
+        return new ProductoDetalleDto(
+            p.Id, p.Codigo, p.CodigoBarras, p.Nombre, p.Descripcion, p.CategoriaId, p.MarcaId, p.UnidadBaseId,
+            p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.ModificadoEn ?? p.CreadoEn,
+            p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
+            p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
+                .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
+            p.EsKit, componentes, disponible);
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
@@ -62,6 +88,7 @@ public sealed class ProductoService(
         var producto = new Producto(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId,
             dto.MarcaId, dto.UnidadBaseId, dto.TasaItbis, dto.StockMinimo);
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
+        await AplicarComponentesAsync(producto, dto, nuevo: true, cancellationToken);
 
         productos.Agregar(producto);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
@@ -80,6 +107,7 @@ public sealed class ProductoService(
         await ValidarReferenciasAsync(dto, id, cancellationToken);
         producto.Actualizar(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId, dto.MarcaId, dto.TasaItbis, dto.StockMinimo);
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
+        await AplicarComponentesAsync(producto, dto, nuevo: false, cancellationToken);
 
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
@@ -142,6 +170,46 @@ public sealed class ProductoService(
                 throw new DominioException("Una de las unidades no existe.");
             }
         }
+    }
+
+    /// <summary>
+    /// Kits (fase 16). Reglas: un kit no contiene kits (ni a sí mismo); sus componentes existen y están activos; un producto
+    /// que es componente de otro kit no puede ser kit; y para convertir en kit un producto con existencia, primero se
+    /// ajusta a cero (después ya no se puede: un kit no lleva inventario propio).
+    /// </summary>
+    private async Task AplicarComponentesAsync(Producto producto, GuardarProductoDto dto, bool nuevo, CancellationToken cancellationToken)
+    {
+        var datos = (dto.Componentes ?? []).Select(c => new DatosComponente(c.ProductoId, c.Cantidad)).ToList();
+        if (datos.Count > 0)
+        {
+            foreach (var dato in datos)
+            {
+                var componente = await productos.ObtenerPorIdAsync(dato.ComponenteId, cancellationToken)
+                    ?? throw new DominioException("Uno de los componentes del kit no existe.");
+                if (componente.EsKit)
+                {
+                    throw new DominioException($"\"{componente.Nombre}\" es un kit: un kit no puede contener otro kit.");
+                }
+
+                if (!componente.Activo)
+                {
+                    throw new DominioException($"El componente \"{componente.Nombre}\" está inactivo.");
+                }
+            }
+
+            if (!nuevo && await productos.KitQueLoUsaAsync(producto.Id, cancellationToken) is { } kit)
+            {
+                throw new DominioException($"Este producto es componente del kit \"{kit}\": un kit no puede contener otro kit.");
+            }
+
+            if (!nuevo && !producto.EsKit
+                && (await inventario.ObtenerCantidadesTotalesAsync([producto.Id], cancellationToken)).GetValueOrDefault(producto.Id) != 0)
+            {
+                throw new DominioException("El producto tiene existencia: ajústela a cero antes de convertirlo en kit (un kit no lleva inventario propio).");
+            }
+        }
+
+        producto.DefinirComponentes(datos);
     }
 
     private async Task AplicarConversionesYPreciosAsync(Producto producto, GuardarProductoDto dto, CancellationToken cancellationToken)

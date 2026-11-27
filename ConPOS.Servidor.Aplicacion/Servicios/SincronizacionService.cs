@@ -1,3 +1,4 @@
+using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Despachos;
@@ -36,6 +37,7 @@ public sealed class SincronizacionService(
     IConduceRepository conduces,
     IComprasRepository compras,
     IPromocionRepository promociones,
+    IInventarioRepository inventario,
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -272,12 +274,28 @@ public sealed class SincronizacionService(
             await RegistrarCreditoAsync(venta, cancellationToken);
         }
 
-        // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007).
+        // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007). Un kit mueve sus
+        // componentes, con un Id determinístico por línea y componente (ADR 0018).
+        var kits = await productos.ObtenerComponentesAsync(venta.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
         foreach (var linea in venta.Lineas)
         {
+            var referencia = $"Venta {venta.NumeroTexto}";
+            if (kits.TryGetValue(linea.ProductoId, out var componentes))
+            {
+                foreach (var componente in componentes)
+                {
+                    await motor.AplicarAsync(new MovimientoInventario(
+                        InventarioKits.IdMovimiento(linea.Id, componente.ComponenteId), componente.ComponenteId, almacenId, TipoMovimiento.Venta,
+                        linea.CantidadBase * componente.Cantidad, null, $"{referencia} (kit {linea.Codigo})", null, venta.Fecha, venta.Usuario, terminal.Id,
+                        linea.Id), cancellationToken);
+                }
+
+                continue;
+            }
+
             await motor.AplicarAsync(new MovimientoInventario(
                 linea.Id, linea.ProductoId, almacenId, TipoMovimiento.Venta, linea.CantidadBase, null,
-                $"Venta {venta.NumeroTexto}", null, venta.Fecha, venta.Usuario, terminal.Id), cancellationToken);
+                referencia, null, venta.Fecha, venta.Usuario, terminal.Id), cancellationToken);
         }
 
         return venta.Id;
@@ -448,12 +466,35 @@ public sealed class SincronizacionService(
         asignacion.RegistrarUso(secuencia);
         devoluciones.Agregar(devolucion);
 
+        var kitsDevueltos = await productos.ObtenerComponentesAsync(devolucion.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
         foreach (var linea in devolucion.Lineas)
         {
+            var referencia = $"Devolución {devolucion.NumeroTexto} (venta {devolucion.NumeroVenta})";
+            var vendida = venta.Lineas.First(l => l.Id == linea.LineaVentaId);
+
+            // Un kit reingresa los componentes que salieron con esa venta, en proporción a lo devuelto (si el kit cambió
+            // después, vuelve lo que realmente se entregó). Sin esos movimientos, los componentes actuales.
+            var salidas = await inventario.MovimientosDeLineaAsync(vendida.Id, cancellationToken);
+            var componentes = salidas.Count > 0
+                ? salidas.Select(m => (m.ProductoId, Cantidad: m.Cantidad * linea.CantidadBase / vendida.CantidadBase)).ToList()
+                : kitsDevueltos.TryGetValue(linea.ProductoId, out var actuales)
+                    ? actuales.Select(c => (ProductoId: c.ComponenteId, Cantidad: linea.CantidadBase * c.Cantidad)).ToList()
+                    : null;
+            if (componentes is not null)
+            {
+                foreach (var (componenteId, cantidad) in componentes)
+                {
+                    await motor.AplicarAsync(new MovimientoInventario(
+                        InventarioKits.IdMovimiento(linea.Id, componenteId), componenteId, almacenId, TipoMovimiento.DevolucionVenta, cantidad, null,
+                        $"{referencia} (kit {linea.Codigo})", devolucion.Motivo, devolucion.Fecha, devolucion.Usuario, terminal.Id, linea.Id), cancellationToken);
+                }
+
+                continue;
+            }
+
             await motor.AplicarAsync(new MovimientoInventario(
                 linea.Id, linea.ProductoId, almacenId, TipoMovimiento.DevolucionVenta, linea.CantidadBase, null,
-                $"Devolución {devolucion.NumeroTexto} (venta {devolucion.NumeroVenta})", devolucion.Motivo, devolucion.Fecha, devolucion.Usuario, terminal.Id),
-                cancellationToken);
+                referencia, devolucion.Motivo, devolucion.Fecha, devolucion.Usuario, terminal.Id), cancellationToken);
         }
 
         if (devolucion.FormaReembolso == FormaReembolso.RebajaCredito && venta.ClienteId is { } clienteId)

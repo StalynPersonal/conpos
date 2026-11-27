@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 26/11/2026 (fase 15) · versión **1.0.0**
+Última actualización: 26/11/2026 (fase 16) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -18,8 +18,8 @@
 | 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | Completa |
 | 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | Completa |
 | 14 | Instaladores finales y despliegue: paquete 1.0.0, respaldos, restauración, actualizaciones | Completa |
-| 15 | Promociones (`PLAN_PROMOCIONES.txt`): seis tipos, motor compartido, panel, caja sin conexión, reporte | **Completa** |
-| 16 | Kits (combos que descuentan sus componentes del inventario) | Pendiente |
+| 15 | Promociones (`PLAN_PROMOCIONES.txt`): seis tipos, motor compartido, panel, caja sin conexión, reporte | Completa |
+| 16 | Kits: combos que descuentan sus componentes del inventario | **Completa** |
 
 Las 14 fases del plan original están completas; las fases 15 y 16 salen de `PLAN_PROMOCIONES.txt`. Lo que queda
 abierto está en "Pendientes" (abajo); el detalle de cada fase sigue en sus secciones.
@@ -79,12 +79,61 @@ en fases posteriores se quitó.
   - Al buscar una cotización, "los precios cambiaron" compara contra los precios de hoy sin promociones.
   - Reporte de promociones en la caja (solo está el consolidado del servidor). Ver las promociones activas desde la
     ficha del producto.
+- **Kits (ADR 0018):**
+  - Indicar en la lista de productos y en la búsqueda de la caja que un producto es kit.
+  - La existencia calculada de los kits no sale en el reporte de inventario valorizado ni en el de reposición, que leen
+    las existencias guardadas.
+  - Kits de kits (hoy no se permiten).
 
 ### Decisiones tomadas en lugar de pendientes
 - El servicio del servidor sigue como LocalSystem en lugar de una cuenta dedicada: necesita la clave privada del
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Fase 16 — qué quedó hecho
+Kits según `PLAN_PROMOCIONES.txt` (ADR 0018).
+- **Dominio:**
+  - `Producto.EsKit` + `ComponenteKit`, que se sincroniza como las conversiones.
+  - `Producto.DefinirComponentes`.
+  - `InventarioKits`: Id determinístico del movimiento de cada componente y existencia que alcanza.
+  - `MovimientoInventario.OrigenLineaId`.
+- **Servidor:**
+  - Migración `Kits`.
+  - Validaciones: sin kits anidados, componentes activos, sin existencia propia al convertir.
+  - `MotorInventario` rechaza movimientos de un kit; las órdenes de compra y las recepciones también.
+  - Venta y devolución mueven los componentes. La devolución reingresa lo que salió con la venta.
+  - El costo de la línea es la suma de sus movimientos.
+  - Réplica de `componentes` y `EsKit`.
+  - Ficha del producto con el editor de componentes y cuántos kits alcanzan.
+- **Caja:**
+  - Migración `Kits` y réplica de los componentes.
+  - La venta y la devolución registran un movimiento por componente con el mismo Id que el servidor.
+  - La existencia estimada del kit es la que alcanza con los componentes.
+  - Al confirmarse la venta, sus movimientos quedan sincronizados por `OrigenLineaId`.
+
+## Verificación (fase 16)
+- `dotnet build ConPOS.slnx`: sin errores ni advertencias.
+- `dotnet test ConPOS.slnx`: **376 pruebas en verde**, 9 nuevas:
+
+  | Suite | Pruebas | Nuevas |
+  |---|---|---|
+  | Dominio | 174 | 6 |
+  | Servidor | 103 | 2 |
+  | Caja | 83 | 0 |
+  | Integración | 16 | 1 |
+
+  - Dominio: componentes, validaciones, Id determinístico y existencia que alcanza.
+  - Servidor:
+    - Panel y reglas de kits (sin compras, sin kits anidados, sin existencia propia).
+    - Venta de 2 kits: los componentes bajan, el reenvío no duplica, el costo de la línea es el de los componentes y
+      la devolución reingresa lo que salió.
+  - Integración: la caja real muestra la existencia del kit, vende 2 sin conexión, baja sus componentes y, al
+    sincronizar, el servidor descuenta lo mismo y la caja queda sin pendientes.
+- **Corrida real:**
+  - El servidor aplicó `20261127020038_Kits` en PostgreSQL.
+  - La caja aplicó `20261127020204_Kits` en su SQLite: `producto_componentes`, `productos.EsKit` y
+    `movimientos_inventario.OrigenLineaId`.
 
 ## Fase 15 — qué quedó hecho
 Promociones según `PLAN_PROMOCIONES.txt` (decisiones D1–D10, ADR 0017).

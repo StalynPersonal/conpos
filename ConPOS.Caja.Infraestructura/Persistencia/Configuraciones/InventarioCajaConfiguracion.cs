@@ -23,5 +23,6 @@ internal sealed class MovimientoInventarioLocalConfiguracion : IEntityTypeConfig
         builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(30);
         builder.Property(e => e.Referencia).HasMaxLength(100);
         builder.HasIndex(e => new { e.ProductoId, e.AlmacenId, e.Sincronizado });
+        builder.HasIndex(e => e.OrigenLineaId);
     }
 }

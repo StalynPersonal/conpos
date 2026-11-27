@@ -39,6 +39,7 @@ internal sealed class MovimientoInventarioConfiguracion : IEntityTypeConfigurati
         builder.Property(e => e.Usuario).HasMaxLength(100);
         builder.Ignore(e => e.EsEntrada);
         builder.Ignore(e => e.CantidadConSigno);
+        builder.HasIndex(e => e.OrigenLineaId);
 
         // Orden de aplicación: el kárdex se lee en el orden en que el servidor aplicó los movimientos.
         builder.Property<long>("Orden").UseIdentityAlwaysColumn();

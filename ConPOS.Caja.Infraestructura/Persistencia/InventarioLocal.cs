@@ -1,6 +1,7 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Inventario;
 using Microsoft.EntityFrameworkCore;
@@ -49,8 +50,37 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Existencia estimada de varios productos: saldo del servidor + movimientos locales pendientes.</summary>
+    /// <summary>
+    /// Existencia estimada de varios productos: saldo del servidor + movimientos locales pendientes. La de un kit es la que
+    /// alcanza con sus componentes (fase 16).
+    /// </summary>
     internal static async Task<Dictionary<Guid, ExistenciaLocalDto>> CalcularAsync(
+        CajaDbContext db, Guid almacenId, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        var kits = await db.Productos.AsNoTracking().Where(p => productoIds.Contains(p.Id) && p.EsKit).Select(p => p.Id).ToListAsync(cancellationToken);
+        if (kits.Count == 0)
+        {
+            return await CalcularSimplesAsync(db, almacenId, productoIds, cancellationToken);
+        }
+
+        var componentes = (await db.ComponentesKit.AsNoTracking().Where(c => kits.Contains(c.KitId) && !c.Eliminado).ToListAsync(cancellationToken))
+            .ToLookup(c => c.KitId);
+        var simples = await CalcularSimplesAsync(
+            db, almacenId, productoIds.Except(kits).Concat(componentes.SelectMany(g => g).Select(c => c.ComponenteId)).Distinct().ToList(), cancellationToken);
+
+        var resultado = productoIds.Distinct().Where(id => !kits.Contains(id)).ToDictionary(id => id, id => simples[id]);
+        foreach (var kit in kits)
+        {
+            var deKit = componentes[kit].Select(c => (Existencia: simples[c.ComponenteId], c.Cantidad)).ToList();
+            var servidor = InventarioKits.Disponible(deKit.Select(c => (c.Existencia.CantidadServidor, c.Cantidad)));
+            var estimada = InventarioKits.Disponible(deKit.Select(c => (c.Existencia.CantidadEstimada, c.Cantidad)));
+            resultado[kit] = new ExistenciaLocalDto(servidor, estimada - servidor, estimada, deKit.Min(c => c.Existencia.ActualizadaEn));
+        }
+
+        return resultado;
+    }
+
+    private static async Task<Dictionary<Guid, ExistenciaLocalDto>> CalcularSimplesAsync(
         CajaDbContext db, Guid almacenId, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
     {
         var conocidas = await db.ExistenciasConocidas.AsNoTracking()

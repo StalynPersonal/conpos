@@ -123,6 +123,15 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
         return (filas, total);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, decimal>> ObtenerCantidadesTotalesAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken) =>
+        await db.Existencias.AsNoTracking().Where(e => productoIds.Contains(e.ProductoId))
+            .GroupBy(e => e.ProductoId)
+            .Select(g => new { g.Key, Cantidad = g.Sum(e => e.Cantidad) })
+            .ToDictionaryAsync(x => x.Key, x => x.Cantidad, cancellationToken);
+
+    public async Task<IReadOnlyList<MovimientoInventario>> MovimientosDeLineaAsync(Guid lineaId, CancellationToken cancellationToken) =>
+        await db.MovimientosInventario.AsNoTracking().Where(m => m.OrigenLineaId == lineaId).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<MovimientoInventario>> KardexAsync(Guid productoId, Guid? almacenId, int maximo, CancellationToken cancellationToken) =>
         await db.MovimientosInventario.AsNoTracking()
             .Where(m => m.ProductoId == productoId && (almacenId == null || m.AlmacenId == almacenId))

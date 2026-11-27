@@ -88,6 +88,7 @@ public sealed class Producto : EntidadSincronizable
 {
     private readonly List<ConversionUnidad> _conversiones = [];
     private readonly List<PrecioProducto> _precios = [];
+    private readonly List<ComponenteKit> _componentes = [];
 
     private Producto() { }
 
@@ -111,9 +112,16 @@ public sealed class Producto : EntidadSincronizable
     public decimal StockMinimo { get; private set; }
     public bool Activo { get; private set; }
 
+    /// <summary>
+    /// Kit (fase 16): se vende como un producto, pero su inventario son sus componentes. No tiene existencia propia:
+    /// no se compra ni se ajusta; al venderlo o devolverlo se mueven los componentes.
+    /// </summary>
+    public bool EsKit { get; private set; }
+
     /// <summary>Incluye las eliminadas solo si se cargaron; los repositorios cargan únicamente las vigentes.</summary>
     public IReadOnlyCollection<ConversionUnidad> Conversiones => _conversiones;
     public IReadOnlyCollection<PrecioProducto> Precios => _precios;
+    public IReadOnlyCollection<ComponenteKit> Componentes => _componentes;
 
     public void Actualizar(
         string codigo, string? codigoBarras, string nombre, string? descripcion,
@@ -146,6 +154,45 @@ public sealed class Producto : EntidadSincronizable
     public IEnumerable<ConversionUnidad> ConversionesVigentes() => _conversiones.Where(c => !c.Eliminado);
 
     public IEnumerable<PrecioProducto> PreciosVigentes() => _precios.Where(p => !p.Eliminado);
+
+    public IEnumerable<ComponenteKit> ComponentesVigentes() => _componentes.Where(c => !c.Eliminado);
+
+    /// <summary>
+    /// Deja exactamente estos componentes. Con al menos uno el producto es un kit; sin ninguno deja de serlo.
+    /// Que los componentes existan, estén activos y no sean kits lo valida el servicio (necesita el repositorio).
+    /// </summary>
+    public void DefinirComponentes(IReadOnlyCollection<DatosComponente> nuevos)
+    {
+        if (nuevos.Any(c => c.ComponenteId == Id))
+        {
+            throw new DominioException("Un kit no puede contenerse a sí mismo.");
+        }
+
+        if (nuevos.GroupBy(c => c.ComponenteId).Any(g => g.Count() > 1))
+        {
+            throw new DominioException("Hay un componente repetido en el kit.");
+        }
+
+        foreach (var existente in ComponentesVigentes().ToList())
+        {
+            var dato = nuevos.FirstOrDefault(n => n.ComponenteId == existente.ComponenteId);
+            if (dato is null)
+            {
+                existente.MarcarEliminado();
+            }
+            else
+            {
+                existente.Actualizar(dato.Cantidad);
+            }
+        }
+
+        foreach (var dato in nuevos.Where(n => ComponentesVigentes().All(c => c.ComponenteId != n.ComponenteId)))
+        {
+            _componentes.Add(new ComponenteKit(Id, dato.ComponenteId, dato.Cantidad));
+        }
+
+        EsKit = nuevos.Count > 0;
+    }
 
     /// <summary>Deja exactamente estas conversiones: actualiza las que siguen, agrega las nuevas y elimina (lógico) las demás.</summary>
     public void ReemplazarConversiones(IReadOnlyCollection<DatosConversion> nuevas)
@@ -219,12 +266,12 @@ public sealed class Producto : EntidadSincronizable
     /// <summary>Copia recibida del servidor (caja), sin presentaciones ni precios: llegan aparte.</summary>
     public static Producto Replicar(
         Guid id, string codigo, string? codigoBarras, string nombre, string? descripcion, Guid categoriaId, Guid? marcaId,
-        Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo, bool activo, long version, bool eliminado)
+        Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo, bool activo, long version, bool eliminado, bool esKit = false)
     {
         var producto = new Producto(id)
         {
             Codigo = codigo, CodigoBarras = codigoBarras, Nombre = nombre, Descripcion = descripcion, CategoriaId = categoriaId,
-            MarcaId = marcaId, UnidadBaseId = unidadBaseId, TasaItbis = tasaItbis, StockMinimo = stockMinimo, Activo = activo,
+            MarcaId = marcaId, UnidadBaseId = unidadBaseId, TasaItbis = tasaItbis, StockMinimo = stockMinimo, Activo = activo, EsKit = esKit,
         };
         producto.EstablecerVersionReplicada(version, eliminado);
         return producto;

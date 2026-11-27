@@ -69,6 +69,21 @@ internal sealed class ProductoConfiguracion : IEntityTypeConfiguration<Producto>
         builder.HasMany(e => e.Precios).WithOne().HasForeignKey(p => p.ProductoId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(e => e.Conversiones).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(e => e.Precios).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.Componentes).WithOne().HasForeignKey(c => c.KitId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(e => e.Componentes).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class ComponenteKitConfiguracion : IEntityTypeConfiguration<ComponenteKit>
+{
+    public void Configure(EntityTypeBuilder<ComponenteKit> builder)
+    {
+        builder.ToTable("producto_componentes");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Cantidad).HasPrecision(18, 4);
+        builder.HasIndex(e => new { e.KitId, e.ComponenteId }).IsUnique().HasFilter("eliminado = false");
+        builder.HasIndex(e => e.ComponenteId);
+        builder.HasOne<Producto>().WithMany().HasForeignKey(e => e.ComponenteId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

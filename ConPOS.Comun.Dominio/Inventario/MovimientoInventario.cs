@@ -47,7 +47,7 @@ public sealed class MovimientoInventario : BaseEntity, INoAuditable
 
     public MovimientoInventario(
         Guid id, Guid productoId, Guid almacenId, TipoMovimiento tipo, decimal cantidad, decimal? costoUnitario,
-        string referencia, string? motivo, DateTimeOffset fecha, string? usuario, Guid? terminalId)
+        string referencia, string? motivo, DateTimeOffset fecha, string? usuario, Guid? terminalId, Guid? origenLineaId = null)
         : base(id)
     {
         if (cantidad <= 0)
@@ -71,7 +71,14 @@ public sealed class MovimientoInventario : BaseEntity, INoAuditable
         Fecha = fecha;
         Usuario = usuario;
         TerminalId = terminalId;
+        OrigenLineaId = origenLineaId;
     }
+
+    /// <summary>
+    /// Línea de venta o devolución de un kit que originó este movimiento de componente (fase 16). Con él se suma el
+    /// costo de la línea del kit. En los productos simples es null: el Id del movimiento ya es el de la línea.
+    /// </summary>
+    public Guid? OrigenLineaId { get; private set; }
 
     public Guid ProductoId { get; private set; }
     public Guid AlmacenId { get; private set; }

@@ -208,6 +208,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Fecha")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("OrigenLineaId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ProductoId")
                         .HasColumnType("TEXT");
 
@@ -231,6 +234,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrigenLineaId");
 
                     b.HasIndex("ProductoId", "AlmacenId", "Sincronizado");
 
@@ -436,6 +441,45 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("categorias", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ComponenteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("KitId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitId");
+
+                    b.ToTable("producto_componentes", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
                 {
                     b.Property<Guid>("Id")
@@ -631,6 +675,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EsKit")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid?>("MarcaId")
@@ -1864,6 +1911,15 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("ventas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("Componentes")
+                        .HasForeignKey("KitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ConversionUnidad", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
@@ -1994,6 +2050,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
                 {
+                    b.Navigation("Componentes");
+
                     b.Navigation("Conversiones");
 
                     b.Navigation("Precios");

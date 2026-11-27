@@ -110,6 +110,13 @@ public sealed class ComprasService(
         var lineas = dto.Lineas.Select(l => datos.TryGetValue(l.ProductoId, out var p)
             ? new DatosLineaOrden(l.ProductoId, p.Codigo, p.Nombre, l.Cantidad, l.CostoEsperado)
             : throw new DominioException("Un producto de la orden no existe.")).ToList();
+        foreach (var productoId in dto.Lineas.Select(l => l.ProductoId).Distinct())
+        {
+            if (await productos.EsKitAsync(productoId, cancellationToken))
+            {
+                throw new DominioException($"\"{datos[productoId].Nombre}\" es un kit: se compran sus componentes, no el kit.");
+            }
+        }
 
         var orden = new OrdenCompra(await compras.SiguienteNumeroOrdenAsync(cancellationToken), dto.SuplidorId, dto.AlmacenId, reloj.GetUtcNow(), dto.Notas, lineas);
         compras.AgregarOrden(orden);
@@ -139,6 +146,11 @@ public sealed class ComprasService(
             foreach (var l in dto.Lineas.Where(l => l.Cantidad > 0))
             {
                 var producto = await productos.ObtenerPorIdAsync(l.ProductoId, ct) ?? throw new DominioException("Un producto de la recepción no existe.");
+                if (producto.EsKit)
+                {
+                    throw new DominioException($"\"{producto.Nombre}\" es un kit: se compran sus componentes, no el kit.");
+                }
+
                 lineas.Add(new DatosLineaRecepcion(producto.Id, producto.Codigo, producto.Nombre, l.Cantidad, l.CostoUnitario, producto.TasaItbis));
             }
 

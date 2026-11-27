@@ -195,6 +195,43 @@
                 </MudStack>
             }
         </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4 mt-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <MudText Typo="Typo.h6">Kit (combo)</MudText>
+                <MudSwitch T="bool" @bind-Value="_esKit" Color="Color.Primary" Label="Es un kit" />
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                Se vende como un producto con su propio precio, pero al venderlo bajan del inventario sus componentes. No se compra
+                ni se ajusta: su existencia es la que alcanza con los componentes.
+            </MudText>
+            @if (_esKit)
+            {
+                <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" />
+                <MudSimpleTable Dense="true" Class="mt-2">
+                    <thead><tr><th>Componente</th><th style="width:120px">Cantidad</th><th style="text-align:right">Existencia</th><th></th></tr></thead>
+                    <tbody>
+                        @if (_componentes.Count == 0)
+                        {
+                            <tr><td colspan="4">Agregue los productos que forman el kit.</td></tr>
+                        }
+                        @foreach (var c in _componentes)
+                        {
+                            <tr>
+                                <td>@c.Nombre</td>
+                                <td><MudNumericField T="decimal" @bind-Value="c.Cantidad" Variant="Variant.Text" Min="0" Adornment="Adornment.End" AdornmentText="@c.Unidad" /></td>
+                                <td style="text-align:right">@(c.Existencia?.ToString("0.##") ?? "—")</td>
+                                <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar componente" OnClick="() => _componentes.Remove(c)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                @if (_detalle?.DisponibleKit is { } disponible)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">Con la existencia de todos los almacenes alcanza para <b>@disponible.ToString("0")</b> kits.</MudText>
+                }
+            }
+        </MudPaper>
     </MudItem>
 </MudGrid>
 
@@ -217,7 +254,19 @@
         public string? CodigoBarras { get; set; }
     }
 
+    private sealed class FilaComponente
+    {
+        public Guid ProductoId { get; init; }
+        public string Nombre { get; init; } = "";
+        public string Unidad { get; init; } = "";
+        public decimal Cantidad { get; set; } = 1;
+        public decimal? Existencia { get; init; }
+    }
+
     private bool EsNuevo => Id is null;
+    private bool _esKit;
+    private List<FilaComponente> _componentes = [];
+    private ProductoResumenDto? _nuevoComponente;
 
     private IReadOnlyList<UnidadDto> _unidades = [];
     private IReadOnlyList<CategoriaDto> _categorias = [];
@@ -271,6 +320,11 @@
             (_detalle.CategoriaId, _detalle.MarcaId, _detalle.UnidadBaseId, _detalle.TasaItbis, _detalle.StockMinimo);
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
         _conversiones = _detalle.Conversiones.Select(c => new FilaConversion { UnidadId = c.UnidadId, Factor = c.Factor, CodigoBarras = c.CodigoBarras }).ToList();
+        _esKit = _detalle.EsKit;
+        _componentes = (_detalle.Componentes ?? []).Select(c => new FilaComponente
+        {
+            ProductoId = c.ProductoId, Nombre = $"{c.Codigo} · {c.Nombre}", Unidad = c.Unidad, Cantidad = c.Cantidad, Existencia = c.Existencia,
+        }).ToList();
         _simUnidadId = _unidadBaseId;
     }
 
@@ -279,6 +333,16 @@
 
     private void AgregarPrecio() =>
         _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty, CantidadMinima = 10 });
+
+    private void AgregarComponente(ProductoResumenDto? p)
+    {
+        if (p is not null && _componentes.All(c => c.ProductoId != p.Id))
+        {
+            _componentes.Add(new FilaComponente { ProductoId = p.Id, Nombre = $"{p.Codigo} · {p.Nombre}", Unidad = p.Unidad });
+        }
+
+        _nuevoComponente = null;
+    }
 
     private void AgregarConversion() =>
         _conversiones.Add(new FilaConversion { UnidadId = _unidades.FirstOrDefault(u => u.Id != _unidadBaseId)?.Id ?? Guid.Empty });
@@ -290,7 +354,15 @@
         var dto = new GuardarProductoDto(
             _codigo, _codigoBarras, _nombre, _descripcion, _categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo,
             _conversiones.Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
-            _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList());
+            _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
+            _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : []);
+        if (_esKit && _componentes.Count == 0)
+        {
+            _error = "Agregue al menos un componente o desmarque \"Es un kit\".";
+            _guardando = false;
+            return;
+        }
+
         try
         {
             if (EsNuevo)

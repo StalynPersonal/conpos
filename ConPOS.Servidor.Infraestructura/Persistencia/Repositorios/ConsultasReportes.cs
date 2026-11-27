@@ -9,7 +9,8 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
 
 /// <summary>
 /// Consultas de solo lectura de los reportes. El costo de cada línea vendida o devuelta sale de su movimiento de
-/// inventario (mismo Id que la línea), que guarda el costo promedio vigente al momento de aplicarse.
+/// inventario (mismo Id que la línea), que guarda el costo promedio vigente al momento de aplicarse. En un kit son los
+/// movimientos de sus componentes (OrigenLineaId = la línea, fase 16).
 /// </summary>
 internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
 {
@@ -17,15 +18,13 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
         await (from v in db.Ventas.AsNoTracking()
                where v.Fecha >= desde && v.Fecha < hasta
                from l in v.Lineas
-               join m in db.MovimientosInventario on l.Id equals m.Id into movimientos
-               from m in movimientos.DefaultIfEmpty()
                join p in db.Productos on l.ProductoId equals p.Id
                join c in db.Categorias on p.CategoriaId equals c.Id
                join lp in db.ListasPrecio on l.ListaPrecioId equals (Guid?)lp.Id into listas
                from lp in listas.DefaultIfEmpty()
                select new LineaVendidaFila(v.Fecha, v.NumeroCaja, v.Usuario, l.ProductoId, l.Codigo, l.Descripcion, c.Nombre,
                    lp == null ? null : lp.Nombre, l.Etiqueta, l.CantidadBase, l.BaseImponible, l.Itbis, l.Total,
-                   m == null ? 0m : m.CostoUnitario * l.CantidadBase,
+                   db.MovimientosInventario.Where(m => m.Id == l.Id || m.OrigenLineaId == l.Id).Sum(m => (decimal?)(m.CostoUnitario * m.Cantidad)) ?? 0m,
                    v.Id, l.DescuentoPromocion, l.PromocionNombre, l.DescuentoFactura, v.PromocionFacturaNombre))
             .ToListAsync(cancellationToken);
 
@@ -44,12 +43,11 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
         var lineas = await (from d in db.Devoluciones.AsNoTracking()
                             where ids.Contains(d.Id)
                             from l in d.Lineas
-                            join m in db.MovimientosInventario on l.Id equals m.Id into movimientos
-                            from m in movimientos.DefaultIfEmpty()
                             join p in db.Productos on l.ProductoId equals p.Id
                             join c in db.Categorias on p.CategoriaId equals c.Id
                             select new { d.Id, l.ProductoId, l.Codigo, l.Descripcion, Categoria = c.Nombre, l.CantidadBase, l.Total, l.TasaItbis,
-                                Costo = m == null ? 0m : m.CostoUnitario * l.CantidadBase })
+                                Costo = db.MovimientosInventario.Where(m => m.Id == l.Id || m.OrigenLineaId == l.Id)
+                                    .Sum(m => (decimal?)(m.CostoUnitario * m.Cantidad)) ?? 0m })
             .ToListAsync(cancellationToken);
         var porDevolucion = lineas.ToLookup(l => l.Id);
         return devoluciones.Select(d => new DevolucionFila(d.Fecha, d.NumeroCaja, d.Usuario, d.ClienteDocumento, d.ENcf, d.ENcfOriginal, d.FormaReembolso,

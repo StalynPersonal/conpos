@@ -174,7 +174,11 @@ public sealed record ProductoSync(
     decimal StockMinimo,
     bool Activo,
     long ChangeVersion,
-    bool Eliminado);
+    bool Eliminado,
+    bool EsKit = false);
+
+/// <summary>Componente de un kit (fase 16): <paramref name="Cantidad"/> en unidad base del componente por unidad del kit.</summary>
+public sealed record ComponenteKitSync(Guid Id, Guid KitId, Guid ComponenteId, decimal Cantidad, long ChangeVersion, bool Eliminado);
 
 public sealed record ConversionSync(Guid Id, Guid ProductoId, Guid UnidadId, decimal Factor, string? CodigoBarras, long ChangeVersion, bool Eliminado);
 

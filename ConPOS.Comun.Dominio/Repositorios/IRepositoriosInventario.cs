@@ -25,6 +25,12 @@ public interface IInventarioRepository
 
     Task<bool> ExisteMovimientoAsync(Guid movimientoId, CancellationToken cancellationToken);
 
+    /// <summary>Existencia de cada producto sumando todos los almacenes.</summary>
+    Task<IReadOnlyDictionary<Guid, decimal>> ObtenerCantidadesTotalesAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
+
+    /// <summary>Movimientos de componentes que originó una línea de kit (fase 16).</summary>
+    Task<IReadOnlyList<MovimientoInventario>> MovimientosDeLineaAsync(Guid lineaId, CancellationToken cancellationToken);
+
     void AgregarMovimiento(MovimientoInventario movimiento);
 
     Task<(IReadOnlyList<FilaExistencia> Filas, int Total)> BuscarExistenciasAsync(FiltroExistencias filtro, CancellationToken cancellationToken);

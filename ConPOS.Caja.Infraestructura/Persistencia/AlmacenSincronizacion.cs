@@ -101,7 +101,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         if (ventasConfirmadas.Count > 0)
         {
             var lineas = await db.LineasVenta.Where(l => ventasConfirmadas.Contains(l.VentaId)).Select(l => l.Id).ToListAsync(cancellationToken);
-            await db.MovimientosInventario.Where(m => lineas.Contains(m.Id))
+            await db.MovimientosInventario.Where(m => lineas.Contains(m.Id) || (m.OrigenLineaId != null && lineas.Contains(m.OrigenLineaId.Value)))
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.Sincronizado, true).SetProperty(m => m.SincronizadoEn, ahora), cancellationToken);
         }
 
@@ -109,7 +109,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         if (devolucionesConfirmadas.Count > 0)
         {
             var lineas = await db.Devoluciones.Where(d => devolucionesConfirmadas.Contains(d.Id)).SelectMany(d => d.Lineas).Select(l => l.Id).ToListAsync(cancellationToken);
-            await db.MovimientosInventario.Where(m => lineas.Contains(m.Id))
+            await db.MovimientosInventario.Where(m => lineas.Contains(m.Id) || (m.OrigenLineaId != null && lineas.Contains(m.OrigenLineaId.Value)))
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.Sincronizado, true).SetProperty(m => m.SincronizadoEn, ahora), cancellationToken);
         }
 
@@ -161,7 +161,9 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => ListaPrecio.Replicar(x.Id, x.Nombre, x.EsPredeterminada, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ProductoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => Producto.Replicar(x.Id, x.Codigo, x.CodigoBarras, x.Nombre, x.Descripcion, x.CategoriaId, x.MarcaId, x.UnidadBaseId,
-                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado), cancellationToken),
+                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit), cancellationToken),
+            IReadOnlyList<ComponenteKitSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => ComponenteKit.Replicar(x.Id, x.KitId, x.ComponenteId, x.Cantidad, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ConversionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ConversionUnidad.Replicar(x.Id, x.ProductoId, x.UnidadId, x.Factor, x.CodigoBarras, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<PrecioSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,

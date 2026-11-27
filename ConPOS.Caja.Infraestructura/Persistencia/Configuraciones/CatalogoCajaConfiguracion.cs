@@ -63,6 +63,19 @@ internal sealed class ProductoCajaConfiguracion : IEntityTypeConfiguration<Produ
         builder.HasMany(e => e.Precios).WithOne().HasForeignKey(p => p.ProductoId);
         builder.Navigation(e => e.Conversiones).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(e => e.Precios).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.Componentes).WithOne().HasForeignKey(c => c.KitId);
+        builder.Navigation(e => e.Componentes).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class ComponenteKitCajaConfiguracion : IEntityTypeConfiguration<ComponenteKit>
+{
+    public void Configure(EntityTypeBuilder<ComponenteKit> builder)
+    {
+        builder.ToTable("producto_componentes");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.HasIndex(e => e.KitId);
     }
 }
 
