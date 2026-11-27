@@ -57,6 +57,12 @@ public sealed record ResumenCuentasCobrarDto(AntiguedadSaldos Total, IReadOnlyLi
 public sealed record CotizacionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, DateOnly VenceEn, string Cliente, decimal Total, EstadoCotizacion Estado, string Usuario);
 
+public sealed record EmitirNotaDebitoDto(string ENcfVenta, string Concepto, decimal Total, Comun.Dominio.Catalogo.TasaItbis TasaItbis, string Motivo);
+
+public sealed record NotaDebitoDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, string Concepto, decimal Total,
+    string Motivo, string Usuario);
+
 public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, decimal Total,
     FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor);

@@ -84,6 +84,15 @@ public sealed record GastoDto(
 
 public sealed record GastosPorCategoriaDto(string Categoria, int Cantidad, decimal Total);
 
+/// <param name="Subtotal">Sin ITBIS. Con devolución de mercancía puede ir en 0: se toma la suma de las líneas.</param>
+public sealed record RegistrarNotaSuplidorDto(
+    Guid SuplidorId, TipoNotaSuplidor Tipo, string Ncf, string NcfModificado, DateOnly FechaComprobante, int TipoBienServicio,
+    decimal Subtotal, decimal Itbis, string Motivo, Guid? AlmacenId, IReadOnlyList<DatosLineaDevolucionCompra> Lineas);
+
+public sealed record NotaSuplidorDto(
+    Guid Id, string Numero, TipoNotaSuplidor Tipo, DateTimeOffset Fecha, string Suplidor, string Ncf, string NcfModificado,
+    decimal Subtotal, decimal Itbis, decimal Total, string Motivo, string Usuario, int LineasDevueltas);
+
 public sealed record ResumenGastosDto(decimal Total, int PorClasificar, IReadOnlyList<GastosPorCategoriaDto> PorCategoria, IReadOnlyList<GastoDto> Gastos);
 
 // ---------- Comprobantes que emite el servidor ----------

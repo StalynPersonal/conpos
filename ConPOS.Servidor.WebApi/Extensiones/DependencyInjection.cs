@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<ClaveFirmaJwt>();
         services.AddSingleton<GeneradorTokenTerminal>();
         services.AddScoped<IUsuarioActual, UsuarioActual>();
+        services.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(opciones =>

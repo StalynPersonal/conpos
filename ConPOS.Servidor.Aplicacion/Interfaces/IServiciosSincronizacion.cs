@@ -21,6 +21,13 @@ public interface ISincronizacionService
     Task RegistrarLatidoAsync(Guid terminalId, LatidoDto latido, CancellationToken cancellationToken);
 }
 
+/// <summary>Notas de débito (E33) emitidas por el servidor desde el panel.</summary>
+public interface INotaDebitoService
+{
+    Task<IReadOnlyList<NotaDebitoDto>> ListarAsync(int maximo, CancellationToken cancellationToken);
+    Task<NotaDebitoDto> EmitirAsync(EmitirNotaDebitoDto dto, CancellationToken cancellationToken);
+}
+
 /// <summary>Ventas recibidas de las cajas (consolidadas en el servidor).</summary>
 public interface IVentaService
 {

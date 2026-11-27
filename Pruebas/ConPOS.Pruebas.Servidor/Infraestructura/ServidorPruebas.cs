@@ -66,8 +66,13 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             servicios.AddSingleton<IFiscalGateway>(Dgii);
             servicios.RemoveAll<IProveedorCertificados>();
             servicios.AddSingleton<IProveedorCertificados>(CertificadoServidor);
+            servicios.RemoveAll<ICorreoSaliente>();
+            servicios.AddSingleton<ICorreoSaliente>(Correos);
         });
     }
+
+    /// <summary>Correo saliente simulado: guarda lo que se habría enviado.</summary>
+    public CorreoFalso Correos { get; } = new();
 
     /// <summary>DGII simulada que usa el servidor de pruebas.</summary>
     public DgiiFalsa Dgii { get; } = new();
@@ -155,5 +160,21 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
         catch (IOException)
         {
         }
+    }
+}
+
+/// <summary>ICorreoSaliente de pruebas: no envía nada, guarda los mensajes con la configuración usada.</summary>
+public sealed class CorreoFalso : ICorreoSaliente
+{
+    public List<(DatosSmtp Smtp, MensajeCorreo Mensaje)> Enviados { get; } = [];
+
+    public Task EnviarAsync(DatosSmtp smtp, MensajeCorreo mensaje, CancellationToken cancellationToken)
+    {
+        lock (Enviados)
+        {
+            Enviados.Add((smtp, mensaje));
+        }
+
+        return Task.CompletedTask;
     }
 }

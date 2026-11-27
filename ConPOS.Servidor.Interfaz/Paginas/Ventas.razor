@@ -1,10 +1,14 @@
 @page "/admin/ventas"
 @using ConPOS.Comun.Dominio.Ventas
 @inject IVentaService ServicioVentas
+@inject INotaDebitoService NotasDebito
+@inject ISnackbar Avisos
+@using ConPOS.Comun.Dominio.Catalogo
+@using ConPOS.Comun.Dominio.Excepciones
 
 <PageTitle>Ventas · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-1">Ventas, devoluciones y cotizaciones</MudText>
+<MudText Typo="Typo.h4" Class="mb-1">Ventas, devoluciones, cotizaciones y notas de débito</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
     Lo que enviaron las cajas (últimos 200 de cada uno). Una caja sin conexión los envía al volver a sincronizar.
 </MudText>
@@ -90,17 +94,101 @@
             </tbody>
         </MudSimpleTable>
     </MudTabPanel>
+
+    <MudTabPanel Text="Notas de débito">
+        <MudPaper Outlined="true" Class="pa-4 mb-3" Style="max-width: 820px;">
+            <MudText Typo="Typo.h6" Class="mb-2">Emitir nota de débito (E33)</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                Aumenta lo que el cliente debe por una venta ya facturada (intereses, flete, diferencia de precio). Referencia el e-NCF de la venta,
+                la firma el servidor con su certificado y queda en la cuenta del cliente: se cobra con un abono en cualquier caja.
+            </MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="_nd.ENcf" Label="e-NCF de la venta" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nd.Concepto" Label="Concepto" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Ej. Flete de entrega" /></MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="decimal" @bind-Value="_nd.Total" Label="Monto con ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudSelect T="TasaItbis" @bind-Value="_nd.Tasa" Label="ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.General">18%</MudSelectItem>
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Reducida">16%</MudSelectItem>
+                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="5"><MudTextField @bind-Value="_nd.Motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            </MudGrid>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="EmitirNotaDebitoAsync" Disabled="_emitiendo">Emitir nota de débito</MudButton>
+        </MudPaper>
+
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead><tr><th>Nota</th><th>Fecha</th><th>Venta</th><th>e-NCF</th><th>Cliente</th><th>Concepto</th><th>Emitió</th><th style="text-align:right">Total</th></tr></thead>
+            <tbody>
+                @if (_notas.Count == 0)
+                {
+                    <tr><td colspan="8">No hay notas de débito.</td></tr>
+                }
+                @foreach (var n in _notas)
+                {
+                    <tr>
+                        <td><b>@n.Numero</b></td>
+                        <td>@n.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@n.NumeroVenta · <span style="font-family: monospace;">@n.ENcfOriginal</span></td>
+                        <td style="font-family: monospace;">@n.ENcf</td>
+                        <td>@n.Cliente</td>
+                        <td>@n.Concepto</td>
+                        <td>@n.Usuario</td>
+                        <td style="text-align:right">@n.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
 </MudTabs>
 
 @code {
     private IReadOnlyList<VentaRecibidaDto> _ventas = [];
     private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
     private IReadOnlyList<CotizacionResumenDto> _cotizaciones = [];
+    private IReadOnlyList<NotaDebitoDto> _notas = [];
+    private readonly NotaEditable _nd = new();
+    private bool _emitiendo;
+
+    private async Task EmitirNotaDebitoAsync()
+    {
+        _emitiendo = true;
+        try
+        {
+            var nota = await NotasDebito.EmitirAsync(new EmitirNotaDebitoDto(_nd.ENcf ?? string.Empty, _nd.Concepto ?? string.Empty, _nd.Total, _nd.Tasa,
+                _nd.Motivo ?? string.Empty), CancellationToken.None);
+            Avisos.Add($"Nota de débito {nota.Numero} emitida con el e-NCF {nota.ENcf}.", Severity.Success);
+            _nd.ENcf = _nd.Concepto = _nd.Motivo = null;
+            _nd.Total = 0;
+            _notas = await NotasDebito.ListarAsync(200, CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _emitiendo = false;
+        }
+    }
+
+    private sealed class NotaEditable
+    {
+        public string? ENcf { get; set; }
+        public string? Concepto { get; set; }
+        public decimal Total { get; set; }
+        public TasaItbis Tasa { get; set; } = TasaItbis.General;
+        public string? Motivo { get; set; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _ventas = await ServicioVentas.ListarRecientesAsync(200, CancellationToken.None);
         _devoluciones = await ServicioVentas.ListarDevolucionesAsync(200, CancellationToken.None);
         _cotizaciones = await ServicioVentas.ListarCotizacionesAsync(200, CancellationToken.None);
+        _notas = await NotasDebito.ListarAsync(200, CancellationToken.None);
     }
 }

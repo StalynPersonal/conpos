@@ -86,6 +86,20 @@ internal sealed class CotizacionRepository(ConPOSDbContext db) : ICotizacionRepo
         await db.Cotizaciones.AsNoTracking().OrderByDescending(c => c.Fecha).Take(maximo).ToListAsync(cancellationToken);
 }
 
+internal sealed class NotaDebitoRepository(ConPOSDbContext db) : INotaDebitoRepository
+{
+    public async Task<long> SiguienteNumeroAsync(CancellationToken cancellationToken) =>
+        (await db.NotasDebito.MaxAsync(n => (long?)n.Numero, cancellationToken) ?? 0) + 1;
+
+    public void Agregar(NotaDebito nota) => db.NotasDebito.Add(nota);
+
+    public async Task<IReadOnlyList<NotaDebito>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.NotasDebito.AsNoTracking().OrderByDescending(n => n.Numero).Take(maximo).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<NotaDebito>> ListarPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>
+        await db.NotasDebito.AsNoTracking().Where(n => n.Fecha >= desde && n.Fecha < hasta).OrderBy(n => n.Fecha).ToListAsync(cancellationToken);
+}
+
 internal sealed class DevolucionRepository(ConPOSDbContext db) : IDevolucionRepository
 {
     public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Devoluciones.AnyAsync(d => d.Id == id, cancellationToken);

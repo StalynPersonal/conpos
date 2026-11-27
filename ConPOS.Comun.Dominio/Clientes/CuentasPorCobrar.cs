@@ -21,6 +21,21 @@ public sealed class CuentaPorCobrar : EntidadSincronizable
     private CuentaPorCobrar(Guid id) : base(id) { }
 
     /// <summary>El Id es el de la venta: una venta a crédito genera una sola cuenta.</summary>
+    /// <summary>Cuenta por cobrar de una nota de débito (E33): vence con el plazo de crédito del cliente.</summary>
+    public static CuentaPorCobrar DeNotaDebito(NotaDebito nota, int diasCredito) =>
+        new(nota.Id)
+        {
+            ClienteId = nota.ClienteId,
+            TerminalId = nota.TerminalId,
+            NumeroVenta = nota.NumeroTexto,
+            ENcf = nota.ENcf,
+            Fecha = nota.Fecha,
+            Vencimiento = HoraDominicana.Fecha(nota.Fecha).AddDays(Math.Max(0, diasCredito)),
+            Monto = nota.Total,
+            Saldo = nota.Total,
+            Estado = EstadoCuentaPorCobrar.Pendiente,
+        };
+
     public static CuentaPorCobrar DeVenta(Venta venta)
     {
         if (venta.ClienteId is not { } clienteId || venta.MontoCredito <= 0)

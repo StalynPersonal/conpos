@@ -11,6 +11,8 @@ using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Ventas;
 
+using ConPOS.Comun.Contratos.Sistema;
+
 namespace ConPOS.Caja.Aplicacion.Servicios;
 
 /// <summary>Consultas que necesitan el servidor, con el token de la caja (se renueva si vence).</summary>
@@ -25,6 +27,12 @@ public sealed class ConsultasServidor(
 
     public Task<Resultado<VentaDevolucionResponse?>> ObtenerVentaAsync(string encf, CancellationToken cancellationToken) =>
         LlamarAsync(token => cliente.ObtenerVentaParaDevolucionAsync(token, encf, cancellationToken), cancellationToken);
+
+    public async Task<ResultadoOperacion> EnviarCorreoAsync(EnviarCorreoRequest solicitud, CancellationToken cancellationToken)
+    {
+        var resultado = await LlamarAsync(token => cliente.EnviarCorreoAsync(token, solicitud, cancellationToken), cancellationToken);
+        return resultado.Exitoso ? ResultadoOperacion.Ok() : ResultadoOperacion.Falla(resultado.Error!);
+    }
 
     private async Task<Resultado<T?>> LlamarAsync<T>(Func<string, Task<ResultadoServidor<T>>> llamada, CancellationToken cancellationToken) where T : class
     {
@@ -74,6 +82,55 @@ public sealed class ConsultasServidor(
 }
 
 /// <summary>Abonos a cuentas por cobrar (flujo 3.18).</summary>
+public sealed class CorreoCajaService(
+    IServicioImpresion impresion,
+    IConsultasServidor servidor,
+    IPosLocal pos,
+    IAlmacenLocal almacenLocal,
+    ISesionCaja sesion) : ICorreoCaja
+{
+    public async Task<ResultadoOperacion> EnviarVentaAsync(Guid ventaId, string correo, CancellationToken cancellationToken)
+    {
+        if (!Comun.Dominio.Correo.ConfiguracionCorreo.EsCorreoValido(correo))
+        {
+            return ResultadoOperacion.Falla("Escriba un correo válido.");
+        }
+
+        if (await pos.ObtenerVentaAsync(ventaId, cancellationToken) is not { } venta)
+        {
+            return ResultadoOperacion.Falla("La venta no existe en esta caja.");
+        }
+
+        var pdf = await impresion.GenerarPdfVentaAsync(ventaId, cancellationToken);
+        if (!pdf.Exitoso)
+        {
+            return ResultadoOperacion.Falla(pdf.Error!);
+        }
+
+        try
+        {
+            var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken);
+            var empresa = configuracion?.EmpresaNombre ?? "ConPOS";
+            var contenido = await File.ReadAllBytesAsync(pdf.Valor!, cancellationToken);
+            var nombre = $"Factura {venta.ENcf ?? venta.NumeroTexto}.pdf";
+            var resultado = await servidor.EnviarCorreoAsync(new EnviarCorreoRequest(
+                correo.Trim(), $"Factura {venta.ENcf ?? venta.NumeroTexto} de {empresa}",
+                $"Saludos, {venta.ClienteNombre}.\n\nLe enviamos su factura {venta.ENcf ?? venta.NumeroTexto} del {venta.Fecha.ToLocalTime():dd/MM/yyyy} por RD$ {venta.Total:N2}.\n\nGracias por su compra.\n{empresa}",
+                nombre, Convert.ToBase64String(contenido)), cancellationToken);
+            if (resultado.Exitoso)
+            {
+                await almacenLocal.RegistrarAuditoriaAsync("CorreoVenta", "Venta", venta.Id, $"{venta.NumeroTexto} a {correo.Trim()}", sesion.Actual?.NombreUsuario, cancellationToken);
+            }
+
+            return resultado.Exitoso ? resultado : ResultadoOperacion.Falla($"No se envió: {resultado.Error}");
+        }
+        finally
+        {
+            File.Delete(pdf.Valor!);
+        }
+    }
+}
+
 public sealed class ClientesCajaService(
     IClientesLocales clientes,
     IPosLocal pos,

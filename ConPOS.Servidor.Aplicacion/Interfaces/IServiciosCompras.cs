@@ -25,6 +25,14 @@ public interface IComprasService
 /// <summary>Cuentas por pagar y gastos (flujos 3.19 y 3.20).</summary>
 public interface IFinanzasService
 {
+    /// <summary>
+    /// Nota de crédito o débito del suplidor. La de crédito rebaja sus cuentas por pagar (primero la factura que modifica)
+    /// y, si trae líneas, saca la mercancía devuelta del inventario. La de débito crea una cuenta por pagar.
+    /// </summary>
+    Task<NotaSuplidorDto> RegistrarNotaSuplidorAsync(RegistrarNotaSuplidorDto dto, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NotaSuplidorDto>> ListarNotasSuplidorAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken);
+
     Task<ResumenCuentasPagarDto> ResumirCuentasPagarAsync(Guid? suplidorId, CancellationToken cancellationToken);
 
     /// <summary>Se aplica a las facturas del suplidor de la más antigua a la más nueva.</summary>

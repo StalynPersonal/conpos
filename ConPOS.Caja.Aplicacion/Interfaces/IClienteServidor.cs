@@ -55,6 +55,9 @@ public interface IClienteServidor
     /// <summary>NoEncontrado si no existe.</summary>
     Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken);
 
+    /// <summary>El servidor envía el PDF por correo con su configuración SMTP.</summary>
+    Task<ResultadoServidor<string>> EnviarCorreoAsync(string token, EnviarCorreoRequest solicitud, CancellationToken cancellationToken);
+
     /// <summary>Sube la copia de la base local (flujo 3.23); el servidor guarda las últimas de cada caja.</summary>
     Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken);
 }

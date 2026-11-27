@@ -32,6 +32,9 @@ public interface IDocumentosFiscalesServidor
     /// <summary>Comprobante de compras (E41) firmado con el certificado del servidor y validado contra el XSD.</summary>
     ComprobanteServidorDto EmitirCompra(Comun.Dominio.Compras.RecepcionCompra recepcion, Comun.Dominio.Compras.Suplidor suplidor, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado);
 
+    /// <summary>Nota de débito (E33) firmada con el certificado del servidor y validada contra el XSD.</summary>
+    ComprobanteServidorDto EmitirNotaDebito(Comun.Dominio.Ventas.NotaDebito nota, EmisorServidorDto emisor, string huellaCertificado);
+
     /// <summary>Comprobante de gastos menores (E43) firmado con el certificado del servidor y validado contra el XSD.</summary>
     ComprobanteServidorDto EmitirGastoMenor(Comun.Dominio.Compras.Gasto gasto, EmisorServidorDto emisor, DateOnly vencimientoSecuencia, string huellaCertificado);
 

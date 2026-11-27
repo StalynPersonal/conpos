@@ -102,6 +102,9 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
     public Task<ResultadoServidor<VentaDevolucionResponse>> ObtenerVentaParaDevolucionAsync(string token, string encf, CancellationToken cancellationToken) =>
         ConTokenAsync<VentaDevolucionResponse>(HttpMethod.Get, $"{RutasApi.VentaPorENcf}/{Uri.EscapeDataString(encf)}", token, null, cancellationToken);
 
+    public Task<ResultadoServidor<string>> EnviarCorreoAsync(string token, EnviarCorreoRequest solicitud, CancellationToken cancellationToken) =>
+        ConTokenAsync<string>(HttpMethod.Post, RutasApi.CorreoDocumento, token, solicitud, cancellationToken, sinCuerpo: true, espera: TimeSpan.FromSeconds(90));
+
     public Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken) =>
         ConTokenAsync<string>(HttpMethod.Post, $"{RutasApi.RespaldoTerminal}?nombre={Uri.EscapeDataString(nombre)}", token,
             new StreamContent(contenido), cancellationToken, sinCuerpo: true, espera: EsperaRespaldo);

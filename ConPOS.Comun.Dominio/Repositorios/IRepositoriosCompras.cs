@@ -26,6 +26,12 @@ public interface IComprasRepository
     Task<IReadOnlyList<PagoSuplidor>> ListarPagosAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken);
     void AgregarPago(PagoSuplidor pago);
 
+    Task<long> SiguienteNumeroNotaAsync(CancellationToken cancellationToken);
+    Task<bool> ExisteNotaAsync(Guid suplidorId, string ncf, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotaSuplidor>> ListarNotasAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotaSuplidor>> ListarNotasPorFechaComprobanteAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+    void AgregarNota(NotaSuplidor nota);
+
     Task<IReadOnlyList<CategoriaGasto>> ListarCategoriasAsync(CancellationToken cancellationToken);
     Task<CategoriaGasto?> ObtenerCategoriaAsync(Guid id, CancellationToken cancellationToken);
     void AgregarCategoria(CategoriaGasto categoria);

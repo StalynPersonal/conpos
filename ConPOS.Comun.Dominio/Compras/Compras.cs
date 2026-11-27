@@ -408,6 +408,9 @@ public enum OrigenCuentaPorPagar
 {
     Compra = 1,
     Gasto = 2,
+
+    /// <summary>Nota de débito del suplidor.</summary>
+    NotaDebito = 3,
 }
 
 public enum EstadoCuentaPorPagar

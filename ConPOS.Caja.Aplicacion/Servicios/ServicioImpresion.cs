@@ -88,6 +88,31 @@ public sealed class ServicioImpresion(
         return resultado;
     }
 
+    public async Task<Resultado<string>> GenerarPdfVentaAsync(Guid ventaId, CancellationToken cancellationToken)
+    {
+        var venta = await pos.ObtenerVentaAsync(ventaId, cancellationToken);
+        if (venta is null)
+        {
+            return Resultado<string>.Falla("La venta no existe en esta caja.");
+        }
+
+        var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, fiscal);
+        var carpeta = Path.Combine(Path.GetTempPath(), "ConPOS", "correo");
+        Directory.CreateDirectory(carpeta);
+        var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
+        try
+        {
+            await paginas.GuardarPdfAsync(new PaginaVenta(documento), ruta, cancellationToken);
+            return Resultado<string>.Ok(ruta);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "No se pudo generar el PDF de la venta {Venta}", venta.NumeroTexto);
+            return Resultado<string>.Falla($"No se pudo generar el PDF: {ex.Message}");
+        }
+    }
+
     public async Task<ResultadoImpresion> ImprimirCierreAsync(Guid turnoId, CancellationToken cancellationToken)
     {
         var turno = await pos.ObtenerTurnoAsync(turnoId, cancellationToken);

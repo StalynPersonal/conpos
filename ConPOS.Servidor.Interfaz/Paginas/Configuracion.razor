@@ -3,6 +3,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject ILicenciaService Licencias
 @inject IEmpresaService Empresas
+@inject ICorreoService Correo
 @inject ISnackbar Avisos
 
 <PageTitle>Configuración · ConPOS</PageTitle>
@@ -85,6 +86,34 @@
     </MudPaper>
 }
 
+@if (_correo is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4 mb-4" Style="max-width: 980px;">
+        <MudText Typo="Typo.h6" Class="mb-1">Correo saliente (SMTP)</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            Con este servidor de correo las cajas envían la factura en PDF a los clientes. La caja necesita conexión con este servidor para enviar.
+            La contraseña se guarda protegida.
+        </MudText>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_correo.Servidor" Label="Servidor (ej. smtp.gmail.com)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="6" sm="2"><MudNumericField T="int" @bind-Value="_correo.Puerto" Label="Puerto" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="65535" /></MudItem>
+            <MudItem xs="6" sm="4"><MudSwitch T="bool" @bind-Value="_correo.UsarSsl" Color="Color.Primary" Label="Conexión segura (SSL/TLS)" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_correo.Usuario" Label="Usuario" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_correo.NuevaContrasena" Label="@(_correo.TieneContrasena ? "Contraseña (guardada; escriba otra para cambiarla)" : "Contraseña")"
+                              InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_correo.Remitente" Label="Correo del remitente" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_correo.NombreRemitente" Label="Nombre del remitente" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        </MudGrid>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-3">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarCorreoAsync">Guardar correo</MudButton>
+            <MudTextField @bind-Value="_correoPrueba" Label="Enviar una prueba a" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 300px;" />
+            <MudButton Variant="Variant.Outlined" OnClick="ProbarCorreoAsync" Disabled="_enviandoPrueba">Enviar prueba</MudButton>
+        </MudStack>
+    </MudPaper>
+}
+
 <MudPaper Outlined="true" Class="pa-4" Style="max-width: 720px;">
     <MudText Typo="Typo.h6" Class="mb-3">Licencia</MudText>
 
@@ -121,6 +150,46 @@
     private bool _ok;
 
     private EmpresaEditable? _empresa;
+    private CorreoEditable? _correo;
+    private string? _correoPrueba;
+    private bool _enviandoPrueba;
+
+    private Task GuardarCorreoAsync() => EjecutarAsync(async () =>
+    {
+        _correo = CorreoEditable.Desde(await Correo.GuardarAsync(new GuardarConfiguracionCorreoDto(
+            _correo!.Servidor, _correo.Puerto, _correo.UsarSsl, _correo.Usuario, _correo.NuevaContrasena, _correo.Remitente, _correo.NombreRemitente),
+            CancellationToken.None));
+        Avisos.Add("Correo guardado.", Severity.Success);
+    });
+
+    private async Task ProbarCorreoAsync()
+    {
+        _enviandoPrueba = true;
+        await EjecutarAsync(async () =>
+        {
+            await Correo.EnviarPruebaAsync(_correoPrueba ?? string.Empty, CancellationToken.None);
+            Avisos.Add($"Correo de prueba enviado a {_correoPrueba}.", Severity.Success);
+        });
+        _enviandoPrueba = false;
+    }
+
+    private sealed class CorreoEditable
+    {
+        public string? Servidor { get; set; }
+        public int Puerto { get; set; }
+        public bool UsarSsl { get; set; }
+        public string? Usuario { get; set; }
+        public string? NuevaContrasena { get; set; }
+        public bool TieneContrasena { get; set; }
+        public string? Remitente { get; set; }
+        public string? NombreRemitente { get; set; }
+
+        public static CorreoEditable Desde(ConfiguracionCorreoDto c) => new()
+        {
+            Servidor = c.Servidor, Puerto = c.Puerto, UsarSsl = c.UsarSsl, Usuario = c.Usuario, TieneContrasena = c.TieneContrasena,
+            Remitente = c.Remitente, NombreRemitente = c.NombreRemitente,
+        };
+    }
     private IReadOnlyList<SucursalDetalleDto> _sucursales = [];
     private SucursalEditable? _editando;
     private string? _nuevaNombre;
@@ -133,6 +202,7 @@
         {
             _empresa = EmpresaEditable.Desde(await Empresas.ObtenerAsync(CancellationToken.None));
             _sucursales = await Empresas.ListarSucursalesAsync(CancellationToken.None);
+            _correo = CorreoEditable.Desde(await Correo.ObtenerAsync(CancellationToken.None));
         }
         catch (DominioException)
         {

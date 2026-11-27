@@ -87,6 +87,22 @@ internal sealed class ComprasRepository(ConPOSDbContext db) : IComprasRepository
 
     public void AgregarPago(PagoSuplidor pago) => db.PagosSuplidor.Add(pago);
 
+    public async Task<long> SiguienteNumeroNotaAsync(CancellationToken cancellationToken) =>
+        (await db.NotasSuplidor.MaxAsync(n => (long?)n.Numero, cancellationToken) ?? 0) + 1;
+
+    public Task<bool> ExisteNotaAsync(Guid suplidorId, string ncf, CancellationToken cancellationToken) =>
+        db.NotasSuplidor.AnyAsync(n => n.SuplidorId == suplidorId && n.Ncf == ncf, cancellationToken);
+
+    public async Task<IReadOnlyList<NotaSuplidor>> ListarNotasAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken) =>
+        await db.NotasSuplidor.AsNoTracking().Include(n => n.Lineas)
+            .Where(n => suplidorId == null || n.SuplidorId == suplidorId)
+            .OrderByDescending(n => n.Numero).Take(maximo).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<NotaSuplidor>> ListarNotasPorFechaComprobanteAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        await db.NotasSuplidor.AsNoTracking().Where(n => n.FechaComprobante >= desde && n.FechaComprobante <= hasta).ToListAsync(cancellationToken);
+
+    public void AgregarNota(NotaSuplidor nota) => db.NotasSuplidor.Add(nota);
+
     public async Task<IReadOnlyList<CategoriaGasto>> ListarCategoriasAsync(CancellationToken cancellationToken) =>
         await db.CategoriasGasto.AsNoTracking().OrderBy(c => c.Nombre).ToListAsync(cancellationToken);
 

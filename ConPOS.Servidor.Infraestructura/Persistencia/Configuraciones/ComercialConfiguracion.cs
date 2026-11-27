@@ -54,7 +54,7 @@ internal sealed class CuentaPorCobrarConfiguracion : IEntityTypeConfiguration<Cu
         builder.Property(e => e.Saldo).HasPrecision(18, 2);
         builder.HasIndex(e => new { e.ClienteId, e.Estado });
         builder.HasOne<Cliente>().WithMany().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<Venta>().WithOne().HasForeignKey<CuentaPorCobrar>(e => e.Id).OnDelete(DeleteBehavior.Restrict);
+        // Sin llave a ventas: la cuenta tiene el Id de la venta a crédito o el de la nota de débito (E33) que la originó.
     }
 }
 
@@ -139,6 +139,34 @@ internal sealed class LineaCotizacionConfiguracion : IEntityTypeConfiguration<Li
         {
             builder.Property(monto).HasPrecision(18, 2);
         }
+    }
+}
+
+internal sealed class NotaDebitoConfiguracion : IEntityTypeConfiguration<NotaDebito>
+{
+    public void Configure(EntityTypeBuilder<NotaDebito> builder)
+    {
+        builder.ToTable("notas_debito");
+        builder.ConfigurarAuditable();
+        builder.Property(e => e.NumeroVenta).HasMaxLength(20).IsRequired();
+        builder.Property(e => e.ENcfOriginal).HasMaxLength(13).IsRequired();
+        builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
+        builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
+        builder.Property(e => e.Concepto).HasMaxLength(80).IsRequired();
+        builder.Property(e => e.Motivo).HasMaxLength(90).IsRequired();
+        builder.Property(e => e.Usuario).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Property(e => e.TasaItbis).HasConversion<int>();
+        foreach (var monto in new[] { nameof(NotaDebito.Subtotal), nameof(NotaDebito.Itbis), nameof(NotaDebito.Total) })
+        {
+            builder.Property(monto).HasPrecision(18, 2);
+        }
+
+        builder.Ignore(e => e.DesgloseItbis);
+        builder.HasIndex(e => e.Numero).IsUnique();
+        builder.HasIndex(e => e.ENcf).IsUnique();
+        builder.HasIndex(e => e.VentaId);
+        builder.HasOne<Venta>().WithMany().HasForeignKey(e => e.VentaId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

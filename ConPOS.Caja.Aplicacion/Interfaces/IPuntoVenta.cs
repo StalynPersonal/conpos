@@ -264,6 +264,9 @@ public interface IServicioImpresion
 
     Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken);
 
+    /// <summary>PDF de la venta (representación impresa, sin "COPIA") en un archivo temporal, para enviarlo por correo.</summary>
+    Task<Resultado<string>> GenerarPdfVentaAsync(Guid ventaId, CancellationToken cancellationToken);
+
     Task<ResultadoImpresion> ImprimirCotizacionAsync(Guid cotizacionId, FormatoImpresion formato, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirDevolucionAsync(Guid devolucionId, FormatoImpresion formato, bool esCopia, bool abrirGaveta, CancellationToken cancellationToken);

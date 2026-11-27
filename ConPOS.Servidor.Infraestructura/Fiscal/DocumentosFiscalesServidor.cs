@@ -76,6 +76,13 @@ public sealed class DocumentosFiscalesServidor(IProveedorCertificados certificad
         return new ComprobanteServidorDto(emitido.Xml, emitido.CodigoSeguridad, emitido.FechaFirma);
     }
 
+    public ComprobanteServidorDto EmitirNotaDebito(Comun.Dominio.Ventas.NotaDebito nota, EmisorServidorDto emisor, string huellaCertificado)
+    {
+        using var certificado = Certificado(huellaCertificado);
+        var emitido = EmisionComprobante.EmitirNotaDebito(nota, Emisor(emisor), certificado, DateTimeOffset.UtcNow);
+        return new ComprobanteServidorDto(emitido.Xml, emitido.CodigoSeguridad, emitido.FechaFirma);
+    }
+
     private System.Security.Cryptography.X509Certificates.X509Certificate2 Certificado(string huella) =>
         certificados.Buscar(huella)
             ?? throw new Comun.Dominio.Excepciones.DominioException("No se encontró el certificado del servidor en el almacén de Windows. Revise Facturación electrónica → Configuración fiscal.");

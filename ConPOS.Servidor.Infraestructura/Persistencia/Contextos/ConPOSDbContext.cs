@@ -61,16 +61,19 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Abono> Abonos => Set<Abono>();
     public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
     public DbSet<Devolucion> Devoluciones => Set<Devolucion>();
+    public DbSet<NotaDebito> NotasDebito => Set<NotaDebito>();
     public DbSet<Conduce> Conduces => Set<Conduce>();
     public DbSet<Comun.Dominio.Compras.Suplidor> Suplidores => Set<Comun.Dominio.Compras.Suplidor>();
     public DbSet<Comun.Dominio.Compras.OrdenCompra> OrdenesCompra => Set<Comun.Dominio.Compras.OrdenCompra>();
     public DbSet<Comun.Dominio.Compras.RecepcionCompra> RecepcionesCompra => Set<Comun.Dominio.Compras.RecepcionCompra>();
     public DbSet<Comun.Dominio.Compras.CuentaPorPagar> CuentasPagar => Set<Comun.Dominio.Compras.CuentaPorPagar>();
     public DbSet<Comun.Dominio.Compras.PagoSuplidor> PagosSuplidor => Set<Comun.Dominio.Compras.PagoSuplidor>();
+    public DbSet<Comun.Dominio.Compras.NotaSuplidor> NotasSuplidor => Set<Comun.Dominio.Compras.NotaSuplidor>();
     public DbSet<Comun.Dominio.Compras.CategoriaGasto> CategoriasGasto => Set<Comun.Dominio.Compras.CategoriaGasto>();
     public DbSet<Comun.Dominio.Compras.Gasto> Gastos => Set<Comun.Dominio.Compras.Gasto>();
     public DbSet<Comun.Dominio.Promociones.Promocion> Promociones => Set<Comun.Dominio.Promociones.Promocion>();
     public DbSet<Comun.Dominio.Respaldos.ConfiguracionRespaldo> ConfiguracionesRespaldo => Set<Comun.Dominio.Respaldos.ConfiguracionRespaldo>();
+    public DbSet<Comun.Dominio.Correo.ConfiguracionCorreo> ConfiguracionesCorreo => Set<Comun.Dominio.Correo.ConfiguracionCorreo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

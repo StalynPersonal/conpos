@@ -89,6 +89,9 @@ public sealed class EstadoConexionServiceTests
         public Task<ResultadoServidor<ConPOS.Comun.Contratos.Terminales.ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(
             string token, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<ResultadoServidor<string>> EnviarCorreoAsync(string token, EnviarCorreoRequest solicitud, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

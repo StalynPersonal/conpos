@@ -2,12 +2,16 @@
 @inject ITurnoService Turnos
 @inject IPosLocal Pos
 @inject IServicioImpresion Impresion
+@inject ICorreoCaja Correo
 @inject ISnackbar Avisos
 
 <PageTitle>Ventas del turno · ConPOS</PageTitle>
 
 <MudText Typo="Typo.h5" Class="mb-1">Ventas del turno</MudText>
-<MudText Typo="Typo.body2" Class="mb-4">Solo esta caja. Las reimpresiones salen marcadas como COPIA y quedan registradas.</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Solo esta caja. Las reimpresiones salen marcadas como COPIA y quedan registradas. "Correo" envía la factura en PDF al cliente
+    (necesita conexión con el servidor, que tiene configurado el correo).
+</MudText>
 
 @if (_turno is null)
 {
@@ -22,7 +26,7 @@ else
     <MudPaper Elevation="1" Class="pa-2">
         <MudSimpleTable Dense="true" Hover="true">
             <thead>
-                <tr><th>Venta</th><th>Hora</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th><th>Reimprimir</th></tr>
+                <tr><th>Venta</th><th>Hora</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th><th>Reimprimir</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var v in _ventas)
@@ -41,17 +45,49 @@ else
                                 <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
                             </MudButtonGroup>
                         </td>
+                        <td><MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Email" OnClick="() => { _enviando = v; _correo = null; }">Correo</MudButton></td>
                     </tr>
                 }
             </tbody>
         </MudSimpleTable>
         <MudText Typo="Typo.body2" Class="pa-2">@_ventas.Count venta(s) · Total RD$ @_ventas.Sum(v => v.Total).ToString("N2")</MudText>
     </MudPaper>
+
+    @if (_enviando is { } venta)
+    {
+        <MudPaper Elevation="1" Class="pa-4 mt-3" Style="max-width: 560px;">
+            <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Enviar la venta @venta.Numero por correo</b> (@venta.Cliente)</MudText>
+            <MudTextField @bind-Value="_correo" Label="Correo del cliente" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Email" />
+            <MudStack Row="true" Spacing="2" Class="mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnviarAsync" Disabled="_ocupado">Enviar</MudButton>
+                <MudButton OnClick="() => _enviando = null">Cancelar</MudButton>
+            </MudStack>
+        </MudPaper>
+    }
 }
 
 @code {
     private Turno? _turno;
     private IReadOnlyList<VentaResumenDto> _ventas = [];
+    private VentaResumenDto? _enviando;
+    private string? _correo;
+    private bool _ocupado;
+
+    private async Task EnviarAsync()
+    {
+        _ocupado = true;
+        var r = await Correo.EnviarVentaAsync(_enviando!.Id, _correo ?? string.Empty, CancellationToken.None);
+        _ocupado = false;
+        if (r.Exitoso)
+        {
+            Avisos.Add($"Factura {_enviando.Numero} enviada a {_correo}.", Severity.Success);
+            _enviando = null;
+        }
+        else
+        {
+            Avisos.Add(r.Error!, Severity.Error);
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

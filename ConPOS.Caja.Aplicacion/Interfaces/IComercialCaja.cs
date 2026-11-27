@@ -184,4 +184,13 @@ public interface IConsultasServidor
     Task<Resultado<Comun.Contratos.Sincronizacion.CotizacionConsultaResponse?>> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken);
 
     Task<Resultado<Comun.Contratos.Sincronizacion.VentaDevolucionResponse?>> ObtenerVentaAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>Pide al servidor enviar un PDF por correo (requiere conexión).</summary>
+    Task<ResultadoOperacion> EnviarCorreoAsync(Comun.Contratos.Sistema.EnviarCorreoRequest solicitud, CancellationToken cancellationToken);
+}
+
+/// <summary>Envío de la factura en PDF por correo: la caja genera el PDF y el servidor lo envía.</summary>
+public interface ICorreoCaja
+{
+    Task<ResultadoOperacion> EnviarVentaAsync(Guid ventaId, string correo, CancellationToken cancellationToken);
 }

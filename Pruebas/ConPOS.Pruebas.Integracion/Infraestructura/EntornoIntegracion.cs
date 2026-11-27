@@ -69,7 +69,7 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
     }
 
     /// <summary>Caja con su red al servidor de pruebas (sin registrar todavía).</summary>
-    public async Task<CajaConectada> CajaAsync(CertificadosPrueba? certificados = null)
+    public async Task<CajaConectada> CajaAsync(CertificadosPrueba? certificados = null, Action<IServiceCollection>? configurar = null)
     {
         ClienteInterrumpible? red = null;
         var caja = await CajaPruebas.CrearAsync(
@@ -81,6 +81,8 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
                 {
                     CajaPruebas.Reemplazar<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados>(s, certificados);
                 }
+
+                configurar?.Invoke(s);
             },
             urlServidor: servidor.Server.BaseAddress.ToString());
         caja.Obtener<IClienteServidor>(); // crea la red (singleton)
@@ -88,9 +90,9 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
     }
 
     /// <summary>Caja registrada, sincronizada (catálogo, usuarios, secuencias), con la sesión del administrador y el turno abierto.</summary>
-    public async Task<CajaConectada> CajaListaParaVenderAsync(decimal fondo = 0m)
+    public async Task<CajaConectada> CajaListaParaVenderAsync(decimal fondo = 0m, Action<IServiceCollection>? configurar = null)
     {
-        var caja = await CajaAsync();
+        var caja = await CajaAsync(configurar: configurar);
         await RegistrarAsync(caja.Caja);
         var sincronizacion = await caja.SincronizarAsync();
         Assert.True(sincronizacion.Exitosa, sincronizacion.Mensaje);
@@ -149,6 +151,9 @@ public sealed class ClienteInterrumpible(IClienteServidor real) : IClienteServid
 
     public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
         Caido ? Falla<string>() : real.EnviarLatidoAsync(token, latido, cancellationToken);
+
+    public Task<ResultadoServidor<string>> EnviarCorreoAsync(string token, EnviarCorreoRequest solicitud, CancellationToken cancellationToken) =>
+        Caido ? Falla<string>() : real.EnviarCorreoAsync(token, solicitud, cancellationToken);
 
     public Task<ResultadoServidor<ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(string token, CancellationToken cancellationToken) =>
         Caido ? Falla<ConfiguracionTerminalResponse>() : real.ObtenerConfiguracionAsync(token, cancellationToken);

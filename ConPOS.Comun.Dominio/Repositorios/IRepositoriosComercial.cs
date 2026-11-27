@@ -39,6 +39,14 @@ public interface IAbonoRepository
     Task<IReadOnlyList<Abono>> ListarAsync(Guid? clienteId, int maximo, CancellationToken cancellationToken);
 }
 
+public interface INotaDebitoRepository
+{
+    Task<long> SiguienteNumeroAsync(CancellationToken cancellationToken);
+    void Agregar(NotaDebito nota);
+    Task<IReadOnlyList<NotaDebito>> ListarAsync(int maximo, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotaDebito>> ListarPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
+}
+
 public interface ICotizacionRepository
 {
     Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);

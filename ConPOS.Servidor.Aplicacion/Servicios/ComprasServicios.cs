@@ -31,6 +31,16 @@ public sealed class EmisionServidor(
             emitido.CodigoSeguridad, emitido.FechaFirma, recepcion.Total, suplidor.Documento, reloj.GetUtcNow()));
     }
 
+    public async Task EmitirNotaDebitoAsync(Comun.Dominio.Ventas.NotaDebito nota, CancellationToken cancellationToken)
+    {
+        var (huella, emisor) = await PrepararAsync("E33", cancellationToken);
+        var (encf, vence) = await TomarAsync(TipoComprobanteFiscal.NotaDebito, cancellationToken);
+        nota.AsignarENcf(encf, vence);
+        var emitido = documentos.EmitirNotaDebito(nota, emisor, huella);
+        facturacion.Agregar(new ComprobanteFiscal(null, nota.Id, encf, TipoComprobanteFiscal.NotaDebito, false, emitido.Xml, null,
+            emitido.CodigoSeguridad, emitido.FechaFirma, nota.Total, nota.ClienteDocumento, reloj.GetUtcNow()));
+    }
+
     public async Task EmitirGastoMenorAsync(Gasto gasto, CancellationToken cancellationToken)
     {
         var (huella, emisor) = await PrepararAsync("E43", cancellationToken);
@@ -248,6 +258,7 @@ public sealed class ComprasService(
 public sealed class FinanzasService(
     IComprasRepository compras,
     ITerminalRepository terminales,
+    MotorInventario motor,
     EmisionServidor emision,
     IUsuarioActual usuarioActual,
     ITransaccion transaccion,
@@ -255,6 +266,51 @@ public sealed class FinanzasService(
     TimeProvider reloj) : IFinanzasService
 {
     private DateOnly Hoy => HoraDominicana.Fecha(reloj.GetUtcNow());
+
+    public Task<NotaSuplidorDto> RegistrarNotaSuplidorAsync(RegistrarNotaSuplidorDto dto, CancellationToken cancellationToken) =>
+        transaccion.EjecutarAsync(async ct =>
+        {
+            var suplidor = await compras.ObtenerSuplidorAsync(dto.SuplidorId, ct) ?? throw new DominioException("El suplidor no existe.");
+            var usuario = (await usuarioActual.ObtenerAsync(ct)).Usuario ?? "sistema";
+            var ahora = reloj.GetUtcNow();
+            var nota = NotaSuplidor.Registrar(await compras.SiguienteNumeroNotaAsync(ct), dto.Tipo, suplidor.Id, ahora, dto.FechaComprobante, dto.Ncf,
+                dto.NcfModificado, dto.TipoBienServicio, dto.Subtotal, dto.Itbis, dto.Motivo, usuario, dto.AlmacenId, dto.Lineas);
+            if (await compras.ExisteNotaAsync(suplidor.Id, nota.Ncf, ct))
+            {
+                throw new DominioException($"Ya se registró la nota {nota.Ncf} de {suplidor.Nombre}.");
+            }
+
+            if (nota.Tipo == TipoNotaSuplidor.NotaCredito)
+            {
+                nota.Aplicar(await compras.ListarCuentasPendientesAsync(suplidor.Id, ct));
+
+                // La mercancía devuelta sale del inventario al costo promedio (como una salida cualquiera).
+                foreach (var linea in nota.Lineas)
+                {
+                    await motor.AplicarAsync(new Comun.Dominio.Inventario.MovimientoInventario(
+                        linea.Id, linea.ProductoId, nota.AlmacenId!.Value, Comun.Dominio.Inventario.TipoMovimiento.DevolucionCompra, linea.Cantidad, null,
+                        $"Devolución a {suplidor.Nombre} ({nota.NumeroTexto})", nota.Motivo, ahora, usuario, null), ct);
+                }
+            }
+            else
+            {
+                compras.AgregarCuenta(new CuentaPorPagar(suplidor.Id, OrigenCuentaPorPagar.NotaDebito, nota.Id, nota.Ncf, ahora,
+                    Hoy.AddDays(suplidor.DiasCredito), nota.Total));
+            }
+
+            compras.AgregarNota(nota);
+            return Mapear(nota, suplidor.Nombre);
+        }, cancellationToken);
+
+    public async Task<IReadOnlyList<NotaSuplidorDto>> ListarNotasSuplidorAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken)
+    {
+        var nombres = (await compras.ListarSuplidoresAsync(null, cancellationToken)).ToDictionary(s => s.Id, s => s.Nombre);
+        return (await compras.ListarNotasAsync(suplidorId, maximo, cancellationToken))
+            .Select(n => Mapear(n, nombres.GetValueOrDefault(n.SuplidorId, "—"))).ToList();
+    }
+
+    private static NotaSuplidorDto Mapear(NotaSuplidor n, string suplidor) => new(
+        n.Id, n.NumeroTexto, n.Tipo, n.Fecha, suplidor, n.Ncf, n.NcfModificado, n.Subtotal, n.Itbis, n.Total, n.Motivo, n.Usuario, n.Lineas.Count);
 
     public async Task<ResumenCuentasPagarDto> ResumirCuentasPagarAsync(Guid? suplidorId, CancellationToken cancellationToken)
     {

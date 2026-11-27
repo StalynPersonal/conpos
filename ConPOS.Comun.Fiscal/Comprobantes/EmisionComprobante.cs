@@ -57,6 +57,14 @@ public static class EmisionComprobante
         return new ComprobanteEmitido(devolucion.ENcf!, TipoComprobanteFiscal.NotaCredito, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
     }
 
+    /// <summary>Nota de débito (E33) firmada con el certificado del servidor.</summary>
+    public static ComprobanteEmitido EmitirNotaDebito(NotaDebito nota, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    {
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearNotaDebito(nota, emisor, fechaFirma), certificado);
+        Validar(xml, ValidadorEsquemas.EsquemaEcf(33));
+        return new ComprobanteEmitido(nota.ENcf!, TipoComprobanteFiscal.NotaDebito, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
+    }
+
     /// <summary>Comprobante de compras (E41) firmado con el certificado del servidor.</summary>
     public static ComprobanteEmitido EmitirCompra(
         RecepcionCompra recepcion, Suplidor suplidor, EmisorFiscal emisor, DateOnly vencimientoSecuencia, X509Certificate2 certificado, DateTimeOffset fechaFirma)

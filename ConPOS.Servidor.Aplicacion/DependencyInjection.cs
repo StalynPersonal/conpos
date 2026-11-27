@@ -46,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<IRespaldoService, RespaldoService>();
         services.AddScoped<IPromocionService, PromocionService>();
         services.AddScoped<IEmpresaService, EmpresaService>();
+        services.AddScoped<INotaDebitoService, NotaDebitoService>();
+        services.AddScoped<ICorreoService, CorreoService>();
 
         return services;
     }

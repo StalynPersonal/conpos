@@ -152,6 +152,56 @@ internal sealed class AplicacionPagoSuplidorConfiguracion : IEntityTypeConfigura
     }
 }
 
+internal sealed class NotaSuplidorConfiguracion : IEntityTypeConfiguration<NotaSuplidor>
+{
+    public void Configure(EntityTypeBuilder<NotaSuplidor> builder)
+    {
+        builder.ToTable("notas_suplidor");
+        builder.ConfigurarAuditable();
+        builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Ncf).HasMaxLength(13).IsRequired();
+        builder.Property(e => e.NcfModificado).HasMaxLength(13).IsRequired();
+        builder.Property(e => e.Motivo).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.Usuario).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.Subtotal).HasPrecision(18, 2);
+        builder.Property(e => e.Itbis).HasPrecision(18, 2);
+        builder.Ignore(e => e.Total);
+        builder.HasIndex(e => e.Numero).IsUnique();
+        builder.HasIndex(e => new { e.SuplidorId, e.Ncf }).IsUnique();
+        builder.HasOne<Suplidor>().WithMany().HasForeignKey(e => e.SuplidorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.NotaId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(e => e.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.Aplicaciones).WithOne().HasForeignKey(a => a.NotaId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(e => e.Aplicaciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class LineaDevolucionCompraConfiguracion : IEntityTypeConfiguration<LineaDevolucionCompra>
+{
+    public void Configure(EntityTypeBuilder<LineaDevolucionCompra> builder)
+    {
+        builder.ToTable("nota_suplidor_lineas");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Cantidad).HasPrecision(18, 4);
+        builder.Property(e => e.CostoUnitario).HasPrecision(18, 4);
+        builder.HasOne<ConPOS.Comun.Dominio.Catalogo.Producto>().WithMany().HasForeignKey(e => e.ProductoId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AplicacionNotaSuplidorConfiguracion : IEntityTypeConfiguration<AplicacionNotaSuplidor>
+{
+    public void Configure(EntityTypeBuilder<AplicacionNotaSuplidor> builder)
+    {
+        builder.ToTable("nota_suplidor_aplicaciones");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Monto).HasPrecision(18, 2);
+        builder.HasIndex(e => e.CuentaId);
+        builder.HasOne<CuentaPorPagar>().WithMany().HasForeignKey(e => e.CuentaId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class CategoriaGastoConfiguracion : IEntityTypeConfiguration<CategoriaGasto>
 {
     public void Configure(EntityTypeBuilder<CategoriaGasto> builder)

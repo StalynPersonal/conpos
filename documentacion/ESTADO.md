@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (funciones pendientes, tanda 2) · versión **1.0.0**
+Última actualización: 27/11/2026 (funciones pendientes, tanda 3) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -51,10 +51,6 @@ en fases posteriores se quitó.
 - Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
 
 ### Funciones
-- **Comprobantes:**
-  - Nota de débito (E33).
-  - Devoluciones de compra y notas de crédito o débito de suplidores.
-  - Enviar el PDF de la factura por correo.
 - **Panel:**
   - Importar productos desde Excel.
   - Gráficos en el dashboard y en los reportes. Filtro por sucursal.
@@ -66,6 +62,27 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Funciones pendientes, tanda 3 (comprobantes) — qué quedó hecho (27/11/2026)
+- **Nota de débito (E33):** se emite desde el panel (Ventas > Notas de débito) sobre una venta con cliente registrado. La
+  firma el servidor con su certificado y toma un e-NCF E33 de sus rangos (como el E41 y el E43). Referencia el e-NCF de la
+  venta (código 3, corrige montos) y queda en la cola fiscal. Crea una cuenta por cobrar con el plazo del cliente: las
+  cajas la reciben y se cobra con un abono. Va al 607 a crédito, con el comprobante modificado.
+  - `cuentas_cobrar` ya no tiene llave foránea a `ventas`: su Id es el de la venta a crédito o el de la nota de débito.
+- **Notas de crédito y débito de suplidores** (Finanzas > Notas de suplidores), con el NCF del suplidor y el de la factura
+  que modifican:
+  - La de crédito rebaja las cuentas por pagar (primero la factura que modifica, luego las más antiguas) y no puede
+    superar la deuda. Puede traer la **devolución de la mercancía**, que sale del inventario (`DevolucionCompra`) al
+    costo promedio.
+  - La de débito crea una cuenta por pagar (`OrigenCuentaPorPagar.NotaDebito`).
+  - Las dos van al 606 con el NCF modificado (forma de pago 06 en la de crédito; verificar con la DGII).
+- **Factura por correo:** el SMTP se configura en el panel (Configuración > Correo saliente), con la contraseña
+  protegida por Data Protection del servidor. En la caja, F9 > "Correo": la caja genera el PDF y lo envía al servidor
+  (`POST /api/correo/documento`), que lo manda con su SMTP. Necesita conexión. Solo PDF, hasta 5 MB.
+- **Migración:** servidor `Comprobantes` (`notas_debito`, `notas_suplidor` con líneas y aplicaciones,
+  `configuracion_correo`). La caja no cambia de esquema.
+- **Verificación:** `dotnet test ConPOS.slnx`, **390 pruebas en verde** (`ComprobantesCajaServidorTests`: E33 validado
+  contra el XSD, 606/607, devolución al suplidor, correo con un SMTP simulado).
 
 ## Funciones pendientes, tanda 2 (caja) — qué quedó hecho (27/11/2026)
 - **Anular cotizaciones:** desde Cotizaciones, con motivo (vigente o vencida; una facturada no). Operación nueva

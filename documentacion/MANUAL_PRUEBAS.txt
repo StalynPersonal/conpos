@@ -822,12 +822,76 @@ con fondo 500.00.
        clasificar. Si el pago fuera mayor que la deuda, lo que sobra quedaría
        como gasto por clasificar.
 
-16.10 Cierre del tercer turno
+16.10 Factura por correo
+     - Panel > Configuración > "Correo saliente (SMTP)". Si tiene una cuenta
+       real, complétela (por ejemplo Gmail: servidor smtp.gmail.com, puerto
+       587, conexión segura, su correo como usuario y remitente, y una
+       contraseña de aplicación) > Guardar correo.
+       Debería ver: "Correo guardado". La contraseña no se vuelve a mostrar.
+       El campo dice "guardada; escriba otra para cambiarla".
+     - "Enviar una prueba a" su correo > Enviar prueba.
+       Debería ver: el correo de prueba en su bandeja. Sin una cuenta real,
+       sale el error del servidor de correo: es lo esperado.
+     - En la caja, F9 (ventas del turno) > "Correo" en la venta de
+       Ferretería Los Primos > escriba un correo > Enviar.
+       Debería ver: "Factura ... enviada a ...", y el PDF adjunto en ese
+       correo. Si el correo no está configurado, dice que se configura en el
+       panel. Sin conexión con el servidor no se puede enviar.
+
+16.11 Cierre del tercer turno
      F10. Debería ver: efectivo esperado 1,605.00:
        fondo 500.00 + CIN-MT 275.00 + TUB-12 190.00 + la venta recuperada
        590.00 + CAB-12 350.00 + abono 700.00 - pago a suplidor 1,000.00.
      El cuadre muestra la línea "Pagos a suplidores 1,000.00". Cuente
      1,605.00, cierre y sincronice.
+
+16.12 Nota de débito E33 (panel)
+     - Secuencias e-NCF > Registrar rango: E33 Nota de débito, desde 1 hasta
+       1000, vence 31/12/2027.
+     - Ventas > copie el e-NCF (E31...) de la venta de Ferretería Los Primos.
+     - Pestaña "Notas de débito": pegue el e-NCF, concepto "Flete de
+       entrega", monto 118.00, ITBIS 18 %, motivo "Entrega a domicilio" >
+       Emitir nota de débito.
+       Debería ver, con el certificado del servidor configurado
+       (Facturación electrónica > Configuración fiscal):
+         - ND-000001 con su e-NCF E330000000001, en la lista.
+         - En Facturación electrónica > Comprobantes, el E33 pendiente de
+           envío.
+         - En Finanzas > Cuentas por cobrar, Ferretería Los Primos debe
+           118.00.
+         - En la caja, después de sincronizar, Cobros > Ferretería Los Primos
+           muestra la factura ND-000001 por 118.00. Se cobra con un abono.
+       Sin certificado, debería ver el aviso "Para emitir el E33 configure el
+       certificado del servidor..." y no se crea nada: es lo esperado en
+       este equipo.
+     - Intente lo mismo con el e-NCF de una venta a consumidor final (E32).
+       Debería ver: "la venta debe tener un cliente registrado".
+
+16.13 Notas de suplidores (panel > Finanzas > pestaña Notas de suplidores)
+     a) Nota de crédito con devolución:
+          Suplidor Distribuidora Central SRL - NCF B0400000001 - modifica
+          B0100000001 - tipo 09 (costo de venta). Mercancía devuelta: almacén
+          principal, CEM-425 cantidad 2, costo 520.00 > "+". Subtotal 0 (toma
+          lo devuelto: 1,040.00) - ITBIS 187.20 - motivo "Fundas rotas" >
+          Registrar nota.
+        Debería ver:
+          - NCS-000001 por -1,227.20.
+          - En Cuentas por pagar, la factura B0100000001 baja a 18,452.80
+            (19,680.00 - 1,227.20).
+          - En Inventario, CEM-425 baja 2. Su kárdex dice "Devolución a
+            Distribuidora Central SRL (NCS-000001)".
+     b) Nota de débito:
+          Mismo suplidor - NCF B0300000001 - modifica B0100000001 - subtotal
+          500.00 - ITBIS 90.00 - motivo "Flete" > Registrar nota.
+        Debería ver: NDS-000001 por +590.00 y, en Cuentas por pagar, una
+        cuenta nueva B0300000001 por 590.00 (origen NotaDebito).
+     c) Registre otra vez el NCF B0400000001.
+        Debería ver: "Ya se registró la nota B0400000001...".
+     d) Una nota de crédito mayor que lo que se debe da error: si el
+        suplidor devuelve dinero, no es una nota contra la deuda.
+     e) Reportes > Formato 606 del mes.
+        Debería ver: las líneas B0400000001 y B0300000001, con B0100000001
+        como comprobante modificado.
 
 
 --------------------------------------------------------------------------------

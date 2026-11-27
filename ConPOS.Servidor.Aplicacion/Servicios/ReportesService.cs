@@ -23,6 +23,7 @@ public sealed class ReportesService(
     ITerminalService terminales,
     IClienteService clientes,
     IFinanzasService finanzas,
+    INotaDebitoRepository notasDebito,
     TimeProvider reloj) : IReportesService
 {
     /// <summary>Una caja que no sincroniza hace más de esto se advierte en los reportes que incluyen hoy.</summary>
@@ -615,6 +616,16 @@ public sealed class ReportesService(
                 esBien ? 0 : g.Subtotal, esBien ? g.Subtotal : 0, g.Itbis, 0, 0, null, 0, FormaPagoGasto(g.Metodo)));
         }
 
+        // Notas de crédito y débito de los suplidores, con el NCF de la factura que modifican (verificar con la DGII).
+        foreach (var n in await compras.ListarNotasPorFechaComprobanteAsync(desde, hasta.AddDays(-1), cancellationToken))
+        {
+            var esBien = n.TipoBienServicio == TiposBienServicio.CostoDeVenta;
+            registros.Add(new Registro606(
+                suplidores.GetValueOrDefault(n.SuplidorId)?.Documento ?? string.Empty, n.TipoBienServicio, n.Ncf, n.NcfModificado, n.FechaComprobante,
+                null, esBien ? 0 : n.Subtotal, esBien ? n.Subtotal : 0, n.Itbis, 0, 0, null, 0,
+                n.Tipo == TipoNotaSuplidor.NotaCredito ? FormaPago606.NotaCredito : FormaPago606.Credito));
+        }
+
         var texto = FormatosDgii.Generar606(rnc, anio, mes, registros.OrderBy(r => r.FechaComprobante).ToList());
         return new ArchivoDto($"606_{Digitos(rnc)}_{anio:0000}{mes:00}.txt", FormatosDgii.TipoContenido, Encoding.ASCII.GetBytes(texto));
     }
@@ -649,6 +660,15 @@ public sealed class ReportesService(
         {
             registros.Add(new Registro607(d.ClienteDocumento, d.ENcf!, d.ENcfOriginal, HoraDominicana.Fecha(d.Fecha), d.Base, d.Itbis,
                 d.Forma == FormaReembolso.Efectivo ? d.Total : 0, 0, 0, d.Forma == FormaReembolso.RebajaCredito ? d.Total : 0));
+        }
+
+        // Notas de débito (E33): van a crédito del cliente y referencian la venta.
+        foreach (var n in await notasDebito.ListarPorFechaAsync(inicio, fin, cancellationToken))
+        {
+            if (n.ENcf is not null)
+            {
+                registros.Add(new Registro607(n.ClienteDocumento, n.ENcf, n.ENcfOriginal, HoraDominicana.Fecha(n.Fecha), n.Subtotal, n.Itbis, 0, 0, 0, n.Total));
+            }
         }
 
         var texto = FormatosDgii.Generar607(rnc, anio, mes, registros);
