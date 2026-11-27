@@ -4,13 +4,13 @@
 
 Para probar ConPOS en este equipo: se arranca el servidor y la caja, se cargan
 datos de una ferretería de ejemplo y se recorren las operaciones del día
-(ventas, crédito, cotizaciones, devoluciones, abonos, cierre, compras, gastos
-y reportes).
+(ventas, crédito, cotizaciones, devoluciones, abonos, cierre, compras, gastos,
+reportes, promociones y kits).
 
 En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
 anote el paso: es un posible error.
 
-Tiempo estimado: 1 hora y media la primera vez.
+Tiempo estimado: 2 horas la primera vez.
 
 Contenido
   0. Antes de empezar
@@ -27,8 +27,9 @@ Contenido
  11. Revisar en el panel
  12. Compras, cuentas por pagar y gastos
  13. Reportes
- 14. Respaldos
- 15. Empezar de cero
+ 14. Promociones y kits
+ 15. Respaldos
+ 16. Empezar de cero
 
 
 --------------------------------------------------------------------------------
@@ -496,21 +497,112 @@ Formatos de la DGII (tarjeta a la izquierda): elija el año y el mes actuales.
 
 
 --------------------------------------------------------------------------------
- 14. RESPALDOS
+ 14. PROMOCIONES Y KITS
 --------------------------------------------------------------------------------
 
-14.1 Panel > Respaldos:
+Se hace en un turno nuevo, para no cambiar el cuadre del paso 10.13.
+Las promociones se aplican solas en la caja, también sin conexión. No se
+acumulan: a cada artículo le toca la que más le conviene al cliente. Por
+defecto aplican a la lista Detalle (un cliente Mayorista paga lo menor entre
+su lista y la oferta).
+
+14.1 Panel > Promociones > Nueva promoción. Cree estas tres:
+
+     a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (3x2)" - Lleve 3,
+        Pague 2 - Desde hoy - "Agregar producto": BOM-01 > Guardar.
+        Debería ver: la promoción "Vigente ahora" en la lista.
+        Simulador: producto BOM-01, cantidad 3 > Simular.
+        Debería ver: importe 285.00, descuento 95.00, total 190.00.
+
+     b) Nombre "Martillo especial" - Tipo "Precio especial" - producto
+        MAR-16 con precio 250.00 > Guardar.
+        Debería ver: un aviso amarillo de que queda por debajo del costo
+        (sin ITBIS, 250.00 son 211.86 y el martillo cuesta 280.00). Se guarda
+        igual.
+        Cambie el precio a 420.00 > Guardar.
+        Debería ver: el aviso ya no sale.
+
+     c) Nombre "5% desde RD$5,000" - Tipo "Por monto de factura" -
+        Desde 5,000.00 - % de descuento 5 > Guardar.
+
+     Pruebe también "Duplicar" en una de ellas.
+     Debería ver: una copia inactiva con "(copia)" en el nombre (la lista
+     pasa a mostrar las inactivas). Déjela inactiva.
+
+14.2 Kit (combo)
+     Productos y precios > Nuevo producto:
+       Código KIT-PLOM - Nombre "Kit de plomería" - Categoría Plomería -
+       Unidad UND - Precio Detalle 600.00.
+     En el recuadro "Kit (combo)", active "Es un kit" y agregue:
+       TUB-12 cantidad 2, y CIN-MT cantidad 1 > Guardar.
+     Debería ver: en la ficha, la existencia de cada componente y "alcanza
+     para 23 kits" (hay 23 cintas; los tubos alcanzarían para 30).
+     - Inventario > Ajuste: intente una entrada de KIT-PLOM.
+       Debería ver: un error que dice que es un kit y que se mueven sus
+       componentes.
+
+14.3 En la caja (cajero1)
+     - Sincronice. Abra turno con fondo 1,000.00.
+     - Busque "Kit de plom".
+       Debería ver: KIT-PLOM con existencia 23.
+
+     VENTA A - 3x2
+       BOM-01 cantidad 3 > Agregar.
+       Debería ver: en la línea, "Oferta: 3x2 Bombillos (-95.00)". En los
+       totales, "Usted ahorra RD$ 95.00" y total 190.00.
+       - Seleccione la línea y pulse F4, 10 %.
+         Debería ver: que pide el PIN del supervisor porque el artículo ya
+         tiene una oferta. Cancele, sin aplicar el descuento.
+       - F12 > Efectivo, "Exacto".
+       Debería ver: en el PDF del ticket, "Oferta: 3x2 Bombillos" y
+       "Usted ahorró RD$ 95.00".
+
+     VENTA B - Kit y precio especial
+       KIT-PLOM cantidad 1 y MAR-16 cantidad 1.
+       Debería ver: el martillo con "Oferta: Martillo especial (-30.00)" y
+       el total 1,020.00 (600 + 420). F12 > Efectivo, "Exacto".
+
+     VENTA C - Por monto de factura
+       CEM-425 cantidad 8 (8 x 650 = 5,200.00).
+       Debería ver: "Oferta en la factura: 5% desde RD$5,000" y el total
+       4,940.00 (5,200 - 260). F12 > Efectivo, "Exacto".
+
+     - Sincronice ("Pendientes: 0").
+
+14.4 Revisar en el panel
+     - Reportes > Promociones > Hoy:
+         3x2 Bombillos ........ De línea ..... 3 unidades, descuento 95.00
+         Martillo especial .... De línea ..... 1 unidad, descuento 30.00
+         5% desde RD$5,000 .... Por factura .. 8 unidades, descuento 260.00
+     - Inventario > Existencias:
+         BOM-01 0 (bajó 3)    TUB-12 58 (bajó 2 por el kit)
+         CIN-MT 22 (bajó 1 por el kit)    MAR-16 28    CEM-425 130
+         KIT-PLOM no aparece: un kit no tiene existencia propia.
+     - Reportes > Ventas por producto: KIT-PLOM con costo 400.00
+       (2 tubos x 120 + 1 cinta x 160), venta sin ITBIS 508.47 y ganancia
+       108.47.
+     - Kárdex de TUB-12: la salida dice "Venta ... (kit KIT-PLOM)".
+
+     Si devuelve el kit (Devoluciones > la venta B), los 2 tubos y la cinta
+     vuelven al inventario.
+
+
+--------------------------------------------------------------------------------
+ 15. RESPALDOS
+--------------------------------------------------------------------------------
+
+15.1 Panel > Respaldos:
      - Carpeta secundaria: por ejemplo C:\Temp\RespaldosConPOS > Guardar.
      - "Respaldar ahora".
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en la carpeta secundaria.
 
-14.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
+15.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
        "Bases de las cajas".
 
-14.3 (Avanzado, opcional) Restaurar la caja
+15.3 (Avanzado, opcional) Restaurar la caja
      - En Configuración > Respaldos, pulse "Restaurar" en el respaldo más
        reciente y confirme.
      - Cierre y abra la caja. Arriba aparece el aviso "se restauró desde un
@@ -521,7 +613,7 @@ Formatos de la DGII (tarjeta a la izquierda): elija el año y el mes actuales.
 
 
 --------------------------------------------------------------------------------
- 15. EMPEZAR DE CERO
+ 16. EMPEZAR DE CERO
 --------------------------------------------------------------------------------
 
 ATENCIÓN: esto borra TODOS los datos de prueba.
