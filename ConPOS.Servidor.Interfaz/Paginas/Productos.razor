@@ -51,6 +51,10 @@
                         <td style="font-family: monospace;">@p.Codigo</td>
                         <td>
                             <MudLink Href="@($"/admin/productos/{p.Id}")"><b>@p.Nombre</b></MudLink>
+                            @if (p.EsKit)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-1">Kit</MudChip>
+                            }
                             @if (p.CodigoBarras is not null)
                             {
                                 <br /><span style="color: #4B5563; font-size: 12px; font-family: monospace;">@p.CodigoBarras</span>

@@ -79,6 +79,10 @@ public sealed record DevolucionFila(
 
 public sealed record ExistenciaFila(string Almacen, string Codigo, string Producto, string Categoria, decimal Cantidad, decimal CostoPromedio, decimal StockMinimo);
 
+public sealed record ComponenteKitFila(string Codigo, string Producto, decimal Cantidad);
+
+public sealed record KitFila(string Codigo, string Producto, decimal StockMinimo, IReadOnlyList<ComponenteKitFila> Componentes);
+
 public sealed record MovimientosPorTipoFila(TipoMovimiento Tipo, int Movimientos, decimal Unidades, decimal Valor);
 
 public sealed record CierreFila(

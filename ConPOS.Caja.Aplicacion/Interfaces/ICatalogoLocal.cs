@@ -10,7 +10,8 @@ public sealed record ProductoEncontradoDto(
     string Nombre,
     string UnidadBase,
     decimal? PrecioDetalle,
-    decimal? ExistenciaEstimada);
+    decimal? ExistenciaEstimada,
+    bool EsKit = false);
 
 public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre, decimal Factor, bool PermiteDecimales, string? CodigoBarras);
 

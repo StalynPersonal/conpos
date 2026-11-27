@@ -28,7 +28,8 @@ public sealed record ProductoResumenDto(
     decimal? PrecioDetalle,
     TasaItbis TasaItbis,
     bool Activo,
-    long ChangeVersion);
+    long ChangeVersion,
+    bool EsKit = false);
 
 public sealed record ConversionDto(Guid UnidadId, decimal Factor, string? CodigoBarras);
 

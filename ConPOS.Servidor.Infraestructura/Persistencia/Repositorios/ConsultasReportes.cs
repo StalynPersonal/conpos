@@ -1,3 +1,4 @@
+using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Compras;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Servidor.Aplicacion.Dtos;
@@ -74,6 +75,33 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
                join a in db.Almacenes on e.AlmacenId equals a.Id
                select new ExistenciaFila(a.Nombre, p.Codigo, p.Nombre, c.Nombre, e.Cantidad, e.CostoPromedio, p.StockMinimo))
             .ToListAsync(cancellationToken);
+
+    /// <summary>Kits activos con sus componentes FINALES por unidad de kit (los kits dentro de kits se expanden).</summary>
+    public async Task<IReadOnlyList<KitFila>> KitsAsync(CancellationToken cancellationToken)
+    {
+        var componentes = await (from c in db.ComponentesKit.AsNoTracking()
+                                 where !c.Eliminado
+                                 join k in db.Productos on c.KitId equals k.Id
+                                 where k.EsKit && !k.Eliminado
+                                 select new { c.KitId, c.ComponenteId, c.Cantidad })
+            .ToListAsync(cancellationToken);
+        if (componentes.Count == 0)
+        {
+            return [];
+        }
+
+        var arbol = componentes.GroupBy(c => c.KitId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>)g.Select(c => (c.ComponenteId, c.Cantidad)).ToList());
+        var ids = arbol.Keys.Concat(componentes.Select(c => c.ComponenteId)).Distinct().ToList();
+        var productos = await db.Productos.AsNoTracking().Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Codigo, p.Nombre, p.StockMinimo, p.Activo }).ToDictionaryAsync(p => p.Id, cancellationToken);
+
+        return arbol.Keys.Where(id => productos.TryGetValue(id, out var kit) && kit.Activo)
+            .Select(id => new KitFila(productos[id].Codigo, productos[id].Nombre, productos[id].StockMinimo,
+                InventarioKits.Expandir(id, 1, arbol).Where(h => productos.ContainsKey(h.Key))
+                    .Select(h => new ComponenteKitFila(productos[h.Key].Codigo, productos[h.Key].Nombre, h.Value)).ToList()))
+            .ToList();
+    }
 
     public async Task<IReadOnlyList<MovimientosPorTipoFila>> MovimientosPorTipoAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>
         (await db.MovimientosInventario.AsNoTracking()

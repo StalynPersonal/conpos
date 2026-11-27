@@ -37,6 +37,9 @@ public interface IConsultasReportes
 
     Task<IReadOnlyList<Gasto>> GastosAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExistenciaFila>> ExistenciasAsync(Guid? almacenId, CancellationToken cancellationToken);
+
+    /// <summary>Kits activos con sus componentes (por código, para cruzarlos con las existencias).</summary>
+    Task<IReadOnlyList<KitFila>> KitsAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<MovimientosPorTipoFila>> MovimientosPorTipoAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
     Task<IReadOnlyList<CierreFila>> CierresAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
     Task<IReadOnlyList<ComprobantesFila>> ComprobantesAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);

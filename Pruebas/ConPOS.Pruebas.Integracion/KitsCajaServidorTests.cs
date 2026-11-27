@@ -37,31 +37,40 @@ public sealed class KitsCajaServidorTests(ServidorPruebas servidor) : IClassFixt
             "KIT-PLOM", null, "Kit de plomería", null, categoria.Id, null, unidades.Single(u => u.Codigo == "UND").Id, Comun.Dominio.Catalogo.TasaItbis.General, 0,
             [], [new PrecioDto(listas.Single(l => l.EsPredeterminada).Id, 0, 300m, null)], [new ComponenteDto(tubo, 2), new ComponenteDto(codo, 4)]),
             CancellationToken.None));
+        // Un kit que contiene otro: 1 kit de plomería + 2 codos sueltos (en total 2 tubos y 6 codos).
+        var doble = await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(new GuardarProductoDto(
+            "KIT-DOBLE", null, "Kit de plomería doble", null, categoria.Id, null, unidades.Single(u => u.Codigo == "UND").Id, Comun.Dominio.Catalogo.TasaItbis.General, 0,
+            [], [new PrecioDto(listas.Single(l => l.EsPredeterminada).Id, 0, 700m, null)], [new ComponenteDto(kit, 1), new ComponenteDto(codo, 2)]),
+            CancellationToken.None));
 
         await using var caja = await Entorno.CajaListaParaVenderAsync();
         var inventario = caja.Obtener<IInventarioLocal>();
         Assert.Equal(5m, (await inventario.ObtenerExistenciaAsync(kit, CancellationToken.None)).CantidadEstimada);   // tubos: 10 / 2
-        Assert.Equal(5m, Assert.Single(await caja.Obtener<ICatalogoLocal>().BuscarAsync("Kit de plom", 10, CancellationToken.None)).ExistenciaEstimada);
+        var encontrado = (await caja.Obtener<ICatalogoLocal>().BuscarAsync("Kit de plom", 10, CancellationToken.None)).Single(p => p.Codigo == "KIT-PLOM");
+        Assert.Equal((5m, true), (encontrado.ExistenciaEstimada, encontrado.EsKit));
+        Assert.Equal(5m, (await inventario.ObtenerExistenciaAsync(doble, CancellationToken.None)).CantidadEstimada);   // codos: 30 / 6
 
         // Sin conexión: vende 2 kits; la caja ya descuenta los componentes.
         caja.Red.Caido = true;
         var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("KIT-PLOM", CancellationToken.None))!;
         Assert.True((await caja.Obtener<IVentaEnCurso>().AgregarAsync(enCaja, 2, enCaja.UnidadSugeridaId, CancellationToken.None)).Exitoso);
+        var dobleEnCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("KIT-DOBLE", CancellationToken.None))!;
+        Assert.True((await caja.Obtener<IVentaEnCurso>().AgregarAsync(dobleEnCaja, 1, dobleEnCaja.UnidadSugeridaId, CancellationToken.None)).Exitoso);
         var cobrada = await caja.Obtener<IPuntoVentaService>().CobrarAsync(
-            [new DatosPago(MetodoPago.Efectivo, 600m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
+            [new DatosPago(MetodoPago.Efectivo, 1300m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
         Assert.True(cobrada.Exitoso, cobrada.Error);
-        Assert.Equal(6m, (await inventario.ObtenerExistenciaAsync(tubo, CancellationToken.None)).CantidadEstimada);
-        Assert.Equal(22m, (await inventario.ObtenerExistenciaAsync(codo, CancellationToken.None)).CantidadEstimada);
-        Assert.Equal(3m, (await inventario.ObtenerExistenciaAsync(kit, CancellationToken.None)).CantidadEstimada);
+        Assert.Equal(4m, (await inventario.ObtenerExistenciaAsync(tubo, CancellationToken.None)).CantidadEstimada);    // 10 − 4 − 2
+        Assert.Equal(16m, (await inventario.ObtenerExistenciaAsync(codo, CancellationToken.None)).CantidadEstimada);   // 30 − 8 − 6
+        Assert.Equal(2m, (await inventario.ObtenerExistenciaAsync(kit, CancellationToken.None)).CantidadEstimada);
 
         // Vuelve la conexión: el servidor descuenta los mismos componentes y la caja queda sin pendientes.
         caja.Red.Caido = false;
         var sincronizacion = await caja.SincronizarAsync();
         Assert.True(sincronizacion.Exitosa, sincronizacion.Mensaje);
-        Assert.Equal((6m, 22m), (await Entorno.ExistenciaServidorAsync(tubo, almacen), await Entorno.ExistenciaServidorAsync(codo, almacen)));
+        Assert.Equal((4m, 16m), (await Entorno.ExistenciaServidorAsync(tubo, almacen), await Entorno.ExistenciaServidorAsync(codo, almacen)));
 
         var tuboEnCaja = await inventario.ObtenerExistenciaAsync(tubo, CancellationToken.None);
-        Assert.Equal((6m, 0m), (tuboEnCaja.CantidadServidor, tuboEnCaja.MovimientosPendientes));
-        Assert.Equal(3m, (await inventario.ObtenerExistenciaAsync(kit, CancellationToken.None)).CantidadEstimada);
+        Assert.Equal((4m, 0m), (tuboEnCaja.CantidadServidor, tuboEnCaja.MovimientosPendientes));
+        Assert.Equal(2m, (await inventario.ObtenerExistenciaAsync(kit, CancellationToken.None)).CantidadEstimada);
     }
 }

@@ -57,6 +57,36 @@ public sealed class KitsTests
         Assert.Equal(8, InventarioKits.IdMovimiento(linea, tubo).Version);
     }
 
+    [Fact]
+    public void Un_kit_dentro_de_otro_se_expande_hasta_los_componentes_finales_sumando_los_repetidos()
+    {
+        var (combo, plomeria, tubo, codo, cinta) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var arbol = new Dictionary<Guid, IReadOnlyList<(Guid, decimal)>>
+        {
+            [plomeria] = [(tubo, 2m), (codo, 4m)],
+            [combo] = [(plomeria, 2m), (codo, 1m), (cinta, 1m)],   // 2 kits de plomería + 1 codo suelto + 1 cinta
+        };
+
+        var hojas = InventarioKits.Expandir(combo, 3, arbol);
+
+        Assert.Equal(3, hojas.Count);
+        Assert.Equal((12m, 27m, 3m), (hojas[tubo], hojas[codo], hojas[cinta]));   // 3 × (2×2), 3 × (2×4 + 1), 3 × 1
+        Assert.Equal(5m, Assert.Single(InventarioKits.Expandir(tubo, 5, arbol)).Value);   // un producto simple es él mismo
+    }
+
+    [Fact]
+    public void Un_kit_no_se_contiene_dentro_de_otro_ni_pasa_de_cinco_niveles()
+    {
+        var (a, b, c) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var ciclo = new Dictionary<Guid, IReadOnlyList<(Guid, decimal)>> { [a] = [(b, 1m)], [b] = [(c, 1m)], [c] = [(a, 1m)] };
+        Assert.Contains("sí mismo", Assert.Throws<DominioException>(() => InventarioKits.Expandir(a, 1, ciclo)).Message);
+
+        var niveles = Enumerable.Range(0, 7).Select(_ => Guid.CreateVersion7()).ToList();
+        var profundo = Enumerable.Range(0, 6).ToDictionary(i => niveles[i], i => (IReadOnlyList<(Guid, decimal)>)[(niveles[i + 1], 1m)]);
+        Assert.Contains("niveles", Assert.Throws<DominioException>(() => InventarioKits.Expandir(niveles[0], 1, profundo)).Message);
+        Assert.Single(InventarioKits.Expandir(niveles[1], 1, profundo));   // 5 niveles sí
+    }
+
     [Theory]
     [InlineData(10, 21, 5)]    // tubos alcanzan para 5 (10 / 2), codos para 5 (21 / 4 = 5.25)
     [InlineData(10, 3, 0)]     // faltan codos

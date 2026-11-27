@@ -102,6 +102,10 @@ public sealed class PromocionesServidorTests(ServidorPruebas servidor) : IClassF
         Assert.Equal(("Liquidación PRO-1", true, true), (guardada!.Nombre, guardada.Activa, guardada.VigenteAhora));
         Assert.Equal("PRO-1 · Producto PRO-1", Assert.Single(guardada.Reglas).Nombre);
 
+        // La ficha del producto muestra sus promociones activas.
+        var delProducto = await servidor.EjecutarAsync<IPromocionService, IReadOnlyList<PromocionDto>>(s => s.ListarDeProductoAsync(producto, CancellationToken.None));
+        Assert.Equal(creada.Id, Assert.Single(delProducto).Id);
+
         // Sin pérdida ya no avisa.
         var editada = await servidor.EjecutarAsync<IPromocionService, GuardadoPromocionDto>(s => s.ActualizarAsync(creada.Id,
             Datos("Liquidación PRO-1", TipoPromocion.PrecioEspecial, [new ReglaPromocion(AlcancePromocion.Producto, producto, Precio: 110m)]), CancellationToken.None));
@@ -145,19 +149,24 @@ public sealed class PromocionesServidorTests(ServidorPruebas servidor) : IClassF
         var promocion = await CrearAsync(Datos("3x2 PRO-3", TipoPromocion.LleveNPagueM, [new ReglaPromocion(AlcancePromocion.Producto, producto)], n: 3, m: 2));
         var caja = await CajaAsync();
 
-        VentaSync Venta(long numero, Guid? promocionId) => new(Guid.CreateVersion7(), caja.Turno, numero, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajera",
+        VentaSync Venta(long numero, Guid? promocionId, decimal descuento = 118m) => new(Guid.CreateVersion7(), caja.Turno, numero, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajera",
             "Consumidor final", null, (int)TipoComprobanteFiscal.Consumo,
             [new LineaVentaSync(Guid.CreateVersion7(), producto, "PRO-3", "Producto PRO-3", _und, "UND", 3, 3, 118m, 354m, 0, 18, null, null, _detalle.Id,
-                DescuentoPromocion: 118m, PromocionId: promocionId, PromocionNombre: "3x2 PRO-3")],
-            [new PagoVentaSync((int)MetodoPago.Efectivo, 236m, null)], 236m, NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, caja.ProximoE32 + numero - 1));
+                DescuentoPromocion: descuento, PromocionId: promocionId, PromocionNombre: "3x2 PRO-3")],
+            [new PagoVentaSync((int)MetodoPago.Efectivo, 354m - descuento, null)], 354m - descuento, NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, caja.ProximoE32 + numero - 1));
 
         var resultados = await EnviarAsync(caja.Http,
             new OperacionSyncRequest(Guid.CreateVersion7(), 2, TiposOperacion.Venta, DateTimeOffset.UtcNow, Venta: Venta(1, promocion.Id)),
-            new OperacionSyncRequest(Guid.CreateVersion7(), 3, TiposOperacion.Venta, DateTimeOffset.UtcNow, Venta: Venta(2, Guid.CreateVersion7())));
+            new OperacionSyncRequest(Guid.CreateVersion7(), 3, TiposOperacion.Venta, DateTimeOffset.UtcNow, Venta: Venta(2, Guid.CreateVersion7())),
+            new OperacionSyncRequest(Guid.CreateVersion7(), 4, TiposOperacion.Venta, DateTimeOffset.UtcNow, Venta: Venta(3, promocion.Id, descuento: 200m)));
 
         Assert.Equal(EstadosOperacionSync.Procesada, resultados[0].Estado);
         Assert.Equal(EstadosOperacionSync.Rechazada, resultados[1].Estado);
         Assert.Contains("promoción que no existe", resultados[1].Error);
+
+        // El servidor recalcula con el mismo motor: un 3x2 de 3 unidades de 118 no puede dar 200 de descuento.
+        Assert.Equal(EstadosOperacionSync.Rechazada, resultados[2].Estado);
+        Assert.Contains("supera lo que da la promoción (118.00)", resultados[2].Error);
 
         await using (var alcance = servidor.Services.CreateAsyncScope())
         {

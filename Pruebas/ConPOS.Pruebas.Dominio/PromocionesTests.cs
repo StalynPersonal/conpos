@@ -250,6 +250,13 @@ public sealed class PromocionesTests
         var emitido = EmisionComprobante.Emitir(venta, new EmisorFiscal("101-00000-1", "Ferretería", null, null, "Calle 1", null, null), certificado, Viernes);
         Assert.Empty(ValidadorEsquemas.Validar(emitido.Xml, "ECF32"));
         Assert.Contains("<DescuentoMonto>280.90</DescuentoMonto>", emitido.Xml);
+
+        // Por partes: la oferta en pesos, el manual como porcentaje y la parte de la oferta por monto de factura en pesos.
+        var subdescuentos = System.Xml.Linq.XDocument.Parse(emitido.Xml).Descendants("SubDescuento")
+            .Select(s => (Tipo: (string)s.Element("TipoSubDescuento")!, Porcentaje: (string?)s.Element("SubDescuentoPorcentaje"),
+                Monto: (string)s.Element("MontoSubDescuento")!))
+            .ToList();
+        Assert.Equal([("$", null, "151.00"), ("%", "10.00", "109.90"), ("$", null, "20.00")], subdescuentos);
         Assert.Empty(ValidadorEsquemas.Validar(emitido.XmlResumen!, ValidadorEsquemas.Rfce));
 
         Assert.Throws<DominioException>(() => Venta.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 1, Guid.CreateVersion7(), 2, Viernes,

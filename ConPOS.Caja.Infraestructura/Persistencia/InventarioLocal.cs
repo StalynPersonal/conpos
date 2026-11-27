@@ -57,27 +57,51 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
     internal static async Task<Dictionary<Guid, ExistenciaLocalDto>> CalcularAsync(
         CajaDbContext db, Guid almacenId, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
     {
-        var kits = await db.Productos.AsNoTracking().Where(p => productoIds.Contains(p.Id) && p.EsKit).Select(p => p.Id).ToListAsync(cancellationToken);
+        var arbol = await ArbolKitsAsync(db, productoIds, cancellationToken);
+        var kits = productoIds.Where(arbol.ContainsKey).Distinct().ToList();
         if (kits.Count == 0)
         {
             return await CalcularSimplesAsync(db, almacenId, productoIds, cancellationToken);
         }
 
-        var componentes = (await db.ComponentesKit.AsNoTracking().Where(c => kits.Contains(c.KitId) && !c.Eliminado).ToListAsync(cancellationToken))
-            .ToLookup(c => c.KitId);
+        // Cada kit se lleva a sus componentes finales (por unidad de kit), también si contiene otros kits.
+        var hojas = kits.ToDictionary(k => k, k => InventarioKits.Expandir(k, 1, arbol));
         var simples = await CalcularSimplesAsync(
-            db, almacenId, productoIds.Except(kits).Concat(componentes.SelectMany(g => g).Select(c => c.ComponenteId)).Distinct().ToList(), cancellationToken);
+            db, almacenId, productoIds.Except(kits).Concat(hojas.Values.SelectMany(h => h.Keys)).Distinct().ToList(), cancellationToken);
 
         var resultado = productoIds.Distinct().Where(id => !kits.Contains(id)).ToDictionary(id => id, id => simples[id]);
         foreach (var kit in kits)
         {
-            var deKit = componentes[kit].Select(c => (Existencia: simples[c.ComponenteId], c.Cantidad)).ToList();
+            var deKit = hojas[kit].Select(h => (Existencia: simples[h.Key], Cantidad: h.Value)).ToList();
             var servidor = InventarioKits.Disponible(deKit.Select(c => (c.Existencia.CantidadServidor, c.Cantidad)));
             var estimada = InventarioKits.Disponible(deKit.Select(c => (c.Existencia.CantidadEstimada, c.Cantidad)));
             resultado[kit] = new ExistenciaLocalDto(servidor, estimada - servidor, estimada, deKit.Min(c => c.Existencia.ActualizadaEn));
         }
 
         return resultado;
+    }
+
+    /// <summary>Componentes directos de los kits indicados y, bajando, de los kits que contengan (copia local).</summary>
+    internal static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>> ArbolKitsAsync(
+        CajaDbContext db, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        var arbol = new Dictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>();
+        var consultados = new HashSet<Guid>();
+        var pendientes = productoIds.Distinct().ToList();
+        for (var nivel = 0; nivel <= InventarioKits.ProfundidadMaxima && pendientes.Count > 0; nivel++)
+        {
+            consultados.UnionWith(pendientes);
+            var kits = await db.Productos.AsNoTracking().Where(p => pendientes.Contains(p.Id) && p.EsKit).Select(p => p.Id).ToListAsync(cancellationToken);
+            var componentes = await db.ComponentesKit.AsNoTracking().Where(c => kits.Contains(c.KitId) && !c.Eliminado).ToListAsync(cancellationToken);
+            foreach (var grupo in componentes.GroupBy(c => c.KitId))
+            {
+                arbol[grupo.Key] = grupo.Select(c => (c.ComponenteId, c.Cantidad)).ToList();
+            }
+
+            pendientes = componentes.Select(c => c.ComponenteId).Where(id => !consultados.Contains(id)).Distinct().ToList();
+        }
+
+        return arbol;
     }
 
     private static async Task<Dictionary<Guid, ExistenciaLocalDto>> CalcularSimplesAsync(

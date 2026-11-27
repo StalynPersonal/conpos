@@ -56,6 +56,16 @@ public interface IProductoRepository
 
     Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Componentes directos de los kits indicados y, bajando, de los kits que contengan (para
+    /// <see cref="InventarioKits.Expandir"/>). Los productos que no son kits no aparecen.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>> ObtenerArbolKitsAsync(
+        IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
+
     /// <summary>Nombre de un kit vigente que usa el producto como componente, o null.</summary>
     Task<string?> KitQueLoUsaAsync(Guid productoId, CancellationToken cancellationToken);
+
+    /// <summary>Kits vigentes que contienen al producto, directamente o dentro de otro kit (id y nombre).</summary>
+    Task<IReadOnlyList<(Guid Id, string Nombre)>> ObtenerKitsQueLoUsanAsync(Guid productoId, CancellationToken cancellationToken);
 }

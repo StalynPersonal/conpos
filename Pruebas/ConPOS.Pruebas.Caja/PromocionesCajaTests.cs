@@ -146,6 +146,11 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
         var ticket = _termica.Tickets.Last().ComoTexto();
         Assert.Contains("Oferta: 3x2 Bombillos", ticket);
         Assert.Contains("Usted ahorró RD$ 100.00", ticket);
+
+        // Reporte local (sin conexión): la promoción, la venta, las unidades, el descuento cedido y lo cobrado.
+        var hoy = Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
+        var reporte = await _caja.Obtener<IReportesCaja>().GenerarAsync(TipoReporteCaja.Promociones, hoy, hoy, CancellationToken.None);
+        Assert.Equal(["3x2 Bombillos", "De línea", 1, 3m, 100m, 200m], Assert.Single(reporte.Secciones[0].Filas));
     }
 
     [Fact]
@@ -218,8 +223,13 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
         Assert.True(cotizada.Exitoso, cotizada.Error);
         Assert.Equal(200m, cotizada.Valor!.Total);
 
+        // Con la oferta vigente, "los precios cambiaron" no salta: hoy se cobraría lo mismo.
+        var vigente = (await cotizaciones.BuscarAsync("1", CancellationToken.None)).Valor!;
+        Assert.Equal((200m, false), (vigente.TotalActual, vigente.PreciosCambiaron));
+
         await TresPorDosAsync(id, activa: false);   // la oferta terminó
         var encontrada = (await cotizaciones.BuscarAsync("1", CancellationToken.None)).Valor!;
+        Assert.Equal((300m, true), (encontrada.TotalActual, encontrada.PreciosCambiaron));
         Assert.Equal(100m, Assert.Single(encontrada.Lineas).DescuentoPromocion);
 
         // D8: con el precio cotizado se respeta lo ofrecido; con el de hoy, ya no hay oferta.

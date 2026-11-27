@@ -56,7 +56,7 @@ else if (_listo)
                             {
                                 <tr style="cursor:pointer" @onclick="() => SeleccionarAsync(p.Codigo)">
                                     <td style="width:120px">@p.Codigo</td>
-                                    <td>@p.Nombre</td>
+                                    <td>@p.Nombre@(p.EsKit ? " · KIT" : "")</td>
                                     <td style="width:60px">@p.UnidadBase</td>
                                     <td style="width:110px; color:@(p.ExistenciaEstimada is <= 0 ? "#B91C1C" : "inherit")">
                                         Exist.: @(p.ExistenciaEstimada?.ToString("0.##") ?? "—")

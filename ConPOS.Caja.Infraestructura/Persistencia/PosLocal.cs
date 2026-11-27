@@ -65,15 +65,11 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         string referencia, string? usuario, DateTimeOffset fecha, CancellationToken cancellationToken)
     {
         var lista = lineas.ToList();
-        var ids = lista.Select(l => l.ProductoId).Distinct().ToList();
-        var kits = await db.Productos.AsNoTracking().Where(p => ids.Contains(p.Id) && p.EsKit).Select(p => p.Id).ToListAsync(cancellationToken);
-        var componentes = (await db.ComponentesKit.AsNoTracking().Where(c => kits.Contains(c.KitId) && !c.Eliminado).ToListAsync(cancellationToken))
-            .ToLookup(c => c.KitId);
+        var arbol = await InventarioLocal.ArbolKitsAsync(db, lista.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
 
         foreach (var linea in lista)
         {
-            var deKit = componentes[linea.ProductoId].ToList();
-            if (deKit.Count == 0)
+            if (!arbol.ContainsKey(linea.ProductoId))
             {
                 db.MovimientosInventario.Add(new MovimientoInventarioLocal
                 {
@@ -83,12 +79,13 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
                 continue;
             }
 
-            foreach (var componente in deKit)
+            // Un kit (también uno dentro de otro) mueve sus componentes finales.
+            foreach (var (componenteId, cantidad) in InventarioKits.Expandir(linea.ProductoId, linea.CantidadBase, arbol))
             {
                 db.MovimientosInventario.Add(new MovimientoInventarioLocal
                 {
-                    Id = InventarioKits.IdMovimiento(linea.Id, componente.ComponenteId), ProductoId = componente.ComponenteId, AlmacenId = almacenId,
-                    Tipo = tipo, Cantidad = linea.CantidadBase * componente.Cantidad, Referencia = referencia, Usuario = usuario, Fecha = fecha,
+                    Id = InventarioKits.IdMovimiento(linea.Id, componenteId), ProductoId = componenteId, AlmacenId = almacenId,
+                    Tipo = tipo, Cantidad = cantidad, Referencia = referencia, Usuario = usuario, Fecha = fecha,
                     OrigenLineaId = linea.Id,
                 });
             }

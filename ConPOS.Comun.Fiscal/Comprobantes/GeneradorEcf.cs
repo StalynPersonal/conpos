@@ -59,7 +59,7 @@ public static partial class GeneradorEcf
                 Comprador(venta.ClienteNombre, venta.ClienteDocumento),
                 Totales(desglose, venta.Total)),
             new XElement("DetallesItems", venta.Lineas.OrderBy(l => l.Orden).Select(l =>
-                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total))),
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, SubDescuentos(l)))),
             new XElement("FechaHoraFirma", FormatoFiscal.FechaHora(fechaFirma)));
 
         return raiz.ToString(SaveOptions.DisableFormatting);
@@ -215,10 +215,40 @@ public static partial class GeneradorEcf
             new XElement("MontoTotal", FormatoFiscal.Monto(total)));
     }
 
+    /// <summary>Un subdescuento del ítem: en pesos ($) o en porcentaje (%), siempre con su monto.</summary>
+    private sealed record SubDescuento(string Tipo, decimal? Porcentaje, decimal Monto);
+
+    /// <summary>
+    /// Fase 15: el descuento de la línea se informa por partes. La oferta (promoción de línea) y la parte de la promoción por
+    /// monto de factura van en pesos; el descuento manual va como porcentaje. La suma es el DescuentoMonto del ítem.
+    /// </summary>
+    private static IReadOnlyList<SubDescuento> SubDescuentos(LineaVenta l)
+    {
+        var partes = new List<SubDescuento>();
+        if (l.DescuentoPromocion > 0)
+        {
+            partes.Add(new SubDescuento("$", null, l.DescuentoPromocion));
+        }
+
+        if (l.DescuentoManual > 0)
+        {
+            var porcentaje = decimal.Round(l.DescuentoPorcentaje, 2, MidpointRounding.AwayFromZero);
+            partes.Add(new SubDescuento("%", porcentaje > 0 ? porcentaje : null, l.DescuentoManual));
+        }
+
+        if (l.DescuentoFactura > 0)
+        {
+            partes.Add(new SubDescuento("$", null, l.DescuentoFactura));
+        }
+
+        return partes.Sum(p => p.Monto) == l.Descuento ? partes : [new SubDescuento("$", null, l.Descuento)];
+    }
+
     private static XElement Item(
         int orden, string codigo, string descripcion, TasaItbis tasa, decimal cantidadOriginal, decimal precioUnitario, decimal importe,
-        decimal descuento, decimal total)
+        decimal descuento, decimal total, IReadOnlyList<SubDescuento>? subdescuentos = null)
     {
+        subdescuentos ??= [new SubDescuento("$", null, descuento)];
         // El formato admite 2 decimales en la cantidad. Si se usó más (fracciones), se informa la cantidad
         // redondeada y el precio que da el mismo importe.
         var cantidad = decimal.Round(cantidadOriginal, 2, MidpointRounding.AwayFromZero);
@@ -240,8 +270,10 @@ public static partial class GeneradorEcf
             new XElement("PrecioUnitarioItem", FormatoFiscal.Precio(precio)),
             descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(descuento)) : null,
             descuento > 0
-                ? new XElement("TablaSubDescuento", new XElement("SubDescuento",
-                    new XElement("TipoSubDescuento", "$"), new XElement("MontoSubDescuento", FormatoFiscal.Monto(descuento))))
+                ? new XElement("TablaSubDescuento", subdescuentos.Where(s => s.Monto > 0).Select(s => new XElement("SubDescuento",
+                    new XElement("TipoSubDescuento", s.Tipo),
+                    s.Porcentaje is { } porcentaje ? new XElement("SubDescuentoPorcentaje", FormatoFiscal.Monto(porcentaje)) : null,
+                    new XElement("MontoSubDescuento", FormatoFiscal.Monto(s.Monto)))))
                 : null,
             new XElement("MontoItem", FormatoFiscal.Monto(total)));
     }

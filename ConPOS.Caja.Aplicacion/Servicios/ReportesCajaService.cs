@@ -22,6 +22,7 @@ public sealed class ReportesCajaService(
         new(TipoReporteCaja.VentasPorProducto, "Ventas por producto", "Cantidad y venta neta (menos devoluciones) de cada producto."),
         new(TipoReporteCaja.VentasPorFormaPago, "Ventas por forma de pago", "Cobros por forma de pago, con el efectivo neto del cambio."),
         new(TipoReporteCaja.VentasPorCajero, "Ventas por cajero", "Ventas, total y ticket promedio de cada cajero en esta caja."),
+        new(TipoReporteCaja.Promociones, "Promociones", "Ventas, unidades, descuento cedido y lo cobrado con cada promoción en esta caja."),
         new(TipoReporteCaja.Abonos, "Abonos recibidos", "Pagos de cuentas por cobrar cobrados en esta caja."),
         new(TipoReporteCaja.MovimientosDeCaja, "Movimientos de caja", "Entradas, salidas y retiros de efectivo."),
         new(TipoReporteCaja.Turnos, "Turnos y cierres", "Turnos de esta caja con el efectivo esperado, contado y la diferencia."),
@@ -50,6 +51,7 @@ public sealed class ReportesCajaService(
             TipoReporteCaja.VentasPorCajero => await VentasPorCajeroAsync(inicio, fin, cancellationToken),
             TipoReporteCaja.Abonos => await AbonosAsync(inicio, fin, cancellationToken),
             TipoReporteCaja.MovimientosDeCaja => await MovimientosAsync(inicio, fin, cancellationToken),
+            TipoReporteCaja.Promociones => await PromocionesAsync(inicio, fin, cancellationToken),
             _ => await TurnosAsync(inicio, fin, cancellationToken),
         };
 
@@ -160,6 +162,36 @@ public sealed class ReportesCajaService(
         [
             new SeccionReporte("Cobros", [new("Forma de pago"), new("Cobros", TipoColumna.Entero), new("Monto", TipoColumna.Moneda)], filas,
                 ["Total", cobros.Count, cobros.Sum(c => c.Monto)]),
+        ];
+    }
+
+    /// <summary>
+    /// Lo vendido con cada promoción en esta caja (fase 15). Las de línea cuentan sus líneas; las de factura, las líneas a las
+    /// que repartieron su descuento. Sin costo: el costo promedio lo lleva el servidor (está en el reporte del panel).
+    /// </summary>
+    private async Task<IReadOnlyList<SeccionReporte>> PromocionesAsync(DateTimeOffset inicio, DateTimeOffset fin, CancellationToken cancellationToken)
+    {
+        var ventas = await consultas.VentasAsync(inicio, fin, cancellationToken);
+        var lineas = ventas.SelectMany(v => v.Lineas.Select(l => (Venta: v, Linea: l))).ToList();
+        var deLinea = lineas.Where(x => x.Linea.DescuentoPromocion > 0 && x.Linea.PromocionNombre is not null)
+            .GroupBy(x => x.Linea.PromocionNombre!)
+            .Select(g => (Nombre: g.Key, Tipo: "De línea", Filas: g.ToList(), Descuento: g.Sum(x => x.Linea.DescuentoPromocion)));
+        var deFactura = lineas.Where(x => x.Linea.DescuentoFactura > 0 && x.Venta.PromocionFacturaNombre is not null)
+            .GroupBy(x => x.Venta.PromocionFacturaNombre!)
+            .Select(g => (Nombre: g.Key, Tipo: "Por factura", Filas: g.ToList(), Descuento: g.Sum(x => x.Linea.DescuentoFactura)));
+        var filas = deLinea.Concat(deFactura).OrderByDescending(x => x.Descuento)
+            .Select(x => (IReadOnlyList<object?>)[x.Nombre, x.Tipo, x.Filas.Select(f => f.Venta.Id).Distinct().Count(), x.Filas.Sum(f => f.Linea.CantidadBase),
+                x.Descuento, x.Filas.Sum(f => f.Linea.Total)])
+            .ToList();
+        var con = lineas.Where(x => x.Linea.DescuentoPromocion + x.Linea.DescuentoFactura > 0).ToList();
+        return
+        [
+            new SeccionReporte("Por promoción",
+                [new("Promoción"), new("Tipo"), new("Ventas", TipoColumna.Entero), new("Unidades", TipoColumna.Cantidad), new("Descuento cedido", TipoColumna.Moneda),
+                    new("Cobrado", TipoColumna.Moneda)],
+                filas,
+                ["Total", null, con.Select(x => x.Venta.Id).Distinct().Count(), con.Sum(x => x.Linea.CantidadBase),
+                    con.Sum(x => x.Linea.DescuentoPromocion + x.Linea.DescuentoFactura), con.Sum(x => x.Linea.Total)]),
         ];
     }
 

@@ -53,8 +53,11 @@ Cómo decide:
 - `Descuento` es la suma de los tres.
 - La venta guarda `PromocionFacturaId` y `PromocionFacturaNombre`.
 - **Migración:** copia el descuento de las ventas anteriores a `descuento_manual` (servidor y caja).
-- **e-CF:** usa el `DescuentoMonto` total por ítem y valida contra los XSD (E32 y RFCE).
-  - Pendiente: separar en `TablaSubDescuento` la parte en pesos (promoción) y la parte en porcentaje (manual).
+- **e-CF:** `DescuentoMonto` es el total del ítem, y `TablaSubDescuento` lo separa:
+  - la oferta de línea, en pesos (`$`);
+  - el descuento manual, como porcentaje (`%`, con `SubDescuentoPorcentaje` y su monto);
+  - la parte de la promoción por monto de factura, en pesos.
+  - La suma de los subdescuentos es el `DescuentoMonto`. Valida contra los XSD (E32 y RFCE).
 - **D3, descuento manual sobre una oferta:** siempre pide el PIN del supervisor, aunque esté dentro del límite del
   cajero.
 - **D7, devoluciones:** sin cambios. Ya reembolsaban en proporción al total de la línea (lo que el cliente pagó).
@@ -67,17 +70,28 @@ Cómo decide:
   - así no aparece un precio unitario fraccionado (200/3 = 66.67 × 3 = 200.01).
 - Con los precios de hoy, se aplican las promociones vigentes.
 
+## Cotización: "los precios cambiaron"
+- Al buscar una cotización, el total de hoy se calcula con los precios **y las promociones** de hoy: el mismo cálculo que
+  haría la venta.
+- Si la oferta sigue vigente, no avisa; si terminó, avisa con el total sin oferta.
+
 ## Sincronización y validación en el servidor
 - Las promociones bajan a la caja como una entidad más (`promociones`, al final de `EnOrden`).
 - La caja relee las promociones de su base:
   - al empezar cada venta;
   - cada 30 segundos mientras se arma.
-- **Validación en el servidor:**
-  - Exige que todo descuento de promoción venga de una promoción que conoce. La excepción es la oferta cotizada de
-    una venta que viene de una cotización.
-  - No exige que la promoción siga activa: la caja pudo vender sin conexión con la que tenía vigente (D9).
-  - Los montos los valida el dominio: los descuentos no superan el importe y el total debe coincidir.
-  - No recalcula el motor con la hora de la venta (ver pendientes).
+- **Validación en el servidor** (`VerificadorPromociones`, con el mismo motor):
+  - Todo descuento de promoción debe venir de una promoción que el servidor conoce. La excepción es la oferta cotizada
+    de una venta que viene de una cotización.
+  - **Si la promoción no cambió desde la hora de la venta**, se recalcula:
+    - tenía que estar vigente a esa hora y en la sucursal de la caja;
+    - lo que la caja descontó con ella no puede superar lo que da esa promoción sola sobre la venta (un centavo de
+      tolerancia por línea). Lo mismo para la promoción por monto de factura.
+    - Se usa "esa promoción sola" como tope porque la caja eligió entre varias: el descuento de cada una nunca puede
+      pasar de lo que daría si fuera la única.
+  - **Si la promoción cambió después de la venta** (se editó o desactivó), se acepta lo que la caja tenía vigente: pudo
+    vender sin conexión con la versión anterior (D9).
+  - Además, el dominio valida que los descuentos no superen el importe y que el total coincida.
 
 ## Panel, permisos e impresión
 - Página `/admin/promociones` con el permiso de productos (D10):
@@ -85,7 +99,8 @@ Cómo decide:
   - formulario por tipo y editor de reglas;
   - simulador;
   - avisos cuando la oferta deja un producto por debajo de su costo promedio (D6: avisa, no impide).
-- Reporte **Promociones** (grupo Ventas). Por cada promoción muestra:
+- La ficha del producto muestra las promociones activas que lo alcanzan (por el producto, su categoría o su marca).
+- Reporte **Promociones** en el panel (grupo Ventas) y en la caja (solo esta caja, sin costo). Por cada promoción muestra:
   - ventas y unidades;
   - descuento cedido (con ITBIS);
   - venta neta, costo, ganancia y margen.

@@ -5,6 +5,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IProductoService Productos
 @inject ICatalogoService Catalogo
+@inject IPromocionService PromocionesServicio
 @inject NavigationManager Navegacion
 
 <PageTitle>@(EsNuevo ? "Nuevo producto" : _nombre) · ConPOS</PageTitle>
@@ -196,6 +197,32 @@
             }
         </MudPaper>
 
+        @if (!EsNuevo)
+        {
+            <MudPaper Outlined="true" Class="pa-4 mt-4">
+                <MudText Typo="Typo.h6" Class="mb-2">Promociones activas</MudText>
+                @if (_promociones.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">Ninguna promoción activa alcanza a este producto.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true">
+                        <tbody>
+                            @foreach (var p in _promociones)
+                            {
+                                <tr>
+                                    <td><MudLink Href="/admin/promociones">@p.Nombre</MudLink></td>
+                                    <td>@p.Resumen</td>
+                                    <td>@(p.VigenteAhora ? "Vigente ahora" : "Programada")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        }
+
         <MudPaper Outlined="true" Class="pa-4 mt-4">
             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
                 <MudText Typo="Typo.h6">Kit (combo)</MudText>
@@ -267,6 +294,7 @@
     private bool _esKit;
     private List<FilaComponente> _componentes = [];
     private ProductoResumenDto? _nuevoComponente;
+    private IReadOnlyList<PromocionDto> _promociones = [];
 
     private IReadOnlyList<UnidadDto> _unidades = [];
     private IReadOnlyList<CategoriaDto> _categorias = [];
@@ -321,6 +349,7 @@
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
         _conversiones = _detalle.Conversiones.Select(c => new FilaConversion { UnidadId = c.UnidadId, Factor = c.Factor, CodigoBarras = c.CodigoBarras }).ToList();
         _esKit = _detalle.EsKit;
+        _promociones = await PromocionesServicio.ListarDeProductoAsync(_detalle.Id, CancellationToken.None);
         _componentes = (_detalle.Componentes ?? []).Select(c => new FilaComponente
         {
             ProductoId = c.ProductoId, Nombre = $"{c.Codigo} · {c.Nombre}", Unidad = c.Unidad, Cantidad = c.Cantidad, Existencia = c.Existencia,

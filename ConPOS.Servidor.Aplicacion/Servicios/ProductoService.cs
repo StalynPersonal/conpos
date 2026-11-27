@@ -37,7 +37,7 @@ public sealed class ProductoService(
             p.MarcaId is { } marcaId ? nombresMarcas.GetValueOrDefault(marcaId) : null,
             codigosUnidades.GetValueOrDefault(p.UnidadBaseId, "—"),
             p.PreciosVigentes().FirstOrDefault(x => x.ListaPrecioId == predeterminada?.Id && x.CantidadMinima == 0)?.Precio,
-            p.TasaItbis, p.Activo, p.ChangeVersion)).ToList();
+            p.TasaItbis, p.Activo, p.ChangeVersion, p.EsKit)).ToList();
 
         return new PaginaDto<ProductoResumenDto>(resumen, total, pagina, tamano);
     }
@@ -58,17 +58,25 @@ public sealed class ProductoService(
             var nombres = await productos.ObtenerNombresAsync(ids, cancellationToken);
             var existencias = await inventario.ObtenerCantidadesTotalesAsync(ids, cancellationToken);
             var codigosUnidades = (await unidades.ListarAsync(true, cancellationToken)).ToDictionary(u => u.Id, u => u.Codigo);
+            // Kits dentro del kit: se calcula con sus componentes finales.
+            var arbol = await productos.ObtenerArbolKitsAsync([p.Id], cancellationToken);
+            var hojas = InventarioKits.Expandir(p.Id, 1, arbol);
+            var existenciasHojas = await inventario.ObtenerCantidadesTotalesAsync(hojas.Keys.ToList(), cancellationToken);
+            decimal Alcanza(Guid id) => arbol.ContainsKey(id)
+                ? InventarioKits.Disponible(InventarioKits.Expandir(id, 1, arbol).Select(h => (existenciasHojas.GetValueOrDefault(h.Key), h.Value)))
+                : existencias.GetValueOrDefault(id);
+
             var lista = new List<ComponenteDetalleDto>();
             foreach (var c in p.ComponentesVigentes())
             {
                 var unidad = (await productos.ObtenerPorIdAsync(c.ComponenteId, cancellationToken))?.UnidadBaseId;
                 lista.Add(new ComponenteDetalleDto(c.ComponenteId, nombres.GetValueOrDefault(c.ComponenteId).Codigo ?? "—",
-                    nombres.GetValueOrDefault(c.ComponenteId).Nombre ?? "—", unidad is { } u ? codigosUnidades.GetValueOrDefault(u, "—") : "—",
-                    c.Cantidad, existencias.GetValueOrDefault(c.ComponenteId)));
+                    (nombres.GetValueOrDefault(c.ComponenteId).Nombre ?? "—") + (arbol.ContainsKey(c.ComponenteId) ? " (kit)" : ""),
+                    unidad is { } u ? codigosUnidades.GetValueOrDefault(u, "—") : "—", c.Cantidad, Alcanza(c.ComponenteId)));
             }
 
             componentes = lista;
-            disponible = InventarioKits.Disponible(lista.Select(c => (c.Existencia, c.Cantidad)));
+            disponible = InventarioKits.Disponible(hojas.Select(h => (existenciasHojas.GetValueOrDefault(h.Key), h.Value)));
         }
 
         return new ProductoDetalleDto(
@@ -173,9 +181,9 @@ public sealed class ProductoService(
     }
 
     /// <summary>
-    /// Kits (fase 16). Reglas: un kit no contiene kits (ni a sí mismo); sus componentes existen y están activos; un producto
-    /// que es componente de otro kit no puede ser kit; y para convertir en kit un producto con existencia, primero se
-    /// ajusta a cero (después ya no se puede: un kit no lleva inventario propio).
+    /// Kits (fase 16). Reglas: un kit puede contener otros kits, pero no a sí mismo (ni dentro de otro kit) y con hasta
+    /// <see cref="InventarioKits.ProfundidadMaxima"/> niveles; sus componentes existen y están activos; y para convertir en
+    /// kit un producto con existencia, primero se ajusta a cero (después ya no se puede: un kit no lleva inventario propio).
     /// </summary>
     private async Task AplicarComponentesAsync(Producto producto, GuardarProductoDto dto, bool nuevo, CancellationToken cancellationToken)
     {
@@ -186,20 +194,33 @@ public sealed class ProductoService(
             {
                 var componente = await productos.ObtenerPorIdAsync(dato.ComponenteId, cancellationToken)
                     ?? throw new DominioException("Uno de los componentes del kit no existe.");
-                if (componente.EsKit)
-                {
-                    throw new DominioException($"\"{componente.Nombre}\" es un kit: un kit no puede contener otro kit.");
-                }
-
                 if (!componente.Activo)
                 {
                     throw new DominioException($"El componente \"{componente.Nombre}\" está inactivo.");
                 }
             }
 
-            if (!nuevo && await productos.KitQueLoUsaAsync(producto.Id, cancellationToken) is { } kit)
+            // Sin ciclos ni demasiados niveles: se arma el árbol como quedaría y se expande (Expandir lo valida).
+            var arbol = new Dictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>(
+                await productos.ObtenerArbolKitsAsync(datos.Select(d => d.ComponenteId).ToList(), cancellationToken));
+            arbol[producto.Id] = datos.Select(d => (d.ComponenteId, d.Cantidad)).ToList();
+            InventarioKits.Expandir(producto.Id, 1, arbol);
+
+            // Si este producto ya es componente de otros kits, ellos también tienen que seguir sin ciclos.
+            if (!nuevo && await productos.KitQueLoUsaAsync(producto.Id, cancellationToken) is not null)
             {
-                throw new DominioException($"Este producto es componente del kit \"{kit}\": un kit no puede contener otro kit.");
+                foreach (var (kitId, _) in await productos.ObtenerKitsQueLoUsanAsync(producto.Id, cancellationToken))
+                {
+                    var delKit = new Dictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>(
+                        await productos.ObtenerArbolKitsAsync([kitId], cancellationToken));
+                    delKit[producto.Id] = arbol[producto.Id];
+                    foreach (var (id, componentes) in arbol)
+                    {
+                        delKit.TryAdd(id, componentes);
+                    }
+
+                    InventarioKits.Expandir(kitId, 1, delKit);
+                }
             }
 
             if (!nuevo && !producto.EsKit

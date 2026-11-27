@@ -10,6 +10,9 @@ public interface IPromocionService
 
     Task<PromocionDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Promociones activas que alcanzan al producto (por el producto, su categoría o su marca; incluye las de factura).</summary>
+    Task<IReadOnlyList<PromocionDto>> ListarDeProductoAsync(Guid productoId, CancellationToken cancellationToken);
+
     Task<GuardadoPromocionDto> CrearAsync(DatosPromocion datos, CancellationToken cancellationToken);
 
     Task<GuardadoPromocionDto> ActualizarAsync(Guid id, DatosPromocion datos, CancellationToken cancellationToken);

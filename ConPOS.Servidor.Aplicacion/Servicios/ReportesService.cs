@@ -1,3 +1,4 @@
+using ConPOS.Comun.Dominio.Catalogo;
 using System.Globalization;
 using System.Text;
 using ConPOS.Comun.Dominio.Comun;
@@ -397,7 +398,41 @@ public sealed class ReportesService(
                 filas, ["Total", null, null, null, null, null, existencias.Sum(Valor)]),
             new SeccionReporte("Por categoría", [new("Categoría"), new("Productos", TipoColumna.Entero), new("Valor", TipoColumna.Moneda)], porCategoria,
                 ["Total", existencias.Count, existencias.Sum(Valor)]),
+            // Fase 16: el kit no tiene existencia propia. Se informa cuántos alcanzan; su valor ya está en los componentes.
+            new SeccionReporte("Kits (lo que alcanza con sus componentes; su valor ya está en ellos)",
+                [new("Almacén"), new("Código"), new("Kit"), new("Alcanza", TipoColumna.Cantidad), new("Costo por kit", TipoColumna.Moneda),
+                    new("Componente que limita")],
+                (await KitsPorAlmacenAsync(almacen, cancellationToken))
+                    .Select(k => (IReadOnlyList<object?>)[k.Almacen, k.Kit.Codigo, k.Kit.Producto, k.Alcanza, k.CostoPorKit, k.Limita]).ToList()),
         ];
+    }
+
+    /// <summary>Cada kit en cada almacén: cuántos alcanzan, su costo con el costo promedio de los componentes y cuál limita.</summary>
+    private async Task<IReadOnlyList<(string Almacen, KitFila Kit, decimal Alcanza, decimal CostoPorKit, string Limita)>> KitsPorAlmacenAsync(
+        Guid? almacen, CancellationToken cancellationToken)
+    {
+        var kits = await consultas.KitsAsync(cancellationToken);
+        if (kits.Count == 0)
+        {
+            return [];
+        }
+
+        var existencias = (await consultas.ExistenciasAsync(almacen, cancellationToken)).ToLookup(e => e.Almacen);
+        var resultado = new List<(string, KitFila, decimal, decimal, string)>();
+        foreach (var enAlmacen in existencias.OrderBy(g => g.Key))
+        {
+            var porCodigo = enAlmacen.ToDictionary(e => e.Codigo);
+            foreach (var kit in kits.OrderBy(k => k.Producto))
+            {
+                var detalle = kit.Componentes.Select(c => (Componente: c, Existencia: porCodigo.GetValueOrDefault(c.Codigo))).ToList();
+                var alcanza = InventarioKits.Disponible(detalle.Select(d => (d.Existencia?.Cantidad ?? 0, d.Componente.Cantidad)));
+                var costo = decimal.Round(detalle.Sum(d => (d.Existencia?.CostoPromedio ?? 0) * d.Componente.Cantidad), 2, MidpointRounding.AwayFromZero);
+                var limita = detalle.OrderBy(d => Math.Floor((d.Existencia?.Cantidad ?? 0) / d.Componente.Cantidad)).First().Componente;
+                resultado.Add((enAlmacen.Key, kit, alcanza, costo, $"{limita.Codigo} · {limita.Producto}"));
+            }
+        }
+
+        return resultado;
     }
 
     private static decimal Valor(ExistenciaFila e) => decimal.Round(e.Cantidad * e.CostoPromedio, 2, MidpointRounding.AwayFromZero);
@@ -416,6 +451,11 @@ public sealed class ReportesService(
                     new("Faltante", TipoColumna.Cantidad)], bajo),
             new SeccionReporte("Existencias negativas (revisar)",
                 [new("Código"), new("Producto"), new("Almacén"), new("Existencia", TipoColumna.Cantidad)], negativas),
+            new SeccionReporte("Kits en o bajo el mínimo (reponer el componente que limita)",
+                [new("Código"), new("Kit"), new("Almacén"), new("Alcanza", TipoColumna.Cantidad), new("Mínimo", TipoColumna.Cantidad), new("Componente que limita")],
+                (await KitsPorAlmacenAsync(almacen, cancellationToken))
+                    .Where(k => k.Kit.StockMinimo > 0 && k.Alcanza <= k.Kit.StockMinimo)
+                    .Select(k => (IReadOnlyList<object?>)[k.Kit.Codigo, k.Kit.Producto, k.Almacen, k.Alcanza, k.Kit.StockMinimo, k.Limita]).ToList()),
         ];
     }
 

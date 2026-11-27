@@ -36,7 +36,7 @@ public sealed class SincronizacionService(
     IDevolucionRepository devoluciones,
     IConduceRepository conduces,
     IComprasRepository compras,
-    IPromocionRepository promociones,
+    VerificadorPromociones verificadorPromociones,
     IInventarioRepository inventario,
     MotorInventario motor,
     ITransaccion transaccion,
@@ -203,33 +203,6 @@ public sealed class SincronizacionService(
         return m.Id;
     }
 
-    /// <summary>
-    /// Un descuento de promoción debe venir de una promoción que el servidor conoce. No se exige que siga activa: la caja
-    /// pudo vender sin conexión con la que tenía vigente (D9); los montos los valida el dominio (no superan el importe).
-    /// La única excepción es la oferta respetada de una cotización (D8), que no tiene promoción vigente detrás.
-    /// </summary>
-    private async Task ValidarPromocionesAsync(VentaEntranteDto v, CancellationToken cancellationToken)
-    {
-        var ids = v.Lineas.Where(l => l.DescuentoPromocion > 0 && (l.PromocionId is not null || v.CotizacionId is null)).Select(l => l.PromocionId).ToList();
-        if (ids.Any(id => id is null))
-        {
-            throw new DominioException("La venta tiene un descuento de promoción sin la promoción que lo dio.");
-        }
-
-        if (v.Lineas.Any(l => l.DescuentoFactura > 0))
-        {
-            ids.Add(v.PromocionFacturaId ?? throw new DominioException("La venta tiene un descuento por monto de factura sin la promoción que lo dio."));
-        }
-
-        foreach (var id in ids.Distinct())
-        {
-            if (await promociones.ObtenerAsync(id!.Value, cancellationToken) is null)
-            {
-                throw new DominioException($"La venta tiene un descuento de una promoción que no existe en el servidor ({id}).");
-            }
-        }
-    }
-
     private async Task<Guid> RegistrarVentaAsync(VentaEntranteDto v, Terminal terminal, Guid almacenId, CancellationToken cancellationToken)
     {
         if (await ventas.ExisteAsync(v.Id, cancellationToken))
@@ -248,7 +221,6 @@ public sealed class SincronizacionService(
             throw new DominioException($"La venta tiene un producto que no existe en el servidor ({desconocido}).");
         }
 
-        await ValidarPromocionesAsync(v, cancellationToken);
 
         // Se reconstruye con las mismas reglas que usó la caja; el total debe coincidir.
         var venta = Venta.Registrar(v.Id, terminal.Id, terminal.Numero, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
@@ -257,6 +229,8 @@ public sealed class SincronizacionService(
         {
             throw new DominioException($"El total de la venta {venta.NumeroTexto} no coincide: la caja envió {v.Total:N2} y el servidor calculó {venta.Total:N2}.");
         }
+
+        await verificadorPromociones.VerificarAsync(venta, terminal.SucursalId, cancellationToken);
 
         var (asignacion, secuencia) = await ConfirmarENcfAsync(
             v.ENcf, venta.TipoComprobante, venta.Fecha, $"la venta {venta.NumeroTexto}", terminal, e => ventas.ExisteENcfAsync(e, cancellationToken), cancellationToken);
@@ -276,17 +250,18 @@ public sealed class SincronizacionService(
 
         // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007). Un kit mueve sus
         // componentes, con un Id determinístico por línea y componente (ADR 0018).
-        var kits = await productos.ObtenerComponentesAsync(venta.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
+        // Un kit dentro de otro baja hasta los componentes finales (los que llevan inventario).
+        var arbol = await productos.ObtenerArbolKitsAsync(venta.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
         foreach (var linea in venta.Lineas)
         {
             var referencia = $"Venta {venta.NumeroTexto}";
-            if (kits.TryGetValue(linea.ProductoId, out var componentes))
+            if (arbol.ContainsKey(linea.ProductoId))
             {
-                foreach (var componente in componentes)
+                foreach (var (componenteId, cantidad) in InventarioKits.Expandir(linea.ProductoId, linea.CantidadBase, arbol))
                 {
                     await motor.AplicarAsync(new MovimientoInventario(
-                        InventarioKits.IdMovimiento(linea.Id, componente.ComponenteId), componente.ComponenteId, almacenId, TipoMovimiento.Venta,
-                        linea.CantidadBase * componente.Cantidad, null, $"{referencia} (kit {linea.Codigo})", null, venta.Fecha, venta.Usuario, terminal.Id,
+                        InventarioKits.IdMovimiento(linea.Id, componenteId), componenteId, almacenId, TipoMovimiento.Venta,
+                        cantidad, null, $"{referencia} (kit {linea.Codigo})", null, venta.Fecha, venta.Usuario, terminal.Id,
                         linea.Id), cancellationToken);
                 }
 
@@ -466,7 +441,7 @@ public sealed class SincronizacionService(
         asignacion.RegistrarUso(secuencia);
         devoluciones.Agregar(devolucion);
 
-        var kitsDevueltos = await productos.ObtenerComponentesAsync(devolucion.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
+        var kitsDevueltos = await productos.ObtenerArbolKitsAsync(devolucion.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
         foreach (var linea in devolucion.Lineas)
         {
             var referencia = $"Devolución {devolucion.NumeroTexto} (venta {devolucion.NumeroVenta})";
@@ -477,8 +452,8 @@ public sealed class SincronizacionService(
             var salidas = await inventario.MovimientosDeLineaAsync(vendida.Id, cancellationToken);
             var componentes = salidas.Count > 0
                 ? salidas.Select(m => (m.ProductoId, Cantidad: m.Cantidad * linea.CantidadBase / vendida.CantidadBase)).ToList()
-                : kitsDevueltos.TryGetValue(linea.ProductoId, out var actuales)
-                    ? actuales.Select(c => (ProductoId: c.ComponenteId, Cantidad: linea.CantidadBase * c.Cantidad)).ToList()
+                : kitsDevueltos.ContainsKey(linea.ProductoId)
+                    ? InventarioKits.Expandir(linea.ProductoId, linea.CantidadBase, kitsDevueltos).Select(c => (ProductoId: c.Key, Cantidad: c.Value)).ToList()
                     : null;
             if (componentes is not null)
             {

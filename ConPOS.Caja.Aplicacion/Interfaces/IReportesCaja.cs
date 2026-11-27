@@ -14,6 +14,7 @@ public enum TipoReporteCaja
     Abonos = 5,
     MovimientosDeCaja = 6,
     Turnos = 7,
+    Promociones = 8,
 }
 
 public sealed record DefinicionReporteCaja(TipoReporteCaja Tipo, string Nombre, string Descripcion);

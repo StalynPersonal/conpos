@@ -51,7 +51,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         return productos.Select(p => new ProductoEncontradoDto(
             p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId, "—"),
             p.Precios.FirstOrDefault()?.Precio,
-            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null)).ToList();
+            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null, p.EsKit)).ToList();
     }
 
     public async Task<ProductoVentaDto?> ObtenerParaVentaAsync(string codigo, CancellationToken cancellationToken)

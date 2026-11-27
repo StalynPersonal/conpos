@@ -61,11 +61,19 @@ public sealed class ConteoService(
         if (dto.ProductoIds is { Count: > 0 })
         {
             productoIds = dto.ProductoIds.Distinct().ToList();
+            foreach (var productoId in productoIds)
+            {
+                if (await productos.EsKitAsync(productoId, cancellationToken))
+                {
+                    throw new DominioException("Un kit no se cuenta: no lleva inventario propio. Cuente sus componentes.");
+                }
+            }
         }
         else
         {
+            // Los kits no se cuentan (fase 16): su existencia es la de sus componentes.
             var (lista, _) = await productos.BuscarAsync(new FiltroProductos(null, dto.CategoriaId, true, 1, MaximoProductos), cancellationToken);
-            productoIds = lista.Select(p => p.Id).ToList();
+            productoIds = lista.Where(p => !p.EsKit).Select(p => p.Id).ToList();
         }
 
         if (productoIds.Count == 0)

@@ -10,7 +10,7 @@ reportes, promociones y kits).
 En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
 anote el paso: es un posible error.
 
-Tiempo estimado: 2 horas la primera vez.
+Tiempo estimado: 2 horas y media la primera vez.
 
 Contenido
   0. Antes de empezar
@@ -28,8 +28,9 @@ Contenido
  12. Compras, cuentas por pagar y gastos
  13. Reportes
  14. Promociones y kits
- 15. Respaldos
- 16. Empezar de cero
+ 15. Otras funciones (dashboard, conteos, transferencias, crédito, usuarios)
+ 16. Respaldos
+ 17. Empezar de cero
 
 
 --------------------------------------------------------------------------------
@@ -540,11 +541,22 @@ su lista y la oferta).
      - Inventario > Ajuste: intente una entrada de KIT-PLOM.
        Debería ver: un error que dice que es un kit y que se mueven sus
        componentes.
+     - En la lista de Productos, KIT-PLOM aparece con la etiqueta "Kit".
+
+     Kit dentro de otro kit:
+       Nuevo producto KIT-MAESTRO "Combo maestro", categoría Herramientas,
+       UND, precio Detalle 1,000.00, "Es un kit" con KIT-PLOM cantidad 1 y
+       MAR-16 cantidad 1 > Guardar.
+       Debería ver: KIT-PLOM marcado "(kit)" entre los componentes y "alcanza
+       para 23 kits" (limitan las cintas).
+     - Vuelva a KIT-PLOM y agregue KIT-MAESTRO como componente > Guardar.
+       Debería ver: un error, porque un kit no puede contenerse a sí mismo.
+       Quite esa línea (no guarde el cambio).
 
 14.3 En la caja (cajero1)
      - Sincronice. Abra turno con fondo 1,000.00.
      - Busque "Kit de plom".
-       Debería ver: KIT-PLOM con existencia 23.
+       Debería ver: "Kit de plomería · KIT" con existencia 23.
 
      VENTA A - 3x2
        BOM-01 cantidad 3 > Agregar.
@@ -582,27 +594,129 @@ su lista y la oferta).
        (2 tubos x 120 + 1 cinta x 160), venta sin ITBIS 508.47 y ganancia
        108.47.
      - Kárdex de TUB-12: la salida dice "Venta ... (kit KIT-PLOM)".
+     - Reportes > Inventario valorizado: la sección de Kits muestra KIT-PLOM
+       con 22 (limita CIN-MT) y costo por kit 400.00, y KIT-MAESTRO. No suman
+       al total, porque su valor ya está en los componentes.
+     - Productos > BOM-01: en "Promociones activas" salen "3x2 Bombillos" y
+       "5% desde RD$5,000" (la de factura alcanza a todos los productos).
+     - En la caja: Reportes > Promociones > Hoy muestra las mismas tres
+       promociones, con el descuento cedido y lo cobrado. Es solo esta caja y
+       no lleva costo.
+     - El servidor recalcula cada oferta que recibe con el mismo cálculo de la
+       caja: si una caja mandara más descuento del que da la promoción, la
+       venta queda rechazada en Cajas y sincronización.
 
      Si devuelve el kit (Devoluciones > la venta B), los 2 tubos y la cinta
      vuelven al inventario.
 
 
 --------------------------------------------------------------------------------
- 15. RESPALDOS
+ 15. OTRAS FUNCIONES (panel y caja)
 --------------------------------------------------------------------------------
 
-15.1 Panel > Respaldos:
+Siga con el turno abierto en el paso 14 (cajero1).
+
+15.1 Dashboard (panel > Dashboard)
+     Debería ver:
+       - La versión del servidor y la mínima de caja, el ambiente y la hora.
+       - Ventas de hoy: 9 ventas por RD$ 23,725.00, todas de la Caja 1.
+         Son las 6 del paso 10 (17,575.00) y las 3 del paso 14 (6,150.00).
+       - Alertas: "1 producto(s) bajo el stock mínimo" (BOM-01, que quedó en 0).
+
+15.2 Estado de la caja y reimpresión
+     - En la caja, menú Estado.
+       Debería ver:
+         - el servidor disponible, la versión de la caja y la del servidor y el
+           desfase del reloj;
+         - "Pendientes: 0";
+         - los e-NCF disponibles de cada tipo, con el próximo número;
+         - los comprobantes electrónicos de la caja.
+       Sin una caja instalada, Actualizaciones dice "Modo desarrollo".
+     - F9 (ventas del turno) > en la VENTA A del paso 14, pulse "PDF".
+       Debería ver: el ticket con "*** COPIA ***" arriba. Toda reimpresión
+       sale marcada como copia.
+
+15.3 Crédito por encima del límite
+     - F3 > Constructora del Este.
+     - VAR-38 cantidad 140 > Agregar.
+       Debería ver: el total 49,000.00 (140 x 350, lista Mayorista). El 5 % del
+       paso 14 no aplica: es solo para la lista Detalle.
+     - F12 > "+ Crédito" por 49,000.00.
+       Debería ver: el aviso "La venta supera el límite de crédito de
+       Constructora del Este (disponible RD$ 46,000.00)", que pide el PIN del
+       supervisor (50,000 de límite menos los 4,000 que debe).
+     - Cancele el cobro y quite la línea: esta venta NO se hace.
+
+15.4 Conteo físico (panel > Inventario > Conteos físicos)
+     - Almacén principal, categoría Herramientas, descripción "Conteo de
+       herramientas" > Crear conteo.
+       Debería ver: el conteo #1 con MAR-16 y CIN-MT. Los kits nunca salen en
+       un conteo, porque no tienen existencia propia.
+     - Entre al conteo. Contado: MAR-16 28, CIN-MT 21. Motivo del ajuste
+       "Conteo mensual" > Guardar y aplicar.
+       Debería ver:
+         - el conteo aplicado;
+         - en Existencias, CIN-MT en 21 (había 22);
+         - en su Kárdex, un "Ajuste (-)" de 1;
+         - MAR-16 sin cambios.
+       La ficha de KIT-PLOM ahora dice que alcanza para 21 kits.
+
+15.5 Almacenes y transferencias (panel > Inventario)
+     - Pestaña Almacenes: sucursal Principal, nombre "Depósito" > Agregar.
+     - Botón Transferencias > Nueva transferencia:
+         Desde el almacén principal, hacia Depósito.
+         VAR-38 cantidad 20 > Agregar > Enviar transferencia.
+       Debería ver: la transferencia enviada, pendiente de recibir.
+     - Pulse "Recibir" > deje 20 > Confirmar recepción.
+       Debería ver:
+         - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
+           Depósito;
+         - en el Kárdex, "Transferencia enviada" y "Transferencia recibida".
+     - La caja vende del almacén principal: en la búsqueda, VAR-38 muestra 160
+       después de sincronizar.
+
+15.6 Facturación electrónica y secuencias (solo revisar)
+     - Facturación electrónica > Configuración fiscal.
+       Debería ver: el ambiente Pruebas y "Enviar comprobantes a la DGII"
+       apagado.
+     - Pestaña Anulaciones (ANECF): vacía. Aquí se ven las secuencias anuladas
+       ante la DGII.
+     - Secuencias e-NCF > Parámetros de asignación.
+       Debería ver: cuántos e-NCF se dan a cada caja por tipo (E32 500, E31 100,
+       E34 50) y con cuántos restantes pide más.
+       En "Rangos autorizados", el consumo de cada rango.
+
+15.7 Cierre del segundo turno
+     F10. El efectivo esperado es 7,150.00:
+       fondo 1,000.00 + venta A 190.00 + venta B 1,020.00 + venta C 4,940.00.
+     Cuente 7,150.00.
+     Debería ver: diferencia 0.00. Cierre y sincronice.
+
+15.8 Usuario desactivado
+     - Panel > Usuarios y permisos > cajero1 > Desactivar.
+     - En la caja, sincronice.
+       Debería ver: la sesión de cajero1 se cierra y ya no puede entrar.
+     - Vuelva a activarlo en el panel y sincronice la caja (entre con super1
+       o espere la sincronización automática).
+       Debería ver: cajero1 entra de nuevo.
+
+
+--------------------------------------------------------------------------------
+ 16. RESPALDOS
+--------------------------------------------------------------------------------
+
+16.1 Panel > Respaldos:
      - Carpeta secundaria: por ejemplo C:\Temp\RespaldosConPOS > Guardar.
      - "Respaldar ahora".
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en la carpeta secundaria.
 
-15.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
+16.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
        "Bases de las cajas".
 
-15.3 (Avanzado, opcional) Restaurar la caja
+16.3 (Avanzado, opcional) Restaurar la caja
      - En Configuración > Respaldos, pulse "Restaurar" en el respaldo más
        reciente y confirme.
      - Cierre y abra la caja. Arriba aparece el aviso "se restauró desde un
@@ -613,7 +727,7 @@ su lista y la oferta).
 
 
 --------------------------------------------------------------------------------
- 16. EMPEZAR DE CERO
+ 17. EMPEZAR DE CERO
 --------------------------------------------------------------------------------
 
 ATENCIÓN: esto borra TODOS los datos de prueba.

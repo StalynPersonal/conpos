@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 26/11/2026 (fase 16) · versión **1.0.0**
+Última actualización: 27/11/2026 (pendientes de las fases 15 y 16) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -72,24 +72,49 @@ en fases posteriores se quitó.
     registrar.
   - Descuento máximo y tolerancia del cierre se configuran en cada caja. Pueden venir del servidor.
 - **Búsqueda en la caja:** SQLite ignora mayúsculas solo en letras sin tilde ("Ñ" y "ñ", "Á" y "á" no coinciden).
-- **Promociones (ADR 0017):**
-  - e-CF: separar en `TablaSubDescuento` la parte de la promoción (pesos) y la manual (porcentaje). Hoy va el
-    `DescuentoMonto` total por ítem, que valida contra el XSD.
-  - El servidor valida que la promoción exista, pero no recalcula el motor con la hora de la venta.
-  - Al buscar una cotización, "los precios cambiaron" compara contra los precios de hoy sin promociones.
-  - Reporte de promociones en la caja (solo está el consolidado del servidor). Ver las promociones activas desde la
-    ficha del producto.
-- **Kits (ADR 0018):**
-  - Indicar en la lista de productos y en la búsqueda de la caja que un producto es kit.
-  - La existencia calculada de los kits no sale en el reporte de inventario valorizado ni en el de reposición, que leen
-    las existencias guardadas.
-  - Kits de kits (hoy no se permiten).
+- **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según
+  `PLAN_PROMOCIONES.txt`: cupones con código, fidelidad o puntos, topes globales ("las primeras 100 unidades") y balanza.
 
 ### Decisiones tomadas en lugar de pendientes
 - El servicio del servidor sigue como LocalSystem en lugar de una cuenta dedicada: necesita la clave privada del
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Pendientes de las fases 15 y 16 — qué quedó hecho (27/11/2026)
+- **e-CF:** `TablaSubDescuento` separa la oferta (`$`), el descuento manual (`%` con su monto) y la parte de la
+  promoción por factura (`$`). Valida contra el XSD.
+- **Servidor:** `VerificadorPromociones` recalcula con el mismo motor las promociones que no cambiaron desde la venta.
+  Debían estar vigentes a esa hora y en la sucursal, y el descuento no puede superar lo que da la promoción. Si la
+  promoción cambió después, se acepta lo de la caja (D9). ADR 0017.
+- **Cotizaciones:** el total de hoy, que decide si "los precios cambiaron", ya incluye las promociones vigentes.
+- **Caja:** reporte local **Promociones**.
+- **Panel:**
+  - La ficha del producto muestra sus promociones activas.
+  - La lista de productos marca los kits; la búsqueda de la caja también ("· KIT").
+- **Kits:**
+  - Un kit puede contener otros kits (sin ciclos, hasta 5 niveles). Se expande hasta los componentes finales en la
+    venta, la devolución, la existencia y los reportes. ADR 0018.
+  - Inventario valorizado y Reposición tienen una sección de kits: cuántos alcanzan, el costo por kit y el componente
+    que limita.
+- **Conteos físicos:** excluyen los kits; pedir un kit explícitamente se rechaza. Antes fallaba al aplicar.
+- **Manual de pruebas** (`MANUAL_PRUEBAS.txt`):
+  - La sección 14 suma el kit dentro de kit, las promociones en la ficha, el reporte de la caja y los kits en el
+    inventario valorizado.
+  - Sección 15 nueva, "Otras funciones": dashboard, Estado de la caja y reimpresión, crédito sobre el límite,
+    conteo físico, almacenes y transferencias, facturación y secuencias, cierre del segundo turno y usuario
+    desactivado.
+  - Respaldos y "Empezar de cero" pasan a 16 y 17.
+- **Verificación:** `dotnet test ConPOS.slnx`, **378 pruebas en verde**:
+  - subdescuentos del e-CF;
+  - el servidor rechaza un descuento mayor al que da la promoción;
+  - cotización con la oferta vigente y vencida;
+  - reporte de la caja;
+  - promociones en la ficha;
+  - expansión de kits, ciclos y profundidad;
+  - kit doble en el panel, los reportes y la caja real con el servidor.
+
+  No hubo cambios de esquema (sin migraciones nuevas).
 
 ## Fase 16 — qué quedó hecho
 Kits según `PLAN_PROMOCIONES.txt` (ADR 0018).

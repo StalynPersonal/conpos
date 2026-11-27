@@ -125,6 +125,44 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
         .GroupBy(c => c.KitId)
         .ToDictionary(g => g.Key, g => (IReadOnlyList<ComponenteKit>)g.OrderBy(c => c.ComponenteId).ToList());
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>> ObtenerArbolKitsAsync(
+        IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        var arbol = new Dictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>();
+        var consultados = new HashSet<Guid>();
+        var pendientes = productoIds.Distinct().ToList();
+        for (var nivel = 0; nivel <= InventarioKits.ProfundidadMaxima && pendientes.Count > 0; nivel++)
+        {
+            consultados.UnionWith(pendientes);
+            var componentes = await ObtenerComponentesAsync(pendientes, cancellationToken);
+            foreach (var (kit, lista) in componentes)
+            {
+                arbol[kit] = lista.Select(c => (c.ComponenteId, c.Cantidad)).ToList();
+            }
+
+            pendientes = componentes.Values.SelectMany(l => l).Select(c => c.ComponenteId).Where(id => !consultados.Contains(id)).Distinct().ToList();
+        }
+
+        return arbol;
+    }
+
+    public async Task<IReadOnlyList<(Guid Id, string Nombre)>> ObtenerKitsQueLoUsanAsync(Guid productoId, CancellationToken cancellationToken)
+    {
+        var resultado = new Dictionary<Guid, string>();
+        var pendientes = new List<Guid> { productoId };
+        for (var nivel = 0; nivel <= InventarioKits.ProfundidadMaxima && pendientes.Count > 0; nivel++)
+        {
+            var padres = await (from c in db.ComponentesKit.AsNoTracking()
+                                where pendientes.Contains(c.ComponenteId) && !c.Eliminado
+                                join p in db.Productos on c.KitId equals p.Id
+                                where p.EsKit && !p.Eliminado
+                                select new { p.Id, p.Nombre }).Distinct().ToListAsync(cancellationToken);
+            pendientes = padres.Where(p => resultado.TryAdd(p.Id, p.Nombre)).Select(p => p.Id).ToList();
+        }
+
+        return resultado.Select(r => (r.Key, r.Value)).ToList();
+    }
+
     public Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken) =>
         db.Productos.AnyAsync(p => p.Id == productoId && p.EsKit, cancellationToken);
 

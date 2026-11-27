@@ -7,6 +7,7 @@ using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Ventas;
 
@@ -291,8 +292,10 @@ public sealed class CotizacionService(
         Guid id, string numero, DateTimeOffset fecha, DateOnly venceEn, EstadoCotizacion estado, Guid? clienteId, string clienteNombre, string? documento,
         TipoComprobanteFiscal tipo, IReadOnlyList<LineaCotizacionCajaDto> lineas, decimal total, DateOnly hoy, bool deOtraCaja, CancellationToken cancellationToken)
     {
-        // Total con los precios de hoy, para avisar si cambiaron.
+        // Total con los precios y las promociones de hoy (el mismo cálculo que haría la venta), para avisar si cambiaron.
         var lista = clienteId is { } cid ? (await clientes.ObtenerAsync(cid, cancellationToken))?.ListaPrecioId : null;
+        var promociones = await catalogo.ObtenerPromocionesAsync(cancellationToken);
+        var calculadas = new List<(LineaPromocionable Linea, Guid CategoriaId, Guid? MarcaId, decimal Porcentaje)>();
         var actual = 0m;
         foreach (var linea in lineas)
         {
@@ -306,13 +309,30 @@ public sealed class CotizacionService(
             try
             {
                 var precio = await catalogo.CalcularPrecioAsync(producto.Id, linea.Cantidad, linea.UnidadId, lista, cancellationToken);
-                actual += precio.Total - Montos.Redondear(precio.Total * linea.DescuentoPorcentaje / 100m);
+                decimal? detalle = lista is not null && precio.ListaPrecioId != promociones.ListaPredeterminadaId && promociones.Promociones.Count > 0
+                    ? (await catalogo.CalcularPrecioAsync(producto.Id, linea.Cantidad, linea.UnidadId, null, cancellationToken)).Total
+                    : null;
+                calculadas.Add((new LineaPromocionable(Guid.NewGuid(), producto.Id, producto.CategoriaId, producto.MarcaId, precio.CantidadBase, precio.Total,
+                    precio.ListaPrecioId, detalle), producto.CategoriaId, producto.MarcaId, linea.DescuentoPorcentaje));
             }
             catch (DominioException)
             {
                 actual = -1;
                 break;
             }
+        }
+
+        if (actual >= 0)
+        {
+            var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId);
+            var deLinea = MotorPromociones.AplicarALineas(calculadas.Select(c => c.Linea).ToList(), promociones.Promociones, contexto).ToDictionary(d => d.LineaId);
+            var netas = calculadas.Select(c =>
+            {
+                var promo = deLinea.GetValueOrDefault(c.Linea.LineaId)?.Descuento ?? 0;
+                var manual = Montos.Redondear((c.Linea.Importe - promo) * c.Porcentaje / 100m);
+                return new LineaNeta(c.Linea.LineaId, c.Linea.ProductoId, c.CategoriaId, c.MarcaId, c.Linea.Importe - promo - manual, c.Linea.ListaPrecioId);
+            }).ToList();
+            actual = netas.Sum(n => n.Neto) - (MotorPromociones.AplicarAFactura(netas, promociones.Promociones, contexto)?.Total ?? 0);
         }
 
         return new CotizacionCajaDto(id, numero, fecha, venceEn, hoy > venceEn, estado, clienteId, clienteNombre, documento, tipo, lineas, total, actual, deOtraCaja);

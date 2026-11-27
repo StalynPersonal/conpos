@@ -32,6 +32,20 @@ public sealed class PromocionService(
     public async Task<PromocionDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
         await promociones.ObtenerAsync(id, cancellationToken) is { Eliminado: false } p ? Mapear(p, await NombresAsync(p.Reglas, cancellationToken)) : null;
 
+    public async Task<IReadOnlyList<PromocionDto>> ListarDeProductoAsync(Guid productoId, CancellationToken cancellationToken)
+    {
+        if (await productos.ObtenerPorIdAsync(productoId, cancellationToken) is not { } producto)
+        {
+            return [];
+        }
+
+        var lista = (await promociones.ListarAsync(false, cancellationToken))
+            .Where(p => p.Incluye(producto.Id, producto.CategoriaId, producto.MarcaId))
+            .ToList();
+        var nombres = await NombresAsync(lista.SelectMany(p => p.Reglas).ToList(), cancellationToken);
+        return lista.Select(p => Mapear(p, nombres)).OrderByDescending(p => p.VigenteAhora).ThenBy(p => p.Nombre).ToList();
+    }
+
     public async Task<GuardadoPromocionDto> CrearAsync(DatosPromocion datos, CancellationToken cancellationToken)
     {
         await ValidarReferenciasAsync(datos, cancellationToken);
