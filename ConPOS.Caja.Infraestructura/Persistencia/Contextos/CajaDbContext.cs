@@ -49,6 +49,8 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<Devolucion> Devoluciones => Set<Devolucion>();
     public DbSet<Conduce> Conduces => Set<Conduce>();
     public DbSet<Promocion> Promociones => Set<Promocion>();
+    public DbSet<VentaSuspendidaModelo> VentasSuspendidas => Set<VentaSuspendidaModelo>();
+    public DbSet<ConPOS.Comun.Dominio.Compras.Suplidor> Suplidores => Set<ConPOS.Comun.Dominio.Compras.Suplidor>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

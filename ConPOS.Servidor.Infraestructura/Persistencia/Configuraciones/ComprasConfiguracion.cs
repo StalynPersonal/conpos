@@ -12,7 +12,7 @@ internal sealed class SuplidorConfiguracion : IEntityTypeConfiguration<Suplidor>
     public void Configure(EntityTypeBuilder<Suplidor> builder)
     {
         builder.ToTable("suplidores");
-        builder.ConfigurarAuditable();
+        builder.ConfigurarSincronizable();
         builder.Property(e => e.Nombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.Documento).HasMaxLength(11);
         builder.Property(e => e.Telefono).HasMaxLength(30);

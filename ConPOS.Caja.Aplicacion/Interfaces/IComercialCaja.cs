@@ -44,6 +44,16 @@ public interface IClientesLocales
     Task<IReadOnlyList<CuentaPendienteDto>> CuentasPendientesAsync(Guid clienteId, CancellationToken cancellationToken);
 }
 
+/// <summary>Datos para dar de alta un cliente en la caja.</summary>
+public sealed record DatosClienteNuevoDto(
+    string Nombre, string? Documento, TipoComprobanteFiscal TipoComprobante, string? Telefono = null, string? Correo = null, string? Direccion = null);
+
+/// <summary>Alta de clientes en la caja: funciona sin conexión; el servidor deduplica por RNC o cédula.</summary>
+public interface IClientesCajaService
+{
+    Task<Resultado<ClienteCajaDto>> CrearAsync(DatosClienteNuevoDto datos, CancellationToken cancellationToken);
+}
+
 public sealed record AbonoRegistradoDto(Guid Id, string Numero, decimal Monto, decimal SaldoRestante, ResultadoImpresion Impresion);
 
 /// <summary>Abonos a cuentas por cobrar en la caja (flujo 3.18): recibo de ingreso, no e-CF.</summary>
@@ -52,6 +62,14 @@ public interface ICobrosService
     /// <summary>Registra el abono y lo aplica a las facturas más antiguas. Requiere turno abierto.</summary>
     Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
         Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Igual, aplicando primero a las facturas elegidas (<paramref name="elegidas"/>, con el monto de cada una). Si el abono es
+    /// mayor que lo elegido, el resto va a las demás facturas, de la más antigua a la más nueva; lo que sobre queda a favor.
+    /// </summary>
+    Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
+        Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, IReadOnlyList<DatosAplicacion>? elegidas,
+        CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -103,6 +121,9 @@ public interface ICotizacionService
     Task<ResultadoOperacion> CargarEnVentaAsync(CotizacionCajaDto cotizacion, bool usarPreciosCotizados, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirAsync(Guid id, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>Anula una cotización de esta caja (vigente o vencida). Se envía al servidor al sincronizar.</summary>
+    Task<ResultadoOperacion> AnularAsync(Guid id, string motivo, CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------------------------------------

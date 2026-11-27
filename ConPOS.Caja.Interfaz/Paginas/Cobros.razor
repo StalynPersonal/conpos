@@ -8,7 +8,8 @@
 
 <MudText Typo="Typo.h5" Class="mb-2">Cobros de cuentas por cobrar</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    El abono se aplica a las facturas más antiguas del cliente y se entrega un recibo de ingreso (no es un comprobante fiscal).
+    El abono se aplica a las facturas más antiguas del cliente, o a las que marque en la lista, y se entrega un recibo de ingreso
+    (no es un comprobante fiscal).
     Funciona sin conexión; el servidor consolida el saldo de todas las cajas.
 </MudText>
 
@@ -39,7 +40,8 @@
                 {
                     <MudAlert Severity="Severity.Error" Class="mt-2" Dense="true">@_error</MudAlert>
                 }
-                <MudNumericField T="decimal" @bind-Value="_monto" Label="Monto del abono" Variant="Variant.Outlined" Format="N2" Min="0" Class="mt-3" />
+                <MudNumericField T="decimal" @bind-Value="_monto" Label="Monto del abono" Variant="Variant.Outlined" Format="N2" Min="0" Class="mt-3"
+                                 HelperText="@(_elegidas.Count > 0 ? $"Marcadas: RD$ {_elegidas.Values.Sum():N2}. Lo que pase de eso va a las más antiguas." : "Se aplica a las más antiguas. Marque facturas para elegir.")" />
                 <MudSelect T="MetodoPago" @bind-Value="_metodo" Label="Forma de pago" Variant="Variant.Outlined" Class="mt-2">
                     <MudSelectItem T="MetodoPago" Value="MetodoPago.Efectivo">Efectivo</MudSelectItem>
                     <MudSelectItem T="MetodoPago" Value="MetodoPago.Tarjeta">Tarjeta</MudSelectItem>
@@ -63,22 +65,29 @@
         {
             <MudPaper Elevation="1">
                 <MudSimpleTable Dense="true">
-                    <thead><tr><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th></tr></thead>
+                    <thead><tr><th></th><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th style="width:130px">Aplicar</th></tr></thead>
                     <tbody>
                         @if (_cuentas.Count == 0)
                         {
-                            <tr><td colspan="6">El cliente no tiene facturas pendientes.</td></tr>
+                            <tr><td colspan="8">El cliente no tiene facturas pendientes.</td></tr>
                         }
                         @foreach (var c in _cuentas)
                         {
                             var vencida = ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow) > c.Vencimiento;
                             <tr>
+                                <td><MudCheckBox T="bool" Value="_elegidas.ContainsKey(c.CuentaId)" ValueChanged="v => Marcar(c, v)" Dense="true" /></td>
                                 <td>@c.NumeroVenta @(c.PendienteDeSincronizar ? "(sin sincronizar)" : "")</td>
                                 <td style="font-family: monospace;">@c.ENcf</td>
                                 <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                 <td style="color:@(vencida ? "#B91C1C" : "inherit")">@c.Vencimiento.ToString("dd/MM/yyyy")</td>
                                 <td style="text-align:right">@c.Monto.ToString("N2")</td>
                                 <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
+                                <td>
+                                    @if (_elegidas.ContainsKey(c.CuentaId))
+                                    {
+                                        <MudNumericField T="decimal" Value="_elegidas[c.CuentaId]" ValueChanged="v => CambiarAplicado(c, v)" Format="N2" Min="0" Max="c.Saldo" Variant="Variant.Text" />
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -96,6 +105,27 @@
     private decimal _monto;
     private MetodoPago _metodo = MetodoPago.Efectivo;
     private bool _registrando;
+    private readonly Dictionary<Guid, decimal> _elegidas = [];
+
+    private void Marcar(CuentaPendienteDto cuenta, bool marcada)
+    {
+        if (marcada)
+        {
+            _elegidas[cuenta.CuentaId] = cuenta.Saldo;
+        }
+        else
+        {
+            _elegidas.Remove(cuenta.CuentaId);
+        }
+
+        _monto = _elegidas.Values.Sum();
+    }
+
+    private void CambiarAplicado(CuentaPendienteDto cuenta, decimal monto)
+    {
+        _elegidas[cuenta.CuentaId] = Math.Clamp(monto, 0, cuenta.Saldo);
+        _monto = _elegidas.Values.Sum();
+    }
 
     private async Task BuscarAsync(string? texto)
     {
@@ -109,6 +139,7 @@
         _busqueda = null;
         _error = null;
         _cliente = cliente;
+        _elegidas.Clear();
         _cuentas = await Clientes.CuentasPendientesAsync(cliente.Id, CancellationToken.None);
     }
 
@@ -117,7 +148,8 @@
         _registrando = true;
         _error = null;
         var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
-        var resultado = await ServicioCobros.RegistrarAbonoAsync(_cliente!.Id, _monto, _metodo, _referencia, formato, CancellationToken.None);
+        var elegidas = _elegidas.Where(e => e.Value > 0).Select(e => new ConPOS.Comun.Dominio.Clientes.DatosAplicacion(e.Key, e.Value)).ToList();
+        var resultado = await ServicioCobros.RegistrarAbonoAsync(_cliente!.Id, _monto, _metodo, _referencia, formato, elegidas, CancellationToken.None);
         _registrando = false;
         if (resultado.Valor is { } abono)
         {

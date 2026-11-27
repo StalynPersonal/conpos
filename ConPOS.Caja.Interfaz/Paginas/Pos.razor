@@ -6,6 +6,7 @@
 @inject ITurnoService Turnos
 @inject IParametrosLocales Parametros
 @inject IPuntoVentaService PuntoVenta
+@inject IVentasSuspendidasService Suspendidas
 @inject ISesionCaja Sesion
 @inject IDialogService Dialogos
 @inject ISnackbar Avisos
@@ -197,6 +198,12 @@ else if (_listo)
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CotizarAsync" Disabled="Venta.EstaVacia" Style="flex:1;">F6 · Cotizar</MudButton>
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CargarCotizacionAsync" Style="flex:1;">F8 · Cargar cotización</MudButton>
                 </MudStack>
+                <MudStack Row="true" Spacing="1" Class="mt-2">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="SuspenderAsync" Disabled="Venta.EstaVacia" Style="flex:1;">F5 · Suspender</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="RecuperarAsync" Style="flex:1;">
+                        F11 · Suspendidas@(_suspendidas > 0 ? $" ({_suspendidas})" : "")
+                    </MudButton>
+                </MudStack>
                 <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
                     Cancelar venta
                 </MudButton>
@@ -208,6 +215,8 @@ else if (_listo)
         <span><b>F2</b>Buscar</span>
         <span><b>F3</b>Cliente</span>
         <span><b>F4</b>Descuento</span>
+        <span><b>F5</b>Suspender</span>
+        <span><b>F11</b>Suspendidas</span>
         <span><b>F6</b>Cotizar</span>
         <span><b>F8</b>Cargar cotización</span>
         <span><b>F7</b>Movimiento de caja</span>
@@ -253,6 +262,7 @@ else if (_listo)
         }
 
         Venta.Cambio += AlCambiarVenta;
+        _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
         _listo = true;
     }
 
@@ -282,6 +292,8 @@ else if (_listo)
             case "F4": await AbrirDescuentoAsync(); break;
             case "F6": await CotizarAsync(); break;
             case "F8": await CargarCotizacionAsync(); break;
+            case "F5": await SuspenderAsync(); break;
+            case "F11": await RecuperarAsync(); break;
             case "F7": Navegacion.NavigateTo("/movimientos"); break;
             case "F9": Navegacion.NavigateTo("/ventas"); break;
             case "F10": Navegacion.NavigateTo("/cierre"); break;
@@ -465,6 +477,35 @@ else if (_listo)
             Avisos.Add(resultado.Error!, Severity.Error);
         }
 
+        await EnfocarBusquedaAsync();
+    }
+
+    private int _suspendidas;
+
+    private async Task SuspenderAsync()
+    {
+        if (Venta.EstaVacia)
+        {
+            return;
+        }
+
+        var r = await Suspendidas.SuspenderAsync(null, CancellationToken.None);
+        if (r.Exitoso)
+        {
+            _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
+            Avisos.Add("Venta suspendida. Recupérela con F11.", Severity.Info);
+            await EnfocarBusquedaAsync();
+        }
+        else
+        {
+            Avisos.Add(r.Error!, Severity.Warning);
+        }
+    }
+
+    private async Task RecuperarAsync()
+    {
+        await MostrarAsync<DialogoVentasSuspendidas>("Ventas suspendidas", new DialogParameters(), MaxWidth.Medium);
+        _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
         await EnfocarBusquedaAsync();
     }
 

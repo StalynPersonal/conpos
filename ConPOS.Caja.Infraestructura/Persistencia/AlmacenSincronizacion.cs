@@ -41,6 +41,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         var cotizaciones = await db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
         var devoluciones = await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, cancellationToken);
         var conduces = await db.Conduces.AsNoTracking().Include(c => c.Lineas).Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
+        var clientesNuevos = await db.Clientes.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
 
         return operaciones.Select(o => o.Tipo switch
         {
@@ -60,6 +61,14 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 Devolucion: devoluciones.TryGetValue(o.EntidadId, out var d) ? Mapear(d) : null),
             OperacionPendiente.Conduce => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
                 Conduce: conduces.TryGetValue(o.EntidadId, out var cd) ? Mapear(cd) : null),
+            OperacionPendiente.ClienteNuevo => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                ClienteNuevo: clientesNuevos.TryGetValue(o.EntidadId, out var cn)
+                    ? new ClienteNuevoSync(cn.Id, cn.Nombre, cn.Documento, cn.Telefono, cn.Correo, cn.Direccion, (int)cn.TipoComprobante)
+                    : null),
+            OperacionPendiente.CotizacionAnulada => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha,
+                AnulacionCotizacion: cotizaciones.TryGetValue(o.EntidadId, out var ca) && ca.AnuladaEn is { } anulada
+                    ? new AnulacionCotizacionSync(ca.Id, ca.AnuladaPor!, ca.MotivoAnulacion!, anulada)
+                    : null),
             _ => new OperacionSyncRequest(o.Id, o.Secuencia, o.Tipo, o.Fecha),
         }).ToList();
     }
@@ -174,10 +183,9 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => Usuario.Replicar(x.Id, x.NombreUsuario, x.NombreCompleto, x.HashContrasena, x.HashPin, x.RolId, x.Activo, x.ChangeVersion, x.Eliminado),
                 cancellationToken),
             IReadOnlyList<ExistenciaSync> l => await AplicarExistenciasAsync(db, l, cancellationToken),
-            IReadOnlyList<ClienteSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
-                x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
-                    x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado),
-                cancellationToken),
+            IReadOnlyList<ClienteSync> l => await AplicarClientesAsync(db, l, cancellationToken),
+            IReadOnlyList<SuplidorSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => ConPOS.Comun.Dominio.Compras.Suplidor.Replicar(x.Id, x.Nombre, x.Documento, x.Activo, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<PromocionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => Promocion.Replicar(x.Id, new DatosPromocion(x.Nombre, (TipoPromocion)x.Tipo, x.Desde, x.Hasta, x.DiasSemana, x.HoraDesde, x.HoraHasta,
                     x.ListasPrecio, x.Sucursales, x.Prioridad, x.TopePorVenta, x.Porcentaje, x.LleveN, x.PagueM, x.PrecioPaquete, x.MontoMinimo,
@@ -227,6 +235,34 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         }
 
         return elementos.Max(version);
+    }
+
+    /// <summary>
+    /// Clientes del servidor. Si uno trae el RNC o la cédula de un cliente creado en esta caja con otro Id, el servidor los
+    /// unió: el de la caja (ya enviado) se descarta y queda el del servidor.
+    /// </summary>
+    private static async Task<long> AplicarClientesAsync(CajaDbContext db, IReadOnlyList<ClienteSync> l, CancellationToken cancellationToken)
+    {
+        var version = await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+            x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
+                x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado),
+            cancellationToken);
+
+        var documentos = l.Where(x => !x.Eliminado && x.Documento != null).Select(x => x.Documento!).Distinct().ToList();
+        if (documentos.Count > 0)
+        {
+            var ids = l.Select(x => x.Id).ToList();
+            var enviados = db.OperacionesPendientes.Where(o => o.Tipo == OperacionPendiente.ClienteNuevo && o.Enviada).Select(o => o.EntidadId);
+            var unidos = await db.Clientes
+                .Where(c => c.ChangeVersion == 0 && !c.Eliminado && c.Documento != null && documentos.Contains(c.Documento) && !ids.Contains(c.Id) && enviados.Contains(c.Id))
+                .ToListAsync(cancellationToken);
+            foreach (var local in unidos)
+            {
+                local.MarcarEliminado();
+            }
+        }
+
+        return version;
     }
 
     private async Task<long> AplicarExistenciasAsync(CajaDbContext db, IReadOnlyList<ExistenciaSync> elementos, CancellationToken cancellationToken)
@@ -297,5 +333,5 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         incluirCierre ? t.Denominaciones.Select(d => new DenominacionSync(d.Valor, d.Cantidad)).ToList() : []);
 
     private static MovimientoCajaSync Mapear(MovimientoCaja m) =>
-        new(m.Id, m.TurnoId, (int)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha);
+        new(m.Id, m.TurnoId, (int)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha, m.SuplidorId);
 }

@@ -42,6 +42,9 @@ public sealed class Cotizacion : BaseEntity, INoAuditable
     public decimal Total { get; private set; }
     public EstadoCotizacion Estado { get; private set; }
     public Guid? VentaId { get; private set; }
+    public DateTimeOffset? AnuladaEn { get; private set; }
+    public string? AnuladaPor { get; private set; }
+    public string? MotivoAnulacion { get; private set; }
 
     public IReadOnlyCollection<LineaCotizacion> Lineas => _lineas;
 
@@ -94,6 +97,25 @@ public sealed class Cotizacion : BaseEntity, INoAuditable
         cotizacion.Itbis = desglose.Sum(d => d.Itbis);
         cotizacion.Total = cotizacion._lineas.Sum(l => l.Total);
         return cotizacion;
+    }
+
+    /// <summary>Una cotización vigente (o vencida) que el cliente no va a comprar. Una facturada no se anula.</summary>
+    public void Anular(string usuario, string motivo, DateTimeOffset fecha)
+    {
+        if (Estado == EstadoCotizacion.Facturada)
+        {
+            throw new DominioException($"La cotización {NumeroTexto} ya fue facturada: no se puede anular.");
+        }
+
+        if (Estado == EstadoCotizacion.Anulada)
+        {
+            return;
+        }
+
+        AnuladaPor = Guardia.Texto(usuario, "El usuario", 50);
+        MotivoAnulacion = Guardia.Texto(motivo, "El motivo de la anulación", 200);
+        AnuladaEn = fecha;
+        Estado = EstadoCotizacion.Anulada;
     }
 
     public void MarcarFacturada(Guid ventaId)

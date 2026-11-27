@@ -30,6 +30,17 @@ internal sealed class ClienteConfiguracion : IEntityTypeConfiguration<Cliente>
     }
 }
 
+internal sealed class EquivalenciaClienteConfiguracion : IEntityTypeConfiguration<EquivalenciaCliente>
+{
+    public void Configure(EntityTypeBuilder<EquivalenciaCliente> builder)
+    {
+        builder.ToTable("cliente_equivalencias");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.HasOne<Cliente>().WithMany().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class CuentaPorCobrarConfiguracion : IEntityTypeConfiguration<CuentaPorCobrar>
 {
     public void Configure(EntityTypeBuilder<CuentaPorCobrar> builder)
@@ -93,6 +104,8 @@ internal sealed class CotizacionConfiguracion : IEntityTypeConfiguration<Cotizac
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.TipoComprobante).HasConversion<int>();
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.AnuladaPor).HasMaxLength(50);
+        builder.Property(e => e.MotivoAnulacion).HasMaxLength(200);
         foreach (var monto in new[] { nameof(Cotizacion.Subtotal), nameof(Cotizacion.Descuento), nameof(Cotizacion.Itbis), nameof(Cotizacion.Total) })
         {
             builder.Property(monto).HasPrecision(18, 2);

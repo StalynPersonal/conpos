@@ -64,6 +64,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             p.TopePorVenta, p.Porcentaje, p.LleveN, p.PagueM, p.PrecioPaquete, p.MontoMinimo, p.DescuentoMonto,
             p.Reglas.Select(r => new ReglaPromocionSync((int)r.Alcance, r.ReferenciaId, r.Precio, r.Cantidad, r.Excluir)).ToList(),
             p.Activa, p.ChangeVersion, p.Eliminado));
+        MapCambios<Comun.Dominio.Compras.Suplidor, SuplidorSync>(grupo, EntidadesSincronizadas.Suplidores,
+            s => new SuplidorSync(s.Id, s.Nombre, s.Documento, s.Activo, s.ChangeVersion, s.Eliminado));
         MapCambios<CuentaPorCobrar, CuentaCobrarSync>(grupo, EntidadesSincronizadas.CuentasCobrar,
             c => new CuentaCobrarSync(c.Id, c.ClienteId, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, (int)c.Estado, c.ChangeVersion, c.Eliminado));
 
@@ -144,7 +146,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                     : null)
             : null,
         o.MovimientoCaja is { } m
-            ? new MovimientoCajaEntranteDto(m.Id, m.TurnoId, (TipoMovimientoCaja)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha.ToUniversalTime())
+            ? new MovimientoCajaEntranteDto(m.Id, m.TurnoId, (TipoMovimientoCaja)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha.ToUniversalTime(), m.SuplidorId)
             : null,
         o.Abono is { } a
             ? new AbonoEntranteDto(a.Id, a.TurnoId, a.Numero, a.Fecha.ToUniversalTime(), a.ClienteId, a.ClienteNombre, a.Monto, (MetodoPago)a.Metodo,
@@ -161,6 +163,12 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         o.Conduce is { } cd
             ? new ConduceEntranteDto(cd.Id, cd.VentaId, (DestinoConduce)cd.Destino, cd.Direccion, cd.Contacto, cd.Telefono,
                 cd.Lineas.Select(l => new DatosLineaConduce(l.LineaVentaId, l.Cantidad)).ToList())
+            : null,
+        o.AnulacionCotizacion is { } ac
+            ? new AnulacionCotizacionEntranteDto(ac.CotizacionId, ac.Usuario, ac.Motivo, ac.Fecha.ToUniversalTime())
+            : null,
+        o.ClienteNuevo is { } cn
+            ? new ClienteNuevoEntranteDto(cn.Id, cn.Nombre, cn.Documento, cn.Telefono, cn.Correo, cn.Direccion, (TipoComprobanteFiscal)cn.TipoComprobante)
             : null);
 
     private static DatosLineaVenta MapearLinea(LineaVentaSync l) => new(

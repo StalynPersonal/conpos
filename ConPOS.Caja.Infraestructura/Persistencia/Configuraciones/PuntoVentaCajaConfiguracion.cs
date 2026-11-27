@@ -40,6 +40,7 @@ internal sealed class MovimientoCajaConfiguracion : IEntityTypeConfiguration<Mov
     {
         builder.ToTable("movimientos_caja");
         builder.HasKey(e => e.Id);
+        builder.HasIndex(e => e.SuplidorId);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Motivo).HasMaxLength(300);
         builder.Property(e => e.Usuario).HasMaxLength(50);
@@ -151,6 +152,19 @@ internal sealed class CursorSincronizacionConfiguracion : IEntityTypeConfigurati
         builder.ToTable("cursores_sincronizacion");
         builder.HasKey(e => e.Entidad);
         builder.Property(e => e.Entidad).HasMaxLength(40);
+    }
+}
+
+internal sealed class VentaSuspendidaConfiguracion : IEntityTypeConfiguration<VentaSuspendidaModelo>
+{
+    public void Configure(EntityTypeBuilder<VentaSuspendidaModelo> builder)
+    {
+        builder.ToTable("ventas_suspendidas");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Usuario).HasMaxLength(50);
+        builder.Property(e => e.Cliente).HasMaxLength(150);
+        builder.Property(e => e.Nota).HasMaxLength(100);
     }
 }
 

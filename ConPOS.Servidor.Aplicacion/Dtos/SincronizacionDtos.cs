@@ -16,7 +16,14 @@ public sealed record OperacionEntranteDto(
     AbonoEntranteDto? Abono = null,
     CotizacionEntranteDto? Cotizacion = null,
     DevolucionEntranteDto? Devolucion = null,
-    ConduceEntranteDto? Conduce = null);
+    ConduceEntranteDto? Conduce = null,
+    AnulacionCotizacionEntranteDto? AnulacionCotizacion = null,
+    ClienteNuevoEntranteDto? ClienteNuevo = null);
+
+public sealed record ClienteNuevoEntranteDto(
+    Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, TipoComprobanteFiscal TipoComprobante);
+
+public sealed record AnulacionCotizacionEntranteDto(Guid CotizacionId, string Usuario, string Motivo, DateTimeOffset Fecha);
 
 public sealed record VentaEntranteDto(
     Guid Id,
@@ -57,7 +64,8 @@ public sealed record CierreEntranteDto(
     IReadOnlyList<ConteoDenominacion> Conteo);
 
 public sealed record MovimientoCajaEntranteDto(
-    Guid Id, Guid TurnoId, TipoMovimientoCaja Tipo, decimal Monto, string Motivo, string Usuario, string? AutorizadoPor, DateTimeOffset Fecha);
+    Guid Id, Guid TurnoId, TipoMovimientoCaja Tipo, decimal Monto, string Motivo, string Usuario, string? AutorizadoPor, DateTimeOffset Fecha,
+    Guid? SuplidorId = null);
 
 public static class EstadosOperacion
 {

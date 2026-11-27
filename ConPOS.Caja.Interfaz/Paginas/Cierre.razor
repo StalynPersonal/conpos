@@ -57,6 +57,10 @@ else
                         }
                         <tr><td>+ Entradas de efectivo</td><td style="text-align:right">@c.Entradas.ToString("N2")</td></tr>
                         <tr><td>− Salidas</td><td style="text-align:right">@c.Salidas.ToString("N2")</td></tr>
+                        @if (c.PagosSuplidores > 0)
+                        {
+                            <tr><td>− Pagos a suplidores</td><td style="text-align:right">@c.PagosSuplidores.ToString("N2")</td></tr>
+                        }
                         <tr><td>− Retiros a bóveda (@c.CantidadRetiros)</td><td style="text-align:right">@c.Retiros.ToString("N2")</td></tr>
                         @if (c.CantidadDevoluciones > 0)
                         {

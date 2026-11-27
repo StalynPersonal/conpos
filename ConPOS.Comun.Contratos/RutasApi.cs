@@ -61,8 +61,9 @@ public static class EntidadesSincronizadas
     public const string Clientes = "clientes";
     public const string CuentasCobrar = "cuentas-cobrar";
     public const string Promociones = "promociones";
+    public const string Suplidores = "suplidores";
 
     /// <summary>Orden de aplicación: los padres antes que los hijos.</summary>
     public static IReadOnlyList<string> EnOrden { get; } =
-        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias, Clientes, CuentasCobrar, Promociones, Componentes];
+        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias, Clientes, CuentasCobrar, Promociones, Componentes, Suplidores];
 }

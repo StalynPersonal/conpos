@@ -10,6 +10,11 @@ public interface IClienteRepository
     Task<Cliente?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken);
     void Agregar(Cliente cliente);
+
+    /// <summary>El cliente existente al que apunta un Id creado en una caja (si el RNC o la cédula ya existían).</summary>
+    Task<Guid?> ObtenerEquivalenciaAsync(Guid idEnCaja, CancellationToken cancellationToken);
+
+    void AgregarEquivalencia(EquivalenciaCliente equivalencia);
 }
 
 public interface ICuentaPorCobrarRepository

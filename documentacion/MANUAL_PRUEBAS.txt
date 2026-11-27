@@ -757,6 +757,78 @@ con fondo 500.00.
        por debajo del costo. Salga sin guardar.
      - En KIT-PLOM, el costo es la suma de sus componentes (400.00).
 
+16.5 Suspender y recuperar una venta (caja, cajero1)
+     - Agregue MAR-16 cantidad 1 y CLV-3 cantidad 2 (LB).
+       Debería ver: total 590.00 (420.00 del "Martillo especial" + 170.00).
+     - F5 (Suspender).
+       Debería ver: "Venta suspendida", la venta vacía y el botón
+       "F11 · Suspendidas (1)".
+     - Mientras tanto, venda TUB-12 cantidad 1 en efectivo exacto (190.00).
+     - F11 > Recuperar.
+       Debería ver: MAR-16 y CLV-3 otra vez, total 590.00. La suspendida
+       desaparece de la lista. Cobre en efectivo exacto.
+     Las suspendidas son solo de esta caja: no mueven inventario ni usan
+     e-NCF. Al recuperarlas se calculan con los precios de ese momento.
+
+16.6 Cliente nuevo desde la caja, sin conexión
+     - Detenga el servidor. Arriba dice "Sin conexión".
+     - F3 > RNC 101010101, nombre "Ferretería Los Primos", comprobante
+       E31, marque "Registrar como cliente nuevo", teléfono 809-555-0300 >
+       Aceptar.
+     - Agregue CAB-12 cantidad 10 > F12 > efectivo exacto (350.00).
+       Debería ver: la venta con e-NCF E31 a nombre de Ferretería Los Primos.
+     - F3 > cédula 00112345678, nombre "Juan P.", marque "Registrar como
+       cliente nuevo" > Aceptar.
+       Debería ver: "Ya hay un cliente con ese RNC o cédula en esta caja"
+       (es Juan Pérez). Cancele.
+     - Arranque el servidor y sincronice.
+       Debería ver: en el panel > Clientes, "Ferretería Los Primos" con su
+       RNC y sin crédito. Si el RNC ya hubiera existido en el servidor (por
+       ejemplo, creado en otra caja), no se duplica: la venta queda a nombre
+       del cliente que ya existía.
+
+16.7 Abono a una factura elegida (caja)
+     - F3 > Constructora del Este. VAR-38 cantidad 2 > F12 > "+ Crédito"
+       por 700.00 (2 x 350, lista Mayorista).
+     - Menú Cobros > Constructora.
+       Debería ver: dos facturas, la del paso 10 con saldo 4,000.00 y la de
+       hoy con 700.00.
+     - Marque solo la de 700.00.
+       Debería ver: el monto del abono se llena con 700.00.
+     - Efectivo > Registrar abono.
+       Debería ver: la factura de 700.00 desaparece y la de 4,000.00 sigue
+       igual. Sin marcar, el abono habría ido a la más antigua.
+
+16.8 Anular una cotización (caja)
+     - Agregue PIN-BL cantidad 1 > F6 Cotizar.
+       Debería ver: una cotización por 1,250.00.
+     - Menú Cotizaciones > "Anular" en esa cotización > motivo "El cliente
+       desistió" > Anular.
+       Debería ver: estado "Anulada" y sin el botón Facturar. Si la busca
+       con F8, dice que ya fue facturada o anulada.
+     - Sincronice. Panel > Ventas > pestaña Cotizaciones.
+       Debería ver: la cotización "Anulada". Una facturada no se puede
+       anular.
+
+16.9 Pago a suplidor desde la caja
+     - F7 Movimientos > "Pago a suplidor" > suplidor Distribuidora Central
+       SRL > monto 1,000.00 > Registrar (PIN 1234).
+       Debería ver: el comprobante del movimiento. El efectivo esperado baja
+       1,000.00.
+     - Sincronice. Panel > Finanzas > Cuentas por pagar.
+       Debería ver: la factura B0100000001 con saldo 19,680.00 (20,680.00 -
+       1,000.00) y el pago en efectivo con referencia "Caja 1". No aparece
+       como gasto: solo una salida común (paso 10.10) es un gasto por
+       clasificar. Si el pago fuera mayor que la deuda, lo que sobra quedaría
+       como gasto por clasificar.
+
+16.10 Cierre del tercer turno
+     F10. Debería ver: efectivo esperado 1,605.00:
+       fondo 500.00 + CIN-MT 275.00 + TUB-12 190.00 + la venta recuperada
+       590.00 + CAB-12 350.00 + abono 700.00 - pago a suplidor 1,000.00.
+     El cuadre muestra la línea "Pagos a suplidores 1,000.00". Cuente
+     1,605.00, cierre y sincronice.
+
 
 --------------------------------------------------------------------------------
  17. RESPALDOS

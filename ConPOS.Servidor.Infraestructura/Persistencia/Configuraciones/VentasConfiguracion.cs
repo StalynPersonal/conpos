@@ -47,6 +47,7 @@ internal sealed class MovimientoCajaConfiguracion : IEntityTypeConfiguration<Mov
     public void Configure(EntityTypeBuilder<MovimientoCaja> builder)
     {
         builder.ToTable("movimientos_caja");
+        builder.HasIndex(e => e.SuplidorId);
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);

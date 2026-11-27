@@ -56,6 +56,7 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<AnulacionSecuencia> AnulacionesSecuencia => Set<AnulacionSecuencia>();
 
     public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<EquivalenciaCliente> EquivalenciasCliente => Set<EquivalenciaCliente>();
     public DbSet<CuentaPorCobrar> CuentasCobrar => Set<CuentaPorCobrar>();
     public DbSet<Abono> Abonos => Set<Abono>();
     public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();

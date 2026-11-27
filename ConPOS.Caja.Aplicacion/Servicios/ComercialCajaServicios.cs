@@ -74,6 +74,34 @@ public sealed class ConsultasServidor(
 }
 
 /// <summary>Abonos a cuentas por cobrar (flujo 3.18).</summary>
+public sealed class ClientesCajaService(
+    IClientesLocales clientes,
+    IPosLocal pos,
+    ISesionCaja sesion,
+    TimeProvider reloj) : IClientesCajaService
+{
+    public async Task<Resultado<ClienteCajaDto>> CrearAsync(DatosClienteNuevoDto datos, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is null || !sesion.TienePermiso(Permisos.Vender))
+        {
+            return Resultado<ClienteCajaDto>.Falla("Su usuario no tiene permiso para vender.");
+        }
+
+        Cliente cliente;
+        try
+        {
+            cliente = Cliente.CrearEnCaja(Guid.CreateVersion7(), datos.Nombre, datos.Documento, datos.Telefono, datos.Correo, datos.Direccion, datos.TipoComprobante);
+            await pos.GuardarClienteNuevoAsync(cliente, reloj.GetUtcNow(), cancellationToken);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<ClienteCajaDto>.Falla(ex.Message);
+        }
+
+        return Resultado<ClienteCajaDto>.Ok((await clientes.ObtenerAsync(cliente.Id, cancellationToken))!);
+    }
+}
+
 public sealed class CobrosService(
     IClientesLocales clientes,
     IPosLocal pos,
@@ -82,8 +110,13 @@ public sealed class CobrosService(
     ISesionCaja sesion,
     TimeProvider reloj) : ICobrosService
 {
+    public Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
+        Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        RegistrarAbonoAsync(clienteId, monto, metodo, referencia, formato, null, cancellationToken);
+
     public async Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
-        Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, CancellationToken cancellationToken)
+        Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, IReadOnlyList<DatosAplicacion>? elegidas,
+        CancellationToken cancellationToken)
     {
         if (sesion.Actual is not { } usuario)
         {
@@ -113,10 +146,34 @@ public sealed class CobrosService(
 
         var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
 
-        // Se aplica a las facturas más antiguas primero; lo que sobre queda como saldo a favor.
+        // Primero las facturas que eligió el cajero; el resto, a las más antiguas. Lo que sobre queda como saldo a favor.
+        // El servidor aplica en el mismo orden con los saldos reales.
         var pendientes = await clientes.CuentasPendientesAsync(clienteId, cancellationToken);
-        var aplicaciones = new List<DatosAplicacion>();
+        var saldos = pendientes.ToDictionary(c => c.CuentaId, c => c.Saldo);
+        var aplicado = new Dictionary<Guid, decimal>();
         var restante = monto;
+        foreach (var elegida in (elegidas ?? []).Where(e => e.Monto > 0))
+        {
+            if (!saldos.TryGetValue(elegida.CuentaId, out var saldoCuenta))
+            {
+                return Resultado<AbonoRegistradoDto>.Falla("Una de las facturas elegidas ya no está pendiente.");
+            }
+
+            var numero = pendientes.First(c => c.CuentaId == elegida.CuentaId).NumeroVenta;
+            if (elegida.Monto > saldoCuenta - aplicado.GetValueOrDefault(elegida.CuentaId))
+            {
+                return Resultado<AbonoRegistradoDto>.Falla($"A la factura {numero} se le aplica más de su saldo (RD$ {saldoCuenta:N2}).");
+            }
+
+            if (elegida.Monto > restante)
+            {
+                return Resultado<AbonoRegistradoDto>.Falla("Lo aplicado a las facturas elegidas supera el monto del abono.");
+            }
+
+            aplicado[elegida.CuentaId] = aplicado.GetValueOrDefault(elegida.CuentaId) + elegida.Monto;
+            restante -= elegida.Monto;
+        }
+
         foreach (var cuenta in pendientes)
         {
             if (restante <= 0)
@@ -124,10 +181,17 @@ public sealed class CobrosService(
                 break;
             }
 
-            var aplicado = Math.Min(restante, cuenta.Saldo);
-            aplicaciones.Add(new DatosAplicacion(cuenta.CuentaId, aplicado));
-            restante -= aplicado;
+            var parte = Math.Min(restante, cuenta.Saldo - aplicado.GetValueOrDefault(cuenta.CuentaId));
+            if (parte > 0)
+            {
+                aplicado[cuenta.CuentaId] = aplicado.GetValueOrDefault(cuenta.CuentaId) + parte;
+                restante -= parte;
+            }
         }
+
+        // En el orden en que se aplicaron: las elegidas primero.
+        var orden = (elegidas ?? []).Select(e => e.CuentaId).Concat(pendientes.Select(c => c.CuentaId)).Distinct();
+        var aplicaciones = orden.Where(aplicado.ContainsKey).Select(id => new DatosAplicacion(id, aplicado[id])).ToList();
 
         Abono abono;
         try
@@ -199,6 +263,39 @@ public sealed class CotizacionService(
         venta.Limpiar();
         var impreso = await impresion.ImprimirCotizacionAsync(cotizacion.Id, formato, cancellationToken);
         return Resultado<CotizacionRegistradaDto>.Ok(new CotizacionRegistradaDto(cotizacion.Id, cotizacion.NumeroTexto, cotizacion.Total, cotizacion.VenceEn, impreso));
+    }
+
+    public async Task<ResultadoOperacion> AnularAsync(Guid id, string motivo, CancellationToken cancellationToken)
+    {
+        if (sesion.Actual is not { } usuario)
+        {
+            return ResultadoOperacion.Falla("Inicie sesión.");
+        }
+
+        if (!sesion.TienePermiso(Permisos.Cotizar))
+        {
+            return ResultadoOperacion.Falla("Su usuario no tiene permiso para cotizar.");
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            return ResultadoOperacion.Falla("Escriba el motivo de la anulación.");
+        }
+
+        if (venta.CotizacionId == id)
+        {
+            return ResultadoOperacion.Falla("La cotización está cargada en la venta en curso: límpiela primero.");
+        }
+
+        try
+        {
+            await pos.AnularCotizacionAsync(id, usuario.NombreUsuario, motivo.Trim(), reloj.GetUtcNow(), cancellationToken);
+            return ResultadoOperacion.Ok();
+        }
+        catch (DominioException ex)
+        {
+            return ResultadoOperacion.Falla(ex.Message);
+        }
     }
 
     public async Task<IReadOnlyList<CotizacionResumenCajaDto>> ListarAsync(CancellationToken cancellationToken) =>

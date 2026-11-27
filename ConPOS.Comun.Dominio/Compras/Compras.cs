@@ -68,9 +68,20 @@ public static partial class FormatoNcf
 }
 
 /// <summary>Suplidor (proveedor de mercancía o servicios).</summary>
-public sealed class Suplidor : EntidadAuditable
+/// <summary>Suplidor. Se replica a las cajas (nombre y documento) para el pago en efectivo desde la caja.</summary>
+public sealed class Suplidor : EntidadSincronizable
 {
     private Suplidor() { }
+
+    private Suplidor(Guid id) : base(id) { }
+
+    /// <summary>Copia en la caja de un suplidor del servidor (solo lo necesario para pagarle).</summary>
+    public static Suplidor Replicar(Guid id, string nombre, string? documento, bool activo, long version, bool eliminado)
+    {
+        var suplidor = new Suplidor(id) { Nombre = nombre, Documento = documento, Activo = activo };
+        suplidor.EstablecerVersionReplicada(version, eliminado);
+        return suplidor;
+    }
 
     public Suplidor(string nombre, string? documento, bool informal)
     {

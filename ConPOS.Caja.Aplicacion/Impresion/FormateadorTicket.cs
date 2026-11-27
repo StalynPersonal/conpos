@@ -160,6 +160,11 @@ public static partial class FormateadorTicket
 
         t.Fila("+ Entradas", Monto(cuadre.Entradas));
         t.Fila("- Salidas", Monto(cuadre.Salidas));
+        if (cuadre.PagosSuplidores > 0)
+        {
+            t.Fila("- Pagos a suplidores", Monto(cuadre.PagosSuplidores));
+        }
+
         t.Fila($"- Retiros a bóveda ({cuadre.CantidadRetiros})", Monto(cuadre.Retiros));
         if (cuadre.CantidadDevoluciones > 0)
         {

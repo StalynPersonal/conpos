@@ -17,6 +17,8 @@ public sealed class OperacionPendiente
     public const string Cotizacion = "Cotizacion";
     public const string Devolucion = "Devolucion";
     public const string Conduce = "Conduce";
+    public const string CotizacionAnulada = "CotizacionAnulada";
+    public const string ClienteNuevo = "ClienteNuevo";
 
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public long Secuencia { get; set; }
@@ -38,6 +40,19 @@ public sealed class CursorSincronizacion
     public string Entidad { get; set; } = string.Empty;
     public long Version { get; set; }
     public DateTimeOffset ActualizadoEn { get; set; }
+}
+
+/// <summary>Venta en curso suspendida (solo en esta caja; no se sincroniza).</summary>
+public sealed class VentaSuspendidaModelo
+{
+    public Guid Id { get; set; }
+    public DateTimeOffset Fecha { get; set; }
+    public string Usuario { get; set; } = string.Empty;
+    public string Cliente { get; set; } = string.Empty;
+    public decimal Total { get; set; }
+    public int Articulos { get; set; }
+    public string? Nota { get; set; }
+    public string Datos { get; set; } = string.Empty;
 }
 
 /// <summary>Configuración local de la caja (una sola fila). Ver <c>ParametrosCajaDto</c>.</summary>

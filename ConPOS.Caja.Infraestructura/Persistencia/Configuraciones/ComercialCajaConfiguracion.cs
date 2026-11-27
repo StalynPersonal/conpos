@@ -21,6 +21,19 @@ internal sealed class ClienteCajaConfiguracion : IEntityTypeConfiguration<Client
     }
 }
 
+internal sealed class SuplidorCajaConfiguracion : IEntityTypeConfiguration<ConPOS.Comun.Dominio.Compras.Suplidor>
+{
+    public void Configure(EntityTypeBuilder<ConPOS.Comun.Dominio.Compras.Suplidor> builder)
+    {
+        builder.ToTable("suplidores");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Nombre).HasMaxLength(150);
+        builder.Property(e => e.Documento).HasMaxLength(11);
+        builder.HasIndex(e => e.Nombre);
+    }
+}
+
 internal sealed class CuentaPorCobrarCajaConfiguracion : IEntityTypeConfiguration<CuentaPorCobrar>
 {
     public void Configure(EntityTypeBuilder<CuentaPorCobrar> builder)
@@ -73,6 +86,8 @@ internal sealed class CotizacionCajaConfiguracion : IEntityTypeConfiguration<Cot
         builder.Property(e => e.Usuario).HasMaxLength(50);
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
+        builder.Property(e => e.AnuladaPor).HasMaxLength(50);
+        builder.Property(e => e.MotivoAnulacion).HasMaxLength(200);
         builder.Ignore(e => e.DesgloseItbis);
         builder.HasIndex(e => e.Numero).IsUnique();
         builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.CotizacionId);

@@ -21,6 +21,8 @@ public static class TiposOperacion
     public const string Cotizacion = "Cotizacion";
     public const string Devolucion = "Devolucion";
     public const string Conduce = "Conduce";
+    public const string CotizacionAnulada = "CotizacionAnulada";
+    public const string ClienteNuevo = "ClienteNuevo";
 }
 
 /// <summary>

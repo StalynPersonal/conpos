@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddSingleton<IExploradorArchivos, ExploradorArchivosWindows>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
         services.AddSingleton<IClientesLocales, ClientesLocales>();
+        services.AddSingleton<IVentasSuspendidasLocal, VentasSuspendidasLocal>();
 
         // Facturación electrónica: firma con el certificado de la caja (almacén de Windows).
         services.AddSingleton<ConPOS.Comun.Fiscal.Firma.IProveedorCertificados, ConPOS.Comun.Fiscal.Firma.AlmacenCertificadosWindows>();

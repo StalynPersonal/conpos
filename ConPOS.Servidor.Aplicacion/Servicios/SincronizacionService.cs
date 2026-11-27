@@ -135,7 +135,37 @@ public sealed class SincronizacionService(
             : throw new DominioException("La caja no está registrada o fue dada de baja.");
     }
 
-    private Task<Guid> ProcesarAsync(OperacionEntranteDto operacion, Terminal terminal, Guid almacenId, CancellationToken cancellationToken) =>
+    private async Task<Guid> ProcesarAsync(OperacionEntranteDto operacion, Terminal terminal, Guid almacenId, CancellationToken cancellationToken)
+    {
+        operacion = await ResolverClientesAsync(operacion, cancellationToken);
+        return await ProcesarResueltaAsync(operacion, terminal, almacenId, cancellationToken);
+    }
+
+    /// <summary>Un cliente creado en la caja con un documento que ya existía: sus operaciones van al cliente existente.</summary>
+    private async Task<OperacionEntranteDto> ResolverClientesAsync(OperacionEntranteDto o, CancellationToken cancellationToken)
+    {
+        async Task<Guid?> Resolver(Guid? id) =>
+            id is { } valor && await clientes.ObtenerEquivalenciaAsync(valor, cancellationToken) is { } existente ? existente : id;
+
+        if (o.Venta is { ClienteId: not null } v)
+        {
+            o = o with { Venta = v with { ClienteId = await Resolver(v.ClienteId) } };
+        }
+
+        if (o.Abono is { } a)
+        {
+            o = o with { Abono = a with { ClienteId = (await Resolver(a.ClienteId))!.Value } };
+        }
+
+        if (o.Cotizacion is { ClienteId: not null } c)
+        {
+            o = o with { Cotizacion = c with { ClienteId = await Resolver(c.ClienteId) } };
+        }
+
+        return o;
+    }
+
+    private Task<Guid> ProcesarResueltaAsync(OperacionEntranteDto operacion, Terminal terminal, Guid almacenId, CancellationToken cancellationToken) =>
         operacion.Tipo switch
         {
             TiposOperacion.TurnoAbierto => AbrirTurnoAsync(Requerido(operacion.Turno), terminal, cancellationToken),
@@ -146,6 +176,8 @@ public sealed class SincronizacionService(
             TiposOperacion.Cotizacion => RegistrarCotizacionAsync(Requerido(operacion.Cotizacion), terminal, cancellationToken),
             TiposOperacion.Devolucion => RegistrarDevolucionAsync(Requerido(operacion.Devolucion), terminal, almacenId, cancellationToken),
             TiposOperacion.Conduce => RegistrarConduceAsync(Requerido(operacion.Conduce), cancellationToken),
+            TiposOperacion.CotizacionAnulada => AnularCotizacionAsync(Requerido(operacion.AnulacionCotizacion), terminal, cancellationToken),
+            TiposOperacion.ClienteNuevo => RegistrarClienteNuevoAsync(Requerido(operacion.ClienteNuevo), terminal, cancellationToken),
             _ => throw new DominioException($"Tipo de operación desconocido: {operacion.Tipo}."),
         };
 
@@ -191,7 +223,30 @@ public sealed class SincronizacionService(
             ?? throw new DominioException("El movimiento de caja llegó antes que la apertura de su turno.");
         ValidarCaja(turno.TerminalId, terminal);
 
-        movimientosCaja.Agregar(new MovimientoCaja(m.Id, m.TurnoId, terminal.Id, m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha));
+        movimientosCaja.Agregar(new MovimientoCaja(m.Id, m.TurnoId, terminal.Id, m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha, m.SuplidorId));
+
+        // Pago a suplidor en efectivo desde la caja: se aplica a sus facturas pendientes, de la más antigua a la más nueva.
+        // El efectivo ya salió: lo que pase de la deuda (o si el suplidor ya no existe) queda como gasto por clasificar.
+        if (m.Tipo == TipoMovimientoCaja.PagoSuplidor)
+        {
+            var suplidor = m.SuplidorId is { } suplidorId ? await compras.ObtenerSuplidorAsync(suplidorId, cancellationToken) : null;
+            var pendientes = suplidor is null ? [] : (await compras.ListarCuentasPendientesAsync(suplidor.Id, cancellationToken)).OrderBy(c => c.Fecha).ToList();
+            var aplicable = Math.Min(m.Monto, pendientes.Sum(c => c.Saldo));
+            if (suplidor is not null && aplicable > 0)
+            {
+                var pago = new Comun.Dominio.Compras.PagoSuplidor(await compras.SiguienteNumeroPagoAsync(cancellationToken), suplidor.Id, m.Fecha, aplicable,
+                    Comun.Dominio.Compras.MetodoPagoSuplidor.Efectivo, $"Caja {terminal.Numero}", m.Usuario);
+                pago.Aplicar(pendientes);
+                compras.AgregarPago(pago);
+            }
+
+            if (m.Monto - aplicable > 0)
+            {
+                compras.AgregarGasto(Comun.Dominio.Compras.Gasto.DeSalidaDeCaja(
+                    await compras.SiguienteNumeroGastoAsync(cancellationToken), m.Id, terminal.Id, m.Fecha,
+                    $"{m.Motivo} (sin facturas pendientes por RD$ {m.Monto - aplicable:N2})", m.Monto - aplicable, m.Usuario));
+            }
+        }
 
         // Una salida de efectivo es un gasto pagado desde la caja: queda "por clasificar" en Finanzas (flujo 3.20).
         if (m.Tipo == TipoMovimientoCaja.Salida)
@@ -238,7 +293,8 @@ public sealed class SincronizacionService(
         asignacion.RegistrarUso(secuencia);
         ventas.Agregar(venta);
 
-        if (venta.CotizacionId is { } cotizacionId && await cotizaciones.ObtenerAsync(cotizacionId, cancellationToken) is { } cotizacion)
+        // Si la cotización se anuló (en la caja) después de cargarla, la venta igual se hizo: no se rechaza por eso.
+        if (venta.CotizacionId is { } cotizacionId && await cotizaciones.ObtenerAsync(cotizacionId, cancellationToken) is { Estado: EstadoCotizacion.Vigente } cotizacion)
         {
             cotizacion.MarcarFacturada(venta.Id);
         }
@@ -392,6 +448,46 @@ public sealed class SincronizacionService(
         return abono.Id;
     }
 
+    /// <summary>
+    /// Alta de cliente desde la caja. Si ya existe uno con ese RNC o cédula, no se duplica: se recuerda que el Id de la caja
+    /// es ese cliente (la caja recibe el existente en el próximo pull y descarta el suyo).
+    /// </summary>
+    private async Task<Guid> RegistrarClienteNuevoAsync(ClienteNuevoEntranteDto c, Terminal terminal, CancellationToken cancellationToken)
+    {
+        if (await clientes.ObtenerAsync(c.Id, cancellationToken) is not null)
+        {
+            return c.Id;
+        }
+
+        if (await clientes.ObtenerEquivalenciaAsync(c.Id, cancellationToken) is { } yaUnido)
+        {
+            return yaUnido;
+        }
+
+        var cliente = Cliente.CrearEnCaja(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, c.TipoComprobante);
+        if (cliente.Documento is { } documento && await clientes.ObtenerPorDocumentoAsync(documento, cancellationToken) is { } existente)
+        {
+            clientes.AgregarEquivalencia(new EquivalenciaCliente(c.Id, existente.Id, terminal.Id, reloj.GetUtcNow()));
+            return existente.Id;
+        }
+
+        clientes.Agregar(cliente);
+        return cliente.Id;
+    }
+
+    private async Task<Guid> AnularCotizacionAsync(AnulacionCotizacionEntranteDto a, Terminal terminal, CancellationToken cancellationToken)
+    {
+        var cotizacion = await cotizaciones.ObtenerAsync(a.CotizacionId, cancellationToken)
+            ?? throw new DominioException("La cotización a anular no existe en el servidor.");
+        if (cotizacion.TerminalId != terminal.Id)
+        {
+            throw new DominioException($"La cotización {cotizacion.NumeroTexto} es de otra caja: solo la anula la caja que la hizo.");
+        }
+
+        cotizacion.Anular(a.Usuario, a.Motivo, a.Fecha);
+        return cotizacion.Id;
+    }
+
     private async Task<Guid> RegistrarCotizacionAsync(CotizacionEntranteDto c, Terminal terminal, CancellationToken cancellationToken)
     {
         if (await cotizaciones.ExisteAsync(c.Id, cancellationToken))
@@ -512,7 +608,8 @@ public sealed class SincronizacionService(
             if (await sincronizacion.ObtenerOperacionAsync(operacion.Id, ct) is null)
             {
                 var entidadId = operacion.Venta?.Id ?? operacion.Turno?.Id ?? operacion.MovimientoCaja?.Id ?? operacion.Abono?.Id
-                    ?? operacion.Cotizacion?.Id ?? operacion.Devolucion?.Id ?? operacion.Conduce?.Id ?? Guid.Empty;
+                    ?? operacion.Cotizacion?.Id ?? operacion.Devolucion?.Id ?? operacion.Conduce?.Id ?? operacion.AnulacionCotizacion?.CotizacionId
+                    ?? operacion.ClienteNuevo?.Id ?? Guid.Empty;
                 sincronizacion.AgregarOperacion(OperacionRecibida.Rechazada(
                     operacion.Id, terminalId, operacion.Secuencia, operacion.Tipo, entidadId, operacion.Fecha, reloj.GetUtcNow(), error));
                 var terminal = await terminales.ObtenerPorIdAsync(terminalId, ct);

@@ -35,6 +35,15 @@ public interface IPosLocal
 
     Task<Cotizacion> GuardarCotizacionAsync(Func<long, Cotizacion> crear, CancellationToken cancellationToken);
 
+    /// <summary>Suplidores activos replicados del servidor (para el pago en efectivo desde la caja).</summary>
+    Task<IReadOnlyList<SuplidorCajaDto>> ListarSuplidoresAsync(CancellationToken cancellationToken);
+
+    /// <summary>Guarda el cliente dado de alta en la caja y deja la operación pendiente para el servidor.</summary>
+    Task GuardarClienteNuevoAsync(Cliente cliente, DateTimeOffset fecha, CancellationToken cancellationToken);
+
+    /// <summary>Anula la cotización de esta caja y deja la operación pendiente para el servidor.</summary>
+    Task<Cotizacion> AnularCotizacionAsync(Guid id, string usuario, string motivo, DateTimeOffset fecha, CancellationToken cancellationToken);
+
     /// <summary>
     /// En una transacción: siguiente número de devolución, e-NCF E34, reingreso de inventario por línea y
     /// operación pendiente. Sin e-NCF E34 disponible no se guarda nada.
@@ -99,6 +108,10 @@ public interface ITurnoService
 
     Task<Resultado<Guid>> RegistrarMovimientoAsync(
         TipoMovimientoCaja tipo, decimal monto, string motivo, string? pinSupervisor, CancellationToken cancellationToken);
+
+    /// <summary>Igual; en un pago a suplidor, <paramref name="suplidorId"/> es obligatorio.</summary>
+    Task<Resultado<Guid>> RegistrarMovimientoAsync(
+        TipoMovimientoCaja tipo, decimal monto, string motivo, string? pinSupervisor, Guid? suplidorId, CancellationToken cancellationToken);
 
     Task<ResumenTurnoDto?> ObtenerResumenAsync(CancellationToken cancellationToken);
 
@@ -184,6 +197,36 @@ public interface IVentaEnCurso
         CancellationToken cancellationToken);
 
     void Limpiar();
+}
+
+public sealed record SuplidorCajaDto(Guid Id, string Nombre, string? Documento);
+
+public sealed record VentaSuspendidaDto(Guid Id, DateTimeOffset Fecha, string Usuario, string Cliente, decimal Total, int Articulos, string? Nota);
+
+/// <summary>Ventas en curso apartadas para atender a otro cliente (solo en esta caja).</summary>
+public interface IVentasSuspendidasService
+{
+    /// <summary>Guarda la venta en curso y la deja vacía.</summary>
+    Task<ResultadoOperacion> SuspenderAsync(string? nota, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<VentaSuspendidaDto>> ListarAsync(CancellationToken cancellationToken);
+
+    /// <summary>La vuelve a armar en la venta en curso (que debe estar vacía) y la quita de las suspendidas.</summary>
+    Task<ResultadoOperacion> RecuperarAsync(Guid id, CancellationToken cancellationToken);
+
+    Task DescartarAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <param name="Datos">Cliente y líneas en JSON (los arma VentasSuspendidasService).</param>
+public sealed record VentaSuspendidaLocal(
+    Guid Id, DateTimeOffset Fecha, string Usuario, string Cliente, decimal Total, int Articulos, string? Nota, string Datos);
+
+public interface IVentasSuspendidasLocal
+{
+    Task GuardarAsync(VentaSuspendidaLocal venta, CancellationToken cancellationToken);
+    Task<IReadOnlyList<VentaSuspendidaLocal>> ListarAsync(CancellationToken cancellationToken);
+    Task<VentaSuspendidaLocal?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+    Task EliminarAsync(Guid id, CancellationToken cancellationToken);
 }
 
 public interface IPuntoVentaService

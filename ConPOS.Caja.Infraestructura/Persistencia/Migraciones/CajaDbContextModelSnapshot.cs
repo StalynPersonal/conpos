@@ -369,6 +369,43 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("secuencias_ncf", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Caja.Infraestructura.Persistencia.Modelos.VentaSuspendidaModelo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Articulos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Cliente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Datos")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nota")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ventas_suspendidas", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Auditoria.RegistroAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -979,6 +1016,63 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("cuentas_cobrar", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Compras.Suplidor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Correo")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiasCredito")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Direccion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Informal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Telefono")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("suplidores", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.Conduce", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1309,6 +1403,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("SuplidorId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("TerminalId")
                         .HasColumnType("TEXT");
 
@@ -1324,6 +1421,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SuplidorId");
 
                     b.HasIndex("TurnoId");
 
@@ -1404,6 +1503,13 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("AnuladaEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AnuladaPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ClienteDocumento")
                         .HasMaxLength(11)
                         .HasColumnType("TEXT");
@@ -1427,6 +1533,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<long>("Itbis")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
 
                     b.Property<long>("Numero")
                         .HasColumnType("INTEGER");

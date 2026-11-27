@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (funciones pendientes, tanda 1) · versión **1.0.0**
+Última actualización: 27/11/2026 (funciones pendientes, tanda 2) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -51,13 +51,6 @@ en fases posteriores se quitó.
 - Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
 
 ### Funciones
-- **Caja:**
-  - Alta de clientes sin conexión, con deduplicación por RNC o cédula.
-  - Suspender y recuperar una venta en curso.
-  - Elegir a qué facturas aplicar un abono (hoy, a las más antiguas).
-  - Anular cotizaciones.
-  - Pago a suplidores desde la caja como operación propia (hoy se registra como salida de efectivo y se clasifica
-    como gasto).
 - **Comprobantes:**
   - Nota de débito (E33).
   - Devoluciones de compra y notas de crédito o débito de suplidores.
@@ -73,6 +66,27 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Funciones pendientes, tanda 2 (caja) — qué quedó hecho (27/11/2026)
+- **Anular cotizaciones:** desde Cotizaciones, con motivo (vigente o vencida; una facturada no). Operación nueva
+  `CotizacionAnulada`: el servidor solo acepta la anulación de la caja que la hizo. Si una venta llega con una
+  cotización ya anulada, se registra igual (la venta se hizo).
+- **Abono a facturas elegidas:** en Cobros se marcan las facturas y el monto de cada una. Lo que pase de lo marcado va a
+  las más antiguas; lo que sobre, a favor. El servidor ya aplicaba primero la propuesta de la caja.
+- **Suspender y recuperar ventas (F5 / F11):** se guardan solo en la caja (`ventas_suspendidas`, JSON con cliente,
+  líneas y descuentos autorizados). Al recuperarlas se arman con los precios y promociones de ese momento. Una venta
+  cargada de una cotización no se suspende.
+- **Alta de clientes en la caja, también sin conexión:** desde F3 ("Registrar como cliente nuevo"). Operación
+  `ClienteNuevo` con el Id que genera la caja. Si el servidor ya tiene ese RNC o cédula, no duplica: guarda la
+  equivalencia (`cliente_equivalencias`) y las ventas, abonos y cotizaciones con el Id de la caja quedan a nombre del
+  existente. La caja descarta su copia al recibir la del servidor. Nacen sin crédito ni lista de precios.
+- **Pago a suplidor desde la caja:** movimiento de caja propio (`PagoSuplidor`), con el suplidor elegido. Los
+  suplidores se replican a las cajas (ahora son `EntidadSincronizable`). El servidor lo aplica a sus cuentas por pagar,
+  de la más antigua a la más nueva; lo que pase de la deuda queda como gasto por clasificar. El cuadre del turno lo
+  muestra aparte ("Pagos a suplidores").
+- **Migraciones:** servidor y caja `FuncionesCaja`. Los suplidores que ya existían reciben su versión para bajar a las
+  cajas.
+- **Verificación:** `dotnet test ConPOS.slnx`, **387 pruebas en verde** (`FuncionesCajaServidorTests`).
 
 ## Funciones pendientes, tanda 1 — qué quedó hecho (27/11/2026)
 - **Configuración central (panel > Configuración):**

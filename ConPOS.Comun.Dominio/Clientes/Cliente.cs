@@ -105,6 +105,18 @@ public sealed class Cliente : EntidadSincronizable
         SaldoAFavor = Math.Max(0, saldoAFavor);
     }
 
+    /// <summary>
+    /// Cliente dado de alta en una caja (también sin conexión), con el Id que ella genera. Nace sin crédito ni lista de
+    /// precios: eso se configura en el panel. Si el servidor ya tiene ese RNC o cédula, lo une con el existente.
+    /// </summary>
+    public static Cliente CrearEnCaja(
+        Guid id, string nombre, string? documento, string? telefono, string? correo, string? direccion, TipoComprobanteFiscal tipo)
+    {
+        var cliente = new Cliente(Guardia.Id(id, "El cliente"));
+        cliente.Actualizar(nombre, documento, telefono, correo, direccion, tipo, null, true);
+        return cliente;
+    }
+
     /// <summary>Copia en la caja de un cliente del servidor.</summary>
     public static Cliente Replicar(
         Guid id, string nombre, string? documento, string? telefono, string? correo, string? direccion, TipoComprobanteFiscal tipo,

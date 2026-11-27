@@ -18,7 +18,9 @@ public sealed record OperacionSyncRequest(
     AbonoSync? Abono = null,
     CotizacionSync? Cotizacion = null,
     DevolucionSync? Devolucion = null,
-    ConduceSync? Conduce = null);
+    ConduceSync? Conduce = null,
+    AnulacionCotizacionSync? AnulacionCotizacion = null,
+    ClienteNuevoSync? ClienteNuevo = null);
 
 public sealed record EnviarOperacionesRequest(IReadOnlyList<OperacionSyncRequest> Operaciones);
 
@@ -110,7 +112,8 @@ public sealed record MovimientoCajaSync(
     string Motivo,
     string Usuario,
     string? AutorizadoPor,
-    DateTimeOffset Fecha);
+    DateTimeOffset Fecha,
+    Guid? SuplidorId = null);
 
 /// <summary>Abono a cuentas por cobrar. Las aplicaciones son la propuesta de la caja; el servidor aplica con los saldos reales.</summary>
 public sealed record AbonoSync(
@@ -122,6 +125,13 @@ public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
 public sealed record CotizacionSync(
     Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, string ClienteNombre,
     string? ClienteDocumento, int TipoComprobante, IReadOnlyList<LineaVentaSync> Lineas, decimal Total);
+
+/// <summary>Cliente dado de alta en la caja (también sin conexión). El servidor lo une con el existente si el documento ya está.</summary>
+public sealed record ClienteNuevoSync(
+    Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int TipoComprobante);
+
+/// <summary>Anulación de una cotización de esta caja.</summary>
+public sealed record AnulacionCotizacionSync(Guid CotizacionId, string Usuario, string Motivo, DateTimeOffset Fecha);
 
 /// <param name="Total">Total calculado por la caja: el servidor lo recalcula y debe coincidir.</param>
 public sealed record DevolucionSync(
@@ -188,6 +198,8 @@ public sealed record PrecioSync(
 public sealed record ClienteSync(
     Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int TipoComprobante, Guid? ListaPrecioId,
     bool Activo, bool CreditoHabilitado, decimal LimiteCredito, int DiasCredito, decimal Saldo, decimal SaldoAFavor, long ChangeVersion, bool Eliminado);
+
+public sealed record SuplidorSync(Guid Id, string Nombre, string? Documento, bool Activo, long ChangeVersion, bool Eliminado);
 
 public sealed record CuentaCobrarSync(
     Guid Id, Guid ClienteId, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento, decimal Monto, decimal Saldo,

@@ -1,5 +1,6 @@
 @page "/movimientos"
 @inject ITurnoService Turnos
+@inject IPosLocal Pos
 @inject IServicioImpresion Impresion
 @inject ISnackbar Avisos
 @inject NavigationManager Navegacion
@@ -26,7 +27,22 @@ else
                     <MudRadio Value="TipoMovimientoCaja.Entrada" Color="Color.Primary">Entrada de efectivo</MudRadio>
                     <MudRadio Value="TipoMovimientoCaja.Salida" Color="Color.Primary">Salida (gasto)</MudRadio>
                     <MudRadio Value="TipoMovimientoCaja.Retiro" Color="Color.Primary">Retiro a bóveda</MudRadio>
+                    <MudRadio Value="TipoMovimientoCaja.PagoSuplidor" Color="Color.Primary">Pago a suplidor</MudRadio>
                 </MudRadioGroup>
+                @if (_tipo == TipoMovimientoCaja.PagoSuplidor)
+                {
+                    <MudSelect T="Guid?" @bind-Value="_suplidorId" Label="Suplidor" Variant="Variant.Outlined" Class="mt-3"
+                               HelperText="Se aplica a sus facturas pendientes, de la más antigua a la más nueva (en el servidor). No es un gasto.">
+                        @foreach (var s in _suplidores)
+                        {
+                            <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre @(s.Documento is null ? "" : $"· {s.Documento}")</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (_suplidores.Count == 0)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Warning">No hay suplidores en esta caja: se registran en el panel y llegan al sincronizar.</MudText>
+                    }
+                }
                 <MudNumericField T="decimal" @bind-Value="_monto" Label="Monto" Variant="Variant.Outlined" Format="N2" Min="0"
                                  Adornment="Adornment.Start" AdornmentText="RD$" Class="mt-3" AutoFocus="true" />
                 <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Class="mt-3"
@@ -80,10 +96,13 @@ else
     private decimal _monto;
     private string? _motivo, _pin, _error;
     private bool _requierePin, _guardando;
+    private Guid? _suplidorId;
+    private IReadOnlyList<SuplidorCajaDto> _suplidores = [];
 
     protected override async Task OnInitializedAsync()
     {
         _requierePin = Turnos.MovimientoRequiereAutorizacion();
+        _suplidores = await Pos.ListarSuplidoresAsync(CancellationToken.None);
         await CargarAsync();
     }
 
@@ -93,7 +112,14 @@ else
     {
         _guardando = true;
         _error = null;
-        var resultado = await Turnos.RegistrarMovimientoAsync(_tipo, _monto, _motivo ?? "", _pin, CancellationToken.None);
+        var motivo = _motivo;
+        if (_tipo == TipoMovimientoCaja.PagoSuplidor && string.IsNullOrWhiteSpace(motivo) && _suplidores.FirstOrDefault(s => s.Id == _suplidorId) is { } suplidor)
+        {
+            motivo = $"Pago a {suplidor.Nombre}";
+        }
+
+        var resultado = await Turnos.RegistrarMovimientoAsync(_tipo, _monto, motivo ?? "", _pin,
+            _tipo == TipoMovimientoCaja.PagoSuplidor ? _suplidorId : null, CancellationToken.None);
         _guardando = false;
         _pin = null;
 

@@ -1,6 +1,7 @@
 @inject IVentaEnCurso Venta
 @inject ISecuenciasLocales Secuencias
 @inject IClientesLocales Clientes
+@inject IClientesCajaService AltaClientes
 
 <MudDialog>
     <TitleContent>Cliente y comprobante</TitleContent>
@@ -69,7 +70,21 @@
                 <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined"
                               HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
                 <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
-                <MudText Typo="Typo.caption">Para vender a crédito o con precios especiales, el cliente debe estar registrado en el servidor.</MudText>
+                <MudCheckBox T="bool" @bind-Value="_registrar" Label="Registrar como cliente nuevo" Color="Color.Primary" Dense="true" />
+                @if (_registrar)
+                {
+                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_correo" Label="Correo" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudText Typo="Typo.caption">
+                        Se registra en esta caja (también sin conexión) y se envía al servidor al sincronizar. Si el RNC o la cédula ya existen
+                        allí, se une con ese cliente. El crédito y la lista de precios se configuran en el panel.
+                    </MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption">Para vender a crédito o con precios especiales, el cliente debe tener crédito o lista en el panel.</MudText>
+                }
             }
         </MudStack>
     </DialogContent>
@@ -96,6 +111,8 @@
     private IReadOnlyList<SecuenciaDisponibleDto>? _disponibles;
     private IReadOnlyList<ClienteCajaDto> _encontrados = [];
     private ClienteCajaDto? _registrado;
+    private bool _registrar;
+    private string? _telefono, _correo, _direccion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -142,6 +159,18 @@
 
     private async Task AceptarAsync()
     {
+        if (_registrado is null && _registrar)
+        {
+            var alta = await AltaClientes.CrearAsync(new DatosClienteNuevoDto(_nombre ?? string.Empty, _documento, _tipo, _telefono, _correo, _direccion), CancellationToken.None);
+            if (!alta.Exitoso)
+            {
+                _error = alta.Error;
+                return;
+            }
+
+            _registrado = alta.Valor;
+        }
+
         var resultado = _registrado is not null
             ? await Venta.EstablecerClienteRegistradoAsync(_registrado, _tipo, CancellationToken.None)
             : Venta.EstablecerCliente(_nombre, _documento, _tipo);

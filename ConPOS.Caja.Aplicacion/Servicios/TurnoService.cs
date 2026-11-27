@@ -67,8 +67,12 @@ public sealed class TurnoService(
 
     public bool MovimientoRequiereAutorizacion() => !sesion.TienePermiso(Permisos.MovimientosDeCaja);
 
+    public Task<Resultado<Guid>> RegistrarMovimientoAsync(
+        TipoMovimientoCaja tipo, decimal monto, string motivo, string? pinSupervisor, CancellationToken cancellationToken) =>
+        RegistrarMovimientoAsync(tipo, monto, motivo, pinSupervisor, null, cancellationToken);
+
     public async Task<Resultado<Guid>> RegistrarMovimientoAsync(
-        TipoMovimientoCaja tipo, decimal monto, string motivo, string? pinSupervisor, CancellationToken cancellationToken)
+        TipoMovimientoCaja tipo, decimal monto, string motivo, string? pinSupervisor, Guid? suplidorId, CancellationToken cancellationToken)
     {
         var (turno, error) = await TurnoDelUsuarioAsync(cancellationToken);
         if (turno is null)
@@ -99,7 +103,7 @@ public sealed class TurnoService(
 
         try
         {
-            var movimiento = new MovimientoCaja(turno.Id, turno.TerminalId, tipo, monto, motivo, sesion.Actual!.NombreUsuario, autorizadoPor, reloj.GetUtcNow());
+            var movimiento = new MovimientoCaja(turno.Id, turno.TerminalId, tipo, monto, motivo, sesion.Actual!.NombreUsuario, autorizadoPor, reloj.GetUtcNow(), suplidorId);
             await pos.GuardarMovimientoCajaAsync(movimiento, cancellationToken);
             return Resultado<Guid>.Ok(movimiento.Id);
         }

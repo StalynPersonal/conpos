@@ -28,6 +28,11 @@ internal sealed class ClienteRepository(ConPOSDbContext db) : IClienteRepository
     public Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
         db.Clientes.FirstOrDefaultAsync(c => c.Documento == documento, cancellationToken);
 
+    public async Task<Guid?> ObtenerEquivalenciaAsync(Guid idEnCaja, CancellationToken cancellationToken) =>
+        await db.EquivalenciasCliente.Where(e => e.Id == idEnCaja).Select(e => (Guid?)e.ClienteId).FirstOrDefaultAsync(cancellationToken);
+
+    public void AgregarEquivalencia(EquivalenciaCliente equivalencia) => db.EquivalenciasCliente.Add(equivalencia);
+
     public void Agregar(Cliente cliente) => db.Clientes.Add(cliente);
 }
 

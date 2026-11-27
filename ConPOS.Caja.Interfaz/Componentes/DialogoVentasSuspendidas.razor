@@ -1,0 +1,70 @@
+@inject IVentasSuspendidasService Servicio
+@inject IVentaEnCurso Venta
+@inject ISnackbar Avisos
+
+<MudDialog>
+    <DialogContent>
+        @if (_lista.Count == 0)
+        {
+            <MudText>No hay ventas suspendidas en esta caja.</MudText>
+        }
+        else
+        {
+            @if (!Venta.EstaVacia)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Para recuperar una, primero cobre o suspenda la venta en curso.</MudAlert>
+            }
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead><tr><th>Hora</th><th>Cliente</th><th>Artículos</th><th style="text-align:right">Total</th><th>Usuario</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var v in _lista)
+                    {
+                        <tr>
+                            <td>@v.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                            <td>@v.Cliente @(v.Nota is null ? "" : $"· {v.Nota}")</td>
+                            <td>@v.Articulos</td>
+                            <td style="text-align:right">@v.Total.ToString("N2")</td>
+                            <td>@v.Usuario</td>
+                            <td>
+                                <MudButton Size="Size.Small" Color="Color.Primary" Disabled="!Venta.EstaVacia" OnClick="() => RecuperarAsync(v.Id)">Recuperar</MudButton>
+                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => DescartarAsync(v.Id)">Descartar</MudButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <MudText Typo="Typo.caption" Class="d-block mt-2">Al recuperarla se calcula con los precios y promociones de este momento.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialogo.Close()">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialogo { get; set; } = default!;
+
+    private IReadOnlyList<VentaSuspendidaDto> _lista = [];
+
+    protected override async Task OnInitializedAsync() => _lista = await Servicio.ListarAsync(CancellationToken.None);
+
+    private async Task RecuperarAsync(Guid id)
+    {
+        var r = await Servicio.RecuperarAsync(id, CancellationToken.None);
+        if (!r.Exitoso)
+        {
+            Avisos.Add(r.Error!, Venta.EstaVacia ? Severity.Error : Severity.Warning);
+        }
+
+        if (!Venta.EstaVacia)
+        {
+            Dialogo.Close(DialogResult.Ok(true));
+        }
+    }
+
+    private async Task DescartarAsync(Guid id)
+    {
+        await Servicio.DescartarAsync(id, CancellationToken.None);
+        _lista = await Servicio.ListarAsync(CancellationToken.None);
+    }
+}

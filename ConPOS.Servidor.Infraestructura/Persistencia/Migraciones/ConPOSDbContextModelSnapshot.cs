@@ -932,6 +932,33 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("cuentas_cobrar", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.EquivalenciaCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<Guid>("TerminalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("terminal_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cliente_equivalencias");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_cliente_equivalencias_cliente_id");
+
+                    b.ToTable("cliente_equivalencias", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Compras.AplicacionPagoSuplidor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1651,6 +1678,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("activo");
 
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
                     b.Property<string>("Correo")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -1679,6 +1710,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(11)")
                         .HasColumnName("documento");
 
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
                     b.Property<bool>("Informal")
                         .HasColumnType("boolean")
                         .HasColumnName("informal");
@@ -1705,6 +1740,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_suplidores");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_suplidores_change_version");
 
                     b.HasIndex("Documento")
                         .IsUnique()
@@ -3407,6 +3445,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(300)")
                         .HasColumnName("motivo");
 
+                    b.Property<Guid?>("SuplidorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("suplidor_id");
+
                     b.Property<Guid>("TerminalId")
                         .HasColumnType("uuid")
                         .HasColumnName("terminal_id");
@@ -3429,6 +3471,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_movimientos_caja");
+
+                    b.HasIndex("SuplidorId")
+                        .HasDatabaseName("ix_movimientos_caja_suplidor_id");
 
                     b.HasIndex("TurnoId")
                         .HasDatabaseName("ix_movimientos_caja_turno_id");
@@ -3531,6 +3576,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AnuladaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("anulada_en");
+
+                    b.Property<string>("AnuladaPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("anulada_por");
+
                     b.Property<string>("ClienteDocumento")
                         .HasMaxLength(11)
                         .HasColumnType("character varying(11)")
@@ -3565,6 +3619,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("itbis");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("motivo_anulacion");
 
                     b.Property<long>("Numero")
                         .HasColumnType("bigint")
@@ -4374,6 +4433,16 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_cuentas_cobrar_ventas_id");
+                });
+
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Clientes.EquivalenciaCliente", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cliente_equivalencias_clientes_cliente_id");
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Compras.AplicacionPagoSuplidor", b =>

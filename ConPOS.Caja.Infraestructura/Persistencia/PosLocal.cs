@@ -153,6 +153,41 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             return cotizacion;
         }, cancellationToken);
 
+    public async Task<IReadOnlyList<SuplidorCajaDto>> ListarSuplidoresAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Suplidores.AsNoTracking().Where(s => s.Activo && !s.Eliminado).OrderBy(s => s.Nombre)
+            .Select(s => new SuplidorCajaDto(s.Id, s.Nombre, s.Documento)).ToListAsync(cancellationToken);
+    }
+
+    public Task GuardarClienteNuevoAsync(Cliente cliente, DateTimeOffset fecha, CancellationToken cancellationToken) =>
+        EscribirAsync(async db =>
+        {
+            if (cliente.Documento is { } documento && await db.Clientes.AnyAsync(c => c.Documento == documento && !c.Eliminado, cancellationToken))
+            {
+                throw new DominioException("Ya hay un cliente con ese RNC o cédula en esta caja: búsquelo y selecciónelo.");
+            }
+
+            db.Clientes.Add(cliente);
+            await AgregarOperacionAsync(db, OperacionPendiente.ClienteNuevo, cliente.Id, fecha, cancellationToken);
+            return true;
+        }, cancellationToken);
+
+    public Task<Cotizacion> AnularCotizacionAsync(Guid id, string usuario, string motivo, DateTimeOffset fecha, CancellationToken cancellationToken) =>
+        EscribirAsync(async db =>
+        {
+            var cotizacion = await db.Cotizaciones.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
+                ?? throw new DominioException("La cotización no existe en esta caja.");
+            if (cotizacion.Estado == EstadoCotizacion.Anulada)
+            {
+                return cotizacion;
+            }
+
+            cotizacion.Anular(usuario, motivo, fecha);
+            await AgregarOperacionAsync(db, OperacionPendiente.CotizacionAnulada, cotizacion.Id, fecha, cancellationToken);
+            return cotizacion;
+        }, cancellationToken);
+
     public Task<Devolucion> GuardarDevolucionAsync(Func<long, Devolucion> crear, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
