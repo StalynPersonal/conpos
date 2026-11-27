@@ -1105,5 +1105,5 @@ para administradores y el servicio. README actualizado con PostgreSQL, primer us
 
 - Cadena de conexión de desarrollo y de pruebas: **user-secrets** de `ConPOS.Servidor.WebApi`,
   `ConPOS.Pruebas.Servidor` y `ConPOS.Pruebas.Integracion`.
-- Claves del proveedor y licencia de desarrollo (5 cajas): `C:\Users\scontreras\ConPOS-Proveedor\`.
+- Claves del proveedor y licencia de desarrollo (5 cajas): `%USERPROFILE%\ConPOS-Proveedor\`.
   **La clave privada hay que respaldarla**: si se pierde, no se pueden emitir más licencias válidas.

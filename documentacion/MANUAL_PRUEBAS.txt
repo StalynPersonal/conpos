@@ -43,7 +43,7 @@ Necesita:
   - PostgreSQL encendido (servicio "postgresql-x64-18" en services.msc).
   - El SDK de .NET 10 (ya está en este equipo).
   - La licencia de desarrollo:
-      C:\Users\scontreras\ConPOS-Proveedor\licencia-desarrollo.conpos
+      %USERPROFILE%\ConPOS-Proveedor\licencia-desarrollo.conpos
 
 Se ejecutan DOS proyectos de la solución:
   - ConPOS.Servidor.WebApi   -> servidor y panel (http://localhost:5080/admin)
@@ -100,7 +100,7 @@ Debería ver:
     Debería ver: la pantalla de inicio de sesión. Entre con admin / Admin12345.
 
 2.2 Menú Configuración > Licencia > elija el archivo
-      C:\Users\scontreras\ConPOS-Proveedor\licencia-desarrollo.conpos
+      %USERPROFILE%\ConPOS-Proveedor\licencia-desarrollo.conpos
 
     Debería ver: la licencia cargada, con 5 cajas.
 
