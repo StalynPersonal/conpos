@@ -5,7 +5,8 @@
 Para probar ConPOS en este equipo: se arranca el servidor y la caja, se cargan
 datos de una ferretería de ejemplo y se recorren las operaciones del día
 (ventas, crédito, cotizaciones, devoluciones, abonos, cierre, compras, gastos,
-reportes, promociones y kits).
+reportes, promociones y kits) y las funciones de administración (configuración
+central, comprobantes, correo, importación desde Excel).
 
 En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
 anote el paso: es un posible error.
@@ -892,6 +893,44 @@ con fondo 500.00.
      e) Reportes > Formato 606 del mes.
         Debería ver: las líneas B0400000001 y B0300000001, con B0100000001
         como comprobante modificado.
+
+
+16.14 Importar productos desde Excel (panel > Productos y precios)
+     - Pulse "Plantilla Excel".
+       Debería ver: un libro plantilla-productos.xlsx. La primera hoja trae
+       los títulos (Código, Nombre, Categoría, Unidad, Código de barras,
+       Descripción, Marca, ITBIS, Stock mínimo y un "Precio ..." por cada
+       lista de precios). La segunda hoja trae las instrucciones, con las
+       unidades y las categorías que existen.
+     - Llene tres filas debajo de los títulos y guarde:
+         TOR-01 | Tornillo drywall 1" | Tornillería | UND | | | | 18 | 100 | 5.00
+         PIN-BL |                     |            |     | | | |    |     | 1300.00
+         CLV-X  | Clavo raro          | Fijaciones | BARRIL | ...      | 10.00
+     - "Importar desde Excel" > elija el archivo.
+       Debería ver la vista previa (todavía no se guarda nada):
+         - 1 nuevo, 1 a actualizar y 1 con error.
+         - El aviso "Se crearán las categorías: Tornillería".
+         - En CLV-X: "La unidad "BARRIL" no existe".
+     - Pulse "Importar 2 producto(s)".
+       Debería ver:
+         - TOR-01 en la lista, en la categoría nueva Tornillería.
+         - PIN-BL con precio Detalle 1,300.00. El resto de sus datos y sus
+           otras listas no cambian (solo cambian las columnas con valor).
+     - Vuelva PIN-BL a 1,250.00 desde su ficha, para que los pasos
+       siguientes cuadren.
+
+16.15 Gráficos y filtro por sucursal
+     - Panel > Dashboard.
+       Debería ver: el gráfico "Ventas de los últimos 14 días" y la dona "Hoy
+       por caja". Como hay dos sucursales (16.1), arriba aparece el selector
+       "Sucursal". Con Sucursal Norte, las ventas de hoy quedan en 0.00 (no
+       tiene cajas); con Principal, son las de la Caja 1.
+     - Reportes > Ventas por período (este mes) > Ver.
+       Debería ver: el gráfico de barras de la venta por día encima de la
+       tabla. "Ventas por forma de pago" muestra una dona.
+     - En los reportes de ventas y en Cierres de caja aparece "Sucursal". Con
+       Sucursal Norte, el reporte sale vacío y su encabezado dice
+       "Sucursal Sucursal Norte". El Excel y el PDF respetan el filtro.
 
 
 --------------------------------------------------------------------------------

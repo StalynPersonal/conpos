@@ -106,6 +106,20 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
     public Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirProductoId, CancellationToken cancellationToken) =>
         db.Productos.AnyAsync(p => p.Codigo == codigo && !p.Eliminado && p.Id != excluirProductoId, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<string, Guid>> ObtenerIdsPorCodigoAsync(IReadOnlyCollection<string> codigos, CancellationToken cancellationToken)
+    {
+        var resultado = new Dictionary<string, Guid>();
+        foreach (var lote in codigos.Chunk(1000))
+        {
+            foreach (var p in await db.Productos.AsNoTracking().Where(p => lote.Contains(p.Codigo) && !p.Eliminado).Select(p => new { p.Codigo, p.Id }).ToListAsync(cancellationToken))
+            {
+                resultado[p.Codigo] = p.Id;
+            }
+        }
+
+        return resultado;
+    }
+
     public async Task<bool> ExisteCodigoBarrasAsync(string codigoBarras, Guid? excluirProductoId, CancellationToken cancellationToken) =>
         await db.Productos.AnyAsync(p => p.CodigoBarras == codigoBarras && !p.Eliminado && p.Id != excluirProductoId, cancellationToken)
         || await db.ConversionesUnidad.AnyAsync(c => c.CodigoBarras == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken);

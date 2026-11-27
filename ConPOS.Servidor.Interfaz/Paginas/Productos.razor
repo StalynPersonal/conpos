@@ -3,6 +3,8 @@
 @using ConPOS.Comun.Dominio.Catalogo
 @inject IProductoService ServicioProductos
 @inject ICatalogoService Catalogo
+@inject IImportacionProductosService Importacion
+@inject ISnackbar Avisos
 
 <PageTitle>Productos · ConPOS</PageTitle>
 
@@ -10,9 +12,53 @@
     <MudText Typo="Typo.h4">Productos y precios</MudText>
     <MudStack Row="true" Spacing="2">
         <MudButton Href="/admin/catalogos" Variant="Variant.Outlined" Color="Color.Primary">Catálogos</MudButton>
+        <MudButton Href="/admin/productos/plantilla" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.TableView">Plantilla Excel</MudButton>
+        <MudButton HtmlTag="label" for="importar-excel" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile">Importar desde Excel</MudButton>
+        <InputFile id="importar-excel" OnChange="AnalizarAsync" accept=".xlsx" hidden />
         <MudButton Href="/admin/productos/nuevo" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Nuevo producto</MudButton>
     </MudStack>
 </MudStack>
+
+@if (_importacion is { } imp)
+{
+    <MudPaper Outlined="true" Class="pa-3 mb-4">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">@(imp.Aplicado ? "Importación terminada" : "Vista previa de la importación") · @_archivo</MudText>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Cerrar" OnClick="() => { _importacion = null; _contenido = null; }" />
+        </MudStack>
+        @foreach (var aviso in imp.Avisos)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@aviso</MudAlert>
+        }
+        <MudText Typo="Typo.body1" Class="mb-2">
+            <b>@imp.Nuevos</b> @(imp.Aplicado ? "creados" : "nuevos") · <b>@imp.Actualizados</b> @(imp.Aplicado ? "actualizados" : "a actualizar") ·
+            <b style="color:@(imp.ConError > 0 ? "#B91C1C" : "inherit")">@imp.ConError</b> con error
+        </MudText>
+        @if (imp.Filas.Count > 0)
+        {
+            <MudSimpleTable Dense="true" Style="max-height: 320px; overflow-y: auto;">
+                <thead><tr><th>Fila</th><th>Código</th><th>Nombre</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    @foreach (var f in imp.Filas.OrderBy(f => f.Accion == AccionImportacion.Error ? 0 : 1).ThenBy(f => f.Fila).Take(300))
+                    {
+                        <tr>
+                            <td>@f.Fila</td>
+                            <td>@f.Codigo</td>
+                            <td>@f.Nombre</td>
+                            <td style="color:@(f.Accion == AccionImportacion.Error ? "#B91C1C" : "inherit")">@(f.Error ?? f.Accion)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        @if (!imp.Aplicado && imp.Nuevos + imp.Actualizados > 0)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="ImportarAsync" Disabled="_importando">
+                Importar @(imp.Nuevos + imp.Actualizados) producto(s)@(imp.ConError > 0 ? " (las filas con error se saltan)" : "")
+            </MudButton>
+        }
+    </MudPaper>
+}
 
 <MudPaper Outlined="true" Class="pa-3 mb-4">
     <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
@@ -86,6 +132,38 @@
     private string? _texto;
     private Guid? _categoriaId;
     private bool _soloActivos;
+    private ResultadoImportacionDto? _importacion;
+    private byte[]? _contenido;
+    private string? _archivo;
+    private bool _importando;
+
+    private async Task AnalizarAsync(InputFileChangeEventArgs e)
+    {
+        var archivo = e.File;
+
+        try
+        {
+            using var memoria = new MemoryStream();
+            await archivo.OpenReadStream(10 * 1024 * 1024).CopyToAsync(memoria);
+            _contenido = memoria.ToArray();
+            _archivo = archivo.Name;
+            _importacion = await Importacion.ProcesarAsync(new MemoryStream(_contenido), aplicar: false, CancellationToken.None);
+        }
+        catch (IOException)
+        {
+            Avisos.Add("El archivo es demasiado grande (máximo 10 MB).", Severity.Error);
+        }
+    }
+
+    private async Task ImportarAsync()
+    {
+        _importando = true;
+        _importacion = await Importacion.ProcesarAsync(new MemoryStream(_contenido!), aplicar: true, CancellationToken.None);
+        _importando = false;
+        Avisos.Add($"Importación terminada: {_importacion.Nuevos} nuevos, {_importacion.Actualizados} actualizados, {_importacion.ConError} con error.",
+            _importacion.ConError > 0 ? Severity.Warning : Severity.Success);
+        await BuscarAsync(1);
+    }
 
     protected override async Task OnInitializedAsync()
     {

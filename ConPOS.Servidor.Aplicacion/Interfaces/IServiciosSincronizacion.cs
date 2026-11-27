@@ -32,6 +32,12 @@ public interface INotaDebitoService
 public interface IVentaService
 {
     Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken);
+
+    /// <summary>Igual, solo con las cajas de la sucursal (null = todas).</summary>
+    Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, Guid? sucursalId, CancellationToken cancellationToken);
+
+    /// <summary>Total por día de los últimos <paramref name="dias"/> días hasta <paramref name="hasta"/> (incluido).</summary>
+    Task<IReadOnlyList<VentasDiaDto>> VentasPorDiaAsync(DateOnly hasta, int dias, Guid? sucursalId, CancellationToken cancellationToken);
     Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);
     Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
     Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken);

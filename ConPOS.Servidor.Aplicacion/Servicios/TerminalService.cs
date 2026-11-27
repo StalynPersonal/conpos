@@ -33,7 +33,7 @@ public sealed class TerminalService(
         return lista
             .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
                 t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion, t.UltimaSincronizacion, t.OperacionesPendientes,
-                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id)))
+                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId))
             .ToList();
     }
 

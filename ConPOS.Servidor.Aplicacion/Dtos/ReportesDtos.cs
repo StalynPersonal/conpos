@@ -39,12 +39,14 @@ public enum FormatoExportacion
 }
 
 public sealed record DefinicionReporteDto(
-    TipoReporte Tipo, string Grupo, string Nombre, string Descripcion, bool UsaPeriodo = true, bool UsaAgrupacion = false, bool UsaAlmacen = false);
+    TipoReporte Tipo, string Grupo, string Nombre, string Descripcion, bool UsaPeriodo = true, bool UsaAgrupacion = false, bool UsaAlmacen = false,
+    bool UsaSucursal = false);
 
 /// <param name="Desde">Primer día (incluido), en hora dominicana.</param>
 /// <param name="Hasta">Último día (incluido).</param>
 public sealed record SolicitudReporteDto(
-    TipoReporte Tipo, DateOnly Desde, DateOnly Hasta, AgrupacionPeriodo Agrupacion = AgrupacionPeriodo.Dia, Guid? AlmacenId = null);
+    TipoReporte Tipo, DateOnly Desde, DateOnly Hasta, AgrupacionPeriodo Agrupacion = AgrupacionPeriodo.Dia, Guid? AlmacenId = null,
+    Guid? SucursalId = null);
 
 public sealed record ArchivoDto(string Nombre, string TipoContenido, byte[] Contenido);
 

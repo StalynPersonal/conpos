@@ -43,6 +43,9 @@ public interface IProductoRepository
 
     Task<bool> ExisteCodigoAsync(string codigo, Guid? excluirProductoId, CancellationToken cancellationToken);
 
+    /// <summary>Id de los productos (no eliminados) con esos códigos.</summary>
+    Task<IReadOnlyDictionary<string, Guid>> ObtenerIdsPorCodigoAsync(IReadOnlyCollection<string> codigos, CancellationToken cancellationToken);
+
     /// <summary>Busca el código de barras en productos y en presentaciones (conversiones).</summary>
     Task<bool> ExisteCodigoBarrasAsync(string codigoBarras, Guid? excluirProductoId, CancellationToken cancellationToken);
 

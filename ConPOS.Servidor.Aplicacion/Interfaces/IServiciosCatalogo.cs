@@ -24,6 +24,16 @@ public interface ICatalogoService
     Task<ListaPrecioDto> GuardarListaPrecioAsync(ListaPrecioDto dto, CancellationToken cancellationToken);
 }
 
+/// <summary>Importación de productos desde Excel (panel > Productos).</summary>
+public interface IImportacionProductosService
+{
+    /// <summary>Libro con los títulos de las columnas (incluye una columna por lista de precios) e instrucciones.</summary>
+    Task<ArchivoDto> PlantillaAsync(CancellationToken cancellationToken);
+
+    /// <summary>Revisa el archivo fila por fila; con <paramref name="aplicar"/> guarda las filas sin error.</summary>
+    Task<ResultadoImportacionDto> ProcesarAsync(Stream xlsx, bool aplicar, CancellationToken cancellationToken);
+}
+
 public interface IProductoService
 {
     Task<PaginaDto<ProductoResumenDto>> BuscarAsync(FiltroProductosDto filtro, CancellationToken cancellationToken);

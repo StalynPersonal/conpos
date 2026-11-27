@@ -17,7 +17,7 @@ namespace ConPOS.Servidor.Aplicacion.Servicios;
 
 /// <summary>Reportes consolidados (flujo 3.22). Cada reporte es un <see cref="DocumentoReporte"/> que se ve en el panel o se exporta.</summary>
 public sealed class ReportesService(
-    IConsultasReportes consultas,
+    IConsultasReportes consultasBase,
     IEmpresaRepository empresas,
     IComprasRepository compras,
     ITerminalService terminales,
@@ -29,24 +29,28 @@ public sealed class ReportesService(
     /// <summary>Una caja que no sincroniza hace más de esto se advierte en los reportes que incluyen hoy.</summary>
     public static readonly TimeSpan SincronizacionVieja = TimeSpan.FromHours(1);
 
+    /// <summary>Las consultas del reporte en curso: todas, o solo las de las cajas de una sucursal.</summary>
+    private readonly IConsultasReportes todasLasConsultas = consultasBase;
+    private IConsultasReportes consultas = consultasBase;
+
     private const string Ventas = "Ventas", Compras = "Compras", Inventario = "Inventario", Caja = "Caja", Finanzas = "Finanzas",
         Fiscal = "Fiscal", Sistema = "Sistema";
 
     public IReadOnlyList<DefinicionReporteDto> Catalogo { get; } =
     [
-        new(TipoReporte.VentasPorPeriodo, Ventas, "Ventas por período", "Ventas, devoluciones, costo, ganancia y margen por día o por mes.", UsaAgrupacion: true),
-        new(TipoReporte.VentasPorProducto, Ventas, "Ventas por producto", "Cantidad, venta neta, costo, ganancia y margen de cada producto."),
-        new(TipoReporte.MargenPorCategoria, Ventas, "Ganancias y márgenes por categoría", "Venta neta, costo y margen por categoría."),
-        new(TipoReporte.VentasPorCajero, Ventas, "Ventas por cajero", "Cantidad de ventas, total, devoluciones y ticket promedio."),
-        new(TipoReporte.VentasPorCaja, Ventas, "Ventas por caja", "Cantidad de ventas, total, devoluciones y ticket promedio por caja."),
-        new(TipoReporte.VentasPorListaPrecio, Ventas, "Detalle vs. mayor", "Ventas por lista de precios (detalle, mayorista...) y precio aplicado."),
-        new(TipoReporte.VentasPorFormaPago, Ventas, "Ventas por forma de pago", "Efectivo (neto del cambio), tarjeta, transferencia, cheque y crédito."),
-        new(TipoReporte.Promociones, Ventas, "Promociones", "Por promoción: ventas, unidades, venta neta, descuento cedido, costo, ganancia y margen."),
+        new(TipoReporte.VentasPorPeriodo, Ventas, "Ventas por período", "Ventas, devoluciones, costo, ganancia y margen por día o por mes.", UsaAgrupacion: true, UsaSucursal: true),
+        new(TipoReporte.VentasPorProducto, Ventas, "Ventas por producto", "Cantidad, venta neta, costo, ganancia y margen de cada producto.", UsaSucursal: true),
+        new(TipoReporte.MargenPorCategoria, Ventas, "Ganancias y márgenes por categoría", "Venta neta, costo y margen por categoría.", UsaSucursal: true),
+        new(TipoReporte.VentasPorCajero, Ventas, "Ventas por cajero", "Cantidad de ventas, total, devoluciones y ticket promedio.", UsaSucursal: true),
+        new(TipoReporte.VentasPorCaja, Ventas, "Ventas por caja", "Cantidad de ventas, total, devoluciones y ticket promedio por caja.", UsaSucursal: true),
+        new(TipoReporte.VentasPorListaPrecio, Ventas, "Detalle vs. mayor", "Ventas por lista de precios (detalle, mayorista...) y precio aplicado.", UsaSucursal: true),
+        new(TipoReporte.VentasPorFormaPago, Ventas, "Ventas por forma de pago", "Efectivo (neto del cambio), tarjeta, transferencia, cheque y crédito.", UsaSucursal: true),
+        new(TipoReporte.Promociones, Ventas, "Promociones", "Por promoción: ventas, unidades, venta neta, descuento cedido, costo, ganancia y margen.", UsaSucursal: true),
         new(TipoReporte.ComprasPorSuplidor, Compras, "Compras por suplidor", "Recepciones por suplidor con ITBIS y retenciones, y su detalle."),
         new(TipoReporte.InventarioValorizado, Inventario, "Inventario valorizado", "Existencia y valor al costo promedio por producto.", UsaPeriodo: false, UsaAlmacen: true),
         new(TipoReporte.Reposicion, Inventario, "Stock mínimo y reposición", "Productos en o bajo su mínimo, y existencias negativas.", UsaPeriodo: false, UsaAlmacen: true),
         new(TipoReporte.MovimientosInventario, Inventario, "Movimientos de inventario", "Movimientos por tipo con unidades y valor al costo."),
-        new(TipoReporte.CierresDeCaja, Caja, "Cierres de caja", "Turnos con efectivo esperado, contado y diferencia."),
+        new(TipoReporte.CierresDeCaja, Caja, "Cierres de caja", "Turnos con efectivo esperado, contado y diferencia.", UsaSucursal: true),
         new(TipoReporte.CuentasPorCobrar, Finanzas, "Cuentas por cobrar", "Antigüedad de saldos por cliente.", UsaPeriodo: false),
         new(TipoReporte.CuentasPorPagar, Finanzas, "Cuentas por pagar", "Facturas pendientes por suplidor con su vencimiento.", UsaPeriodo: false),
         new(TipoReporte.Gastos, Finanzas, "Gastos", "Gastos por categoría y su detalle."),
@@ -71,7 +75,41 @@ public sealed class ReportesService(
         var hasta = HoraDominicana.InicioDelDia(solicitud.Hasta.AddDays(1)).ToUniversalTime();
         var p = new Periodo(desde, hasta);
 
-        var secciones = solicitud.Tipo switch
+        // Filtro por sucursal: solo las ventas, devoluciones y turnos de sus cajas.
+        string? sucursal = null;
+        if (definicion.UsaSucursal && solicitud.SucursalId is { } sucursalId)
+        {
+            var todas = await terminales.ListarAsync(cancellationToken);
+            var cajas = todas.Where(t => t.SucursalId == sucursalId).Select(t => t.Numero).ToHashSet();
+            sucursal = (await terminales.ListarSucursalesAsync(cancellationToken)).FirstOrDefault(s => s.Id == sucursalId)?.Nombre ?? "—";
+            consultas = new ConsultasPorCajas(todasLasConsultas, cajas);
+        }
+
+        IReadOnlyList<SeccionReporte> secciones;
+        try
+        {
+            secciones = await SeccionesAsync(solicitud, p, cancellationToken);
+        }
+        finally
+        {
+            consultas = todasLasConsultas;
+        }
+
+        var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var periodo = definicion.UsaPeriodo
+            ? solicitud.Desde == solicitud.Hasta ? $"{solicitud.Desde:dd/MM/yyyy}" : $"{solicitud.Desde:dd/MM/yyyy} al {solicitud.Hasta:dd/MM/yyyy}"
+            : $"Al {HoraDominicana.Fecha(reloj.GetUtcNow()):dd/MM/yyyy}";
+        if (sucursal is not null)
+        {
+            periodo += $" · Sucursal {sucursal}";
+        }
+
+        var avisos = solicitud.Tipo == TipoReporte.Sincronizacion ? [] : await AvisosAsync(definicion.UsaPeriodo ? hasta : reloj.GetUtcNow(), cancellationToken);
+        return new DocumentoReporte(definicion.Nombre, empresa?.Nombre ?? "ConPOS", periodo, reloj.GetUtcNow(), avisos, secciones);
+    }
+
+    private async Task<IReadOnlyList<SeccionReporte>> SeccionesAsync(SolicitudReporteDto solicitud, Periodo p, CancellationToken cancellationToken) =>
+        solicitud.Tipo switch
         {
             TipoReporte.VentasPorPeriodo => await VentasPorPeriodoAsync(p, solicitud.Agrupacion, cancellationToken),
             TipoReporte.VentasPorProducto => await VentasPorProductoAsync(p, cancellationToken),
@@ -93,14 +131,6 @@ public sealed class ReportesService(
             TipoReporte.Sincronizacion => await SincronizacionAsync(cancellationToken),
             _ => throw new DominioException("El reporte no existe."),
         };
-
-        var empresa = await empresas.ObtenerAsync(cancellationToken);
-        var periodo = definicion.UsaPeriodo
-            ? solicitud.Desde == solicitud.Hasta ? $"{solicitud.Desde:dd/MM/yyyy}" : $"{solicitud.Desde:dd/MM/yyyy} al {solicitud.Hasta:dd/MM/yyyy}"
-            : $"Al {HoraDominicana.Fecha(reloj.GetUtcNow()):dd/MM/yyyy}";
-        var avisos = solicitud.Tipo == TipoReporte.Sincronizacion ? [] : await AvisosAsync(definicion.UsaPeriodo ? hasta : reloj.GetUtcNow(), cancellationToken);
-        return new DocumentoReporte(definicion.Nombre, empresa?.Nombre ?? "ConPOS", periodo, reloj.GetUtcNow(), avisos, secciones);
-    }
 
     public async Task<ArchivoDto> ExportarAsync(SolicitudReporteDto solicitud, FormatoExportacion formato, CancellationToken cancellationToken)
     {

@@ -16,7 +16,8 @@ public sealed record TerminalDto(
     int? DesfaseRelojSegundos = null,
     long? DiscoLibreMb = null,
     bool HayHuecoSecuencia = false,
-    int OperacionesRechazadas = 0);
+    int OperacionesRechazadas = 0,
+    Guid SucursalId = default);
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, DateTimeOffset ExpiraEn);
 

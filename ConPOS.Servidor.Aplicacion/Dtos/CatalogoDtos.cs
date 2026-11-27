@@ -77,6 +77,20 @@ public sealed record ProductoDetalleDto(
     decimal? DisponibleKit = null,
     decimal? CostoPromedio = null);
 
+public static class AccionImportacion
+{
+    public const string Nuevo = "Nuevo";
+    public const string Actualizar = "Actualizar";
+    public const string Error = "Error";
+}
+
+/// <param name="Fila">Número de la fila en Excel.</param>
+public sealed record FilaImportacionDto(int Fila, string Codigo, string Nombre, string Accion, string? Error);
+
+/// <param name="Aplicado">False: solo se revisó (vista previa); nada se guardó.</param>
+public sealed record ResultadoImportacionDto(
+    bool Aplicado, int Nuevos, int Actualizados, int ConError, IReadOnlyList<FilaImportacionDto> Filas, IReadOnlyList<string> Avisos);
+
 public sealed record SimularPrecioDto(Guid ProductoId, decimal Cantidad, Guid UnidadId, Guid? ListaClienteId);
 
 public sealed record ResultadoPrecioDto(

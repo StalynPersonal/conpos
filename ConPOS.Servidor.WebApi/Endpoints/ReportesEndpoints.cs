@@ -19,7 +19,7 @@ public sealed class ReportesEndpoints : IEndpointModule
     }
 
     private static async Task<IResult> ExportarAsync(
-        IReportesService reportes, int tipo, string? formato, DateOnly desde, DateOnly hasta, int? agrupacion, Guid? almacen,
+        IReportesService reportes, int tipo, string? formato, DateOnly desde, DateOnly hasta, int? agrupacion, Guid? almacen, Guid? sucursal,
         CancellationToken cancellationToken)
     {
         if (!Enum.IsDefined((TipoReporte)tipo))
@@ -27,7 +27,7 @@ public sealed class ReportesEndpoints : IEndpointModule
             return Results.NotFound();
         }
 
-        var solicitud = new SolicitudReporteDto((TipoReporte)tipo, desde, hasta, (AgrupacionPeriodo)(agrupacion ?? 1), almacen);
+        var solicitud = new SolicitudReporteDto((TipoReporte)tipo, desde, hasta, (AgrupacionPeriodo)(agrupacion ?? 1), almacen, sucursal);
         try
         {
             var archivo = await reportes.ExportarAsync(solicitud, formato == "pdf" ? FormatoExportacion.Pdf : FormatoExportacion.Excel, cancellationToken);

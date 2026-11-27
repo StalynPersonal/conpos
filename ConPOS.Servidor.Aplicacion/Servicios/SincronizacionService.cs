@@ -621,7 +621,8 @@ public sealed class SincronizacionService(
     }
 }
 
-public sealed class VentaService(IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones) : IVentaService
+public sealed class VentaService(
+    IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones, ITerminalRepository terminales) : IVentaService
 {
     public async Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken) =>
         (await cotizaciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
@@ -634,14 +635,37 @@ public sealed class VentaService(IVentaRepository ventas, ICotizacionRepository 
                 d.FormaReembolso, d.Motivo, d.AutorizadoPor))
             .ToList();
 
-    public async Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken)
+    public Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken) => ResumirDiaAsync(dia, null, cancellationToken);
+
+    public async Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, Guid? sucursalId, CancellationToken cancellationToken)
     {
+        var cajas = await CajasAsync(sucursalId, cancellationToken);
         var desde = HoraDominicana.InicioDelDia(dia);
-        var porCaja = await ventas.ResumirAsync(desde.ToUniversalTime(), desde.AddDays(1).ToUniversalTime(), cancellationToken);
+        var porCaja = (await ventas.ResumirAsync(desde.ToUniversalTime(), desde.AddDays(1).ToUniversalTime(), cancellationToken))
+            .Where(c => cajas is null || cajas.Contains(c.NumeroCaja)).ToList();
         return new ResumenVentasDto(
             porCaja.Sum(c => c.Cantidad), porCaja.Sum(c => c.Total),
             porCaja.Select(c => new VentasPorCajaDto(c.NumeroCaja, c.Cantidad, c.Total)).ToList());
     }
+
+    public async Task<IReadOnlyList<VentasDiaDto>> VentasPorDiaAsync(DateOnly hasta, int dias, Guid? sucursalId, CancellationToken cancellationToken)
+    {
+        var cajas = await CajasAsync(sucursalId, cancellationToken);
+        var resultado = new List<VentasDiaDto>();
+        for (var dia = hasta.AddDays(-(Math.Clamp(dias, 1, 90) - 1)); dia <= hasta; dia = dia.AddDays(1))
+        {
+            var inicio = HoraDominicana.InicioDelDia(dia);
+            var porCaja = (await ventas.ResumirAsync(inicio.ToUniversalTime(), inicio.AddDays(1).ToUniversalTime(), cancellationToken))
+                .Where(c => cajas is null || cajas.Contains(c.NumeroCaja)).ToList();
+            resultado.Add(new VentasDiaDto(dia, porCaja.Sum(c => c.Cantidad), porCaja.Sum(c => c.Total)));
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Números de las cajas de la sucursal; null = sin filtro.</summary>
+    private async Task<HashSet<int>?> CajasAsync(Guid? sucursalId, CancellationToken cancellationToken) =>
+        sucursalId is { } id ? (await terminales.ListarAsync(cancellationToken)).Where(t => t.SucursalId == id).Select(t => t.Numero).ToHashSet() : null;
 
     public async Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken)
     {

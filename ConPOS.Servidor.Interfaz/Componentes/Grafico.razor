@@ -1,0 +1,20 @@
+@* Gráfico de barras, líneas o dona (MudChart) con una serie de montos. *@
+
+<MudChart T="double" ChartType="@Tipo" ChartSeries="@_series" ChartLabels="@_etiquetas" Width="100%" Height="@Alto" />
+
+@code {
+    [Parameter] public IReadOnlyList<string> Etiquetas { get; set; } = [];
+    [Parameter] public IReadOnlyList<decimal> Valores { get; set; } = [];
+    [Parameter] public string Serie { get; set; } = "Total";
+    [Parameter] public ChartType Tipo { get; set; } = ChartType.Bar;
+    [Parameter] public string Alto { get; set; } = "260px";
+
+    private List<ChartSeries<double>> _series = [];
+    private string[] _etiquetas = [];
+
+    protected override void OnParametersSet()
+    {
+        _etiquetas = Etiquetas.ToArray();
+        _series = [new ChartSeries<double> { Name = Serie, Data = new ChartData<double>(Valores.Select(v => (double)v).ToList()) }];
+    }
+}

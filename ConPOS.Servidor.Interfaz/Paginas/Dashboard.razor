@@ -4,6 +4,7 @@
 @inject IVentaService Ventas
 @inject ISecuenciaService Secuencias
 @inject IFacturacionService Facturacion
+@inject ITerminalService Terminales
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
@@ -44,7 +45,19 @@ else
 
     @if (_ventas is { } v)
     {
-        <MudText Typo="Typo.h6" Class="mt-6 mb-2">Ventas de hoy (recibidas de las cajas)</MudText>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-6 mb-2">
+            <MudText Typo="Typo.h6">Ventas de hoy (recibidas de las cajas)</MudText>
+            @if (_sucursales.Count > 1)
+            {
+                <MudSelect T="Guid?" Value="_sucursal" ValueChanged="CambiarSucursalAsync" Label="Sucursal" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Clearable="true" Style="max-width:240px">
+                    @foreach (var s in _sucursales)
+                    {
+                        <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+        </MudStack>
         <MudGrid>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Outlined="true" Class="pa-4">
@@ -65,6 +78,29 @@ else
             }
         </MudGrid>
         <MudText Typo="Typo.caption">Las ventas hechas sin conexión aparecen cuando la caja sincroniza. Ver el estado en <MudLink Href="/admin/cajas">Cajas y sincronización</MudLink>.</MudText>
+
+        <MudGrid Class="mt-2">
+            <MudItem xs="12" md="8">
+                <MudPaper Outlined="true" Class="pa-3">
+                    <MudText Typo="Typo.subtitle2">Ventas de los últimos @Dias días (RD$)</MudText>
+                    <Grafico Etiquetas="EtiquetasDias()" Valores="_dias.Select(d => d.Total).ToList()" Serie="Ventas" />
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudPaper Outlined="true" Class="pa-3">
+                    <MudText Typo="Typo.subtitle2">Hoy por caja</MudText>
+                    @if (v.PorCaja.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-4">Todavía no hay ventas hoy.</MudText>
+                    }
+                    else
+                    {
+                        <Grafico Etiquetas="EtiquetasCajas(v)" Valores="v.PorCaja.Select(c => c.Total).ToList()"
+                                 Serie="Ventas" Tipo="ChartType.Donut" />
+                    }
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
     }
 
     @if (_alertas is { } a)
@@ -107,12 +143,35 @@ else
     private ResumenVentasDto? _ventas;
     private IReadOnlyList<AlertaSecuenciaDto> _alertasSecuencias = [];
     private IReadOnlyList<AlertaSecuenciaDto> _alertasFiscales = [];
+    private IReadOnlyList<VentasDiaDto> _dias = [];
+    private IReadOnlyList<SucursalDto> _sucursales = [];
+    private Guid? _sucursal;
+
+    private const int Dias = 14;
+
+    private IReadOnlyList<string> EtiquetasDias() => _dias.Select(d => d.Dia.ToString("dd/MM")).ToList();
+
+    private static IReadOnlyList<string> EtiquetasCajas(ResumenVentasDto v) => v.PorCaja.Select(c => $"Caja {c.NumeroCaja}").ToList();
+
+    private static DateOnly Hoy => ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
+
+    private async Task CambiarSucursalAsync(Guid? sucursal)
+    {
+        _sucursal = sucursal;
+        await CargarVentasAsync();
+    }
+
+    private async Task CargarVentasAsync()
+    {
+        _ventas = await Ventas.ResumirDiaAsync(Hoy, _sucursal, CancellationToken.None);
+        _dias = await Ventas.VentasPorDiaAsync(Hoy, Dias, _sucursal, CancellationToken.None);
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
-        var hoyRd = ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
-        _ventas = await Ventas.ResumirDiaAsync(hoyRd, CancellationToken.None);
+        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        await CargarVentasAsync();
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
         _alertasSecuencias = await Secuencias.ObtenerAlertasAsync(CancellationToken.None);
         _alertasFiscales = (await Facturacion.ResumirAsync(CancellationToken.None)).Alertas.Where(a => a.Nivel == NivelAlerta.Error).ToList();

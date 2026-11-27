@@ -7,6 +7,14 @@
 }
 <MudText Typo="Typo.caption" Class="mb-2 d-block">@Documento.Empresa · @Documento.Periodo</MudText>
 
+@if (Grafico() is { } g)
+{
+    <MudPaper Outlined="true" Class="pa-3 mb-4">
+        <MudText Typo="Typo.subtitle2">@g.Titulo</MudText>
+        <Grafico Etiquetas="g.Etiquetas" Valores="g.Valores" Serie="@g.Serie" Tipo="@(g.Etiquetas.Count <= 6 ? ChartType.Donut : ChartType.Bar)" />
+    </MudPaper>
+}
+
 @foreach (var seccion in Documento.Secciones)
 {
     <MudPaper Outlined="true" Class="mb-4">
@@ -64,4 +72,45 @@
     public DocumentoReporte Documento { get; set; } = null!;
 
     private static string Alinear(ColumnaReporte c) => c.AlineadaDerecha ? "text-align:right; white-space:nowrap" : "";
+
+    /// <summary>Hasta cuántas barras se dibujan (las primeras filas, que van ordenadas por importancia o por fecha).</summary>
+    public const int MaximoBarras = 31;
+
+    private sealed record DatosGrafico(string Titulo, string Serie, IReadOnlyList<string> Etiquetas, IReadOnlyList<decimal> Valores);
+
+    /// <summary>
+    /// Gráfico de la primera sección: la primera columna (texto o fecha) como etiqueta y la primera columna de montos
+    /// como valor. Solo si hay al menos dos filas con monto.
+    /// </summary>
+    private DatosGrafico? Grafico()
+    {
+        var seccion = Documento.Secciones.FirstOrDefault();
+        if (seccion is null || seccion.Filas.Count < 2 || seccion.Columnas.Count < 2
+            || seccion.Columnas[0].Tipo is not (TipoColumna.Texto or TipoColumna.Fecha))
+        {
+            return null;
+        }
+
+        var columna = seccion.Columnas.ToList().FindIndex(c => c.Tipo == TipoColumna.Moneda);
+        if (columna < 0)
+        {
+            return null;
+        }
+
+        var filas = seccion.Filas.Where(f => f.Count > columna && f[columna] is decimal).Take(MaximoBarras).ToList();
+        if (filas.Count < 2)
+        {
+            return null;
+        }
+
+        var etiquetas = filas.Select(f => f[0] switch
+        {
+            DateOnly d => d.ToString("dd/MM"),
+            DateTimeOffset d => d.ToLocalTime().ToString("dd/MM"),
+            null => "—",
+            var v => v.ToString() is { Length: > 18 } largo ? largo[..17] + "…" : v.ToString()!,
+        }).ToList();
+        var titulo = seccion.Columnas[columna].Titulo;
+        return new DatosGrafico($"{titulo} por {seccion.Columnas[0].Titulo.ToLowerInvariant()}", titulo, etiquetas, filas.Select(f => (decimal)f[columna]!).ToList());
+    }
 }

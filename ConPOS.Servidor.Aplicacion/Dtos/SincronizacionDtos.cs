@@ -84,6 +84,8 @@ public sealed record LatidoDto(
 
 public sealed record VentasPorCajaDto(int NumeroCaja, int Cantidad, decimal Total);
 
+public sealed record VentasDiaDto(DateOnly Dia, int Cantidad, decimal Total);
+
 public sealed record ResumenVentasDto(int Cantidad, decimal Total, IReadOnlyList<VentasPorCajaDto> PorCaja);
 
 public sealed record VentaRecibidaDto(

@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (funciones pendientes, tanda 3) · versión **1.0.0**
+Última actualización: 27/11/2026 (funciones pendientes, tanda 4) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -51,9 +51,7 @@ en fases posteriores se quitó.
 - Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
 
 ### Funciones
-- **Panel:**
-  - Importar productos desde Excel.
-  - Gráficos en el dashboard y en los reportes. Filtro por sucursal.
+- La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según
   `PLAN_PROMOCIONES.txt`: cupones con código, fidelidad o puntos, topes globales ("las primeras 100 unidades") y balanza.
 
@@ -62,6 +60,24 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Funciones pendientes, tanda 4 (panel) — qué quedó hecho (27/11/2026)
+- **Importar productos desde Excel:**
+  - En Productos y precios: "Plantilla Excel", con una columna por lista de precios y una hoja de instrucciones, e
+    "Importar desde Excel".
+  - Primero muestra una vista previa (nuevos, a actualizar y errores por fila) y luego importa las filas sin error.
+  - Crea las categorías y marcas que falten. Un producto existente solo cambia en las columnas con valor.
+  - Lector `.xlsx` propio (`LectorExcel`). Hasta 5,000 productos por archivo.
+- **Gráficos:**
+  - En el dashboard, ventas de los últimos 14 días y hoy por caja.
+  - En el visor de reportes, el gráfico de la primera sección (barras, o dona si tiene pocas filas).
+- **Filtro por sucursal:** en el dashboard y en los reportes de ventas y cierres de caja, también al exportar
+  (`&sucursal=`).
+- Sin migraciones en esta tanda.
+- **Verificación:**
+  - `dotnet test ConPOS.slnx`: **394 pruebas en verde** (`ImportacionProductosTests`, `SucursalesReportesTests`).
+  - El servidor real aplicó en PostgreSQL las migraciones `ParametrosCajasServidor`, `FuncionesCaja` y `Comprobantes`.
+  - La caja real aplicó en su SQLite `ParametrosDelServidor` y `FuncionesCaja`.
 
 ## Funciones pendientes, tanda 3 (comprobantes) — qué quedó hecho (27/11/2026)
 - **Nota de débito (E33):** se emite desde el panel (Ventas > Notas de débito) sobre una venta con cliente registrado. La
