@@ -35,6 +35,7 @@ public sealed class SincronizacionService(
     IDevolucionRepository devoluciones,
     IConduceRepository conduces,
     IComprasRepository compras,
+    IPromocionRepository promociones,
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -200,6 +201,33 @@ public sealed class SincronizacionService(
         return m.Id;
     }
 
+    /// <summary>
+    /// Un descuento de promoción debe venir de una promoción que el servidor conoce. No se exige que siga activa: la caja
+    /// pudo vender sin conexión con la que tenía vigente (D9); los montos los valida el dominio (no superan el importe).
+    /// La única excepción es la oferta respetada de una cotización (D8), que no tiene promoción vigente detrás.
+    /// </summary>
+    private async Task ValidarPromocionesAsync(VentaEntranteDto v, CancellationToken cancellationToken)
+    {
+        var ids = v.Lineas.Where(l => l.DescuentoPromocion > 0 && (l.PromocionId is not null || v.CotizacionId is null)).Select(l => l.PromocionId).ToList();
+        if (ids.Any(id => id is null))
+        {
+            throw new DominioException("La venta tiene un descuento de promoción sin la promoción que lo dio.");
+        }
+
+        if (v.Lineas.Any(l => l.DescuentoFactura > 0))
+        {
+            ids.Add(v.PromocionFacturaId ?? throw new DominioException("La venta tiene un descuento por monto de factura sin la promoción que lo dio."));
+        }
+
+        foreach (var id in ids.Distinct())
+        {
+            if (await promociones.ObtenerAsync(id!.Value, cancellationToken) is null)
+            {
+                throw new DominioException($"La venta tiene un descuento de una promoción que no existe en el servidor ({id}).");
+            }
+        }
+    }
+
     private async Task<Guid> RegistrarVentaAsync(VentaEntranteDto v, Terminal terminal, Guid almacenId, CancellationToken cancellationToken)
     {
         if (await ventas.ExisteAsync(v.Id, cancellationToken))
@@ -218,9 +246,11 @@ public sealed class SincronizacionService(
             throw new DominioException($"La venta tiene un producto que no existe en el servidor ({desconocido}).");
         }
 
+        await ValidarPromocionesAsync(v, cancellationToken);
+
         // Se reconstruye con las mismas reglas que usó la caja; el total debe coincidir.
         var venta = Venta.Registrar(v.Id, terminal.Id, terminal.Numero, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
-            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos, v.ClienteId, v.DiasCredito, v.CotizacionId);
+            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos, v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         if (venta.Total != v.Total)
         {
             throw new DominioException($"El total de la venta {venta.NumeroTexto} no coincide: la caja envió {v.Total:N2} y el servidor calculó {venta.Total:N2}.");

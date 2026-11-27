@@ -277,7 +277,7 @@ public sealed class ServicioImpresion(
             venta.ENcf,
             TiposComprobante.LlevaVencimiento(venta.TipoComprobante) ? venta.ENcfVence : null,
             lineas.Select(l => new LineaDocumentoDto(l.Codigo, l.Descripcion, l.Cantidad, l.Unidad, l.PrecioUnitario,
-                l.DescuentoPorcentaje, l.Descuento, l.Total, l.TasaItbis)).ToList(),
+                l.DescuentoPorcentaje, l.Descuento, l.Total, l.TasaItbis, l.PromocionNombre, l.DescuentoPromocion, l.DescuentoManual)).ToList(),
             venta.Subtotal,
             venta.Descuento,
             venta.DesgloseItbis.Select(d => new ItbisPorTasaDto(d.Tasa, d.BaseImponible, d.Itbis)).ToList(),
@@ -288,7 +288,10 @@ public sealed class ServicioImpresion(
             esCopia,
             fiscal?.CodigoSeguridad,
             fiscal?.FechaFirma,
-            fiscal?.UrlQr);
+            fiscal?.UrlQr,
+            venta.AhorroPromociones,
+            venta.PromocionFacturaNombre,
+            lineas.Sum(l => l.DescuentoFactura));
     }
 
     private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;

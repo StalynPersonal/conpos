@@ -188,7 +188,8 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             return;
         }
 
-        var filasTotales = 3 + venta.ItbisPorTasa.Count + venta.Pagos.Count + (venta.Cambio > 0 ? 1 : 0);
+        var filasTotales = 3 + venta.ItbisPorTasa.Count + venta.Pagos.Count + (venta.Cambio > 0 ? 1 : 0) + (venta.Ahorro > 0 ? 1 : 0)
+            + (venta.DescuentoFactura > 0 ? 1 : 0);
         var altoTotales = filasTotales * altoFila + 40;
         if (y + altoTotales > limite && dibujadas > 0)
         {
@@ -300,11 +301,12 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         string[] valores =
         [
             linea.Codigo,
-            linea.TasaItbis == TasaItbis.Exento ? $"{linea.Descripcion} (E)" : linea.Descripcion,
+            (linea.TasaItbis == TasaItbis.Exento ? $"{linea.Descripcion} (E)" : linea.Descripcion)
+                + (linea.DescuentoPromocion > 0 ? $" · Oferta: {linea.Promocion} (−{linea.DescuentoPromocion.ToString("N2", Cultura)})" : ""),
             linea.Cantidad.ToString("0.####", Cultura),
             linea.Unidad,
             linea.Precio.ToString("N2", Cultura),
-            linea.Descuento > 0 ? $"{linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%" : "",
+            linea.Manual > 0 ? $"{linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%" : "",
             linea.Total.ToString("N2", Cultura),
         ];
 
@@ -335,6 +337,11 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             Renglon("Descuento aplicado", venta.Descuento.ToString("N2", Cultura), _normal);
         }
 
+        if (venta.DescuentoFactura > 0)
+        {
+            Renglon($"  incluye oferta: {venta.PromocionFactura}", venta.DescuentoFactura.ToString("N2", Cultura), _normal);
+        }
+
         foreach (var itbis in venta.ItbisPorTasa.Where(i => i.Tasa != TasaItbis.Exento))
         {
             Renglon($"ITBIS {(int)itbis.Tasa}%", itbis.Itbis.ToString("N2", Cultura), _normal);
@@ -343,6 +350,10 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         g.DrawLine(_linea, x, y, area.Right, y);
         y += 4;
         Renglon("TOTAL RD$", venta.Total.ToString("N2", Cultura), _total);
+        if (venta.Ahorro > 0)
+        {
+            Renglon("Usted ahorró RD$", venta.Ahorro.ToString("N2", Cultura), _normal);
+        }
 
         // Pagos a la izquierda, a la altura de los totales.
         var yp = inicio;

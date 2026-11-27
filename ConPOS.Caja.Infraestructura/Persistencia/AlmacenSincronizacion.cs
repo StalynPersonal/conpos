@@ -8,6 +8,7 @@ using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
@@ -175,6 +176,11 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
                     x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado),
                 cancellationToken),
+            IReadOnlyList<PromocionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => Promocion.Replicar(x.Id, new DatosPromocion(x.Nombre, (TipoPromocion)x.Tipo, x.Desde, x.Hasta, x.DiasSemana, x.HoraDesde, x.HoraHasta,
+                    x.ListasPrecio, x.Sucursales, x.Prioridad, x.TopePorVenta, x.Porcentaje, x.LleveN, x.PagueM, x.PrecioPaquete, x.MontoMinimo,
+                    x.DescuentoMonto, x.Reglas.Select(r => new ReglaPromocion((AlcancePromocion)r.Alcance, r.ReferenciaId, r.Precio, r.Cantidad, r.Excluir)).ToList()),
+                    x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<CuentaCobrarSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => CuentaPorCobrar.Replicar(x.Id, x.ClienteId, x.NumeroVenta, x.ENcf, x.Fecha, x.Vencimiento, x.Monto, x.Saldo,
                     (EstadoCuentaPorCobrar)x.Estado, x.ChangeVersion, x.Eliminado), cancellationToken),
@@ -245,13 +251,16 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         v.Id, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario, v.ClienteNombre, v.ClienteDocumento, (int)v.TipoComprobante,
         v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(
             l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
-            l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId)).ToList(),
+            l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
+            l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
         v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
         v.Total,
         v.ENcf,
         v.ClienteId,
         v.FechaLimitePago is { } limite ? limite.DayNumber - HoraDominicana.Fecha(v.Fecha).DayNumber : 0,
-        v.CotizacionId);
+        v.CotizacionId,
+        v.PromocionFacturaId,
+        v.PromocionFacturaNombre);
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
@@ -261,7 +270,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         c.Id, c.Numero, c.Fecha, c.VenceEn.DayNumber - HoraDominicana.Fecha(c.Fecha).DayNumber, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento,
         (int)c.TipoComprobante,
         c.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad,
-            l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null)).ToList(),
+            l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null,
+            DescuentoPromocion: l.DescuentoPromocion, PromocionNombre: l.PromocionNombre)).ToList(),
         c.Total);
 
     private static DevolucionSync Mapear(Devolucion d) => new(

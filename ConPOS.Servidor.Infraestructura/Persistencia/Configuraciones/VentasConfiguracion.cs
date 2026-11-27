@@ -70,6 +70,7 @@ internal sealed class VentaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Property(e => e.PromocionFacturaNombre).HasMaxLength(60);
         builder.Ignore(e => e.DesgloseItbis);
         builder.Ignore(e => e.EsCredito);
         builder.Property(e => e.MontoCredito).HasPrecision(18, 2);
@@ -107,11 +108,14 @@ internal sealed class LineaVentaConfiguracion : IEntityTypeConfiguration<LineaVe
         builder.Property(e => e.Unidad).HasMaxLength(10).IsRequired();
         builder.Property(e => e.Etiqueta).HasMaxLength(50);
         builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+        builder.Property(e => e.PromocionNombre).HasMaxLength(60);
         builder.Property(e => e.TasaItbis).HasConversion<int>();
         builder.Property(e => e.Cantidad).HasPrecision(18, 4);
         builder.Property(e => e.CantidadBase).HasPrecision(18, 4);
         builder.Property(e => e.DescuentoPorcentaje).HasPrecision(7, 4);
-        foreach (var monto in new[] { nameof(LineaVenta.PrecioUnitario), nameof(LineaVenta.Importe), nameof(LineaVenta.Descuento), nameof(LineaVenta.Total), nameof(LineaVenta.BaseImponible), nameof(LineaVenta.Itbis) })
+        builder.HasIndex(e => e.PromocionId);
+        foreach (var monto in new[] { nameof(LineaVenta.PrecioUnitario), nameof(LineaVenta.Importe), nameof(LineaVenta.Descuento), nameof(LineaVenta.Total), nameof(LineaVenta.BaseImponible), nameof(LineaVenta.Itbis),
+                     nameof(LineaVenta.DescuentoPromocion), nameof(LineaVenta.DescuentoManual), nameof(LineaVenta.DescuentoFactura) })
         {
             builder.Property(monto).HasPrecision(18, 2);
         }

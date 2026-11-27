@@ -180,7 +180,8 @@ public sealed class CotizacionService(
         var vigencia = (await parametros.ObtenerAsync(cancellationToken)).VigenciaCotizacionDias;
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
             Guid.CreateVersion7(), l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo, l.Cantidad,
-            l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje, l.Producto.TasaItbis, l.Precio.Etiqueta, null)).ToList();
+            l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje, l.Producto.TasaItbis, l.Precio.Etiqueta, null,
+            DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList();
 
         Cotizacion cotizacion;
         try
@@ -218,7 +219,8 @@ public sealed class CotizacionService(
             return Resultado<CotizacionCajaDto>.Ok(await MapearAsync(
                 local.Id, local.NumeroTexto, local.Fecha, local.VenceEn, local.Estado, local.ClienteId, local.ClienteNombre, local.ClienteDocumento,
                 local.TipoComprobante, local.Lineas.OrderBy(l => l.Orden).Select(l => new LineaCotizacionCajaDto(
-                    l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje, l.Total)).ToList(),
+                    l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje, l.Total,
+                    l.DescuentoPromocion, l.PromocionNombre)).ToList(),
                 local.Total, hoy, deOtraCaja: false, cancellationToken));
         }
 
@@ -243,7 +245,8 @@ public sealed class CotizacionService(
         return Resultado<CotizacionCajaDto>.Ok(await MapearAsync(
             c.Id, texto, c.Fecha, r.VenceEn, (EstadoCotizacion)r.Estado, c.ClienteId, c.ClienteNombre, c.ClienteDocumento, (TipoComprobanteFiscal)c.TipoComprobante,
             c.Lineas.Select(l => new LineaCotizacionCajaDto(l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
-                l.Importe - Montos.Redondear(l.Importe * l.DescuentoPorcentaje / 100m))).ToList(),
+                l.Importe - l.DescuentoPromocion - Montos.Redondear((l.Importe - l.DescuentoPromocion) * l.DescuentoPorcentaje / 100m),
+                l.DescuentoPromocion, l.PromocionNombre)).ToList(),
             c.Total, hoy, deOtraCaja: true, cancellationToken));
     }
 
@@ -449,9 +452,10 @@ public sealed class DevolucionService(
         var venta = Venta.Registrar(v.Id, r.TerminalId, r.NumeroCaja, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
             new ClienteVenta(v.ClienteNombre, v.ClienteDocumento), (TipoComprobanteFiscal)v.TipoComprobante,
             v.Lineas.Select(l => new DatosLineaVenta(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase,
-                l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId)).ToList(),
+                l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
+                DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList(),
             v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
-            v.ClienteId, v.DiasCredito, v.CotizacionId);
+            v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
         var devuelto = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
         return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Ok((venta, devuelto, true));

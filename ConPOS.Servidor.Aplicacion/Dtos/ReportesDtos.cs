@@ -13,6 +13,7 @@ public enum TipoReporte
     VentasPorCaja = 5,
     VentasPorListaPrecio = 6,
     VentasPorFormaPago = 7,
+    Promociones = 8,
     ComprasPorSuplidor = 10,
     InventarioValorizado = 20,
     Reposicion = 21,
@@ -51,9 +52,12 @@ public sealed record ArchivoDto(string Nombre, string TipoContenido, byte[] Cont
 
 /// <param name="Venta">Base imponible (sin ITBIS, después del descuento).</param>
 /// <param name="Costo">Costo de lo vendido: costo promedio del movimiento de inventario × cantidad base.</param>
+/// <param name="DescuentoPromocion">Descuento de la promoción de línea (con ITBIS).</param>
+/// <param name="DescuentoFactura">Parte de la línea en la promoción por monto de factura (con ITBIS).</param>
 public sealed record LineaVendidaFila(
     DateTimeOffset Fecha, int NumeroCaja, string Usuario, Guid ProductoId, string Codigo, string Descripcion, string Categoria, string? ListaPrecio,
-    string? Etiqueta, decimal CantidadBase, decimal Venta, decimal Itbis, decimal Total, decimal Costo);
+    string? Etiqueta, decimal CantidadBase, decimal Venta, decimal Itbis, decimal Total, decimal Costo,
+    Guid VentaId = default, decimal DescuentoPromocion = 0, string? PromocionNombre = null, decimal DescuentoFactura = 0, string? PromocionFacturaNombre = null);
 
 public sealed record PagoFila(MetodoPago Metodo, decimal Monto);
 

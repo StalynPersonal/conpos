@@ -52,10 +52,20 @@ public static partial class FormateadorTicket
         {
             t.Texto($"{linea.Descripcion}{(linea.TasaItbis == TasaItbis.Exento ? " (E)" : string.Empty)}");
             t.Fila($"  {Cantidad(linea.Cantidad)} {linea.Unidad} x {Monto(linea.Precio)}", Monto(linea.Total + linea.Descuento));
-            if (linea.Descuento > 0)
+            if (linea.DescuentoPromocion > 0)
             {
-                t.Fila($"  Descuento {linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%", "-" + Monto(linea.Descuento));
+                t.Fila($"  Oferta: {linea.Promocion}", "-" + Monto(linea.DescuentoPromocion));
             }
+
+            if (linea.Manual > 0)
+            {
+                t.Fila($"  Descuento {linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%", "-" + Monto(linea.Manual));
+            }
+        }
+
+        if (venta.DescuentoFactura > 0)
+        {
+            t.Fila($"Oferta: {venta.PromocionFactura}", "-" + Monto(venta.DescuentoFactura));
         }
 
         t.Separador();
@@ -71,6 +81,11 @@ public static partial class FormateadorTicket
         }
 
         t.Fila("TOTAL", "RD$ " + Monto(venta.Total), negrita: true);
+        if (venta.Ahorro > 0)
+        {
+            t.Centro($"Usted ahorró RD$ {Monto(venta.Ahorro)}", negrita: true);
+        }
+
         t.Separador();
         foreach (var pago in venta.Pagos)
         {

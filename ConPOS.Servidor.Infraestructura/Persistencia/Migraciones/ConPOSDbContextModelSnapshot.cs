@@ -2749,6 +2749,136 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("transferencias", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Promociones.Promocion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<decimal?>("DescuentoMonto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento_monto");
+
+                    b.Property<DateOnly>("Desde")
+                        .HasColumnType("date")
+                        .HasColumnName("desde");
+
+                    b.Property<int>("DiasSemana")
+                        .HasColumnType("integer")
+                        .HasColumnName("dias_semana");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateOnly?>("Hasta")
+                        .HasColumnType("date")
+                        .HasColumnName("hasta");
+
+                    b.Property<TimeOnly?>("HoraDesde")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora_desde");
+
+                    b.Property<TimeOnly?>("HoraHasta")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora_hasta");
+
+                    b.Property<string>("ListasPrecio")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("listas_precio");
+
+                    b.Property<int?>("LleveN")
+                        .HasColumnType("integer")
+                        .HasColumnName("lleve_n");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<decimal?>("MontoMinimo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_minimo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nombre");
+
+                    b.Property<int?>("PagueM")
+                        .HasColumnType("integer")
+                        .HasColumnName("pague_m");
+
+                    b.Property<decimal?>("Porcentaje")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("numeric(7,4)")
+                        .HasColumnName("porcentaje");
+
+                    b.Property<decimal?>("PrecioPaquete")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("precio_paquete");
+
+                    b.Property<int>("Prioridad")
+                        .HasColumnType("integer")
+                        .HasColumnName("prioridad");
+
+                    b.Property<string>("Reglas")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("reglas");
+
+                    b.Property<string>("Sucursales")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("sucursales");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal?>("TopePorVenta")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("tope_por_venta");
+
+                    b.HasKey("Id")
+                        .HasName("pk_promociones");
+
+                    b.HasIndex("Activa")
+                        .HasDatabaseName("ix_promociones_activa");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_promociones_change_version");
+
+                    b.ToTable("promociones", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Respaldos.ConfiguracionRespaldo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3570,6 +3700,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("descuento_porcentaje");
 
+                    b.Property<decimal>("DescuentoPromocion")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento_promocion");
+
                     b.Property<string>("Etiqueta")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -3592,6 +3727,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("ProductoId")
                         .HasColumnType("uuid")
                         .HasColumnName("producto_id");
+
+                    b.Property<string>("PromocionNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("promocion_nombre");
 
                     b.Property<int>("TasaItbis")
                         .HasColumnType("integer")
@@ -3754,10 +3894,25 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("descuento");
 
+                    b.Property<decimal>("DescuentoFactura")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento_factura");
+
+                    b.Property<decimal>("DescuentoManual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento_manual");
+
                     b.Property<decimal>("DescuentoPorcentaje")
                         .HasPrecision(7, 4)
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("descuento_porcentaje");
+
+                    b.Property<decimal>("DescuentoPromocion")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("descuento_promocion");
 
                     b.Property<string>("Etiqueta")
                         .HasMaxLength(50)
@@ -3791,6 +3946,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("producto_id");
 
+                    b.Property<Guid?>("PromocionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promocion_id");
+
+                    b.Property<string>("PromocionNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("promocion_nombre");
+
                     b.Property<int>("TasaItbis")
                         .HasColumnType("integer")
                         .HasColumnName("tasa_itbis");
@@ -3819,6 +3983,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("ProductoId")
                         .HasDatabaseName("ix_venta_lineas_producto_id");
+
+                    b.HasIndex("PromocionId")
+                        .HasDatabaseName("ix_venta_lineas_promocion_id");
 
                     b.HasIndex("VentaId")
                         .HasDatabaseName("ix_venta_lineas_venta_id");
@@ -3930,6 +4097,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("integer")
                         .HasColumnName("numero_caja");
+
+                    b.Property<Guid?>("PromocionFacturaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promocion_factura_id");
+
+                    b.Property<string>("PromocionFacturaNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("promocion_factura_nombre");
 
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)

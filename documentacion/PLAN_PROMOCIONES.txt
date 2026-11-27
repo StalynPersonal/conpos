@@ -1,0 +1,258 @@
+PLAN — CONPOS: PROMOCIONES Y COMBOS (FASES 15 Y 16)
+
+Continuación de PLAN_CONPOS.txt. Mismo método por fase: compilar, pruebas en verde,
+ejecución real, ADR, ESTADO.md y commit al terminar la fase.
+
+================================================================================
+0. CONTEXTO
+================================================================================
+Objetivo: que ConPOS también sirva a supermercados, colmados y tiendas que trabajan
+con ofertas, y que las ferreterías puedan vender kits (ej. "kit de plomería").
+
+Lo que YA existe y se aprovecha:
+- CalculadoraPrecio (Comun.Dominio): única regla de precio, igual en caja y servidor.
+  Listas de precios por cliente y escalones por volumen ("desde X unidades, precio Y",
+  con etiqueta que sale en el ticket).
+- Descuento manual en la caja (F4): porcentaje por línea o por venta, con tope y PIN.
+- LineaVenta: Importe, DescuentoPorcentaje, Descuento, Total, BaseImponible, ITBIS.
+- e-CF: el ítem ya lleva DescuentoMonto y TablaSubDescuento (admite varios subdescuentos).
+- Sincronización por ChangeVersion: cualquier entidad nueva del catálogo llega sola a
+  las cajas, también para vender sin conexión.
+- Inventario por movimientos: hoy un movimiento por línea de venta (mismo Id).
+
+Lo que NO existe: ofertas con vigencia, NxM, combos, descuentos automáticos por
+categoría o marca, descuento por monto de factura, reporte de promociones.
+
+================================================================================
+1. ALCANCE
+================================================================================
+FASE 15 — PROMOCIONES (precio y descuento; no cambia el inventario)
+  Tipos de promoción:
+  a) PRECIO ESPECIAL      Producto(s) a un precio fijo en la vigencia.
+                          Ej.: Pintura blanca a 1,099 en vez de 1,250.
+  b) PORCENTAJE           % de descuento a productos, una categoría o una marca.
+                          Ej.: 10 % en toda la categoría Pinturas.
+  c) LLEVE N PAGUE M      NxM sobre un producto o un grupo (categoría, marca o lista
+                          de productos). Ej.: 3x2 en bombillos; en grupo mixto se
+                          regala la unidad más barata.
+  d) SEGUNDA UNIDAD       La 2.ª (o la N.ª) unidad con X % de descuento.
+  e) PAQUETE (COMBO       Si la venta trae A + B (+ C...) en las cantidades indicadas,
+     PROMOCIONAL)         el conjunto cuesta un precio fijo. Los productos siguen siendo
+                          independientes (inventario de cada uno).
+                          Ej.: Martillo + caja de clavos = 1,200.
+  f) POR MONTO DE         X % (o X pesos) si el total de la factura pasa de un monto.
+     FACTURA              Ej.: 5 % en compras de 10,000 o más.
+
+  Condiciones de cada promoción: vigencia (desde/hasta, hora dominicana), días de la
+  semana y horario opcionales, listas de precios a las que aplica (por defecto solo
+  Detalle), sucursales, tope de unidades por venta, activa/inactiva, prioridad.
+
+FASE 16 — COMBOS / KITS (producto compuesto; sí cambia el inventario)
+  Un producto tipo KIT con componentes (producto + cantidad) y precio propio en las
+  listas. Al venderlo se descuentan del inventario los componentes; su costo es la
+  suma de los costos de los componentes; su existencia disponible es la que alcanza
+  con los componentes. Ej.: "Kit de plomería" = 2 tubos + 4 codos + 1 pegamento.
+
+FUERA DE ALCANCE (se anotan como pendientes)
+- Cupones con código y tarjeta de fidelidad o puntos.
+- Topes globales ("las primeras 100 unidades"): las cajas venden sin conexión y no
+  pueden saber cuánto vendieron las demás. Solo topes por venta.
+- Balanza y códigos de peso (otra fase, para supermercados).
+
+================================================================================
+2. DECISIONES PROPUESTAS (confirmar antes de empezar)
+================================================================================
+D1. No se acumulan promociones de línea: a cada línea se le aplica la que más le
+    conviene al cliente. Encima puede aplicar UNA promoción por monto de factura.
+D2. Promoción vs. lista del cliente: se usa el precio más bajo de los dos. Por
+    defecto las promociones aplican a la lista Detalle; se puede marcar que también
+    apliquen a Mayorista u otras.
+D3. Descuento manual (F4) sobre una línea con promoción: solo con PIN de supervisor,
+    y se calcula sobre el precio ya rebajado.
+D4. NxM y paquetes con productos de distinto precio: el descuento va sobre la unidad
+    más barata (lo habitual en el mercado).
+D5. Descuento por monto de factura: se prorratea entre las líneas, para que el
+    ITBIS de cada línea en el e-CF quede correcto (no se usa un descuento global).
+D6. El panel avisa si una promoción deja un producto por debajo de su costo promedio
+    (no lo impide: a veces es intencional).
+D7. Devoluciones: se reembolsa lo que el cliente pagó efectivamente por esas
+    unidades (total de la línea ÷ cantidad). En un 3x2, devolver 1 de 3 reembolsa
+    2/3 del precio normal, no el precio completo.
+D8. Cotizaciones: guardan la promoción con la que se cotizaron. Al facturar, si ya
+    venció, se ofrece lo mismo que hoy con los precios: precio cotizado o actual.
+D9. Vigencia y horario se evalúan con la hora de la caja (hora dominicana). Si el
+    reloj de la caja está muy desfasado, la caja ya lo alerta (fase 9).
+D10. Permiso: se usa "Productos" (admin.productos) para administrar promociones;
+    no se crea un permiso nuevo.
+
+================================================================================
+3. FLUJOS
+================================================================================
+
+--------------------------------------------------------------------------------
+3.25 CREAR UNA PROMOCIÓN (panel)
+--------------------------------------------------------------------------------
+Promociones → Nueva → elegir tipo
+        |
+Nombre (sale en el ticket) + vigencia + días/horario + listas + sucursales
+        |
+Productos a los que aplica: productos | categoría | marca  (+ excluidos)
+        |
+Valor según el tipo: precio | % | N y M | % segunda unidad | precio del paquete
+                     | monto mínimo y % o pesos
+        |
+Simulador: "si vendo esto, cuánto cobra" (usa el mismo motor que la caja)
+        |
+¿Algún producto queda por debajo del costo? -- Sí --> aviso (se puede guardar igual)
+        |
+Guardar → ChangeVersion → llega a las cajas en la próxima sincronización
+        |
+Desactivar / duplicar / editar (una promoción con ventas no se borra: se desactiva)
+
+--------------------------------------------------------------------------------
+3.26 APLICAR PROMOCIONES EN LA CAJA (sin conexión también)
+--------------------------------------------------------------------------------
+Se agrega o cambia una línea (o el cliente, o la cantidad)
+        |
+Precio de lista (CalculadoraPrecio, igual que hoy)
+        |
+MotorPromociones (Comun.Dominio) sobre TODA la venta en curso:
+   1. Promociones vigentes ahora, para la lista y sucursal de la venta
+   2. Paquetes y NxM: arma los grupos que se forman con lo que hay en la venta
+   3. Por cada línea: la mejor opción para el cliente (D1, D2, D4)
+   4. Por monto de factura: si el total pasa del mínimo, prorratea (D5)
+        |
+La línea muestra: precio normal, "Oferta: 3x2 Bombillos", descuento y total
+        |
+Descuento manual (F4) en línea con promoción --> PIN (D3)
+        |
+Cobrar: la venta guarda en cada línea la promoción aplicada y su descuento en monto
+        |
+Ticket y factura: cada línea con su oferta + "Usted ahorró RD$ X"
+        |
+e-CF: DescuentoMonto por ítem; TablaSubDescuento con la parte de la promoción ($)
+y la parte manual (%) por separado
+        |
+Outbox → servidor recalcula y verifica los montos (como hoy) y guarda la promoción
+
+--------------------------------------------------------------------------------
+3.27 VENDER UN KIT (fase 16)
+--------------------------------------------------------------------------------
+Se escanea o busca el kit → se vende como un producto, con su precio de lista
+        |
+Existencia mostrada = la que alcanza con los componentes (el menor cociente)
+        |
+Cobrar: la línea es el kit (eso va en el e-CF); el inventario local registra un
+movimiento por componente
+        |
+Servidor: un movimiento por componente (Id determinístico por línea y componente:
+reenviar no duplica), costo de la línea = suma del costo de los componentes
+        |
+Las promociones también pueden aplicar a un kit (es un producto más)
+
+--------------------------------------------------------------------------------
+3.28 DEVOLUCIÓN DE UNA VENTA CON PROMOCIÓN O KIT
+--------------------------------------------------------------------------------
+Buscar la venta (igual que hoy) → elegir unidades
+        |
+Reembolso por unidad = total pagado de la línea ÷ cantidad (D7)
+        |
+Nota de crédito E34 con esos montos
+        |
+¿Es un kit? -- Sí --> reingresan los componentes
+
+--------------------------------------------------------------------------------
+3.29 REPORTE DE PROMOCIONES (panel y caja)
+--------------------------------------------------------------------------------
+Por promoción y período: ventas en las que aplicó, unidades, monto vendido,
+descuento cedido, costo, ganancia y margen. Comparación con las mismas semanas
+anteriores sin la promoción (opcional, si hay datos).
+
+================================================================================
+4. CAMBIOS POR CAPA
+================================================================================
+FASE 15 — Promociones
+- Comun.Dominio
+  - Promocion (EntidadSincronizable): tipo, nombre, vigencia, días, horario, listas,
+    sucursales, prioridad, tope por venta, activa + reglas por tipo
+    (PromocionProducto: producto/categoría/marca, incluido/excluido; valores).
+  - MotorPromociones: función pura (venta en curso + promociones + hora) → descuento
+    por línea con la promoción aplicada. Sin dependencias: lo usan caja y servidor.
+  - LineaVenta: DescuentoPromocion (monto), PromocionId, PromocionNombre. El descuento
+    manual sigue en porcentaje y se aplica sobre el precio ya rebajado.
+  - Cotizacion y Devolucion: los mismos datos en sus líneas (D7, D8).
+- Comun.Contratos: PromocionSync (réplica) y campos opcionales nuevos en LineaVentaSync.
+- Comun.Fiscal: TablaSubDescuento con dos subdescuentos ($ promoción y % manual);
+  validar contra los XSD (E31, E32, RFCE).
+- Servidor
+  - Tabla promociones (+ reglas), migración, réplica a cajas, endpoint de cambios.
+  - Venta.Registrar: verifica que el descuento de promoción no supere lo que da el
+    motor con las promociones vigentes a la hora de la venta (tolerancia por
+    sincronización tardía: se acepta lo que la caja tenía vigente).
+  - Panel: página Promociones (lista, crear por tipo, simulador, aviso de costo,
+    activar/desactivar, duplicar). Producto: ver sus promociones activas.
+  - Reportes: "Promociones" + columna de descuento por promoción en ventas por producto.
+- Caja
+  - Tabla promociones local (réplica), migración.
+  - VentaEnCurso: aplica el motor al agregar, quitar o cambiar líneas o cliente.
+  - POS: etiqueta de oferta en la línea, total ahorrado; ticket térmico y carta.
+  - Cotizaciones y devoluciones según D7 y D8. Reporte de promociones local.
+
+FASE 16 — Kits
+- Comun.Dominio: Producto.EsKit + ComponenteKit (producto, cantidad); validaciones
+  (un kit no contiene kits ni a sí mismo; componentes activos).
+- Inventario: MovimientoInventario con OrigenLineaId (para sumar el costo de los
+  componentes por línea); Id determinístico por línea y componente.
+- Servidor: venta y devolución de kits mueven componentes; ConsultasReportes suma el
+  costo por OrigenLineaId; existencia de kit calculada; panel: editor de componentes.
+- Caja: réplica de componentes; inventario local por componente; existencia del kit.
+
+================================================================================
+5. PRUEBAS (criterio de terminado)
+================================================================================
+Dominio (MotorPromociones, sin base de datos)
+- Cada tipo: precio especial, %, NxM (mismo producto y grupo mixto → regala el más
+  barato), segunda unidad, paquete (se forma y se deshace al quitar un producto),
+  por monto de factura (prorrateo exacto a 2 decimales, ITBIS por línea correcto).
+- Mejor opción para el cliente y no acumulación (D1); promoción vs. lista Mayorista (D2).
+- Vigencia en el borde de la medianoche dominicana; días y horario; tope por venta.
+- Descuento manual sobre precio rebajado (D3). Devolución parcial de un 3x2 (D7).
+- e-CF con promoción + descuento manual válido contra el XSD.
+Caja (SQLite real)
+- La promoción llega por sincronización y se aplica sin conexión; ticket con la oferta
+  y el ahorro; cotización con promoción vencida al facturar (D8).
+Servidor
+- Réplica a cajas; la venta con promoción se registra y los reportes muestran el
+  descuento cedido; un descuento mayor al permitido se rechaza.
+Integración (caja real + servidor real)
+- Crear 3x2 en el panel → la caja sincroniza → vende 3 sin conexión → vuelve → el
+  servidor tiene la venta con la promoción, el inventario baja 3 y el reporte de
+  promociones la muestra.
+Fase 16
+- Venta de kit: inventario de cada componente baja; costo y margen correctos;
+  devolución reingresa componentes; existencia del kit = la que alcanza; reenvío no
+  duplica movimientos.
+Rendimiento
+- Con 500 promociones activas y una venta de 50 líneas, recalcular la venta en la caja
+  tarda menos de 50 ms (el POS recalcula en cada cambio).
+
+================================================================================
+6. RIESGOS
+================================================================================
+- Promociones superpuestas difíciles de entender para el cajero → el motor siempre
+  explica qué aplicó (nombre en la línea) y el panel tiene simulador.
+- Caja con promociones viejas (no sincronizó) → vende con lo que tenía; el servidor
+  acepta lo vigente en la caja a la hora de la venta y el reporte de sincronización
+  muestra cajas atrasadas.
+- Diferencias de redondeo en prorrateos → se reparte al centavo con la última línea
+  absorbiendo el residuo; pruebas con montos que no dividen exacto.
+- Fiscal (verificar): confirmar con la DGII que el descuento por ítem con
+  TablaSubDescuento es la forma correcta para promociones (no DescuentosORecargos).
+
+================================================================================
+7. ESTIMACIÓN Y ORDEN
+================================================================================
+Fase 15 (promociones): la más grande; motor + venta + panel + reportes.
+Fase 16 (kits): mediana; toca inventario y reportes de costo.
+Se recomienda hacer primero la 15: no cambia el inventario y es lo que más piden
+supermercados y colmados. La 16 puede esperar a que un cliente lo necesite.

@@ -57,6 +57,11 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         MapCambios<Cliente, ClienteSync>(grupo, EntidadesSincronizadas.Clientes,
             c => new ClienteSync(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, (int)c.TipoComprobante, c.ListaPrecioId, c.Activo,
                 c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado));
+        MapCambios<Comun.Dominio.Promociones.Promocion, PromocionSync>(grupo, EntidadesSincronizadas.Promociones, p => new PromocionSync(
+            p.Id, p.Nombre, (int)p.Tipo, p.Desde, p.Hasta, p.DiasSemana, p.HoraDesde, p.HoraHasta, p.ListasPrecio, p.Sucursales, p.Prioridad,
+            p.TopePorVenta, p.Porcentaje, p.LleveN, p.PagueM, p.PrecioPaquete, p.MontoMinimo, p.DescuentoMonto,
+            p.Reglas.Select(r => new ReglaPromocionSync((int)r.Alcance, r.ReferenciaId, r.Precio, r.Cantidad, r.Excluir)).ToList(),
+            p.Activa, p.ChangeVersion, p.Eliminado));
         MapCambios<CuentaPorCobrar, CuentaCobrarSync>(grupo, EntidadesSincronizadas.CuentasCobrar,
             c => new CuentaCobrarSync(c.Id, c.ClienteId, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, (int)c.Estado, c.ChangeVersion, c.Eliminado));
 
@@ -116,13 +121,16 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 (TipoComprobanteFiscal)v.TipoComprobante,
                 v.Lineas.Select(l => new DatosLineaVenta(
                     l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
-                    l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId)).ToList(),
+                    l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
+                    l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
                 v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
                 v.Total,
                 v.ENcf?.Trim(),
                 v.ClienteId,
                 v.DiasCredito,
-                v.CotizacionId)
+                v.CotizacionId,
+                v.PromocionFacturaId,
+                v.PromocionFacturaNombre)
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(
@@ -155,5 +163,6 @@ public sealed class SincronizacionEndpoints : IEndpointModule
 
     private static DatosLineaVenta MapearLinea(LineaVentaSync l) => new(
         l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
-        l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor);
+        l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
+        l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura);
 }

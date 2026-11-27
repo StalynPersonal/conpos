@@ -67,6 +67,7 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Comun.Dominio.Compras.PagoSuplidor> PagosSuplidor => Set<Comun.Dominio.Compras.PagoSuplidor>();
     public DbSet<Comun.Dominio.Compras.CategoriaGasto> CategoriasGasto => Set<Comun.Dominio.Compras.CategoriaGasto>();
     public DbSet<Comun.Dominio.Compras.Gasto> Gastos => Set<Comun.Dominio.Compras.Gasto>();
+    public DbSet<Comun.Dominio.Promociones.Promocion> Promociones => Set<Comun.Dominio.Promociones.Promocion>();
     public DbSet<Comun.Dominio.Respaldos.ConfiguracionRespaldo> ConfiguracionesRespaldo => Set<Comun.Dominio.Respaldos.ConfiguracionRespaldo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

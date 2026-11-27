@@ -3,6 +3,7 @@ using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Ventas;
 
 namespace ConPOS.Caja.Aplicacion.Servicios;
@@ -12,10 +13,17 @@ namespace ConPOS.Caja.Aplicacion.Servicios;
 /// cambia la cantidad (el escalón por volumen puede cambiar), con la lista de precios del cliente si tiene.
 /// Las líneas que vienen de una cotización con precio respetado mantienen el precio cotizado.
 /// Los totales se calculan igual que <see cref="Venta"/>.
+/// Después de cada cambio se aplican las promociones con <see cref="MotorPromociones"/> (fase 15), también sin conexión:
+/// primero las de línea y después, sobre lo que queda tras el descuento manual, la de monto de factura.
 /// </summary>
-public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
+public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : IVentaEnCurso
 {
+    /// <summary>Cada cuánto se vuelven a leer las promociones de la base local mientras se arma una venta.</summary>
+    private static readonly TimeSpan VigenciaCache = TimeSpan.FromSeconds(30);
+
     private readonly List<LineaEnCurso> _lineas = [];
+    private PromocionesCajaDto _promociones = PromocionesCajaDto.Ninguna;
+    private DateTimeOffset _promocionesLeidas = DateTimeOffset.MinValue;
 
     public IReadOnlyList<LineaEnCurso> Lineas => _lineas;
     public ClienteVenta Cliente { get; private set; } = ClienteVenta.Consumidor;
@@ -24,6 +32,8 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
     public Guid? CotizacionId { get; private set; }
     public string? CotizacionNumero { get; private set; }
     public bool EstaVacia => _lineas.Count == 0;
+    public Guid? PromocionFacturaId { get; private set; }
+    public string? PromocionFacturaNombre { get; private set; }
 
     private Guid? ListaCliente => ClienteRegistrado?.ListaPrecioId;
 
@@ -37,7 +47,8 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
                 _lineas.Sum(l => l.Descuento),
                 desglose.Sum(d => d.Itbis),
                 _lineas.Sum(l => l.Total),
-                _lineas.Sum(l => l.Cantidad));
+                _lineas.Sum(l => l.Cantidad),
+                _lineas.Sum(l => l.Descuento - l.DescuentoManual));
         }
     }
 
@@ -51,6 +62,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             return ResultadoOperacion.Falla("La unidad no corresponde al producto.");
         }
 
+        await LeerPromocionesAsync(_lineas.Count == 0, cancellationToken);
         var existente = _lineas.FindIndex(l => l.Producto.Id == producto.Id && l.Unidad.UnidadId == unidadId && !l.PrecioCotizado);
         var nuevaCantidad = existente >= 0 ? _lineas[existente].Cantidad + cantidad : cantidad;
 
@@ -60,15 +72,17 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             return ResultadoOperacion.Falla(precio.Error!);
         }
 
+        var detalle = await ImporteDetalleAsync(producto.Id, nuevaCantidad, unidadId, precio.Valor, cancellationToken);
         if (existente >= 0)
         {
-            _lineas[existente] = _lineas[existente] with { Cantidad = nuevaCantidad, Precio = precio.Valor };
+            _lineas[existente] = _lineas[existente] with { Cantidad = nuevaCantidad, Precio = precio.Valor, ImporteDetalle = detalle };
         }
         else
         {
-            _lineas.Add(new LineaEnCurso(Guid.CreateVersion7(), producto, unidad, cantidad, precio.Valor, 0, null));
+            _lineas.Add(new LineaEnCurso(Guid.CreateVersion7(), producto, unidad, cantidad, precio.Valor, 0, null, ImporteDetalle: detalle));
         }
 
+        AplicarPromociones();
         Cambio?.Invoke();
         return ResultadoOperacion.Ok();
     }
@@ -81,10 +95,12 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             return ResultadoOperacion.Falla("La línea ya no está en la venta.");
         }
 
+        await LeerPromocionesAsync(false, cancellationToken);
         var linea = _lineas[indice];
         if (linea.PrecioCotizado)
         {
             _lineas[indice] = linea with { Cantidad = cantidad, Precio = PrecioFijo(linea.Producto, linea.Unidad, cantidad, linea.Precio.PrecioUnidadVendida, linea.Precio) };
+            AplicarPromociones();
             Cambio?.Invoke();
             return ResultadoOperacion.Ok();
         }
@@ -95,7 +111,12 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             return ResultadoOperacion.Falla(precio.Error!);
         }
 
-        _lineas[indice] = linea with { Cantidad = cantidad, Precio = precio.Valor };
+        _lineas[indice] = linea with
+        {
+            Cantidad = cantidad, Precio = precio.Valor,
+            ImporteDetalle = await ImporteDetalleAsync(linea.Producto.Id, cantidad, linea.Unidad.UnidadId, precio.Valor, cancellationToken),
+        };
+        AplicarPromociones();
         Cambio?.Invoke();
         return ResultadoOperacion.Ok();
     }
@@ -104,6 +125,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
     {
         if (_lineas.RemoveAll(l => l.Id == lineaId) > 0)
         {
+            AplicarPromociones();
             Cambio?.Invoke();
         }
     }
@@ -123,6 +145,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             }
         }
 
+        AplicarPromociones();
         Cambio?.Invoke();
     }
 
@@ -151,6 +174,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
                 }
             }
 
+            AplicarPromociones();
             Cambio?.Invoke();
             return ResultadoOperacion.Ok();
         }
@@ -171,6 +195,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
         Cliente = new ClienteVenta(cliente.Nombre, cliente.Documento);
         TipoComprobante = tipo;
         ClienteRegistrado = cliente;
+        await LeerPromocionesAsync(false, cancellationToken);
         if (cambiaLista)
         {
             var resultado = await RecalcularPreciosAsync(cancellationToken);
@@ -180,6 +205,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
             }
         }
 
+        AplicarPromociones();
         Cambio?.Invoke();
         return ResultadoOperacion.Ok();
     }
@@ -188,6 +214,7 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
         Guid cotizacionId, string numero, IReadOnlyList<(ProductoVentaDto Producto, LineaCotizacionCajaDto Linea)> lineas, bool usarPreciosCotizados,
         CancellationToken cancellationToken)
     {
+        await LeerPromocionesAsync(true, cancellationToken);
         var nuevas = new List<LineaEnCurso>();
         foreach (var (producto, linea) in lineas)
         {
@@ -199,8 +226,11 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
 
             if (usarPreciosCotizados)
             {
+                // D8: se respeta el precio cotizado y la oferta con la que se cotizó, aunque ya haya vencido.
                 nuevas.Add(new LineaEnCurso(Guid.CreateVersion7(), producto, unidad, linea.Cantidad,
-                    PrecioFijo(producto, unidad, linea.Cantidad, linea.PrecioUnitario, null), linea.DescuentoPorcentaje, null, PrecioCotizado: true));
+                    PrecioFijo(producto, unidad, linea.Cantidad, linea.PrecioUnitario, null), linea.DescuentoPorcentaje, null, PrecioCotizado: true,
+                    PromocionNombre: linea.DescuentoPromocion > 0 ? linea.PromocionNombre : null,
+                    DescuentoCotizadoPorUnidad: linea.DescuentoPromocion / linea.Cantidad));
                 continue;
             }
 
@@ -210,13 +240,15 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
                 return ResultadoOperacion.Falla(precio.Error!);
             }
 
-            nuevas.Add(new LineaEnCurso(Guid.CreateVersion7(), producto, unidad, linea.Cantidad, precio.Valor, linea.DescuentoPorcentaje, null));
+            nuevas.Add(new LineaEnCurso(Guid.CreateVersion7(), producto, unidad, linea.Cantidad, precio.Valor, linea.DescuentoPorcentaje, null,
+                ImporteDetalle: await ImporteDetalleAsync(producto.Id, linea.Cantidad, unidad.UnidadId, precio.Valor, cancellationToken)));
         }
 
         _lineas.Clear();
         _lineas.AddRange(nuevas);
         CotizacionId = cotizacionId;
         CotizacionNumero = numero;
+        AplicarPromociones();
         Cambio?.Invoke();
         return ResultadoOperacion.Ok();
     }
@@ -229,7 +261,82 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
         ClienteRegistrado = null;
         CotizacionId = null;
         CotizacionNumero = null;
+        PromocionFacturaId = null;
+        PromocionFacturaNombre = null;
         Cambio?.Invoke();
+    }
+
+    /// <summary>
+    /// Aplica las promociones a toda la venta (D1: la mejor por línea, sin acumular; luego una por monto de factura).
+    /// Las líneas con precio cotizado no reciben promociones nuevas: ya traen la de la cotización en su precio.
+    /// </summary>
+    private void AplicarPromociones()
+    {
+        var promociones = _promociones;
+        var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId);
+        var deLinea = MotorPromociones.AplicarALineas(
+                _lineas.Select(l => new LineaPromocionable(l.Id, l.Producto.Id, l.Producto.CategoriaId, l.Producto.MarcaId, l.Precio.CantidadBase,
+                    l.Importe, Lista(l), l.ImporteDetalle, l.PrecioCotizado)).ToList(),
+                promociones.Promociones, contexto)
+            .ToDictionary(d => d.LineaId);
+
+        for (var i = 0; i < _lineas.Count; i++)
+        {
+            var linea = _lineas[i];
+            _lineas[i] = deLinea.TryGetValue(linea.Id, out var promocion)
+                ? linea with { DescuentoPromocion = promocion.Descuento, PromocionId = promocion.PromocionId, PromocionNombre = promocion.Nombre, DescuentoFactura = 0 }
+                : linea with
+                {
+                    // La oferta cotizada se conserva (proporcional a la cantidad); no tiene promoción vigente detrás.
+                    DescuentoPromocion = Math.Min(Montos.Redondear(linea.DescuentoCotizadoPorUnidad * linea.Cantidad), linea.Importe),
+                    PromocionId = null, DescuentoFactura = 0,
+                    PromocionNombre = linea.DescuentoCotizadoPorUnidad > 0 ? linea.PromocionNombre : null,
+                };
+        }
+
+        var factura = MotorPromociones.AplicarAFactura(
+            _lineas.Select(l => new LineaNeta(l.Id, l.Producto.Id, l.Producto.CategoriaId, l.Producto.MarcaId, l.NetoSinFactura, Lista(l), l.PrecioCotizado)).ToList(),
+            promociones.Promociones, contexto);
+        PromocionFacturaId = factura?.PromocionId;
+        PromocionFacturaNombre = factura?.Nombre;
+        if (factura is not null)
+        {
+            for (var i = 0; i < _lineas.Count; i++)
+            {
+                _lineas[i] = _lineas[i] with { DescuentoFactura = factura.PorLinea.GetValueOrDefault(_lineas[i].Id) };
+            }
+        }
+
+        static Guid? Lista(LineaEnCurso l) => l.Precio.ListaPrecioId == Guid.Empty ? null : l.Precio.ListaPrecioId;
+    }
+
+    /// <summary>Relee las promociones de la base local al empezar una venta o si la copia tiene más de 30 segundos.</summary>
+    private async Task LeerPromocionesAsync(bool forzar, CancellationToken cancellationToken)
+    {
+        var ahora = reloj.GetUtcNow();
+        if (forzar || ahora - _promocionesLeidas > VigenciaCache)
+        {
+            _promociones = await catalogo.ObtenerPromocionesAsync(cancellationToken);
+            _promocionesLeidas = ahora;
+        }
+    }
+
+    /// <summary>D2: con la lista propia del cliente, el importe con Detalle para comparar con la oferta.</summary>
+    private async Task<decimal?> ImporteDetalleAsync(Guid productoId, decimal cantidad, Guid unidadId, ResultadoPrecio precio, CancellationToken cancellationToken)
+    {
+        if (ListaCliente is null || precio.ListaPrecioId == _promociones.ListaPredeterminadaId || _promociones.Promociones.Count == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return (await catalogo.CalcularPrecioAsync(productoId, cantidad, unidadId, null, cancellationToken)).Total;
+        }
+        catch (DominioException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Precio fijo (cotizado): se respeta el precio de la unidad y se recalcula el importe.</summary>
@@ -256,7 +363,11 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo) : IVentaEnCurso
                 return ResultadoOperacion.Falla(precio.Error!);
             }
 
-            _lineas[i] = _lineas[i] with { Precio = precio.Valor };
+            _lineas[i] = _lineas[i] with
+            {
+                Precio = precio.Valor,
+                ImporteDetalle = await ImporteDetalleAsync(_lineas[i].Producto.Id, _lineas[i].Cantidad, _lineas[i].Unidad.UnidadId, precio.Valor, cancellationToken),
+            };
         }
 
         return ResultadoOperacion.Ok();

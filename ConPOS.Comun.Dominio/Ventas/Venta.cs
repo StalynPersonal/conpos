@@ -41,6 +41,9 @@ public static class MetodosPago
 /// <param name="Importe">Cantidad × precio de la unidad vendida, con ITBIS y antes del descuento.</param>
 /// <param name="AutorizadoPor">Supervisor que autorizó el descuento, si hizo falta.</param>
 /// <param name="ListaPrecioId">Lista de precios que se aplicó (detalle, mayorista...), para los reportes.</param>
+/// <param name="DescuentoPromocion">Descuento en monto de la promoción de línea (fase 15). El descuento manual se calcula
+/// sobre el importe ya rebajado.</param>
+/// <param name="DescuentoFactura">Parte de esta línea en el descuento de la promoción por monto de factura.</param>
 public sealed record DatosLineaVenta(
     Guid Id,
     Guid ProductoId,
@@ -56,7 +59,11 @@ public sealed record DatosLineaVenta(
     TasaItbis TasaItbis,
     string? Etiqueta,
     string? AutorizadoPor,
-    Guid? ListaPrecioId = null);
+    Guid? ListaPrecioId = null,
+    decimal DescuentoPromocion = 0,
+    Guid? PromocionId = null,
+    string? PromocionNombre = null,
+    decimal DescuentoFactura = 0);
 
 public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia);
 
@@ -116,6 +123,14 @@ public sealed class Venta : BaseEntity, INoAuditable
     public DateOnly? ENcfVence { get; private set; }
 
     /// <summary>Suma de las bases imponibles (sin ITBIS, después del descuento).</summary>
+    /// <summary>Promoción por monto de factura aplicada (su descuento va repartido en las líneas).</summary>
+    public Guid? PromocionFacturaId { get; private set; }
+
+    public string? PromocionFacturaNombre { get; private set; }
+
+    /// <summary>Lo que el cliente se ahorró por promociones (de línea y de factura).</summary>
+    public decimal AhorroPromociones => _lineas.Sum(l => l.DescuentoPromocion + l.DescuentoFactura);
+
     public decimal Subtotal { get; private set; }
 
     public decimal Descuento { get; private set; }
@@ -154,7 +169,9 @@ public sealed class Venta : BaseEntity, INoAuditable
         IReadOnlyCollection<DatosPago> pagos,
         Guid? clienteId = null,
         int diasCredito = 0,
-        Guid? cotizacionId = null)
+        Guid? cotizacionId = null,
+        Guid? promocionFacturaId = null,
+        string? promocionFacturaNombre = null)
     {
         if (numero < 1)
         {
@@ -177,6 +194,8 @@ public sealed class Venta : BaseEntity, INoAuditable
             Usuario = Guardia.Texto(usuario, "El usuario", 50),
             ClienteId = clienteId == Guid.Empty ? null : clienteId,
             CotizacionId = cotizacionId == Guid.Empty ? null : cotizacionId,
+            PromocionFacturaId = promocionFacturaId == Guid.Empty ? null : promocionFacturaId,
+            PromocionFacturaNombre = Guardia.TextoOpcional(promocionFacturaNombre, "La promoción", 60),
         };
 
         venta.EstablecerCliente(cliente, tipoComprobante);
@@ -323,6 +342,11 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
             throw new DominioException("El descuento debe estar entre 0% y 100%.");
         }
 
+        if (datos.DescuentoPromocion < 0 || datos.DescuentoFactura < 0 || datos.DescuentoPromocion + datos.DescuentoFactura > datos.Importe)
+        {
+            throw new DominioException("El descuento de la promoción no es válido para el importe de la línea.");
+        }
+
         VentaId = ventaId;
         Orden = orden;
         ProductoId = Guardia.Id(datos.ProductoId, "El producto");
@@ -335,7 +359,12 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
         PrecioUnitario = datos.PrecioUnitario;
         Importe = datos.Importe;
         DescuentoPorcentaje = datos.DescuentoPorcentaje;
-        Descuento = Montos.Redondear(datos.Importe * datos.DescuentoPorcentaje / 100m);
+        DescuentoPromocion = datos.DescuentoPromocion;
+        PromocionId = datos.DescuentoPromocion > 0 ? datos.PromocionId : null;
+        PromocionNombre = datos.DescuentoPromocion > 0 ? Guardia.TextoOpcional(datos.PromocionNombre, "La promoción", 60) : null;
+        DescuentoManual = Montos.Redondear((datos.Importe - datos.DescuentoPromocion) * datos.DescuentoPorcentaje / 100m);
+        DescuentoFactura = Math.Min(datos.DescuentoFactura, datos.Importe - datos.DescuentoPromocion - DescuentoManual);
+        Descuento = DescuentoPromocion + DescuentoManual + DescuentoFactura;
         Total = Importe - Descuento;
         TasaItbis = datos.TasaItbis;
         (BaseImponible, Itbis) = Catalogo.Itbis.Desglosar(Total, datos.TasaItbis);
@@ -361,7 +390,21 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
 
     public decimal Importe { get; private set; }
     public decimal DescuentoPorcentaje { get; private set; }
+
+    /// <summary>Todos los descuentos: promoción de línea + manual + parte de la promoción de factura.</summary>
     public decimal Descuento { get; private set; }
+
+    /// <summary>Descuento de la promoción de línea, en monto (fase 15).</summary>
+    public decimal DescuentoPromocion { get; private set; }
+
+    public Guid? PromocionId { get; private set; }
+    public string? PromocionNombre { get; private set; }
+
+    /// <summary>Descuento manual (porcentaje del cajero), sobre el importe ya rebajado por la promoción.</summary>
+    public decimal DescuentoManual { get; private set; }
+
+    /// <summary>Parte de esta línea en la promoción por monto de factura.</summary>
+    public decimal DescuentoFactura { get; private set; }
 
     /// <summary>Importe menos descuento, con ITBIS.</summary>
     public decimal Total { get; private set; }

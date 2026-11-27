@@ -26,6 +26,10 @@ public sealed class PuntoVentaService(
         && (!sesion.TienePermiso(Permisos.AplicarDescuento)
             || porcentaje > (await parametros.ObtenerAsync(cancellationToken)).DescuentoMaximoSinAutorizacion);
 
+    /// <summary>D3: un descuento manual sobre una línea que ya tiene promoción siempre requiere supervisor.</summary>
+    public bool DescuentoSobrePromocion(Guid? lineaId) =>
+        venta.Lineas.Any(l => (lineaId is null || l.Id == lineaId) && l.DescuentoPromocion > 0);
+
     public async Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken)
     {
         if (porcentaje is < 0 or > 100)
@@ -39,9 +43,11 @@ public sealed class PuntoVentaService(
         }
 
         string? autorizadoPor = null;
-        if (await DescuentoRequiereAutorizacionAsync(porcentaje, cancellationToken))
+        var sobrePromocion = porcentaje > 0 && DescuentoSobrePromocion(lineaId);
+        if (sobrePromocion || await DescuentoRequiereAutorizacionAsync(porcentaje, cancellationToken))
         {
-            var resultado = await autorizacion.AutorizarAsync(pinSupervisor, "Descuento", $"{porcentaje:0.##}%", cancellationToken);
+            var resultado = await autorizacion.AutorizarAsync(
+                pinSupervisor, sobrePromocion ? "Descuento sobre promoción" : "Descuento", $"{porcentaje:0.##}%", cancellationToken);
             if (!resultado.Exitoso)
             {
                 return ResultadoOperacion.Falla(resultado.Error!);
@@ -146,7 +152,8 @@ public sealed class PuntoVentaService(
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
             l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
             l.Cantidad, l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje,
-            l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor, l.Precio.ListaPrecioId == Guid.Empty ? null : l.Precio.ListaPrecioId)).ToList();
+            l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor, l.Precio.ListaPrecioId == Guid.Empty ? null : l.Precio.ListaPrecioId,
+            DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList();
 
         Venta registrada;
         try
@@ -155,7 +162,7 @@ public sealed class PuntoVentaService(
                 numero => Venta.Registrar(
                     Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
                     usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
-                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId),
+                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre),
                 datosConduce is null
                     ? null
                     : v => Conduce.Crear(Guid.CreateVersion7(), v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,

@@ -4,6 +4,7 @@ using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Comun.Dominio.Ventas;
@@ -46,6 +47,7 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
     public DbSet<Devolucion> Devoluciones => Set<Devolucion>();
     public DbSet<Conduce> Conduces => Set<Conduce>();
+    public DbSet<Promocion> Promociones => Set<Promocion>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -36,7 +36,8 @@ public sealed class ConsultasEndpoints : IEndpointModule
         return TypedResults.Ok(new CotizacionConsultaResponse(
             new CotizacionSync(c.Id, c.Numero, c.Fecha, vigencia, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento, (int)c.TipoComprobante,
                 c.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
-                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null)).ToList(),
+                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, null,
+                    DescuentoPromocion: l.DescuentoPromocion, PromocionNombre: l.PromocionNombre)).ToList(),
                 c.Total),
             c.NumeroCaja, (int)c.Estado, c.VenceEn));
     }
@@ -54,9 +55,10 @@ public sealed class ConsultasEndpoints : IEndpointModule
         return TypedResults.Ok(new VentaDevolucionResponse(
             new VentaSync(v.Id, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario, v.ClienteNombre, v.ClienteDocumento, (int)v.TipoComprobante,
                 v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
-                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId)).ToList(),
+                    l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
+                    l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
                 v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
-                v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId),
+                v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre),
             v.TerminalId, v.NumeroCaja, v.NumeroTexto,
             datos.Devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList()));
     }

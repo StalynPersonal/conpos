@@ -121,7 +121,8 @@ internal sealed class LineaCotizacionConfiguracion : IEntityTypeConfiguration<Li
         builder.Property(e => e.Cantidad).HasPrecision(18, 4);
         builder.Property(e => e.CantidadBase).HasPrecision(18, 4);
         builder.Property(e => e.DescuentoPorcentaje).HasPrecision(7, 4);
-        foreach (var monto in new[] { nameof(LineaCotizacion.PrecioUnitario), nameof(LineaCotizacion.Importe), nameof(LineaCotizacion.Descuento), nameof(LineaCotizacion.Total) })
+        builder.Property(e => e.PromocionNombre).HasMaxLength(60);
+        foreach (var monto in new[] { nameof(LineaCotizacion.PrecioUnitario), nameof(LineaCotizacion.Importe), nameof(LineaCotizacion.Descuento), nameof(LineaCotizacion.Total), nameof(LineaCotizacion.DescuentoPromocion) })
         {
             builder.Property(monto).HasPrecision(18, 2);
         }

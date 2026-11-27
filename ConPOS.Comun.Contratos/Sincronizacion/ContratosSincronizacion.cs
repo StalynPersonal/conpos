@@ -55,7 +55,9 @@ public sealed record VentaSync(
     string? ENcf = null,
     Guid? ClienteId = null,
     int DiasCredito = 0,
-    Guid? CotizacionId = null);
+    Guid? CotizacionId = null,
+    Guid? PromocionFacturaId = null,
+    string? PromocionFacturaNombre = null);
 
 public sealed record LineaVentaSync(
     Guid Id,
@@ -72,7 +74,11 @@ public sealed record LineaVentaSync(
     int TasaItbis,
     string? Etiqueta,
     string? AutorizadoPor,
-    Guid? ListaPrecioId = null);
+    Guid? ListaPrecioId = null,
+    decimal DescuentoPromocion = 0,
+    Guid? PromocionId = null,
+    string? PromocionNombre = null,
+    decimal DescuentoFactura = 0);
 
 public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia);
 

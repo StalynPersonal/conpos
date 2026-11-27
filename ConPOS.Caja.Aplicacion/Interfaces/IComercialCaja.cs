@@ -59,7 +59,8 @@ public interface ICobrosService
 // ---------------------------------------------------------------------------------------------
 
 public sealed record LineaCotizacionCajaDto(
-    string Codigo, string Descripcion, Guid UnidadId, string Unidad, decimal Cantidad, decimal PrecioUnitario, decimal DescuentoPorcentaje, decimal Total);
+    string Codigo, string Descripcion, Guid UnidadId, string Unidad, decimal Cantidad, decimal PrecioUnitario, decimal DescuentoPorcentaje, decimal Total,
+    decimal DescuentoPromocion = 0, string? PromocionNombre = null);
 
 /// <param name="TotalActual">Total con los precios de hoy (para saber si cambiaron).</param>
 public sealed record CotizacionCajaDto(

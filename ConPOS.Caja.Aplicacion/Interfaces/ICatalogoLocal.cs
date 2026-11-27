@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Promociones;
 
 namespace ConPOS.Caja.Aplicacion.Interfaces;
 
@@ -20,7 +21,15 @@ public sealed record ProductoVentaDto(
     string Nombre,
     TasaItbis TasaItbis,
     IReadOnlyList<UnidadVentaDto> Unidades,
-    Guid UnidadSugeridaId);
+    Guid UnidadSugeridaId,
+    Guid CategoriaId = default,
+    Guid? MarcaId = null);
+
+/// <summary>Promociones activas replicadas en la caja y el contexto para evaluarlas (fase 15).</summary>
+public sealed record PromocionesCajaDto(IReadOnlyList<Promocion> Promociones, Guid ListaPredeterminadaId, Guid? SucursalId)
+{
+    public static readonly PromocionesCajaDto Ninguna = new([], Guid.Empty, null);
+}
 
 /// <summary>Catálogo de la caja (copia local en SQLite): funciona sin conexión.</summary>
 public interface ICatalogoLocal
@@ -33,4 +42,7 @@ public interface ICatalogoLocal
 
     /// <summary>Precio con la misma regla que el servidor (CalculadoraPrecio).</summary>
     Task<ResultadoPrecio> CalcularPrecioAsync(Guid productoId, decimal cantidad, Guid unidadId, Guid? listaClienteId, CancellationToken cancellationToken);
+
+    /// <summary>Promociones activas (las vigentes las decide el motor según la hora de la venta).</summary>
+    Task<PromocionesCajaDto> ObtenerPromocionesAsync(CancellationToken cancellationToken);
 }

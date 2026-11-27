@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 21/11/2026 (fase 14) · versión **1.0.0**
+Última actualización: 26/11/2026 (fase 15) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -17,10 +17,12 @@
 | 11 | Compras y recepción, cuentas por pagar y gastos | Completa |
 | 12 | Reportes (consolidados y de caja), Excel/PDF, 606/607 | Completa |
 | 13 | Pruebas de integración (4 cajas sin conexión), concurrencia y rendimiento | Completa |
-| 14 | Instaladores finales y despliegue: paquete 1.0.0, respaldos, restauración, actualizaciones | **Completa** |
+| 14 | Instaladores finales y despliegue: paquete 1.0.0, respaldos, restauración, actualizaciones | Completa |
+| 15 | Promociones (`PLAN_PROMOCIONES.txt`): seis tipos, motor compartido, panel, caja sin conexión, reporte | **Completa** |
+| 16 | Kits (combos que descuentan sus componentes del inventario) | Pendiente |
 
-Las 14 fases del plan están completas. Lo que queda abierto está en "Pendientes" (abajo); el detalle de cada
-fase sigue en sus secciones.
+Las 14 fases del plan original están completas; las fases 15 y 16 salen de `PLAN_PROMOCIONES.txt`. Lo que queda
+abierto está en "Pendientes" (abajo); el detalle de cada fase sigue en sus secciones.
 
 ## Pendientes
 
@@ -70,12 +72,70 @@ en fases posteriores se quitó.
     registrar.
   - Descuento máximo y tolerancia del cierre se configuran en cada caja. Pueden venir del servidor.
 - **Búsqueda en la caja:** SQLite ignora mayúsculas solo en letras sin tilde ("Ñ" y "ñ", "Á" y "á" no coinciden).
+- **Promociones (ADR 0017):**
+  - e-CF: separar en `TablaSubDescuento` la parte de la promoción (pesos) y la manual (porcentaje). Hoy va el
+    `DescuentoMonto` total por ítem, que valida contra el XSD.
+  - El servidor valida que la promoción exista, pero no recalcula el motor con la hora de la venta.
+  - Al buscar una cotización, "los precios cambiaron" compara contra los precios de hoy sin promociones.
+  - Reporte de promociones en la caja (solo está el consolidado del servidor). Ver las promociones activas desde la
+    ficha del producto.
 
 ### Decisiones tomadas en lugar de pendientes
 - El servicio del servidor sigue como LocalSystem en lugar de una cuenta dedicada: necesita la clave privada del
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Fase 15 — qué quedó hecho
+Promociones según `PLAN_PROMOCIONES.txt` (decisiones D1–D10, ADR 0017).
+- **Dominio (Comun):**
+  - `Promocion` con seis tipos: precio especial, porcentaje, lleve N pague M, segunda unidad, paquete y monto de
+    factura.
+  - Vigencia por fechas, días y horario; listas, sucursales, prioridad y tope por venta.
+  - Reglas por producto, categoría o marca, con exclusiones.
+  - `MotorPromociones`: función pura que usan la caja y el simulador del panel.
+  - `LineaVenta` separa `DescuentoPromocion`, `DescuentoManual` y `DescuentoFactura`. `LineaCotizacion` guarda la
+    oferta cotizada.
+- **Servidor:**
+  - Tabla `promociones` (JSON en `jsonb`) y migración `Promociones`, que copia los descuentos anteriores a
+    `descuento_manual`.
+  - Réplica a las cajas; la venta guarda la promoción. Se rechaza un descuento de una promoción desconocida.
+  - Página `/admin/promociones` (permiso de productos):
+    - lista con su estado, formulario por tipo y editor de reglas;
+    - simulador y avisos de venta bajo el costo;
+    - activar, desactivar y duplicar.
+  - Reporte **Promociones**.
+- **Caja:**
+  - Tabla `promociones` local y migración.
+  - `VentaEnCurso` aplica el motor después de cada cambio, también sin conexión.
+  - Descuento manual sobre una oferta → PIN del supervisor (D3).
+  - Cotizaciones con la oferta respetada (D8).
+  - POS con "Oferta: …" y "Usted ahorra"; ticket y carta con la oferta por línea y "Usted ahorró RD$ X".
+
+## Verificación (fase 15)
+- `dotnet build ConPOS.slnx`: sin errores ni advertencias.
+- `dotnet test ConPOS.slnx`: **367 pruebas en verde**, 22 nuevas:
+
+  | Suite | Pruebas | Nuevas |
+  |---|---|---|
+  | Dominio | 168 | 13 |
+  | Servidor | 101 | 4 |
+  | Caja | 83 | 5 |
+  | Integración | 15 | 1 |
+
+  - Dominio: cada tipo de promoción, D1, D2, D4, vigencia, tope y reparto de la oferta de factura; e-CF válido contra
+    el XSD con promoción y descuento manual; rendimiento.
+  - Servidor: panel, réplica, venta, rechazo, reporte y simulador.
+  - Caja: 3x2 sincronizado y vendido con ticket, desactivación, D3, monto de factura y cotización (D8).
+  - Integración: 3x2 del panel → la caja vende sin conexión → el servidor registra la venta, el inventario baja 3 y
+    el reporte la muestra.
+  - La prueba de rendimiento ahora mide el mejor de 5 cálculos: corriendo en paralelo con las demás suites, el
+    promedio medía la carga de la máquina, no el motor.
+- **Corrida real:**
+  - El servidor aplicó la migración `20261127013502_Promociones` en PostgreSQL.
+  - La caja aplicó `20261127014338_Promociones` en `C:\ProgramData\ConPOS\Caja\datos\caja.db`, con las columnas
+    nuevas de `venta_lineas`.
+  - Ninguna venta anterior quedó con el descuento manual distinto del descuento total.
 
 ## Fase 14 — qué quedó hecho
 

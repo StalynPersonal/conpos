@@ -1047,6 +1047,98 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("conduce_lineas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Promociones.Promocion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DescuentoMonto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Desde")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiasSemana")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("Hasta")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly?>("HoraDesde")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly?>("HoraHasta")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ListasPrecio")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("LleveN")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("MontoMinimo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PagueM")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Porcentaje")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("PrecioPaquete")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Prioridad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reglas")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Sucursales")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("TopePorVenta")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Activa");
+
+                    b.ToTable("promociones", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Seguridad.Rol", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1447,6 +1539,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("DescuentoPorcentaje")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("DescuentoPromocion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Etiqueta")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
@@ -1461,6 +1556,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PromocionNombre")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("TasaItbis")
@@ -1580,7 +1678,16 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Descuento")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("DescuentoFactura")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DescuentoManual")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("DescuentoPorcentaje")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DescuentoPromocion")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Etiqueta")
@@ -1603,6 +1710,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PromocionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PromocionNombre")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("TasaItbis")
@@ -1704,6 +1817,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("PromocionFacturaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PromocionFacturaNombre")
+                        .HasColumnType("TEXT");
 
                     b.Property<long>("Subtotal")
                         .HasColumnType("INTEGER");

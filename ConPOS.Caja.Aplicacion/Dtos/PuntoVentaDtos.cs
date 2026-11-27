@@ -64,7 +64,12 @@ public sealed record EncabezadoDocumento(
 
 public sealed record LineaDocumentoDto(
     string Codigo, string Descripcion, decimal Cantidad, string Unidad, decimal Precio,
-    decimal DescuentoPorcentaje, decimal Descuento, decimal Total, TasaItbis TasaItbis);
+    decimal DescuentoPorcentaje, decimal Descuento, decimal Total, TasaItbis TasaItbis,
+    string? Promocion = null, decimal DescuentoPromocion = 0, decimal? DescuentoManual = null)
+{
+    /// <summary>Parte del descuento que es manual (porcentaje); sin el dato, todo el descuento.</summary>
+    public decimal Manual => DescuentoManual ?? Descuento - DescuentoPromocion;
+}
 
 public sealed record PagoDocumentoDto(string Metodo, decimal Monto, string? Referencia);
 
@@ -91,7 +96,10 @@ public sealed record DocumentoVentaDto(
     bool EsCopia,
     string? CodigoSeguridad = null,
     DateTimeOffset? FechaFirma = null,
-    string? UrlQr = null);
+    string? UrlQr = null,
+    decimal Ahorro = 0,
+    string? PromocionFactura = null,
+    decimal DescuentoFactura = 0);
 
 public enum Alineacion
 {

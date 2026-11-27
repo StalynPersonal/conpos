@@ -71,6 +71,13 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
             .Where(e => e.AlmacenId == almacenId && productoIds.Contains(e.ProductoId))
             .ToDictionaryAsync(e => e.ProductoId, e => e.Cantidad, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, decimal>> ObtenerCostosPromedioAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken) =>
+        await db.Existencias.AsNoTracking()
+            .Where(e => productoIds.Contains(e.ProductoId))
+            .GroupBy(e => e.ProductoId)
+            .Select(g => new { g.Key, Costo = g.Max(e => e.CostoPromedio) })
+            .ToDictionaryAsync(x => x.Key, x => x.Costo, cancellationToken);
+
     public Task<bool> ExisteMovimientoAsync(Guid movimientoId, CancellationToken cancellationToken) =>
         db.MovimientosInventario.AnyAsync(m => m.Id == movimientoId, cancellationToken);
 

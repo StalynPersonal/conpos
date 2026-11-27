@@ -136,11 +136,21 @@ public sealed class LineaCotizacion : BaseEntity, INoAuditable
         PrecioUnitario = datos.PrecioUnitario;
         Importe = datos.Importe;
         DescuentoPorcentaje = datos.DescuentoPorcentaje;
-        Descuento = Montos.Redondear(datos.Importe * datos.DescuentoPorcentaje / 100m);
+        DescuentoPromocion = Math.Clamp(datos.DescuentoPromocion + datos.DescuentoFactura, 0, datos.Importe);
+        PromocionNombre = DescuentoPromocion > 0 ? Guardia.TextoOpcional(datos.PromocionNombre, "La promoción", 60) : null;
+        Descuento = DescuentoPromocion + Montos.Redondear((datos.Importe - DescuentoPromocion) * datos.DescuentoPorcentaje / 100m);
         Total = Importe - Descuento;
         TasaItbis = datos.TasaItbis;
         Etiqueta = Guardia.TextoOpcional(datos.Etiqueta, "La etiqueta", 50);
     }
+
+    /// <summary>Descuento de promociones con el que se cotizó (fase 15). Al facturar con el precio cotizado, se respeta.</summary>
+    public decimal DescuentoPromocion { get; private set; }
+
+    public string? PromocionNombre { get; private set; }
+
+    /// <summary>Precio efectivo por unidad vendida con la promoción ya aplicada (lo que se respeta al facturar).</summary>
+    public decimal PrecioConPromocion => Cantidad == 0 ? PrecioUnitario : Montos.Redondear((Importe - DescuentoPromocion) / Cantidad);
 
     public Guid CotizacionId { get; private set; }
     public int Orden { get; private set; }

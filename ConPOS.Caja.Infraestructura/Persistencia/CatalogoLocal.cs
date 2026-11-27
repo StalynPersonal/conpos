@@ -3,6 +3,7 @@ using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Promociones;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConPOS.Caja.Infraestructura.Persistencia;
@@ -98,7 +99,8 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             .Select(c => new UnidadVentaDto(c.UnidadId, unidades[c.UnidadId].Codigo, unidades[c.UnidadId].Nombre, c.Factor,
                 unidades[c.UnidadId].PermiteDecimales, c.CodigoBarras)));
 
-        return new ProductoVentaDto(producto.Id, producto.Codigo, producto.Nombre, producto.TasaItbis, unidadesVenta, unidadSugerida!.Value);
+        return new ProductoVentaDto(producto.Id, producto.Codigo, producto.Nombre, producto.TasaItbis, unidadesVenta, unidadSugerida!.Value,
+            producto.CategoriaId, producto.MarcaId);
     }
 
     public async Task<ResultadoPrecio> CalcularPrecioAsync(
@@ -112,6 +114,20 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
 
         return CalculadoraPrecio.Calcular(
             producto, cantidad, unidad.Id, unidad.PermiteDecimales, await ListaPredeterminadaAsync(db, cancellationToken), listaClienteId);
+    }
+
+    public async Task<PromocionesCajaDto> ObtenerPromocionesAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var predeterminada = await db.ListasPrecio.Where(l => l.EsPredeterminada && !l.Eliminado).Select(l => (Guid?)l.Id).FirstOrDefaultAsync(cancellationToken);
+        if (predeterminada is null)
+        {
+            return PromocionesCajaDto.Ninguna;
+        }
+
+        var promociones = await db.Promociones.AsNoTracking().Where(p => p.Activa && !p.Eliminado).ToListAsync(cancellationToken);
+        var sucursal = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.SucursalId).FirstOrDefaultAsync(cancellationToken);
+        return new PromocionesCajaDto(promociones, predeterminada.Value, sucursal);
     }
 
     private static IQueryable<Producto> CargarProducto(CajaDbContext db) =>

@@ -1,0 +1,444 @@
+@page "/admin/promociones"
+@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Promociones
+@inject IPromocionService Servicio
+@inject ICatalogoService Catalogo
+@inject ITerminalService Terminales
+
+<PageTitle>Promociones · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Promociones</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Ofertas que las cajas aplican solas al vender, también sin conexión: precio especial, porcentaje, lleve N pague M, segunda unidad,
+    paquetes y descuento por monto de factura. No se acumulan: a cada artículo se le aplica la que más le conviene al cliente.
+</MudText>
+
+@if (_mensaje is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _error = null">@_error</MudAlert>
+}
+@foreach (var aviso in _avisos)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@aviso</MudAlert>
+}
+
+<MudGrid>
+    <MudItem xs="12" lg="5">
+        <MudPaper Outlined="true" Class="pa-3">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudSwitch T="bool" Value="_inactivas" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Ver inactivas" />
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nueva">Nueva promoción</MudButton>
+            </MudStack>
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead><tr><th>Promoción</th><th>Beneficio</th><th>Vigencia</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @if (_lista.Count == 0)
+                    {
+                        <tr><td colspan="5">No hay promociones.</td></tr>
+                    }
+                    @foreach (var p in _lista)
+                    {
+                        <tr style="@(p.Id == _editandoId ? "background:#EEF2FF" : "")">
+                            <td><b>@p.Nombre</b></td>
+                            <td>@p.Resumen</td>
+                            <td style="font-size:12px">@p.Datos.Desde.ToString("dd/MM/yyyy")@(p.Datos.Hasta is { } h ? $" al {h:dd/MM/yyyy}" : " en adelante")</td>
+                            <td>
+                                @if (!p.Activa)
+                                {
+                                    <MudChip T="string" Size="Size.Small">Inactiva</MudChip>
+                                }
+                                else if (p.VigenteAhora)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success">Vigente ahora</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Info">Programada</MudChip>
+                                }
+                            </td>
+                            <td style="white-space:nowrap">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => Editar(p)" />
+                                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" OnClick="() => DuplicarAsync(p.Id)" />
+                                <MudIconButton Icon="@(p.Activa ? Icons.Material.Filled.PauseCircle : Icons.Material.Filled.PlayCircle)" Size="Size.Small"
+                                               OnClick="() => CambiarEstadoAsync(p.Id, !p.Activa)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" lg="7">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">@(_editandoId is null ? "Nueva promoción" : "Editar promoción")</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="7"><MudTextField @bind-Value="_f.Nombre" Label="Nombre (sale en el ticket)" Variant="Variant.Outlined" MaxLength="60" /></MudItem>
+                <MudItem xs="12" md="5">
+                    <MudSelect T="TipoPromocion" @bind-Value="_f.Tipo" Label="Tipo" Variant="Variant.Outlined">
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.PrecioEspecial">Precio especial</MudSelectItem>
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.Porcentaje">Porcentaje de descuento</MudSelectItem>
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.LleveNPagueM">Lleve N, pague M (3x2)</MudSelectItem>
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.SegundaUnidad">Segunda unidad con descuento</MudSelectItem>
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.Paquete">Paquete (combo) a precio fijo</MudSelectItem>
+                        <MudSelectItem T="TipoPromocion" Value="TipoPromocion.MontoFactura">Por monto de factura</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+
+                @switch (_f.Tipo)
+                {
+                    case TipoPromocion.Porcentaje:
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.Porcentaje" Label="% de descuento" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
+                        break;
+                    case TipoPromocion.LleveNPagueM:
+                        <MudItem xs="6" md="3"><MudNumericField T="int?" @bind-Value="_f.LleveN" Label="Lleve (N)" Variant="Variant.Outlined" Min="2" /></MudItem>
+                        <MudItem xs="6" md="3"><MudNumericField T="int?" @bind-Value="_f.PagueM" Label="Pague (M)" Variant="Variant.Outlined" Min="1" /></MudItem>
+                        break;
+                    case TipoPromocion.SegundaUnidad:
+                        <MudItem xs="6" md="3"><MudNumericField T="int?" @bind-Value="_f.LleveN" Label="Unidad n.º" Variant="Variant.Outlined" Min="2" /></MudItem>
+                        <MudItem xs="6" md="3"><MudNumericField T="decimal?" @bind-Value="_f.Porcentaje" Label="% de descuento" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
+                        break;
+                    case TipoPromocion.Paquete:
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.PrecioPaquete" Label="Precio del paquete (con ITBIS)" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
+                        break;
+                    case TipoPromocion.MontoFactura:
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.MontoMinimo" Label="Desde (total de la factura)" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.Porcentaje" Label="% de descuento" Variant="Variant.Outlined" Min="0" Max="100" HelperText="O un monto fijo" /></MudItem>
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.DescuentoMonto" Label="Monto de descuento" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
+                        break;
+                }
+
+                <MudItem xs="6" md="3"><MudDatePicker @bind-Date="_f.Desde" Label="Desde" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="6" md="3"><MudDatePicker @bind-Date="_f.Hasta" Label="Hasta (vacío: sin fin)" Variant="Variant.Outlined" Clearable="true" /></MudItem>
+                <MudItem xs="6" md="3"><MudTimePicker @bind-Time="_f.HoraDesde" Label="Desde la hora" Variant="Variant.Outlined" Clearable="true" /></MudItem>
+                <MudItem xs="6" md="3"><MudTimePicker @bind-Time="_f.HoraHasta" Label="Hasta la hora" Variant="Variant.Outlined" Clearable="true" /></MudItem>
+                <MudItem xs="12">
+                    <MudText Typo="Typo.caption">Días</MudText>
+                    <MudStack Row="true" Spacing="0" Wrap="Wrap.Wrap">
+                        @for (var d = 0; d < 7; d++)
+                        {
+                            var dia = d;
+                            <MudCheckBox T="bool" Value="(_f.Dias & (1 << dia)) != 0" ValueChanged="v => CambiarDia(dia, v)" Label="@Dias[dia]" Dense="true" />
+                        }
+                    </MudStack>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="Guid" SelectedValues="_f.Listas" SelectedValuesChanged="v => _f.Listas = v.ToHashSet()" MultiSelection="true"
+                               Label="Listas de precios (vacío: solo Detalle)" Variant="Variant.Outlined">
+                        @foreach (var l in _listas)
+                        {
+                            <MudSelectItem T="Guid" Value="@l.Id">@l.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="Guid" SelectedValues="_f.Sucursales" SelectedValuesChanged="v => _f.Sucursales = v.ToHashSet()" MultiSelection="true"
+                               Label="Sucursales (vacío: todas)" Variant="Variant.Outlined">
+                        @foreach (var s in _sucursales)
+                        {
+                            <MudSelectItem T="Guid" Value="@s.Id">@s.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6" md="3"><MudNumericField T="decimal?" @bind-Value="_f.Tope" Label="Tope por venta" Variant="Variant.Outlined" Min="0" HelperText="Vacío: sin tope" /></MudItem>
+                <MudItem xs="6" md="3"><MudNumericField T="int" @bind-Value="_f.Prioridad" Label="Prioridad (empates)" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
+            </MudGrid>
+
+            <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1">@(_f.Tipo == TipoPromocion.MontoFactura ? "Productos excluidos (opcional)" : "A qué aplica")</MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <SelectorProducto Valor="_producto" ValorChanged="AgregarProducto" Etiqueta="Agregar producto" />
+                @if (_f.Tipo is not (TipoPromocion.PrecioEspecial or TipoPromocion.Paquete))
+                {
+                    <MudSelect T="Guid?" Value="_categoria" ValueChanged="AgregarCategoria" Label="Agregar categoría" Variant="Variant.Outlined" Clearable="true" Style="max-width:220px">
+                        @foreach (var c in _categorias)
+                        {
+                            <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="Guid?" Value="_marca" ValueChanged="AgregarMarca" Label="Agregar marca" Variant="Variant.Outlined" Clearable="true" Style="max-width:220px">
+                        @foreach (var m in _marcas)
+                        {
+                            <MudSelectItem T="Guid?" Value="@m.Id">@m.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+            </MudStack>
+            <MudSimpleTable Dense="true" Class="mt-2">
+                <thead>
+                    <tr>
+                        <th>Aplica a</th>
+                        @if (_f.Tipo == TipoPromocion.PrecioEspecial) { <th style="width:160px">Precio (con ITBIS)</th> }
+                        @if (_f.Tipo == TipoPromocion.Paquete) { <th style="width:140px">Cantidad</th> }
+                        @if (_f.Tipo is not (TipoPromocion.PrecioEspecial or TipoPromocion.Paquete)) { <th>Excluir</th> }
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_f.Reglas.Count == 0)
+                    {
+                        <tr><td colspan="4">Agregue productos@(_f.Tipo is TipoPromocion.PrecioEspecial or TipoPromocion.Paquete ? "" : ", categorías o marcas").</td></tr>
+                    }
+                    @foreach (var r in _f.Reglas)
+                    {
+                        <tr>
+                            <td>@(r.Alcance switch { AlcancePromocion.Categoria => "Categoría: ", AlcancePromocion.Marca => "Marca: ", _ => "" })@r.Nombre</td>
+                            @if (_f.Tipo == TipoPromocion.PrecioEspecial) { <td><MudNumericField T="decimal?" @bind-Value="r.Precio" Format="N2" Min="0" Margin="Margin.Dense" /></td> }
+                            @if (_f.Tipo == TipoPromocion.Paquete) { <td><MudNumericField T="decimal" @bind-Value="r.Cantidad" Min="0" Margin="Margin.Dense" /></td> }
+                            @if (_f.Tipo is not (TipoPromocion.PrecioEspecial or TipoPromocion.Paquete)) { <td><MudCheckBox T="bool" @bind-Value="r.Excluir" Dense="true" /></td> }
+                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => _f.Reglas.Remove(r)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudStack Row="true" Spacing="2" Class="mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="Nueva">Limpiar</MudButton>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4 mt-3">
+            <MudText Typo="Typo.h6">Simulador</MudText>
+            <MudText Typo="Typo.body2" Class="mb-2">Arme una venta de prueba y vea cuánto cobraría la caja con esta promoción (el mismo cálculo que hace la caja).</MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <SelectorProducto Valor="_productoSimulado" ValorChanged="AgregarSimulado" Etiqueta="Producto" />
+                <MudNumericField T="decimal" @bind-Value="_cantidadSimulada" Label="Cantidad (unidad base)" Variant="Variant.Outlined" Min="0" Style="max-width:170px" />
+                <MudSelect T="Guid?" @bind-Value="_listaSimulada" Label="Lista del cliente" Variant="Variant.Outlined" Clearable="true" Style="max-width:200px">
+                    @foreach (var l in _listas.Where(l => !l.EsPredeterminada))
+                    {
+                        <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SimularAsync" Disabled="_simuladas.Count == 0">Simular</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.caption">@string.Join(" · ", _simuladas.Select(s => $"{s.Nombre} × {s.Cantidad:0.##}"))</MudText>
+            @if (_simulacion is { } r)
+            {
+                <MudSimpleTable Dense="true" Class="mt-2">
+                    <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Importe</th><th>Promoción</th><th style="text-align:right">Descuento</th><th style="text-align:right">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in r.Lineas)
+                        {
+                            <tr>
+                                <td>@l.Codigo · @l.Producto</td><td style="text-align:right">@l.Cantidad.ToString("0.##")</td><td style="text-align:right">@l.Importe.ToString("N2")</td>
+                                <td>@(l.Promocion ?? "—")</td><td style="text-align:right">@l.Descuento.ToString("N2")</td><td style="text-align:right">@l.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                        <tr style="font-weight:600">
+                            <td colspan="2">Total@(r.PromocionFactura is { } pf ? $" (incluye {pf}: −{r.DescuentoFactura:N2})" : "")</td>
+                            <td style="text-align:right">@r.Importe.ToString("N2")</td><td></td>
+                            <td style="text-align:right">@r.Descuento.ToString("N2")</td><td style="text-align:right">@r.Total.ToString("N2")</td>
+                        </tr>
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private static readonly string[] Dias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+    private sealed class Regla
+    {
+        public required AlcancePromocion Alcance { get; init; }
+        public required Guid ReferenciaId { get; init; }
+        public required string Nombre { get; init; }
+        public decimal? Precio { get; set; }
+        public decimal Cantidad { get; set; } = 1;
+        public bool Excluir { get; set; }
+    }
+
+    private sealed class Formulario
+    {
+        public string? Nombre { get; set; }
+        public TipoPromocion Tipo { get; set; } = TipoPromocion.Porcentaje;
+        public DateTime? Desde { get; set; } = DateTime.Today;
+        public DateTime? Hasta { get; set; }
+        public TimeSpan? HoraDesde { get; set; }
+        public TimeSpan? HoraHasta { get; set; }
+        public int Dias { get; set; } = Promocion.TodosLosDias;
+        public HashSet<Guid> Listas { get; set; } = [];
+        public HashSet<Guid> Sucursales { get; set; } = [];
+        public int Prioridad { get; set; }
+        public decimal? Tope { get; set; }
+        public decimal? Porcentaje { get; set; }
+        public int? LleveN { get; set; }
+        public int? PagueM { get; set; }
+        public decimal? PrecioPaquete { get; set; }
+        public decimal? MontoMinimo { get; set; }
+        public decimal? DescuentoMonto { get; set; }
+        public List<Regla> Reglas { get; } = [];
+    }
+
+    private IReadOnlyList<PromocionDto> _lista = [];
+    private IReadOnlyList<CategoriaDto> _categorias = [];
+    private IReadOnlyList<MarcaDto> _marcas = [];
+    private IReadOnlyList<ListaPrecioDto> _listas = [];
+    private IReadOnlyList<SucursalDto> _sucursales = [];
+    private Formulario _f = new();
+    private Guid? _editandoId, _categoria, _marca, _listaSimulada;
+    private ProductoResumenDto? _producto, _productoSimulado;
+    private decimal _cantidadSimulada = 1;
+    private readonly List<(Guid Id, string Nombre, decimal Cantidad)> _simuladas = [];
+    private ResultadoSimulacionDto? _simulacion;
+    private IReadOnlyList<string> _avisos = [];
+    private bool _inactivas;
+    private string? _mensaje, _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
+        _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
+        _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
+        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync() => _lista = await Servicio.ListarAsync(_inactivas, CancellationToken.None);
+
+    private async Task CambiarFiltroAsync(bool valor)
+    {
+        _inactivas = valor;
+        await CargarAsync();
+    }
+
+    private void Nueva()
+    {
+        _editandoId = null;
+        _f = new Formulario();
+        _avisos = [];
+        _error = null;
+        _simulacion = null;
+    }
+
+    private void Editar(PromocionDto p)
+    {
+        var d = p.Datos;
+        _editandoId = p.Id;
+        _avisos = [];
+        _error = null;
+        _simulacion = null;
+        _f = new Formulario
+        {
+            Nombre = d.Nombre, Tipo = d.Tipo, Desde = d.Desde.ToDateTime(TimeOnly.MinValue), Hasta = d.Hasta?.ToDateTime(TimeOnly.MinValue),
+            HoraDesde = d.HoraDesde?.ToTimeSpan(), HoraHasta = d.HoraHasta?.ToTimeSpan(), Dias = d.DiasSemana, Listas = d.ListasPrecio.ToHashSet(),
+            Sucursales = d.Sucursales.ToHashSet(), Prioridad = d.Prioridad, Tope = d.TopePorVenta, Porcentaje = d.Porcentaje, LleveN = d.LleveN, PagueM = d.PagueM,
+            PrecioPaquete = d.PrecioPaquete, MontoMinimo = d.MontoMinimo, DescuentoMonto = d.DescuentoMonto,
+        };
+        _f.Reglas.AddRange(p.Reglas.Select(r => new Regla
+        {
+            Alcance = r.Alcance, ReferenciaId = r.ReferenciaId, Nombre = r.Nombre, Precio = r.Precio, Cantidad = r.Cantidad, Excluir = r.Excluir,
+        }));
+    }
+
+    private void CambiarDia(int dia, bool marcado) => _f.Dias = marcado ? _f.Dias | (1 << dia) : _f.Dias & ~(1 << dia);
+
+    private void AgregarRegla(AlcancePromocion alcance, Guid id, string nombre)
+    {
+        if (_f.Reglas.All(r => r.Alcance != alcance || r.ReferenciaId != id))
+        {
+            _f.Reglas.Add(new Regla { Alcance = alcance, ReferenciaId = id, Nombre = nombre, Excluir = _f.Tipo == TipoPromocion.MontoFactura });
+        }
+    }
+
+    private void AgregarProducto(ProductoResumenDto? p)
+    {
+        if (p is not null)
+        {
+            AgregarRegla(AlcancePromocion.Producto, p.Id, $"{p.Codigo} · {p.Nombre}");
+        }
+
+        _producto = null;
+    }
+
+    private void AgregarCategoria(Guid? id)
+    {
+        if (_categorias.FirstOrDefault(c => c.Id == id) is { } c)
+        {
+            AgregarRegla(AlcancePromocion.Categoria, c.Id, c.Nombre);
+        }
+
+        _categoria = null;
+    }
+
+    private void AgregarMarca(Guid? id)
+    {
+        if (_marcas.FirstOrDefault(m => m.Id == id) is { } m)
+        {
+            AgregarRegla(AlcancePromocion.Marca, m.Id, m.Nombre);
+        }
+
+        _marca = null;
+    }
+
+    private DatosPromocion Datos() => new(
+        _f.Nombre ?? string.Empty, _f.Tipo, DateOnly.FromDateTime(_f.Desde ?? DateTime.Today), _f.Hasta is { } h ? DateOnly.FromDateTime(h) : null, _f.Dias,
+        _f.HoraDesde is { } hd ? TimeOnly.FromTimeSpan(hd) : null, _f.HoraHasta is { } hh ? TimeOnly.FromTimeSpan(hh) : null,
+        _f.Listas.ToList(), _f.Sucursales.ToList(), _f.Prioridad, _f.Tope, _f.Porcentaje, _f.LleveN, _f.PagueM, _f.PrecioPaquete, _f.MontoMinimo,
+        _f.Tipo == TipoPromocion.MontoFactura ? _f.DescuentoMonto : null,
+        _f.Reglas.Select(r => new ReglaPromocion(r.Alcance, r.ReferenciaId, r.Precio, r.Cantidad, r.Excluir)).ToList());
+
+    private async Task GuardarAsync()
+    {
+        _error = _mensaje = null;
+        try
+        {
+            var guardado = _editandoId is { } id
+                ? await Servicio.ActualizarAsync(id, Datos(), CancellationToken.None)
+                : await Servicio.CrearAsync(Datos(), CancellationToken.None);
+            _editandoId = guardado.Id;
+            _avisos = guardado.Avisos;
+            _mensaje = "Promoción guardada. Las cajas la reciben en su próxima sincronización.";
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CambiarEstadoAsync(Guid id, bool activa)
+    {
+        await Servicio.CambiarEstadoAsync(id, activa, CancellationToken.None);
+        await CargarAsync();
+    }
+
+    private async Task DuplicarAsync(Guid id)
+    {
+        await Servicio.DuplicarAsync(id, CancellationToken.None);
+        _inactivas = true;
+        _mensaje = "Copia creada (inactiva): edítela y actívela cuando esté lista.";
+        await CargarAsync();
+    }
+
+    private void AgregarSimulado(ProductoResumenDto? p)
+    {
+        if (p is not null && _cantidadSimulada > 0)
+        {
+            _simuladas.Add((p.Id, p.Nombre, _cantidadSimulada));
+        }
+
+        _productoSimulado = null;
+    }
+
+    private async Task SimularAsync()
+    {
+        _error = null;
+        try
+        {
+            _simulacion = await Servicio.SimularAsync(Datos(), _simuladas.Select(s => new LineaSimulacionDto(s.Id, s.Cantidad)).ToList(), _listaSimulada,
+                CancellationToken.None);
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

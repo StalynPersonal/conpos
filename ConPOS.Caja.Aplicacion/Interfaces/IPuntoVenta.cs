@@ -112,14 +112,28 @@ public sealed record LineaEnCurso(
     ResultadoPrecio Precio,
     decimal DescuentoPorcentaje,
     string? AutorizadoPor,
-    bool PrecioCotizado = false)
+    bool PrecioCotizado = false,
+    decimal? ImporteDetalle = null,
+    decimal DescuentoPromocion = 0,
+    Guid? PromocionId = null,
+    string? PromocionNombre = null,
+    decimal DescuentoFactura = 0,
+    decimal DescuentoCotizadoPorUnidad = 0)
 {
     public decimal Importe => Precio.Total;
-    public decimal Descuento => Montos.Redondear(Importe * DescuentoPorcentaje / 100m);
+
+    /// <summary>Descuento manual: el porcentaje se aplica sobre lo que queda después de la promoción (igual que LineaVenta).</summary>
+    public decimal DescuentoManual => Montos.Redondear((Importe - DescuentoPromocion) * DescuentoPorcentaje / 100m);
+
+    public decimal Descuento => DescuentoPromocion + DescuentoManual + Math.Min(DescuentoFactura, Importe - DescuentoPromocion - DescuentoManual);
     public decimal Total => Importe - Descuento;
+
+    /// <summary>Lo que queda tras la promoción de línea y el descuento manual (base de la promoción por monto de factura).</summary>
+    public decimal NetoSinFactura => Importe - DescuentoPromocion - DescuentoManual;
 }
 
-public sealed record TotalesVenta(decimal Subtotal, decimal Descuento, decimal Itbis, decimal Total, decimal Articulos);
+/// <param name="Ahorro">Lo que el cliente ahorra con promociones (de línea y de factura).</param>
+public sealed record TotalesVenta(decimal Subtotal, decimal Descuento, decimal Itbis, decimal Total, decimal Articulos, decimal Ahorro = 0);
 
 /// <summary>Venta en curso (el "carrito"). Es una sola por caja y sobrevive al cambiar de pantalla.</summary>
 public interface IVentaEnCurso
@@ -135,6 +149,11 @@ public interface IVentaEnCurso
     Guid? CotizacionId { get; }
 
     string? CotizacionNumero { get; }
+
+    /// <summary>Promoción por monto de factura aplicada a la venta (fase 15), si alguna.</summary>
+    Guid? PromocionFacturaId { get; }
+
+    string? PromocionFacturaNombre { get; }
     TotalesVenta Totales { get; }
     bool EstaVacia { get; }
 
@@ -166,6 +185,9 @@ public interface IVentaEnCurso
 public interface IPuntoVentaService
 {
     Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken);
+
+    /// <summary>D3: la línea (o alguna, si es toda la venta) ya tiene promoción: el descuento manual requiere supervisor.</summary>
+    bool DescuentoSobrePromocion(Guid? lineaId);
 
     Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken);
 

@@ -25,7 +25,8 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
                from lp in listas.DefaultIfEmpty()
                select new LineaVendidaFila(v.Fecha, v.NumeroCaja, v.Usuario, l.ProductoId, l.Codigo, l.Descripcion, c.Nombre,
                    lp == null ? null : lp.Nombre, l.Etiqueta, l.CantidadBase, l.BaseImponible, l.Itbis, l.Total,
-                   m == null ? 0m : m.CostoUnitario * l.CantidadBase))
+                   m == null ? 0m : m.CostoUnitario * l.CantidadBase,
+                   v.Id, l.DescuentoPromocion, l.PromocionNombre, l.DescuentoFactura, v.PromocionFacturaNombre))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<VentaFila>> VentasAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>

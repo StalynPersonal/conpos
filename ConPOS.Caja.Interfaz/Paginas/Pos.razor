@@ -108,9 +108,13 @@ else if (_listo)
                                             {
                                                 <span> · @etiqueta</span>
                                             }
+                                            @if (linea.PromocionNombre is { } oferta)
+                                            {
+                                                <span style="color:#15803D; font-weight:600"> · Oferta: @oferta@(linea.DescuentoPromocion > 0 ? $" (−{linea.DescuentoPromocion:N2})" : "")</span>
+                                            }
                                             @if (linea.DescuentoPorcentaje > 0)
                                             {
-                                                <span style="color:#C2410C"> · Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.Descuento.ToString("N2"))</span>
+                                                <span style="color:#C2410C"> · Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.DescuentoManual.ToString("N2"))</span>
                                             }
                                         </MudText>
                                     </td>
@@ -169,6 +173,17 @@ else if (_listo)
                         <MudText>@totales.Descuento.ToString("N2")</MudText>
                     </MudStack>
                     <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>ITBIS</MudText><MudText>@totales.Itbis.ToString("N2")</MudText></MudStack>
+                    @if (Venta.PromocionFacturaNombre is { } promocionFactura)
+                    {
+                        <MudText Typo="Typo.caption" Style="color:#15803D">Oferta en la factura: @promocionFactura</MudText>
+                    }
+                    @if (totales.Ahorro > 0)
+                    {
+                        <MudStack Row="true" Justify="Justify.SpaceBetween">
+                            <MudText Style="color:#15803D; font-weight:600">Usted ahorra</MudText>
+                            <MudText Style="color:#15803D; font-weight:600">RD$ @totales.Ahorro.ToString("N2")</MudText>
+                        </MudStack>
+                    }
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption">TOTAL</MudText>
                     <span class="pos-total">RD$ @totales.Total.ToString("N2")</span>

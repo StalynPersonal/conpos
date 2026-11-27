@@ -20,6 +20,9 @@ public interface IInventarioRepository
 
     Task<IReadOnlyDictionary<Guid, decimal>> ObtenerCantidadesAsync(Guid almacenId, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
 
+    /// <summary>Costo promedio de cada producto (el mayor entre los almacenes donde tiene existencia).</summary>
+    Task<IReadOnlyDictionary<Guid, decimal>> ObtenerCostosPromedioAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
+
     Task<bool> ExisteMovimientoAsync(Guid movimientoId, CancellationToken cancellationToken);
 
     void AgregarMovimiento(MovimientoInventario movimiento);

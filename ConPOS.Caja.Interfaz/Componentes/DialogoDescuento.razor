@@ -10,7 +10,7 @@
         <MudStack Spacing="3" Style="min-width: 380px;">
             @if (LineaId is not null)
             {
-                <MudRadioGroup T="bool" @bind-Value="_todaLaVenta">
+                <MudRadioGroup T="bool" @bind-Value="_todaLaVenta" @bind-Value:after="() => CambiarPorcentajeAsync(_porcentaje)">
                     <MudRadio Value="false" Color="Color.Primary">Solo: @Descripcion</MudRadio>
                     <MudRadio Value="true" Color="Color.Primary">Toda la venta</MudRadio>
                 </MudRadioGroup>
@@ -23,7 +23,7 @@
                              Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
             @if (_requierePin)
             {
-                <MudAlert Severity="Severity.Warning" Dense="true">Este descuento requiere la autorización de un supervisor.</MudAlert>
+                <MudAlert Severity="Severity.Warning" Dense="true">@(_sobrePromocion ? "El artículo ya tiene una oferta: el descuento se calcula sobre el precio rebajado y requiere la autorización de un supervisor." : "Este descuento requiere la autorización de un supervisor.")</MudAlert>
                 <MudTextField @bind-Value="_pin" Label="PIN del supervisor" Variant="Variant.Outlined" InputType="InputType.Password" OnKeyUp="AlPresionarTecla" />
             }
             <MudText Typo="Typo.caption">Escriba 0 para quitar el descuento.</MudText>
@@ -42,7 +42,7 @@
     [Parameter] public string? Descripcion { get; set; }
     [Parameter] public decimal PorcentajeActual { get; set; }
 
-    private bool _todaLaVenta, _requierePin, _aplicando;
+    private bool _todaLaVenta, _requierePin, _sobrePromocion, _aplicando;
     private decimal _porcentaje;
     private string? _pin, _error;
 
@@ -51,7 +51,8 @@
     private async Task CambiarPorcentajeAsync(decimal valor)
     {
         _porcentaje = valor;
-        _requierePin = await PuntoVenta.DescuentoRequiereAutorizacionAsync(valor, CancellationToken.None);
+        _sobrePromocion = valor > 0 && PuntoVenta.DescuentoSobrePromocion(_todaLaVenta ? null : LineaId);
+        _requierePin = _sobrePromocion || await PuntoVenta.DescuentoRequiereAutorizacionAsync(valor, CancellationToken.None);
     }
 
     private async Task AlPresionarTecla(KeyboardEventArgs e)

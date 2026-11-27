@@ -59,8 +59,9 @@ public static class EntidadesSincronizadas
     public const string Existencias = "existencias";
     public const string Clientes = "clientes";
     public const string CuentasCobrar = "cuentas-cobrar";
+    public const string Promociones = "promociones";
 
     /// <summary>Orden de aplicación: los padres antes que los hijos.</summary>
     public static IReadOnlyList<string> EnOrden { get; } =
-        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias, Clientes, CuentasCobrar];
+        [Unidades, Categorias, Marcas, ListasPrecio, Productos, Conversiones, Precios, Roles, Usuarios, Existencias, Clientes, CuentasCobrar, Promociones];
 }

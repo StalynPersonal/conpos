@@ -22,6 +22,7 @@ public sealed class PanelTests(ServidorPruebas servidor) : IClassFixture<Servido
     [InlineData("/admin/productos", "Productos y precios")]
     [InlineData("/admin/productos/nuevo", "Nuevo producto")]
     [InlineData("/admin/catalogos", "Catálogos")]
+    [InlineData("/admin/promociones", "Ofertas que las cajas aplican solas al vender")]
     [InlineData("/admin/inventario", "Existencias")]
     [InlineData("/admin/inventario/conteos", "Conteos físicos")]
     [InlineData("/admin/inventario/transferencias", "Transferencias entre almacenes")]

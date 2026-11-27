@@ -39,6 +39,7 @@ public sealed class ReportesService(
         new(TipoReporte.VentasPorCaja, Ventas, "Ventas por caja", "Cantidad de ventas, total, devoluciones y ticket promedio por caja."),
         new(TipoReporte.VentasPorListaPrecio, Ventas, "Detalle vs. mayor", "Ventas por lista de precios (detalle, mayorista...) y precio aplicado."),
         new(TipoReporte.VentasPorFormaPago, Ventas, "Ventas por forma de pago", "Efectivo (neto del cambio), tarjeta, transferencia, cheque y crédito."),
+        new(TipoReporte.Promociones, Ventas, "Promociones", "Por promoción: ventas, unidades, venta neta, descuento cedido, costo, ganancia y margen."),
         new(TipoReporte.ComprasPorSuplidor, Compras, "Compras por suplidor", "Recepciones por suplidor con ITBIS y retenciones, y su detalle."),
         new(TipoReporte.InventarioValorizado, Inventario, "Inventario valorizado", "Existencia y valor al costo promedio por producto.", UsaPeriodo: false, UsaAlmacen: true),
         new(TipoReporte.Reposicion, Inventario, "Stock mínimo y reposición", "Productos en o bajo su mínimo, y existencias negativas.", UsaPeriodo: false, UsaAlmacen: true),
@@ -77,6 +78,7 @@ public sealed class ReportesService(
             TipoReporte.VentasPorCaja => await VentasPorAsync(p, "Caja", v => $"Caja {v.NumeroCaja}", d => $"Caja {d.NumeroCaja}", cancellationToken),
             TipoReporte.VentasPorListaPrecio => await VentasPorListaAsync(p, cancellationToken),
             TipoReporte.VentasPorFormaPago => await VentasPorFormaPagoAsync(p, cancellationToken),
+            TipoReporte.Promociones => await PromocionesAsync(p, cancellationToken),
             TipoReporte.ComprasPorSuplidor => await ComprasPorSuplidorAsync(p, cancellationToken),
             TipoReporte.InventarioValorizado => await InventarioValorizadoAsync(solicitud.AlmacenId, cancellationToken),
             TipoReporte.Reposicion => await ReposicionAsync(solicitud.AlmacenId, cancellationToken),
@@ -291,6 +293,35 @@ public sealed class ReportesService(
                 ["Total", cobros.Sum(c => (int)c[1]!), cobros.Sum(c => (decimal)c[2]!)]),
             new SeccionReporte("Devoluciones", [new("Reembolso"), new("Devoluciones", TipoColumna.Entero), new("Monto", TipoColumna.Moneda)], reembolsos,
                 ["Total", devoluciones.Count, devoluciones.Sum(d => d.Total)]),
+        ];
+    }
+
+    /// <summary>
+    /// Lo vendido con cada promoción (fase 15). Las de línea cuentan sus líneas completas; las de factura, las líneas a las que
+    /// repartieron su descuento. El descuento cedido va con ITBIS (lo que el cliente dejó de pagar).
+    /// </summary>
+    private async Task<IReadOnlyList<SeccionReporte>> PromocionesAsync(Periodo p, CancellationToken cancellationToken)
+    {
+        var lineas = await consultas.LineasVendidasAsync(p.Desde, p.Hasta, cancellationToken);
+        var deLinea = lineas.Where(l => l.DescuentoPromocion > 0 && l.PromocionNombre is not null)
+            .GroupBy(l => l.PromocionNombre!)
+            .Select(g => (Nombre: g.Key, Tipo: "De línea", Lineas: g.ToList(), Descuento: g.Sum(l => l.DescuentoPromocion)));
+        var deFactura = lineas.Where(l => l.DescuentoFactura > 0 && l.PromocionFacturaNombre is not null)
+            .GroupBy(l => l.PromocionFacturaNombre!)
+            .Select(g => (Nombre: g.Key, Tipo: "Por factura", Lineas: g.ToList(), Descuento: g.Sum(l => l.DescuentoFactura)));
+        var filas = deLinea.Concat(deFactura).OrderByDescending(x => x.Descuento)
+            .Select(x => (IReadOnlyList<object?>)[x.Nombre, x.Tipo, x.Lineas.Select(l => l.VentaId).Distinct().Count(), x.Lineas.Sum(l => l.CantidadBase),
+                x.Descuento, .. Margen(x.Lineas.Sum(l => l.Venta), x.Lineas.Sum(l => l.Costo))])
+            .ToList();
+        var conPromocion = lineas.Where(l => l.DescuentoPromocion + l.DescuentoFactura > 0).ToList();
+        return
+        [
+            new SeccionReporte("Por promoción",
+                [new("Promoción"), new("Tipo"), new("Ventas", TipoColumna.Entero), new("Unidades", TipoColumna.Cantidad), new("Descuento cedido", TipoColumna.Moneda),
+                    .. ColumnasMargen],
+                filas,
+                ["Total", null, conPromocion.Select(l => l.VentaId).Distinct().Count(), conPromocion.Sum(l => l.CantidadBase),
+                    conPromocion.Sum(l => l.DescuentoPromocion + l.DescuentoFactura), .. Margen(conPromocion.Sum(l => l.Venta), conPromocion.Sum(l => l.Costo))]),
         ];
     }
 
