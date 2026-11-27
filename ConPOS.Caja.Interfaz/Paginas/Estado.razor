@@ -205,7 +205,7 @@ else
     };
 
     private ResumenFiscalCajaDto? _fiscal;
-    private static readonly TimeSpan DesfaseMaximo = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DesfaseMaximo = EstadoConexionDto.DesfaseMaximo;
     private EstadoConexionDto? _estado;
     private bool _buscando;
     private string? _mensajeActualizacion;

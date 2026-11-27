@@ -54,3 +54,14 @@
   - En los reportes: la primera sección, con la primera columna de texto o fecha y la primera de montos.
 - **Filtro por sucursal:** en el dashboard y en los reportes de ventas y cierres, con `ConsultasPorCajas` (las cajas de
   la sucursal). Lo central (compras, gastos, inventario) no se filtra: el inventario ya tiene su filtro por almacén.
+
+## Robustez
+- **Errores técnicos al sincronizar:** se aparta la operación con sus datos en lugar de detener la caja. Es mejor que
+  reintentar sin fin, porque un fallo determinista nunca se resuelve solo y bloquea todo lo que viene detrás.
+  - Las transitorias sí se reintentan.
+  - La caja vuelve a mandar sus rechazadas para enterarse del reproceso: no hace falta un endpoint nuevo, porque el
+    inbox idempotente ya responde "ya recibida".
+- **Reloj:** se bloquea con la última medición guardada, también sin conexión. Una caja que nunca vio al servidor no
+  se bloquea: no hay con qué comparar.
+- **Búsqueda del panel:** `pg_trgm` es una extensión de confianza de PostgreSQL (13 o más): la crea el dueño de la base
+  sin ser superusuario.

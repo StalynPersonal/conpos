@@ -60,6 +60,8 @@ internal sealed class ProductoConfiguracion : IEntityTypeConfiguration<Producto>
         builder.HasIndex(e => e.Codigo).IsUnique().HasFilter("eliminado = false");
         builder.HasIndex(e => e.CodigoBarras).IsUnique().HasFilter("codigo_barras IS NOT NULL AND eliminado = false");
         builder.HasIndex(e => e.Nombre);
+        builder.HasIndex(e => e.Nombre, "ix_productos_nombre_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        builder.HasIndex(e => e.Codigo, "ix_productos_codigo_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
 
         builder.HasOne<Categoria>().WithMany().HasForeignKey(e => e.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Marca>().WithMany().HasForeignKey(e => e.MarcaId).OnDelete(DeleteBehavior.Restrict);

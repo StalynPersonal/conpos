@@ -18,7 +18,8 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             ? ParametrosCajaDto.Predeterminados
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
                 p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
-                p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn);
+                p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn,
+                p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn);
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -50,6 +51,22 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.VigenciaCotizacionDias = parametros.VigenciaCotizacionDias;
         p.TopeCreditoSinConexion = parametros.TopeCreditoSinConexion;
         p.CertificadoHuella = Limpiar(parametros.CertificadoHuella)?.Replace(" ", string.Empty).ToUpperInvariant();
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RegistrarDesfaseAsync(TimeSpan desfase, DateTimeOffset medidoEn, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var p = await db.Parametros.FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
+        if (p is null)
+        {
+            var d = ParametrosCajaDto.Predeterminados;
+            p = new ParametrosLocales { FormatoPredeterminado = d.FormatoPredeterminado, ColumnasTicket = d.ColumnasTicket, AbrirGaveta = d.AbrirGaveta };
+            db.Parametros.Add(p);
+        }
+
+        p.DesfaseRelojSegundos = Math.Round(desfase.TotalSeconds, 1);
+        p.DesfaseMedidoEn = medidoEn;
         await db.SaveChangesAsync(cancellationToken);
     }
 

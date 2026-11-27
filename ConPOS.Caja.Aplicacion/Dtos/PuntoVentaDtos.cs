@@ -32,7 +32,9 @@ public sealed record ParametrosCajaDto(
     int VigenciaCotizacionDias = 15,
     decimal TopeCreditoSinConexion = 20_000m,
     bool PermitirExistenciaNegativa = true,
-    DateTimeOffset? ParametrosServidorEn = null)
+    DateTimeOffset? ParametrosServidorEn = null,
+    TimeSpan? DesfaseReloj = null,
+    DateTimeOffset? DesfaseMedidoEn = null)
 {
     /// <summary>El descuento máximo, la tolerancia y la existencia negativa vienen del servidor (panel > Configuración).</summary>
     public bool DelServidor => ParametrosServidorEn is not null;

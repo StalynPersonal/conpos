@@ -20,6 +20,7 @@ public sealed class PuntoVentaService(
     IMonitorConexion conexion,
     ISesionCaja sesion,
     IInventarioLocal inventario,
+    IGuardiaReloj guardiaReloj,
     TimeProvider reloj) : IPuntoVentaService
 {
     public async Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
@@ -146,6 +147,11 @@ public sealed class PuntoVentaService(
         if (await MotivoSinExistenciaAsync(cancellationToken) is { } sinExistencia)
         {
             return Resultado<VentaRegistradaDto>.Falla(sinExistencia);
+        }
+
+        if (await guardiaReloj.MotivoBloqueoAsync(cancellationToken) is { } relojDesfasado)
+        {
+            return Resultado<VentaRegistradaDto>.Falla(relojDesfasado);
         }
 
         // Venta a crédito (flujo 3.8): cliente registrado; fuera de límite, sin crédito o sin conexión por

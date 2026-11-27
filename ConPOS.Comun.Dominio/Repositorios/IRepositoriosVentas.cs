@@ -48,6 +48,9 @@ public interface ISincronizacionRepository
 
     Task<OperacionRecibida?> ObtenerOperacionAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Con seguimiento de cambios (para reprocesarla).</summary>
+    Task<OperacionRecibida?> ObtenerOperacionParaActualizarAsync(Guid id, CancellationToken cancellationToken);
+
     void AgregarOperacion(OperacionRecibida operacion);
 
     /// <summary>Entidades con ChangeVersion mayor que <paramref name="desde"/>, en orden de versión (incluye borradas).</summary>
@@ -57,6 +60,9 @@ public interface ISincronizacionRepository
 
     /// <summary>Operaciones rechazadas por caja.</summary>
     Task<IReadOnlyDictionary<Guid, int>> ContarRechazadasAsync(CancellationToken cancellationToken);
+
+    /// <summary>Las rechazadas (de negocio o técnicas), las más recientes primero.</summary>
+    Task<IReadOnlyList<OperacionRecibida>> ListarRechazadasAsync(int maximo, CancellationToken cancellationToken);
 
     /// <summary>Descarta lo que quedó en memoria de una operación fallida (la transacción ya se deshizo).</summary>
     void DescartarCambios();

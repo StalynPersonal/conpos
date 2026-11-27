@@ -88,4 +88,9 @@ public sealed class ParametrosLocales
     /// tres valores solo los cambia el servidor.
     /// </summary>
     public DateTimeOffset? ParametrosServidorEn { get; set; }
+
+    /// <summary>Último desfase medido contra el servidor (hora de la caja menos la del servidor), en segundos.</summary>
+    public double? DesfaseRelojSegundos { get; set; }
+
+    public DateTimeOffset? DesfaseMedidoEn { get; set; }
 }

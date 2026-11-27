@@ -63,7 +63,20 @@ public sealed class EstadoConexionServiceTests
         new("0.2.0", versionMinima, hora, "Pruebas");
 
     private static EstadoConexionService Crear(EstadoServidorResponse? respuesta, string versionLocal) =>
-        new(new ClienteFalso(respuesta), new InformacionFalsa(versionLocal), new RelojFijo(Ahora));
+        new(new ClienteFalso(respuesta), new InformacionFalsa(versionLocal), new ParametrosFalsos(), new RelojFijo(Ahora));
+
+    private sealed class ParametrosFalsos : IParametrosLocales
+    {
+        public Task<ConPOS.Caja.Aplicacion.Dtos.ParametrosCajaDto> ObtenerAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(ConPOS.Caja.Aplicacion.Dtos.ParametrosCajaDto.Predeterminados);
+
+        public Task GuardarAsync(ConPOS.Caja.Aplicacion.Dtos.ParametrosCajaDto parametros, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task RegistrarDesfaseAsync(TimeSpan desfase, DateTimeOffset medidoEn, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task AplicarDelServidorAsync(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+    }
 
     private sealed class ClienteFalso(EstadoServidorResponse? respuesta) : IClienteServidor
     {

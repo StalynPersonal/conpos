@@ -4,6 +4,8 @@
 @using ConPOS.Comun.Dominio.Terminales
 @inject ITerminalService Terminales
 @inject ILicenciaService Licencias
+@inject ISincronizacionService Sincronizacion
+@inject ISnackbar Avisos
 
 <PageTitle>Cajas · ConPOS</PageTitle>
 
@@ -134,7 +136,58 @@
     </MudSimpleTable>
 </MudPaper>
 
+@if (_rechazadas.Count > 0)
+{
+    <MudPaper Outlined="true" Class="pa-3 mt-4">
+        <MudText Typo="Typo.h6" Class="mb-1">Operaciones rechazadas</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            Las de negocio (por ejemplo, una venta que no cuadra) se corrigen en la caja. Las de <b>error técnico</b> quedaron apartadas con sus datos
+            para que la caja siga sincronizando: cuando se corrija la causa, pulse "Reprocesar". La caja se entera en su próxima sincronización.
+        </MudText>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead><tr><th>Caja</th><th>Consecutivo</th><th>Tipo</th><th>Fecha</th><th>Error</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _rechazadas)
+                {
+                    <tr>
+                        <td>Caja @r.NumeroCaja</td>
+                        <td>@r.Secuencia</td>
+                        <td>@r.Tipo</td>
+                        <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td style="color:@(r.ErrorTecnico ? "#B45309" : "#B91C1C")">@r.Error</td>
+                        <td>
+                            @if (r.ErrorTecnico)
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ReprocesarAsync(r)">Reprocesar</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
 @code {
+    private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
+
+    private async Task CargarRechazadasAsync() => _rechazadas = await Sincronizacion.ListarRechazadasAsync(200, CancellationToken.None);
+
+    private async Task ReprocesarAsync(OperacionRechazadaDto operacion)
+    {
+        try
+        {
+            await Sincronizacion.ReprocesarAsync(operacion.Id, CancellationToken.None);
+            Avisos.Add($"{operacion.Tipo} de la Caja {operacion.NumeroCaja} reprocesada.", Severity.Success);
+        }
+        catch (ConPOS.Comun.Dominio.Excepciones.DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarRechazadasAsync();
+    }
+
     private static string Hace(DateTimeOffset fecha)
     {
         var lapso = DateTimeOffset.UtcNow - fecha;
@@ -154,6 +207,7 @@
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
         _sucursalId = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
         await CargarAsync();
+        await CargarRechazadasAsync();
     }
 
     private async Task CargarAsync()

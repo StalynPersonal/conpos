@@ -25,6 +25,12 @@ public interface IAlmacenSincronizacion
     /// <summary>Operaciones pendientes (ni enviadas ni rechazadas) en orden de consecutivo, con sus datos.</summary>
     Task<IReadOnlyList<OperacionSyncRequest>> ObtenerPendientesAsync(int maximo, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Las rechazadas, con sus datos, para volver a preguntar por ellas: si en el servidor se reprocesaron (las apartadas
+    /// por un error técnico), responde "ya recibida" y dejan de estar rechazadas.
+    /// </summary>
+    Task<IReadOnlyList<OperacionSyncRequest>> ObtenerRechazadasAsync(int maximo, CancellationToken cancellationToken);
+
     /// <summary>Marca lo que confirmó el servidor. Solo lo confirmado deja de estar pendiente.</summary>
     Task MarcarResultadosAsync(IReadOnlyList<ResultadoOperacionSync> resultados, CancellationToken cancellationToken);
 

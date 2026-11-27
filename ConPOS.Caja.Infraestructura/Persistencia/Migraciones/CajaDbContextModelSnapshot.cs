@@ -305,6 +305,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("DescuentoMaximoSinAutorizacion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("DesfaseMedidoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("DesfaseRelojSegundos")
+                        .HasColumnType("REAL");
+
                     b.Property<long>("FondoSugerido")
                         .HasColumnType("INTEGER");
 

@@ -14,5 +14,8 @@ public sealed record EstadoConexionDto(
     TimeSpan? DesfaseReloj,
     DateTimeOffset VerificadoEn)
 {
+    /// <summary>Más que esto entre la hora de la caja y la del servidor: no se emiten comprobantes fiscales.</summary>
+    public static readonly TimeSpan DesfaseMaximo = TimeSpan.FromMinutes(5);
+
     public bool RelojDesfasado(TimeSpan maximo) => DesfaseReloj is { } desfase && desfase.Duration() > maximo;
 }

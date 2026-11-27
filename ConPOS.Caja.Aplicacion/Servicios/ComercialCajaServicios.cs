@@ -495,6 +495,7 @@ public sealed class CotizacionService(
 
 /// <summary>Devoluciones con nota de crédito E34 (flujo 3.11).</summary>
 public sealed class DevolucionService(
+    IGuardiaReloj guardiaReloj,
     IPosLocal pos,
     IConsultasServidor servidor,
     IComprobantesFiscales comprobantes,
@@ -533,6 +534,11 @@ public sealed class DevolucionService(
         if (turno is null || turno.UsuarioId != usuario.UsuarioId)
         {
             return Resultado<DevolucionRegistradaDto>.Falla("Abra su turno antes de registrar una devolución.");
+        }
+
+        if (await guardiaReloj.MotivoBloqueoAsync(cancellationToken) is { } relojDesfasado)
+        {
+            return Resultado<DevolucionRegistradaDto>.Falla(relojDesfasado);
         }
 
         if (string.IsNullOrWhiteSpace(motivo))

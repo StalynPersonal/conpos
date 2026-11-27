@@ -86,6 +86,9 @@ public interface IParametrosLocales
     /// <summary>Guarda la configuración de la caja. Si ya llegaron del servidor, no cambia los tres parámetros que fija él.</summary>
     Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken);
 
+    /// <summary>Guarda el desfase del reloj medido contra el servidor (vale también sin conexión, hasta la próxima medición).</summary>
+    Task RegistrarDesfaseAsync(TimeSpan desfase, DateTimeOffset medidoEn, CancellationToken cancellationToken);
+
     /// <summary>Aplica los parámetros que fija el servidor (en cada sincronización).</summary>
     Task AplicarDelServidorAsync(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken);
 }
@@ -227,6 +230,13 @@ public interface IVentasSuspendidasLocal
     Task<IReadOnlyList<VentaSuspendidaLocal>> ListarAsync(CancellationToken cancellationToken);
     Task<VentaSuspendidaLocal?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     Task EliminarAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <summary>Bloqueo de la emisión fiscal por reloj desfasado.</summary>
+public interface IGuardiaReloj
+{
+    /// <summary>El motivo, o null si se puede emitir.</summary>
+    Task<string?> MotivoBloqueoAsync(CancellationToken cancellationToken);
 }
 
 public interface IPuntoVentaService

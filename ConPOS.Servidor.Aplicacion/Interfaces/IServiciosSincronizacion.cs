@@ -19,6 +19,12 @@ public interface ISincronizacionService
     Task<IReadOnlyList<Existencia>> ObtenerCambiosExistenciasAsync(Guid terminalId, long desde, int limite, CancellationToken cancellationToken);
 
     Task RegistrarLatidoAsync(Guid terminalId, LatidoDto latido, CancellationToken cancellationToken);
+
+    /// <summary>Operaciones rechazadas de todas las cajas (panel > Cajas y sincronización).</summary>
+    Task<IReadOnlyList<OperacionRechazadaDto>> ListarRechazadasAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Vuelve a procesar una operación apartada por un error técnico, con los datos que mandó la caja.</summary>
+    Task<OperacionRechazadaDto> ReprocesarAsync(Guid operacionId, CancellationToken cancellationToken);
 }
 
 /// <summary>Notas de débito (E33) emitidas por el servidor desde el panel.</summary>

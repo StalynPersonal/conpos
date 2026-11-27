@@ -6,6 +6,7 @@ namespace ConPOS.Caja.Aplicacion.Servicios;
 public sealed class EstadoConexionService(
     IClienteServidor clienteServidor,
     IInformacionCaja informacionCaja,
+    IParametrosLocales parametros,
     TimeProvider reloj) : IEstadoConexionService
 {
     public async Task<EstadoConexionDto> VerificarAsync(CancellationToken cancellationToken)
@@ -17,6 +18,17 @@ public sealed class EstadoConexionService(
         if (estado is null)
         {
             return new EstadoConexionDto(false, versionLocal, null, false, null, ahora);
+        }
+
+        // La última medición queda guardada: si el reloj está desfasado, la caja no emite aunque luego pierda la conexión.
+        var desfase = ahora - estado.HoraServidor;
+        try
+        {
+            await parametros.RegistrarDesfaseAsync(desfase, ahora, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // Antes de crear la base local (primer arranque) no hay dónde guardarla.
         }
 
         return new EstadoConexionDto(

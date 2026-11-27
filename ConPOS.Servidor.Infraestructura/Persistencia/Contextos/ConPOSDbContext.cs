@@ -78,6 +78,9 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<long>(SecuenciaSincronizacion);
+
+        // Trigramas: la búsqueda por parte del nombre o del código (ILIKE '%...%') usa índice en catálogos grandes.
+        modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConPOSDbContext).Assembly);
     }
 }

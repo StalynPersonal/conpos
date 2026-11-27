@@ -68,8 +68,17 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             servicios.AddSingleton<IProveedorCertificados>(CertificadoServidor);
             servicios.RemoveAll<ICorreoSaliente>();
             servicios.AddSingleton<ICorreoSaliente>(Correos);
+
+            // Para simular un error técnico: el repositorio de movimientos de caja falla mientras FallaTecnicaEnMovimientos sea true.
+            var original = servicios.Single(d => d.ServiceType == typeof(ConPOS.Comun.Dominio.Repositorios.IMovimientoCajaRepository));
+            servicios.Remove(original);
+            servicios.AddScoped<ConPOS.Comun.Dominio.Repositorios.IMovimientoCajaRepository>(sp => new MovimientosFalibles(
+                (ConPOS.Comun.Dominio.Repositorios.IMovimientoCajaRepository)ActivatorUtilities.CreateInstance(sp, original.ImplementationType!), this));
         });
     }
+
+    /// <summary>Mientras sea true, guardar un movimiento de caja lanza un error técnico (no de negocio).</summary>
+    public bool FallaTecnicaEnMovimientos { get; set; }
 
     /// <summary>Correo saliente simulado: guarda lo que se habría enviado.</summary>
     public CorreoFalso Correos { get; } = new();
@@ -176,5 +185,22 @@ public sealed class CorreoFalso : ICorreoSaliente
         }
 
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Repositorio de movimientos de caja que falla a pedido (prueba de operaciones apartadas por error técnico).</summary>
+internal sealed class MovimientosFalibles(ConPOS.Comun.Dominio.Repositorios.IMovimientoCajaRepository real, ServidorPruebas servidor)
+    : ConPOS.Comun.Dominio.Repositorios.IMovimientoCajaRepository
+{
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => real.ExisteAsync(id, cancellationToken);
+
+    public void Agregar(ConPOS.Comun.Dominio.Turnos.MovimientoCaja movimiento)
+    {
+        if (servidor.FallaTecnicaEnMovimientos)
+        {
+            throw new InvalidOperationException("Falla técnica simulada al guardar el movimiento.");
+        }
+
+        real.Agregar(movimiento);
     }
 }

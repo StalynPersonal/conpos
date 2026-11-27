@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<IAutorizacionService, AutorizacionService>();
         services.AddScoped<ITurnoService, TurnoService>();
         services.AddScoped<IPuntoVentaService, PuntoVentaService>();
+        services.AddScoped<IGuardiaReloj, GuardiaReloj>();
         services.AddScoped<IVentasSuspendidasService, VentasSuspendidasService>();
         services.AddScoped<IServicioImpresion, ServicioImpresion>();
         services.AddScoped<IConsultasServidor, ConsultasServidor>();

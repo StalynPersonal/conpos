@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
@@ -41,6 +42,8 @@ public sealed class SincronizacionService(
     MotorInventario motor,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
+    IUsuarioActual usuarioActual,
+    Microsoft.Extensions.Logging.ILogger<SincronizacionService> logger,
     TimeProvider reloj) : ISincronizacionService
 {
     public const int LimiteMaximo = 1000;
@@ -89,10 +92,76 @@ public sealed class SincronizacionService(
                 await RegistrarRechazoAsync(terminalId, operacion, ex.Message, cancellationToken);
                 resultados.Add(new ResultadoOperacionDto(operacion.Id, EstadosOperacion.Rechazada, ex.Message));
             }
+            catch (Exception ex) when (ex is not OperationCanceledException && !EsTransitorio(ex))
+            {
+                // Error técnico (un fallo del programa o un dato que la base no acepta): se aparta con sus datos para
+                // reprocesarla desde el panel, y la caja sigue con las demás. Un error transitorio de la base (caída,
+                // tiempo de espera) no llega aquí: corta el lote y la caja reintenta todo después.
+                sincronizacion.DescartarCambios();
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, ex, "Error técnico al procesar la operación {Tipo} {Id} de la caja {Caja}", operacion.Tipo, operacion.Id, terminal.Numero);
+                var error = $"Error técnico: {ex.GetBaseException().Message}";
+                await RegistrarRechazoAsync(terminalId, operacion, error, cancellationToken, JsonSerializer.Serialize(operacion));
+                resultados.Add(new ResultadoOperacionDto(operacion.Id, EstadosOperacion.Rechazada, error));
+            }
         }
 
         return resultados;
     }
+
+    /// <summary>Caída o tiempo de espera de la base o de la red: conviene reintentar, no apartar la operación.</summary>
+    public static bool EsTransitorio(Exception ex)
+    {
+        for (Exception? actual = ex; actual is not null; actual = actual.InnerException)
+        {
+            if (actual is TimeoutException or System.Net.Sockets.SocketException or System.Data.Common.DbException { IsTransient: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public async Task<IReadOnlyList<OperacionRechazadaDto>> ListarRechazadasAsync(int maximo, CancellationToken cancellationToken)
+    {
+        var numeros = (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
+        return (await sincronizacion.ListarRechazadasAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
+            .Select(o => Mapear(o, numeros.GetValueOrDefault(o.TerminalId))).ToList();
+    }
+
+    public async Task<OperacionRechazadaDto> ReprocesarAsync(Guid operacionId, CancellationToken cancellationToken)
+    {
+        var usuario = (await usuarioActual.ObtenerAsync(cancellationToken)).Usuario ?? "sistema";
+        try
+        {
+            return await transaccion.EjecutarAsync(async ct =>
+            {
+                await sincronizacion.BloquearAsync(ct);
+                var registro = await sincronizacion.ObtenerOperacionParaActualizarAsync(operacionId, ct) ?? throw new DominioException("La operación no existe.");
+                if (!registro.ErrorTecnico || registro.Estado != EstadoOperacionRecibida.Rechazada || registro.Datos is null)
+                {
+                    throw new DominioException("Solo se reprocesa una operación apartada por un error técnico.");
+                }
+
+                var operacion = JsonSerializer.Deserialize<OperacionEntranteDto>(registro.Datos)
+                    ?? throw new DominioException("Los datos guardados de la operación están dañados.");
+                var terminal = await terminales.ObtenerPorIdAsync(registro.TerminalId, ct) ?? throw new DominioException("La caja no existe.");
+                var almacen = await almacenes.ObtenerPrincipalAsync(terminal.SucursalId, ct)
+                    ?? throw new DominioException("La sucursal de la caja no tiene almacén principal.");
+                var entidadId = await ProcesarAsync(operacion, terminal, almacen.Id, ct);
+                registro.MarcarReprocesada(entidadId, reloj.GetUtcNow(), usuario);
+                return Mapear(registro, terminal.Numero);
+            }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not DominioException and not OperationCanceledException)
+        {
+            sincronizacion.DescartarCambios();
+            throw new DominioException($"Volvió a fallar: {ex.GetBaseException().Message}");
+        }
+    }
+
+    private static OperacionRechazadaDto Mapear(OperacionRecibida o, int numeroCaja) => new(
+        o.Id, numeroCaja, o.Secuencia, o.Tipo, o.FechaOperacion, o.RecibidaEn, o.Error, o.ErrorTecnico, o.ReprocesadaEn is not null);
 
     public async Task<IReadOnlyList<T>> ObtenerCambiosAsync<T>(Guid terminalId, long desde, int limite, CancellationToken cancellationToken)
         where T : EntidadSincronizable
@@ -600,7 +669,8 @@ public sealed class SincronizacionService(
         }
     }
 
-    private async Task RegistrarRechazoAsync(Guid terminalId, OperacionEntranteDto operacion, string error, CancellationToken cancellationToken)
+    private async Task RegistrarRechazoAsync(
+        Guid terminalId, OperacionEntranteDto operacion, string error, CancellationToken cancellationToken, string? datosTecnicos = null)
     {
         await transaccion.EjecutarAsync(async ct =>
         {
@@ -610,8 +680,10 @@ public sealed class SincronizacionService(
                 var entidadId = operacion.Venta?.Id ?? operacion.Turno?.Id ?? operacion.MovimientoCaja?.Id ?? operacion.Abono?.Id
                     ?? operacion.Cotizacion?.Id ?? operacion.Devolucion?.Id ?? operacion.Conduce?.Id ?? operacion.AnulacionCotizacion?.CotizacionId
                     ?? operacion.ClienteNuevo?.Id ?? Guid.Empty;
-                sincronizacion.AgregarOperacion(OperacionRecibida.Rechazada(
-                    operacion.Id, terminalId, operacion.Secuencia, operacion.Tipo, entidadId, operacion.Fecha, reloj.GetUtcNow(), error));
+                sincronizacion.AgregarOperacion(datosTecnicos is null
+                    ? OperacionRecibida.Rechazada(operacion.Id, terminalId, operacion.Secuencia, operacion.Tipo, entidadId, operacion.Fecha, reloj.GetUtcNow(), error)
+                    : OperacionRecibida.Apartada(operacion.Id, terminalId, operacion.Secuencia, operacion.Tipo, entidadId, operacion.Fecha, reloj.GetUtcNow(), error,
+                        datosTecnicos));
                 var terminal = await terminales.ObtenerPorIdAsync(terminalId, ct);
                 terminal?.RegistrarSecuencia(operacion.Secuencia);
             }

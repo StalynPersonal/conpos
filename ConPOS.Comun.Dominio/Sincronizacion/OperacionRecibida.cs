@@ -44,6 +44,45 @@ public sealed class OperacionRecibida : BaseEntity, INoAuditable
     public EstadoOperacionRecibida Estado { get; private set; }
     public string? Error { get; private set; }
 
+    /// <summary>La rechazó un error técnico (no una regla de negocio): se guardó con sus datos para reprocesarla.</summary>
+    public bool ErrorTecnico { get; private set; }
+
+    /// <summary>La operación tal como llegó de la caja (JSON), solo en las apartadas por error técnico.</summary>
+    public string? Datos { get; private set; }
+
+    public DateTimeOffset? ReprocesadaEn { get; private set; }
+    public string? ReprocesadaPor { get; private set; }
+
+    /// <summary>
+    /// Error técnico: la operación queda apartada (para la caja, rechazada) y la sincronización sigue con las demás. Cuando
+    /// se corrige la causa, se reprocesa desde el panel.
+    /// </summary>
+    public static OperacionRecibida Apartada(
+        Guid id, Guid terminalId, long secuencia, string tipo, Guid entidadId, DateTimeOffset fecha, DateTimeOffset ahora, string error, string datos)
+    {
+        var operacion = Rechazada(id, terminalId, secuencia, tipo, entidadId, fecha, ahora, error);
+        operacion.ErrorTecnico = true;
+        operacion.Datos = datos;
+        return operacion;
+    }
+
+    /// <summary>Se reprocesó con éxito: la caja la recibe como "ya recibida" la próxima vez que pregunte.</summary>
+    public void MarcarReprocesada(Guid entidadId, DateTimeOffset ahora, string usuario)
+    {
+        if (!ErrorTecnico || Estado != EstadoOperacionRecibida.Rechazada)
+        {
+            throw new Excepciones.DominioException("Solo se reprocesa una operación apartada por un error técnico.");
+        }
+
+        EntidadId = entidadId;
+        Estado = EstadoOperacionRecibida.Procesada;
+        ReprocesadaEn = ahora;
+        ReprocesadaPor = usuario;
+    }
+
+    /// <summary>El reintento volvió a fallar.</summary>
+    public void RegistrarFallo(string error) => Error = error.Length > 500 ? error[..500] : error;
+
     public static OperacionRecibida Procesada(Guid id, Guid terminalId, long secuencia, string tipo, Guid entidadId, DateTimeOffset fecha, DateTimeOffset ahora) =>
         new(id)
         {

@@ -79,6 +79,9 @@ internal sealed class SincronizacionRepository(ConPOSDbContext db) : ISincroniza
     public Task<OperacionRecibida?> ObtenerOperacionAsync(Guid id, CancellationToken cancellationToken) =>
         db.OperacionesRecibidas.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 
+    public Task<OperacionRecibida?> ObtenerOperacionParaActualizarAsync(Guid id, CancellationToken cancellationToken) =>
+        db.OperacionesRecibidas.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public void AgregarOperacion(OperacionRecibida operacion) => db.OperacionesRecibidas.Add(operacion);
 
     public async Task<IReadOnlyList<T>> CambiosAsync<T>(long desde, int limite, CancellationToken cancellationToken) where T : EntidadSincronizable =>
@@ -94,6 +97,10 @@ internal sealed class SincronizacionRepository(ConPOSDbContext db) : ISincroniza
             .OrderBy(e => e.ChangeVersion)
             .Take(limite)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OperacionRecibida>> ListarRechazadasAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.OperacionesRecibidas.AsNoTracking().Where(o => o.Estado == EstadoOperacionRecibida.Rechazada)
+            .OrderByDescending(o => o.RecibidaEn).Take(maximo).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, int>> ContarRechazadasAsync(CancellationToken cancellationToken) =>
         await db.OperacionesRecibidas.AsNoTracking()

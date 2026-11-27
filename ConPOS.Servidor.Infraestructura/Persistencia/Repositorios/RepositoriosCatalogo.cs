@@ -75,12 +75,22 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
         if (!string.IsNullOrWhiteSpace(filtro.Texto))
         {
             var texto = filtro.Texto.Trim();
-            var patron = $"%{EscaparLike(texto)}%";
-            consulta = consulta.Where(p =>
-                EF.Functions.ILike(p.Nombre, patron, "\\")
-                || EF.Functions.ILike(p.Codigo, patron, "\\")
-                || p.CodigoBarras == texto
+
+            // Código o código de barras exacto (lo que manda el lector): por índice, y si existe es la respuesta.
+            var codigo = texto.ToUpperInvariant();
+            var exactos = consulta.Where(p => p.Codigo == codigo || p.CodigoBarras == texto
                 || p.Conversiones.Any(c => c.CodigoBarras == texto && !c.Eliminado));
+            if (!texto.Contains(' ') && await exactos.AnyAsync(cancellationToken))
+            {
+                consulta = exactos;
+            }
+            else
+            {
+                var patron = $"%{EscaparLike(texto)}%";
+                consulta = consulta.Where(p =>
+                    EF.Functions.ILike(p.Nombre, patron, "\\")
+                    || EF.Functions.ILike(p.Codigo, patron, "\\"));
+            }
         }
 
         var total = await consulta.CountAsync(cancellationToken);

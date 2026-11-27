@@ -213,6 +213,7 @@ public sealed class SincronizacionService(
             var lote = await almacen.ObtenerPendientesAsync(LoteSubida, cancellationToken);
             if (lote.Count == 0)
             {
+                await ConsultarRechazadasAsync(cancellationToken);
                 return (enviadas, rechazadas);
             }
 
@@ -228,6 +229,22 @@ public sealed class SincronizacionService(
                 throw new ErrorSincronizacion("El servidor no confirmó todas las operaciones enviadas; se reintentará.");
             }
         }
+    }
+
+    /// <summary>
+    /// Vuelve a mandar las rechazadas (un lote por sincronización). El servidor responde "ya recibida" las que reprocesó
+    /// desde el panel; las demás siguen rechazadas y no cuentan como un fallo nuevo.
+    /// </summary>
+    private async Task ConsultarRechazadasAsync(CancellationToken cancellationToken)
+    {
+        var rechazadas = await almacen.ObtenerRechazadasAsync(LoteSubida, cancellationToken);
+        if (rechazadas.Count == 0)
+        {
+            return;
+        }
+
+        var respuesta = await LlamarAsync(token => cliente.EnviarOperacionesAsync(token, new EnviarOperacionesRequest(rechazadas), cancellationToken), cancellationToken);
+        await almacen.MarcarResultadosAsync(respuesta.Resultados, cancellationToken);
     }
 
     private Task<int> BajarAsync(string entidad, CancellationToken cancellationToken) => entidad switch

@@ -84,6 +84,11 @@ public sealed record LatidoDto(
 
 public sealed record VentasPorCajaDto(int NumeroCaja, int Cantidad, decimal Total);
 
+/// <param name="ErrorTecnico">Apartada por un error técnico: se puede reprocesar.</param>
+public sealed record OperacionRechazadaDto(
+    Guid Id, int NumeroCaja, long Secuencia, string Tipo, DateTimeOffset Fecha, DateTimeOffset RecibidaEn, string? Error, bool ErrorTecnico,
+    bool Reprocesada);
+
 public sealed record VentasDiaDto(DateOnly Dia, int Cantidad, decimal Total);
 
 public sealed record ResumenVentasDto(int Cantidad, decimal Total, IReadOnlyList<VentasPorCajaDto> PorCaja);

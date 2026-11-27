@@ -21,6 +21,7 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                 .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.HasSequence("sync_version");
@@ -556,6 +557,18 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("UnidadBaseId")
                         .HasDatabaseName("ix_productos_unidad_base_id");
+
+                    b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm")
+                        .HasDatabaseName("ix_productos_codigo1");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm")
+                        .HasDatabaseName("ix_productos_nombre");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("productos", (string)null);
                 });
@@ -3456,6 +3469,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Datos")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos");
+
                     b.Property<Guid>("EntidadId")
                         .HasColumnType("uuid")
                         .HasColumnName("entidad_id");
@@ -3464,6 +3481,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("error");
+
+                    b.Property<bool>("ErrorTecnico")
+                        .HasColumnType("boolean")
+                        .HasColumnName("error_tecnico");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -3478,6 +3499,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("RecibidaEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("recibida_en");
+
+                    b.Property<DateTimeOffset?>("ReprocesadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reprocesada_en");
+
+                    b.Property<string>("ReprocesadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reprocesada_por");
 
                     b.Property<long>("Secuencia")
                         .HasColumnType("bigint")

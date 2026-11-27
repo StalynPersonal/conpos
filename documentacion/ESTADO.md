@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (funciones pendientes, tanda 4) · versión **1.0.0**
+Última actualización: 27/11/2026 (robustez) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -45,10 +45,8 @@ en fases posteriores se quitó.
 - **Certificado de firma de código del proveedor** (recomendado): sin él, Windows SmartScreen advierte al instalar.
 
 ### Robustez
-- Una operación de caja que falla en el servidor con un error técnico (no de negocio) detiene la sincronización de
-  esa caja hasta corregirlo (ADR 0016). Conviene apartarla como rechazada para que no frene las demás.
-- Bloquear la emisión cuando el reloj de la caja está muy desfasado. Hoy solo se alerta en la pantalla Estado.
-- Pruebas de carga con decenas de cajas. Búsqueda del panel con 50,000 productos.
+- Resuelta (ver "Robustez — qué quedó hecho"). Las pruebas de carga se hicieron con 20 cajas en este equipo; con más
+  cajas o en el servidor del cliente conviene medir otra vez (`CargaCajasTests`, `RendimientoPanelTests`).
 
 ### Funciones
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
@@ -60,6 +58,29 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Robustez — qué quedó hecho (27/11/2026)
+- **Error técnico al sincronizar:**
+  - Una operación que falla en el servidor por algo que no es una regla de negocio (un fallo del programa o un dato
+    que la base no acepta) queda **apartada**: rechazada para la caja, con sus datos en JSON
+    (`operaciones_recibidas.datos`). La caja sigue con las demás.
+  - Un error transitorio (caída o tiempo de espera de la base o de la red, `DbException.IsTransient`) no aparta nada:
+    corta el lote y se reintenta.
+  - En el panel (Cajas y sincronización), la lista de rechazadas y el botón "Reprocesar" para las técnicas.
+  - La caja vuelve a mandar sus rechazadas en cada sincronización, sin contarlas como un fallo nuevo. Si se
+    reprocesaron, el servidor responde "ya recibida" y la caja las da por enviadas, con sus movimientos de inventario.
+- **Reloj desfasado:** la caja guarda el desfase medido contra el servidor cada vez que lo ve. Si pasa de 5 minutos, no
+  cobra ventas ni registra devoluciones (no emite e-CF), aunque luego pierda la conexión, hasta que una sincronización lo
+  mida bien. Cotizaciones y abonos siguen.
+- **Carga:**
+  - 20 cajas reales venden 200 ventas sin conexión y sincronizan a la vez: 3.5 s (unas 56 ventas por segundo), sin
+    duplicados, con e-NCF únicos y la existencia cuadrada.
+  - Búsqueda del panel con 50,000 productos: código o barras exacto en unos 50 ms (antes 220 ms); texto en 140 a 170 ms.
+    Mejoras: primero se busca el código exacto por índice, e índices de trigramas (`pg_trgm`) en nombre y código.
+- **Migraciones:** servidor `Robustez` (columnas de reproceso, extensión `pg_trgm` e índices) y caja `RelojDesfasado`.
+  Aplicadas en el PostgreSQL y la SQLite reales.
+- **Verificación:** `dotnet test ConPOS.slnx`, **403 pruebas en verde** (`RobustezCajaServidorTests`, `CargaCajasTests`,
+  `RendimientoPanelTests`).
 
 ## Funciones pendientes, tanda 4 (panel) — qué quedó hecho (27/11/2026)
 - **Importar productos desde Excel:**

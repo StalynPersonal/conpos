@@ -149,6 +149,8 @@ internal sealed class OperacionRecibidaConfiguracion : IEntityTypeConfiguration<
         builder.Property(e => e.Tipo).HasMaxLength(30).IsRequired();
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Error).HasMaxLength(500);
+        builder.Property(e => e.Datos).HasColumnType("jsonb");
+        builder.Property(e => e.ReprocesadaPor).HasMaxLength(100);
         builder.HasIndex(e => new { e.TerminalId, e.Secuencia });
         builder.HasIndex(e => e.Estado);
         builder.HasOne<Terminal>().WithMany().HasForeignKey(e => e.TerminalId).OnDelete(DeleteBehavior.Restrict);

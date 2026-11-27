@@ -7,6 +7,7 @@
 @inject IParametrosLocales Parametros
 @inject IPuntoVentaService PuntoVenta
 @inject IVentasSuspendidasService Suspendidas
+@inject IGuardiaReloj GuardiaReloj
 @inject ISesionCaja Sesion
 @inject IDialogService Dialogos
 @inject ISnackbar Avisos
@@ -441,6 +442,12 @@ else if (_listo)
         if (await PuntoVenta.MotivoSinExistenciaAsync(CancellationToken.None) is { } sinExistencia)
         {
             Avisos.Add(sinExistencia, Severity.Error);
+            return;
+        }
+
+        if (await GuardiaReloj.MotivoBloqueoAsync(CancellationToken.None) is { } relojDesfasado)
+        {
+            Avisos.Add(relojDesfasado, Severity.Error);
             return;
         }
 

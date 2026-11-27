@@ -933,6 +933,31 @@ con fondo 500.00.
        "Sucursal Sucursal Norte". El Excel y el PDF respetan el filtro.
 
 
+16.16 Reloj de la caja (opcional: cambiar la hora de Windows pide permisos de
+     administrador)
+     - Adelante 10 minutos el reloj de Windows del equipo de la caja y
+       sincronice.
+       Debería ver: en Estado, el desfase en amarillo.
+     - Agregue un producto > F12.
+       Debería ver: "El reloj de esta caja está 10 minuto(s) adelantado
+       respecto al servidor: no se emiten comprobantes fiscales...". Tampoco
+       deja registrar una devolución. Las cotizaciones y los abonos sí,
+       porque no emiten comprobante.
+     - El bloqueo se mantiene aunque la caja pierda la conexión: vale la
+       última medición.
+     - Vuelva el reloj a la hora correcta y sincronice.
+       Debería ver: ya cobra.
+
+16.17 Operaciones rechazadas (panel > Cajas y sincronización)
+     Si alguna operación de una caja se rechazó, abajo aparece la lista
+     "Operaciones rechazadas", con la caja, el tipo y el error:
+       - Las de negocio (en rojo) se corrigen en la caja.
+       - Las de "Error técnico" (en ámbar) quedaron apartadas con sus datos:
+         la caja siguió sincronizando las demás. Cuando se corrija la causa,
+         "Reprocesar" las vuelve a procesar y la caja se entera en su próxima
+         sincronización.
+     En una prueba normal la lista no aparece: es lo esperado.
+
 --------------------------------------------------------------------------------
  17. RESPALDOS
 --------------------------------------------------------------------------------

@@ -23,11 +23,17 @@ namespace ConPOS.Caja.Infraestructura.Persistencia;
 /// </summary>
 internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fabrica, TimeProvider reloj) : IAlmacenSincronizacion
 {
-    public async Task<IReadOnlyList<OperacionSyncRequest>> ObtenerPendientesAsync(int maximo, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<OperacionSyncRequest>> ObtenerPendientesAsync(int maximo, CancellationToken cancellationToken) =>
+        ArmarAsync(rechazadas: false, maximo, cancellationToken);
+
+    public Task<IReadOnlyList<OperacionSyncRequest>> ObtenerRechazadasAsync(int maximo, CancellationToken cancellationToken) =>
+        ArmarAsync(rechazadas: true, maximo, cancellationToken);
+
+    private async Task<IReadOnlyList<OperacionSyncRequest>> ArmarAsync(bool rechazadas, int maximo, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var operaciones = await db.OperacionesPendientes.AsNoTracking()
-            .Where(o => !o.Enviada && !o.Rechazada)
+            .Where(o => !o.Enviada && o.Rechazada == rechazadas)
             .OrderBy(o => o.Secuencia)
             .Take(maximo)
             .ToListAsync(cancellationToken);
@@ -90,6 +96,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             {
                 operacion.Enviada = true;
                 operacion.EnviadaEn = ahora;
+                operacion.Rechazada = false;   // una apartada por error técnico que el servidor ya reprocesó
+                operacion.Error = null;
                 if (operacion.Tipo == OperacionPendiente.Venta)
                 {
                     ventasConfirmadas.Add(operacion.EntidadId);
