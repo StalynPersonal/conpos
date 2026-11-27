@@ -78,6 +78,9 @@ public sealed class ClienteServidorHttp(HttpClient http, IUbicacionServidor ubic
     public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
         ConTokenAsync<string>(HttpMethod.Post, RutasApi.Latido, token, latido, cancellationToken, sinCuerpo: true);
 
+    public Task<ResultadoServidor<ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(string token, CancellationToken cancellationToken) =>
+        ConTokenAsync<ConfiguracionTerminalResponse>(HttpMethod.Get, RutasApi.ConfiguracionTerminal, token, null, cancellationToken);
+
     public Task<ResultadoServidor<SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
         ConTokenAsync<SecuenciasCajaResponse>(HttpMethod.Get, RutasApi.Secuencias, token, null, cancellationToken);
 

@@ -30,8 +30,13 @@ public sealed record ParametrosCajaDto(
     decimal FondoSugerido,
     string? CertificadoHuella = null,
     int VigenciaCotizacionDias = 15,
-    decimal TopeCreditoSinConexion = 20_000m)
+    decimal TopeCreditoSinConexion = 20_000m,
+    bool PermitirExistenciaNegativa = true,
+    DateTimeOffset? ParametrosServidorEn = null)
 {
+    /// <summary>El descuento máximo, la tolerancia y la existencia negativa vienen del servidor (panel > Configuración).</summary>
+    public bool DelServidor => ParametrosServidorEn is not null;
+
     public static ParametrosCajaDto Predeterminados { get; } = new(
         FormatoImpresion.NoImprimir, null, null, 42, true, null, 10m, 50m, 0m);
 }

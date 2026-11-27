@@ -21,6 +21,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var listaDetalle = await ListaPredeterminadaAsync(db, cancellationToken);
         var patron = $"%{limpio.Replace("%", "").Replace("_", "")}%";
+        var patronPlano = FuncionesSqlite.Plano(patron);
         var activos = db.Productos.AsNoTracking().Where(p => p.Activo && !p.Eliminado);
 
         // Código de barras exacto (lo que manda el lector), por índice: si existe, es la respuesta.
@@ -29,7 +30,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         var exactos = activos.Where(p => p.CodigoBarras == limpio || porConversion.Contains(p.Id));
         var consulta = await exactos.AnyAsync(cancellationToken)
             ? exactos
-            : activos.Where(p => EF.Functions.Like(p.Nombre, patron) || EF.Functions.Like(p.Codigo, patron));
+            : activos.Where(p => EF.Functions.Like(FuncionesSqlite.Plano(p.Nombre), patronPlano) || EF.Functions.Like(p.Codigo, patron));
 
         // Se ordena por una expresión (Nombre || '') a propósito: con "ORDER BY Nombre ... LIMIT" SQLite recorre el índice de
         // Nombre y va a la tabla fila por fila para evaluar el LIKE (≈90 ms con 50,000 productos). Así recorre la tabla una

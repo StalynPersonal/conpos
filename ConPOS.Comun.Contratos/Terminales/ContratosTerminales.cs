@@ -26,7 +26,11 @@ public sealed record ConfiguracionTerminalResponse(
     int NumeroCaja,
     Guid AlmacenId,
     IReadOnlyList<RolCajaResponse> Roles,
-    IReadOnlyList<UsuarioCajaResponse> Usuarios);
+    IReadOnlyList<UsuarioCajaResponse> Usuarios,
+    ParametrosCajaResponse? Parametros = null);
+
+/// <summary>Parámetros de operación que fija el servidor para todas las cajas (panel > Configuración).</summary>
+public sealed record ParametrosCajaResponse(decimal DescuentoMaximoSinAutorizacion, decimal ToleranciaCierre, bool PermitirExistenciaNegativa);
 
 public sealed record EmpresaResponse(
     string Nombre,

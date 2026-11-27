@@ -74,7 +74,8 @@ public sealed record ProductoDetalleDto(
     IReadOnlyList<PrecioDto> Precios,
     bool EsKit = false,
     IReadOnlyList<ComponenteDetalleDto>? Componentes = null,
-    decimal? DisponibleKit = null);
+    decimal? DisponibleKit = null,
+    decimal? CostoPromedio = null);
 
 public sealed record SimularPrecioDto(Guid ProductoId, decimal Cantidad, Guid UnidadId, Guid? ListaClienteId);
 

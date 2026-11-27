@@ -85,6 +85,10 @@ public sealed class SincronizacionService(
                 recibidos += await BajarAsync(entidad, cancellationToken);
             }
 
+            // Datos de la empresa y la sucursal, y parámetros que fija el servidor (cambian desde el panel).
+            var configuracion = await LlamarAsync(token => cliente.ObtenerConfiguracionAsync(token, cancellationToken), cancellationToken);
+            await almacenLocal.ActualizarConfiguracionAsync(configuracion, cancellationToken);
+
             await VerificarSesionAsync(cancellationToken);
             secuenciasRecibidas = await AsignarSecuenciasAsync(avisos, cancellationToken);
             comprobantesEnviados = await SincronizarComprobantesAsync(avisos, cancellationToken);

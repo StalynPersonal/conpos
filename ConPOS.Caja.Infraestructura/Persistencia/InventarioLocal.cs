@@ -17,6 +17,44 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
         return (await CalcularAsync(db, almacenId, [productoId], cancellationToken))[productoId];
     }
 
+    public async Task<IReadOnlyList<FaltanteExistenciaDto>> FaltantesAsync(
+        IReadOnlyList<(Guid ProductoId, decimal CantidadBase)> lineas, CancellationToken cancellationToken)
+    {
+        if (lineas.Count == 0)
+        {
+            return [];
+        }
+
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var almacenId = await AlmacenDeLaCajaAsync(db, cancellationToken);
+        var arbol = await ArbolKitsAsync(db, lineas.Select(l => l.ProductoId).ToList(), cancellationToken);
+
+        var requerido = new Dictionary<Guid, decimal>();
+        foreach (var (productoId, cantidad) in lineas)
+        {
+            var hojas = arbol.ContainsKey(productoId) ? InventarioKits.Expandir(productoId, cantidad, arbol) : new Dictionary<Guid, decimal> { [productoId] = cantidad };
+            foreach (var (hoja, c) in hojas)
+            {
+                requerido[hoja] = requerido.GetValueOrDefault(hoja) + c;
+            }
+        }
+
+        var existencias = await CalcularSimplesAsync(db, almacenId, requerido.Keys.ToList(), cancellationToken);
+        var faltan = requerido.Where(r => r.Value > existencias[r.Key].CantidadEstimada).ToList();
+        if (faltan.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = faltan.Select(f => f.Key).ToList();
+        var nombres = await db.Productos.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => new { p.Codigo, p.Nombre }, cancellationToken);
+        return faltan
+            .Select(f => new FaltanteExistenciaDto(f.Key, nombres.GetValueOrDefault(f.Key)?.Codigo ?? "?", nombres.GetValueOrDefault(f.Key)?.Nombre ?? "?",
+                f.Value, existencias[f.Key].CantidadEstimada))
+            .OrderBy(f => f.Codigo)
+            .ToList();
+    }
+
     public async Task RegistrarMovimientoAsync(MovimientoLocalDto movimiento, CancellationToken cancellationToken)
     {
         if (movimiento.Cantidad <= 0)

@@ -10,7 +10,7 @@ reportes, promociones y kits).
 En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
 anote el paso: es un posible error.
 
-Tiempo estimado: 2 horas y media la primera vez.
+Tiempo estimado: 3 horas la primera vez.
 
 Contenido
   0. Antes de empezar
@@ -29,8 +29,9 @@ Contenido
  13. Reportes
  14. Promociones y kits
  15. Otras funciones (dashboard, conteos, transferencias, crédito, usuarios)
- 16. Respaldos
- 17. Empezar de cero
+ 16. Configuración central y funciones adicionales
+ 17. Respaldos
+ 18. Empezar de cero
 
 
 --------------------------------------------------------------------------------
@@ -702,21 +703,77 @@ Siga con el turno abierto en el paso 14 (cajero1).
 
 
 --------------------------------------------------------------------------------
- 16. RESPALDOS
+ 16. CONFIGURACIÓN CENTRAL Y FUNCIONES ADICIONALES
 --------------------------------------------------------------------------------
 
-16.1 Panel > Respaldos:
+Como admin en el panel. En la caja, entre con cajero1 y abra un turno nuevo
+con fondo 500.00.
+
+16.1 Datos de la empresa y sucursales (panel > Configuración)
+     - "Datos de la empresa": cambie el teléfono a 809-555-0111 > Guardar
+       datos.
+     - "Sucursales" > Editar en Principal: dirección "Av. Duarte 100" >
+       Guardar.
+     - Agregue la sucursal "Sucursal Norte", dirección "Santiago".
+       Debería ver:
+         - Sucursal Norte con 0 cajas, y Principal con 1.
+         - En Inventario > Almacenes, el almacén "Principal" de Sucursal
+           Norte, creado solo.
+     - En la caja, sincronice.
+       Debería ver: el siguiente ticket o PDF de la caja ya sale con el
+       teléfono 809-555-0111 (lo verá en 16.3). Antes, los cambios de la
+       empresa solo llegaban al registrar la caja.
+
+16.2 Parámetros de las cajas (panel > Configuración)
+     - Descuento máximo 5 %, tolerancia 50.00, y apague "Permitir vender
+       con existencia negativa" > Guardar parámetros.
+     - En la caja, sincronice. Salga y entre con super1 > Configuración.
+       Debería ver: en "Límites de operación" el aviso de que estos valores
+       se configuran en el panel, y el descuento máximo (5 %) y la tolerancia
+       (50.00) bloqueados. Salga y entre de nuevo con cajero1.
+     - Agregue BOM-01 cantidad 1 > F12.
+       Debería ver: "No hay existencia suficiente (no se permite vender en
+       negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.
+     - En el panel, vuelva a encender "Permitir vender con existencia
+       negativa" > Guardar parámetros, y sincronice la caja.
+
+16.3 Búsqueda sin tildes (en la caja)
+     - Busque "metrica" (sin tilde).
+       Debería ver: CIN-MT "Cinta métrica 5 m".
+     - Busque "una 16".
+       Debería ver: MAR-16 "Martillo de uña 16 oz". La ñ se busca como n, y
+       las mayúsculas con tilde también coinciden ("ACRÍLICA" encuentra
+       PIN-BL).
+     - Venda 1 CIN-MT en efectivo exacto (275.00) > "PDF" en las ventas del
+       turno (F9).
+       Debería ver: el teléfono 809-555-0111 en el encabezado.
+
+16.4 Costo y margen en la ficha (panel > Productos > PIN-BL)
+     Debería ver, arriba de los precios: "Costo promedio: RD$ 800.00 por
+     unidad base, sin ITBIS". En la tabla de precios, la lista Detalle
+     1,250.00 sale con 1,059.32 sin ITBIS y margen 24.5 %.
+     - Cambie el precio a 900.00 (sin guardar).
+       Debería ver: 762.71 sin ITBIS y margen -4.9 % en rojo, porque queda
+       por debajo del costo. Salga sin guardar.
+     - En KIT-PLOM, el costo es la suma de sus componentes (400.00).
+
+
+--------------------------------------------------------------------------------
+ 17. RESPALDOS
+--------------------------------------------------------------------------------
+
+17.1 Panel > Respaldos:
      - Carpeta secundaria: por ejemplo C:\Temp\RespaldosConPOS > Guardar.
      - "Respaldar ahora".
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en la carpeta secundaria.
 
-16.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
+17.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
        "Bases de las cajas".
 
-16.3 (Avanzado, opcional) Restaurar la caja
+17.3 (Avanzado, opcional) Restaurar la caja
      - En Configuración > Respaldos, pulse "Restaurar" en el respaldo más
        reciente y confirme.
      - Cierre y abra la caja. Arriba aparece el aviso "se restauró desde un
@@ -727,7 +784,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
 
 
 --------------------------------------------------------------------------------
- 17. EMPEZAR DE CERO
+ 18. EMPEZAR DE CERO
 --------------------------------------------------------------------------------
 
 ATENCIÓN: esto borra TODOS los datos de prueba.

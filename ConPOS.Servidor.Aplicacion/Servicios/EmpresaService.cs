@@ -1,0 +1,81 @@
+using ConPOS.Comun.Dominio.Empresas;
+using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Servidor.Aplicacion.Dtos;
+using ConPOS.Servidor.Aplicacion.Interfaces;
+
+namespace ConPOS.Servidor.Aplicacion.Servicios;
+
+public sealed class EmpresaService(
+    IEmpresaRepository empresas,
+    ISucursalRepository sucursales,
+    IAlmacenRepository almacenes,
+    ITerminalRepository terminales,
+    IUnidadDeTrabajo unidadDeTrabajo) : IEmpresaService
+{
+    public async Task<DatosEmpresaDto> ObtenerAsync(CancellationToken cancellationToken) =>
+        Mapear(await EmpresaAsync(cancellationToken));
+
+    public async Task<DatosEmpresaDto> ActualizarAsync(EmpresaDto datos, CancellationToken cancellationToken)
+    {
+        var empresa = await EmpresaAsync(cancellationToken);
+        empresa.Actualizar(datos.Nombre, datos.Rnc, datos.NombreComercial, datos.Direccion, datos.Telefono);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return Mapear(empresa);
+    }
+
+    public async Task<DatosEmpresaDto> ActualizarParametrosAsync(ParametrosCajasDto parametros, CancellationToken cancellationToken)
+    {
+        var empresa = await EmpresaAsync(cancellationToken);
+        empresa.ActualizarParametrosCaja(parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return Mapear(empresa);
+    }
+
+    public async Task<IReadOnlyList<SucursalDetalleDto>> ListarSucursalesAsync(CancellationToken cancellationToken)
+    {
+        var cajas = await CajasPorSucursalAsync(cancellationToken);
+        return (await sucursales.ListarAsync(cancellationToken))
+            .Select(s => new SucursalDetalleDto(s.Id, s.Nombre, s.Direccion, s.Activa, cajas.GetValueOrDefault(s.Id)))
+            .ToList();
+    }
+
+    public async Task<SucursalDetalleDto> CrearSucursalAsync(string nombre, string? direccion, CancellationToken cancellationToken)
+    {
+        var nombreLimpio = await NombreLibreAsync(nombre, null, cancellationToken);
+        var sucursal = new Sucursal(nombreLimpio, direccion);
+        sucursales.Agregar(sucursal);
+        almacenes.Agregar(new Almacen(sucursal.Id, "Principal", esPrincipal: true));
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new SucursalDetalleDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Activa, 0);
+    }
+
+    public async Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string nombre, string? direccion, CancellationToken cancellationToken)
+    {
+        var sucursal = await sucursales.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("La sucursal no existe.");
+        sucursal.Actualizar(await NombreLibreAsync(nombre, id, cancellationToken), direccion);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new SucursalDetalleDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Activa,
+            (await CajasPorSucursalAsync(cancellationToken)).GetValueOrDefault(id));
+    }
+
+    private async Task<string> NombreLibreAsync(string nombre, Guid? excepto, CancellationToken cancellationToken)
+    {
+        var limpio = (nombre ?? string.Empty).Trim();
+        if ((await sucursales.ListarAsync(cancellationToken)).Any(s => s.Id != excepto && string.Equals(s.Nombre, limpio, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DominioException($"Ya existe la sucursal \"{limpio}\".");
+        }
+
+        return limpio;
+    }
+
+    private async Task<Dictionary<Guid, int>> CajasPorSucursalAsync(CancellationToken cancellationToken) =>
+        (await terminales.ListarAsync(cancellationToken)).Where(t => t.EstaActiva).GroupBy(t => t.SucursalId).ToDictionary(g => g.Key, g => g.Count());
+
+    private async Task<Empresa> EmpresaAsync(CancellationToken cancellationToken) =>
+        await empresas.ObtenerAsync(cancellationToken) ?? throw new DominioException("El servidor no tiene la empresa configurada.");
+
+    private static DatosEmpresaDto Mapear(Empresa e) => new(
+        e.Nombre, e.Rnc, e.NombreComercial, e.Direccion, e.Telefono, e.DescuentoMaximoSinAutorizacion, e.ToleranciaCierre, e.PermitirExistenciaNegativa);
+}

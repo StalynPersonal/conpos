@@ -36,7 +36,8 @@ public sealed record ConfiguracionTerminalDto(
     int NumeroCaja,
     Guid AlmacenId,
     IReadOnlyList<RolReplicaDto> Roles,
-    IReadOnlyList<UsuarioReplicaDto> Usuarios);
+    IReadOnlyList<UsuarioReplicaDto> Usuarios,
+    ParametrosCajasDto? Parametros = null);
 
 public sealed record RolReplicaDto(Guid Id, string Nombre, IReadOnlyList<string> Permisos, long ChangeVersion, bool Eliminado);
 

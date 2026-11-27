@@ -1,0 +1,21 @@
+using ConPOS.Servidor.Aplicacion.Dtos;
+
+namespace ConPOS.Servidor.Aplicacion.Interfaces;
+
+/// <summary>
+/// Datos de la empresa, sucursales y parámetros de las cajas. Las cajas registradas reciben los cambios en su próxima
+/// sincronización (configuración de la terminal).
+/// </summary>
+public interface IEmpresaService
+{
+    Task<DatosEmpresaDto> ObtenerAsync(CancellationToken cancellationToken);
+    Task<DatosEmpresaDto> ActualizarAsync(EmpresaDto datos, CancellationToken cancellationToken);
+    Task<DatosEmpresaDto> ActualizarParametrosAsync(ParametrosCajasDto parametros, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SucursalDetalleDto>> ListarSucursalesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Crea la sucursal con su almacén principal.</summary>
+    Task<SucursalDetalleDto> CrearSucursalAsync(string nombre, string? direccion, CancellationToken cancellationToken);
+
+    Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string nombre, string? direccion, CancellationToken cancellationToken);
+}

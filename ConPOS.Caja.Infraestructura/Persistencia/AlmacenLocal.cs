@@ -54,9 +54,40 @@ internal sealed class AlmacenLocal(
         db.Roles.AddRange(configuracion.Roles.Select(r => Rol.Replicar(r.Id, r.Nombre, r.Permisos, r.ChangeVersion, r.Eliminado)));
         db.Usuarios.AddRange(configuracion.Usuarios.Select(u => Usuario.Replicar(
             u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)));
+        if (configuracion.Parametros is { } parametros)
+        {
+            await ParametrosLocalesSqlite.AplicarDelServidorAsync(
+                db, parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa, reloj.GetUtcNow(), cancellationToken);
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
+    }
+
+    public async Task ActualizarConfiguracionAsync(ConfiguracionTerminalResponse configuracion, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var c = await db.Configuracion.FirstOrDefaultAsync(x => x.Id == ConfiguracionLocal.IdUnico, cancellationToken);
+        if (c is null)
+        {
+            return;
+        }
+
+        c.EmpresaNombre = configuracion.Empresa.NombreComercial ?? configuracion.Empresa.Nombre;
+        c.EmpresaRnc = configuracion.Empresa.Rnc;
+        c.EmpresaDireccion = configuracion.Empresa.Direccion;
+        c.EmpresaTelefono = configuracion.Empresa.Telefono;
+        c.SucursalId = configuracion.Sucursal.Id;
+        c.SucursalNombre = configuracion.Sucursal.Nombre;
+        c.SucursalDireccion = configuracion.Sucursal.Direccion;
+        c.AlmacenId = configuracion.AlmacenId;
+        if (configuracion.Parametros is { } parametros)
+        {
+            await ParametrosLocalesSqlite.AplicarDelServidorAsync(
+                db, parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa, reloj.GetUtcNow(), cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<string?> ObtenerSecretoAsync(CancellationToken cancellationToken)

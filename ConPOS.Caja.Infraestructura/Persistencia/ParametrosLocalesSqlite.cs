@@ -18,7 +18,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             ? ParametrosCajaDto.Predeterminados
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
                 p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
-                p.VigenciaCotizacionDias, p.TopeCreditoSinConexion);
+                p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn);
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -39,13 +39,57 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.ColumnasTicket = parametros.ColumnasTicket;
         p.AbrirGaveta = parametros.AbrirGaveta;
         p.CarpetaPdf = Limpiar(parametros.CarpetaPdf);
-        p.DescuentoMaximoSinAutorizacion = parametros.DescuentoMaximoSinAutorizacion;
-        p.ToleranciaCierre = parametros.ToleranciaCierre;
+        if (p.ParametrosServidorEn is null)
+        {
+            p.DescuentoMaximoSinAutorizacion = parametros.DescuentoMaximoSinAutorizacion;
+            p.ToleranciaCierre = parametros.ToleranciaCierre;
+            p.PermitirExistenciaNegativa = parametros.PermitirExistenciaNegativa;
+        }
+
         p.FondoSugerido = parametros.FondoSugerido;
         p.VigenciaCotizacionDias = parametros.VigenciaCotizacionDias;
         p.TopeCreditoSinConexion = parametros.TopeCreditoSinConexion;
         p.CertificadoHuella = Limpiar(parametros.CertificadoHuella)?.Replace(" ", string.Empty).ToUpperInvariant();
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task AplicarDelServidorAsync(
+        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        await AplicarDelServidorAsync(db, descuentoMaximo, toleranciaCierre, permitirExistenciaNegativa, DateTimeOffset.UtcNow, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Sin guardar: lo usa también el registro de la caja, dentro de su transacción.</summary>
+    internal static async Task AplicarDelServidorAsync(
+        CajaDbContext db, decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, DateTimeOffset ahora,
+        CancellationToken cancellationToken)
+    {
+        var p = await db.Parametros.FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
+        if (p is null)
+        {
+            var d = ParametrosCajaDto.Predeterminados;
+            p = new ParametrosLocales
+            {
+                FormatoPredeterminado = d.FormatoPredeterminado,
+                ColumnasTicket = d.ColumnasTicket,
+                AbrirGaveta = d.AbrirGaveta,
+                FondoSugerido = d.FondoSugerido,
+            };
+            db.Parametros.Add(p);
+        }
+
+        if (p.ParametrosServidorEn is not null && p.DescuentoMaximoSinAutorizacion == descuentoMaximo && p.ToleranciaCierre == toleranciaCierre
+            && p.PermitirExistenciaNegativa == permitirExistenciaNegativa)
+        {
+            return;
+        }
+
+        p.DescuentoMaximoSinAutorizacion = Math.Clamp(descuentoMaximo, 0, 100);
+        p.ToleranciaCierre = Math.Max(0, toleranciaCierre);
+        p.PermitirExistenciaNegativa = permitirExistenciaNegativa;
+        p.ParametrosServidorEn = ahora;
     }
 
     private static void Validar(ParametrosCajaDto p)

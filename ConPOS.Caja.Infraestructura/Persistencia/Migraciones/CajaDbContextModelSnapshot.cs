@@ -319,6 +319,12 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ParametrosServidorEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("PermitirExistenciaNegativa")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ToleranciaCierre")
                         .HasColumnType("INTEGER");
 

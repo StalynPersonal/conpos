@@ -20,6 +20,7 @@ public interface ISucursalRepository
 {
     Task<Sucursal?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<Sucursal>> ListarActivasAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Sucursal>> ListarAsync(CancellationToken cancellationToken);
     void Agregar(Sucursal sucursal);
 }
 

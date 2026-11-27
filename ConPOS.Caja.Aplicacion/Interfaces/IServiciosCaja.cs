@@ -11,6 +11,12 @@ public interface IAlmacenLocal
     /// <summary>Guarda en una transacción la configuración, el secreto protegido, los roles y los usuarios.</summary>
     Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Datos de la empresa, la sucursal y el almacén, y los parámetros que fija el servidor. Se aplican en cada
+    /// sincronización: así los cambios hechos en el panel llegan a las cajas ya registradas.
+    /// </summary>
+    Task ActualizarConfiguracionAsync(ConfiguracionTerminalResponse configuracion, CancellationToken cancellationToken);
+
     Task<string?> ObtenerSecretoAsync(CancellationToken cancellationToken);
 
     Task<UsuarioLocalDto?> ObtenerUsuarioAsync(string nombreUsuario, CancellationToken cancellationToken);

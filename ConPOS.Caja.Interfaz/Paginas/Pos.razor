@@ -5,6 +5,7 @@
 @inject ICotizacionService Cotizaciones
 @inject ITurnoService Turnos
 @inject IParametrosLocales Parametros
+@inject IPuntoVentaService PuntoVenta
 @inject ISesionCaja Sesion
 @inject IDialogService Dialogos
 @inject ISnackbar Avisos
@@ -422,6 +423,12 @@ else if (_listo)
     {
         if (Venta.EstaVacia)
         {
+            return;
+        }
+
+        if (await PuntoVenta.MotivoSinExistenciaAsync(CancellationToken.None) is { } sinExistencia)
+        {
+            Avisos.Add(sinExistencia, Severity.Error);
             return;
         }
 

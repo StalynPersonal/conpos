@@ -19,6 +19,34 @@ public sealed class Empresa : EntidadAuditable
     public string? Direccion { get; private set; }
     public string? Telefono { get; private set; }
 
+    // ---- Parámetros de operación de las cajas (llegan a todas en cada sincronización) ----
+
+    /// <summary>Porcentaje que un cajero con permiso de descuento puede dar sin PIN de supervisor.</summary>
+    public decimal DescuentoMaximoSinAutorizacion { get; private set; } = 10m;
+
+    /// <summary>Diferencia de efectivo aceptada al cerrar el turno sin autorización.</summary>
+    public decimal ToleranciaCierre { get; private set; } = 50m;
+
+    /// <summary>Si es falso, la caja no cobra una venta que deja un producto con existencia negativa.</summary>
+    public bool PermitirExistenciaNegativa { get; private set; } = true;
+
+    public void ActualizarParametrosCaja(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa)
+    {
+        if (descuentoMaximo is < 0 or > 100)
+        {
+            throw new DominioException("El descuento máximo debe estar entre 0% y 100%.");
+        }
+
+        if (toleranciaCierre is < 0 or > 1_000_000)
+        {
+            throw new DominioException("La tolerancia del cierre debe estar entre 0 y 1,000,000.");
+        }
+
+        DescuentoMaximoSinAutorizacion = Math.Round(descuentoMaximo, 2);
+        ToleranciaCierre = Math.Round(toleranciaCierre, 2);
+        PermitirExistenciaNegativa = permitirExistenciaNegativa;
+    }
+
     public void Actualizar(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono)
     {
         Nombre = Guardia.Texto(nombre, "El nombre de la empresa", 200);

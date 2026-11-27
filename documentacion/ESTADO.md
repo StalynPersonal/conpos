@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (pendientes de las fases 15 y 16) · versión **1.0.0**
+Última actualización: 27/11/2026 (funciones pendientes, tanda 1) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -64,14 +64,7 @@ en fases posteriores se quitó.
   - Enviar el PDF de la factura por correo.
 - **Panel:**
   - Importar productos desde Excel.
-  - Costo y margen en la ficha de producto (ya están en los reportes).
   - Gráficos en el dashboard y en los reportes. Filtro por sucursal.
-  - Configurar si se permite vender con existencia negativa (hoy siempre se permite y se alerta).
-- **Sincronización y configuración:**
-  - Los cambios de datos de la empresa y la sucursal no llegan a las cajas ya registradas: solo se envían al
-    registrar.
-  - Descuento máximo y tolerancia del cierre se configuran en cada caja. Pueden venir del servidor.
-- **Búsqueda en la caja:** SQLite ignora mayúsculas solo en letras sin tilde ("Ñ" y "ñ", "Á" y "á" no coinciden).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según
   `PLAN_PROMOCIONES.txt`: cupones con código, fidelidad o puntos, topes globales ("las primeras 100 unidades") y balanza.
 
@@ -80,6 +73,27 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Funciones pendientes, tanda 1 — qué quedó hecho (27/11/2026)
+- **Configuración central (panel > Configuración):**
+  - Se editan los datos de la empresa y las sucursales. Una sucursal nueva se crea con su almacén principal.
+  - Parámetros de las cajas: descuento máximo sin PIN, tolerancia del cierre y si se permite vender con existencia
+    negativa. Se guardan en `empresas`.
+  - En cada sincronización, la caja pide su configuración (`GET /api/terminales/configuracion`). Actualiza empresa,
+    sucursal, almacén y los tres parámetros (`IAlmacenLocal.ActualizarConfiguracionAsync`). Desde entonces, la página
+    Configuración de la caja los muestra bloqueados.
+- **Existencia negativa:** si el servidor no la permite, la caja no cobra una venta que deja un producto sin
+  existencia estimada. Los kits se revisan por sus componentes finales (`IInventarioLocal.FaltantesAsync`). El servidor
+  acepta igual lo que venga al sincronizar, porque otra caja sin conexión pudo vender lo mismo.
+- **Búsqueda en la caja sin tildes:** la función `conpos_plano` (minúsculas, sin tildes, ñ = n) se registra en cada
+  conexión de SQLite y se usa en la búsqueda de productos y de clientes. La prueba de 50,000 productos sigue por
+  debajo de 200 ms.
+- **Ficha del producto:** costo promedio (en un kit, la suma de sus componentes), precio sin ITBIS y margen de cada
+  precio. Un margen negativo sale en rojo.
+- **Corrección:** guardar la Configuración de la caja reiniciaba la vigencia de las cotizaciones y el tope de crédito
+  sin conexión a sus valores por defecto.
+- **Migraciones:** servidor `ParametrosCajasServidor` y caja `ParametrosDelServidor`.
+- **Verificación:** `dotnet test ConPOS.slnx`, **382 pruebas en verde** (`ConfiguracionCajaServidorTests`).
 
 ## Pendientes de las fases 15 y 16 — qué quedó hecho (27/11/2026)
 - **e-CF:** `TablaSubDescuento` separa la oferta (`$`), el descuento manual (`%` con su monto) y la parte de la

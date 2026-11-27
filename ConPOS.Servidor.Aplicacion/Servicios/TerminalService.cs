@@ -158,6 +158,7 @@ public sealed class TerminalService(
             almacen.Id,
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
             listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
-                u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)).ToList());
+                u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)).ToList(),
+            new ParametrosCajasDto(empresa.DescuentoMaximoSinAutorizacion, empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa));
     }
 }

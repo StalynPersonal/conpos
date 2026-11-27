@@ -38,8 +38,10 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
         var unidades = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<UnidadDto>>(s => s.ListarUnidadesAsync(true, CancellationToken.None));
         var listas = await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<ListaPrecioDto>>(s => s.ListarListasPrecioAsync(true, CancellationToken.None));
         var categoria = (await servidor.EjecutarAsync<ICatalogoService, IReadOnlyList<CategoriaDto>>(s => s.ListarCategoriasAsync(true, CancellationToken.None))).First();
+        // El almacén principal de la sucursal donde se registran las cajas (la primera).
+        var sucursal = (await servidor.EjecutarAsync<ITerminalService, IReadOnlyList<SucursalDto>>(s => s.ListarSucursalesAsync(CancellationToken.None))).First().Id;
         var almacen = (await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None)))
-            .Single(a => a.EsPrincipal).Id;
+            .Single(a => a.EsPrincipal && a.SucursalId == sucursal).Id;
 
         var producto = await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(new GuardarProductoDto(
             codigo, null, $"Producto {codigo}", null, categoria.Id, null, unidades.Single(u => u.Codigo == "UND").Id, TasaItbis.General, 0,
@@ -147,6 +149,9 @@ public sealed class ClienteInterrumpible(IClienteServidor real) : IClienteServid
 
     public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
         Caido ? Falla<string>() : real.EnviarLatidoAsync(token, latido, cancellationToken);
+
+    public Task<ResultadoServidor<ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(string token, CancellationToken cancellationToken) =>
+        Caido ? Falla<ConfiguracionTerminalResponse>() : real.ObtenerConfiguracionAsync(token, cancellationToken);
 
     public Task<ResultadoServidor<SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
         Caido ? Falla<SecuenciasCajaResponse>() : real.ObtenerSecuenciasAsync(token, cancellationToken);

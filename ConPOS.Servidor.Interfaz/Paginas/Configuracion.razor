@@ -2,10 +2,88 @@
 @attribute [Authorize(Policy = Permisos.AdminConfiguracion)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject ILicenciaService Licencias
+@inject IEmpresaService Empresas
+@inject ISnackbar Avisos
 
 <PageTitle>Configuración · ConPOS</PageTitle>
 
 <MudText Typo="Typo.h4" Class="mb-6">Configuración</MudText>
+
+@if (_empresa is not null)
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3">Datos de la empresa</MudText>
+                <MudTextField @bind-Value="_empresa.Nombre" Label="Razón social" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudTextField @bind-Value="_empresa.Rnc" Label="RNC" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudTextField @bind-Value="_empresa.NombreComercial" Label="Nombre comercial" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudTextField @bind-Value="_empresa.Direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudTextField @bind-Value="_empresa.Telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudText Typo="Typo.caption" Class="d-block mb-2">
+                    Salen en los tickets, las facturas y los e-CF. Las cajas registradas los reciben en su próxima sincronización.
+                </MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarEmpresaAsync">Guardar datos</MudButton>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3">Parámetros de las cajas</MudText>
+                <MudNumericField T="decimal" @bind-Value="_empresa.DescuentoMaximo" Label="Descuento máximo sin PIN de supervisor" Variant="Variant.Outlined"
+                                 Margin="Margin.Dense" Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" Class="mb-2"
+                                 HelperText="Para cajeros con permiso de descuento. Los demás siempre necesitan PIN." />
+                <MudNumericField T="decimal" @bind-Value="_empresa.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Format="N2" Min="0" Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-2"
+                                 HelperText="Diferencia de efectivo aceptada al cerrar sin autorización." />
+                <MudSwitch T="bool" @bind-Value="_empresa.PermitirNegativa" Color="Color.Primary" Label="Permitir vender con existencia negativa" />
+                <MudText Typo="Typo.caption" Class="d-block mb-2">
+                    Si se apaga, la caja no cobra una venta que deja un producto sin existencia según lo que ella conoce. Una caja sin
+                    conexión puede no saber lo que vendieron las demás, así que el inventario puede quedar en negativo igual.
+                </MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarParametrosAsync">Guardar parámetros</MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Outlined="true" Class="pa-4 mb-4" Style="max-width: 980px;">
+        <MudText Typo="Typo.h6" Class="mb-3">Sucursales</MudText>
+        <MudSimpleTable Dense="true" Class="mb-3">
+            <thead><tr><th>Nombre</th><th>Dirección</th><th>Cajas</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _sucursales)
+                {
+                    <tr>
+                        @if (_editando?.Id == s.Id)
+                        {
+                            <td><MudTextField @bind-Value="_editando.Nombre" Margin="Margin.Dense" /></td>
+                            <td><MudTextField @bind-Value="_editando.Direccion" Margin="Margin.Dense" /></td>
+                            <td>@s.Cajas</td>
+                            <td>
+                                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="GuardarSucursalAsync">Guardar</MudButton>
+                                <MudButton Size="Size.Small" OnClick="() => _editando = null">Cancelar</MudButton>
+                            </td>
+                        }
+                        else
+                        {
+                            <td>@s.Nombre</td>
+                            <td>@s.Direccion</td>
+                            <td>@s.Cajas</td>
+                            <td><MudButton Size="Size.Small" OnClick="() => Editar(s)">Editar</MudButton></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+            <MudTextField @bind-Value="_nuevaNombre" Label="Nueva sucursal" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField @bind-Value="_nuevaDireccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="CrearSucursalAsync">Agregar</MudButton>
+        </MudStack>
+        <MudText Typo="Typo.caption" Class="d-block mt-2">
+            Cada sucursal nueva se crea con su almacén principal. Para registrar una caja en ella, genere el código en Cajas y sincronización.
+        </MudText>
+    </MudPaper>
+}
 
 <MudPaper Outlined="true" Class="pa-4" Style="max-width: 720px;">
     <MudText Typo="Typo.h6" Class="mb-3">Licencia</MudText>
@@ -42,8 +120,94 @@
     private string? _mensaje;
     private bool _ok;
 
-    protected override async Task OnInitializedAsync() =>
+    private EmpresaEditable? _empresa;
+    private IReadOnlyList<SucursalDetalleDto> _sucursales = [];
+    private SucursalEditable? _editando;
+    private string? _nuevaNombre;
+    private string? _nuevaDireccion;
+
+    protected override async Task OnInitializedAsync()
+    {
         _licencia = await Licencias.ObtenerAsync(CancellationToken.None);
+        try
+        {
+            _empresa = EmpresaEditable.Desde(await Empresas.ObtenerAsync(CancellationToken.None));
+            _sucursales = await Empresas.ListarSucursalesAsync(CancellationToken.None);
+        }
+        catch (DominioException)
+        {
+            _empresa = null;
+        }
+    }
+
+    private Task GuardarEmpresaAsync() => EjecutarAsync(async () =>
+    {
+        _empresa = EmpresaEditable.Desde(await Empresas.ActualizarAsync(
+            new EmpresaDto(_empresa!.Nombre, _empresa.Rnc, _empresa.NombreComercial, _empresa.Direccion, _empresa.Telefono), CancellationToken.None));
+        Avisos.Add("Datos de la empresa guardados. Las cajas los reciben al sincronizar.", Severity.Success);
+    });
+
+    private Task GuardarParametrosAsync() => EjecutarAsync(async () =>
+    {
+        _empresa = EmpresaEditable.Desde(await Empresas.ActualizarParametrosAsync(
+            new ParametrosCajasDto(_empresa!.DescuentoMaximo, _empresa.Tolerancia, _empresa.PermitirNegativa), CancellationToken.None));
+        Avisos.Add("Parámetros guardados. Las cajas los reciben al sincronizar.", Severity.Success);
+    });
+
+    private void Editar(SucursalDetalleDto s) => _editando = new SucursalEditable { Id = s.Id, Nombre = s.Nombre, Direccion = s.Direccion };
+
+    private Task GuardarSucursalAsync() => EjecutarAsync(async () =>
+    {
+        await Empresas.ActualizarSucursalAsync(_editando!.Id, _editando.Nombre, _editando.Direccion, CancellationToken.None);
+        _editando = null;
+        _sucursales = await Empresas.ListarSucursalesAsync(CancellationToken.None);
+        Avisos.Add("Sucursal guardada.", Severity.Success);
+    });
+
+    private Task CrearSucursalAsync() => EjecutarAsync(async () =>
+    {
+        await Empresas.CrearSucursalAsync(_nuevaNombre ?? string.Empty, _nuevaDireccion, CancellationToken.None);
+        _nuevaNombre = _nuevaDireccion = null;
+        _sucursales = await Empresas.ListarSucursalesAsync(CancellationToken.None);
+        Avisos.Add("Sucursal creada con su almacén principal.", Severity.Success);
+    });
+
+    private async Task EjecutarAsync(Func<Task> accion)
+    {
+        try
+        {
+            await accion();
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private sealed class EmpresaEditable
+    {
+        public string Nombre { get; set; } = string.Empty;
+        public string Rnc { get; set; } = string.Empty;
+        public string? NombreComercial { get; set; }
+        public string? Direccion { get; set; }
+        public string? Telefono { get; set; }
+        public decimal DescuentoMaximo { get; set; }
+        public decimal Tolerancia { get; set; }
+        public bool PermitirNegativa { get; set; }
+
+        public static EmpresaEditable Desde(DatosEmpresaDto d) => new()
+        {
+            Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono,
+            DescuentoMaximo = d.DescuentoMaximoSinAutorizacion, Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
+        };
+    }
+
+    private sealed class SucursalEditable
+    {
+        public Guid Id { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string? Direccion { get; set; }
+    }
 
     private async Task CargarAsync(InputFileChangeEventArgs e)
     {

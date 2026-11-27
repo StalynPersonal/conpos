@@ -29,6 +29,9 @@ public interface IClienteServidor
 
     Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken);
 
+    /// <summary>Empresa, sucursal, almacén y parámetros vigentes de esta caja.</summary>
+    Task<ResultadoServidor<ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(string token, CancellationToken cancellationToken);
+
     // ---- Asignación de secuencia e-NCF ----
 
     Task<ResultadoServidor<SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken);

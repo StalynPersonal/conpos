@@ -59,5 +59,6 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CajaDbContext).Assembly);
+        modelBuilder.HasDbFunction(typeof(FuncionesSqlite).GetMethod(nameof(FuncionesSqlite.Plano))!).HasName(FuncionesSqlite.NombrePlano);
     }
 }

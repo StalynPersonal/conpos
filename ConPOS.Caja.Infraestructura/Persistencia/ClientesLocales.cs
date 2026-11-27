@@ -20,9 +20,9 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
         var consulta = db.Clientes.AsNoTracking().Where(c => c.Activo && !c.Eliminado);
         if (!string.IsNullOrWhiteSpace(texto))
         {
-            var t = texto.Trim().ToLower();
+            var t = FuncionesSqlite.Plano(texto.Trim());
             var digitos = new string(t.Where(char.IsAsciiDigit).ToArray());
-            consulta = consulta.Where(c => c.Nombre.ToLower().Contains(t) || (digitos.Length > 0 && c.Documento != null && c.Documento.Contains(digitos)));
+            consulta = consulta.Where(c => FuncionesSqlite.Plano(c.Nombre).Contains(t) || (digitos.Length > 0 && c.Documento != null && c.Documento.Contains(digitos)));
         }
 
         var clientes = await consulta.OrderBy(c => c.Nombre).Take(maximo).ToListAsync(cancellationToken);

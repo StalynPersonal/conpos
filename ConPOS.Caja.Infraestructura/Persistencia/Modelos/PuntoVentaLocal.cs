@@ -64,4 +64,13 @@ public sealed class ParametrosLocales
 
     /// <summary>Venta a crédito sin conexión por encima de este monto: requiere PIN de supervisor.</summary>
     public decimal TopeCreditoSinConexion { get; set; } = 20_000m;
+
+    /// <summary>Lo fija el servidor: si es falso, no se cobra una venta que deja existencia negativa.</summary>
+    public bool PermitirExistenciaNegativa { get; set; } = true;
+
+    /// <summary>
+    /// Cuándo llegaron del servidor el descuento máximo, la tolerancia y la existencia negativa. Desde entonces esos
+    /// tres valores solo los cambia el servidor.
+    /// </summary>
+    public DateTimeOffset? ParametrosServidorEn { get; set; }
 }

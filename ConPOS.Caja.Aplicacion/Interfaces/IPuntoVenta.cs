@@ -74,7 +74,11 @@ public interface IPosLocal
 public interface IParametrosLocales
 {
     Task<ParametrosCajaDto> ObtenerAsync(CancellationToken cancellationToken);
+    /// <summary>Guarda la configuración de la caja. Si ya llegaron del servidor, no cambia los tres parámetros que fija él.</summary>
     Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken);
+
+    /// <summary>Aplica los parámetros que fija el servidor (en cada sincronización).</summary>
+    Task AplicarDelServidorAsync(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken);
 }
 
 /// <summary>Autorización de operaciones sensibles con el PIN de un supervisor (funciona sin conexión).</summary>
@@ -188,6 +192,9 @@ public interface IPuntoVentaService
 
     /// <summary>D3: la línea (o alguna, si es toda la venta) ya tiene promoción: el descuento manual requiere supervisor.</summary>
     bool DescuentoSobrePromocion(Guid? lineaId);
+
+    /// <summary>Si el servidor no permite vender en negativo y la venta deja algún producto sin existencia: el motivo.</summary>
+    Task<string?> MotivoSinExistenciaAsync(CancellationToken cancellationToken);
 
     Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken);
 

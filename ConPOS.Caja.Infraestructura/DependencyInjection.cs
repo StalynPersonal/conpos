@@ -23,7 +23,7 @@ public static class DependencyInjection
         {
             var ruta = proveedor.GetRequiredService<IOptions<OpcionesCaja>>().Value.RutaBaseDatosEfectiva;
             Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
-            opciones.UseSqlite($"Data Source={ruta}");
+            opciones.UseSqlite($"Data Source={ruta}").AddInterceptors(new FuncionesSqliteInterceptor());
         });
 
         // Sin límite en el HttpClient: ClienteServidorHttp pone el tiempo de espera de cada llamada (la subida del respaldo tarda más).

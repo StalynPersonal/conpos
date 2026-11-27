@@ -19,6 +19,7 @@ public sealed class PuntoVentaService(
     IClientesLocales clientes,
     IMonitorConexion conexion,
     ISesionCaja sesion,
+    IInventarioLocal inventario,
     TimeProvider reloj) : IPuntoVentaService
 {
     public async Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
@@ -91,6 +92,20 @@ public sealed class PuntoVentaService(
             : null;
     }
 
+    public async Task<string?> MotivoSinExistenciaAsync(CancellationToken cancellationToken)
+    {
+        if ((await parametros.ObtenerAsync(cancellationToken)).PermitirExistenciaNegativa || venta.EstaVacia)
+        {
+            return null;
+        }
+
+        var faltantes = await inventario.FaltantesAsync(venta.Lineas.Select(l => (l.Producto.Id, l.Precio.CantidadBase)).ToList(), cancellationToken);
+        return faltantes.Count == 0
+            ? null
+            : "No hay existencia suficiente (no se permite vender en negativo): "
+              + string.Join("; ", faltantes.Select(f => $"{f.Codigo} pide {f.Requerido:0.##} y hay {Math.Max(0, f.Disponible):0.##}")) + ".";
+    }
+
     public Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken) =>
         CobrarAsync(pagos, formato, new OpcionesCobro(), cancellationToken);
 
@@ -125,6 +140,13 @@ public sealed class PuntoVentaService(
 
         var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken)
             ?? throw new DominioException("La caja no está registrada.");
+
+        // Existencia negativa: el servidor decide si se permite (panel > Configuración). Se revisa contra la existencia
+        // estimada de esta caja; otra caja sin conexión pudo vender lo mismo, por eso el servidor la acepta igual al sincronizar.
+        if (await MotivoSinExistenciaAsync(cancellationToken) is { } sinExistencia)
+        {
+            return Resultado<VentaRegistradaDto>.Falla(sinExistencia);
+        }
 
         // Venta a crédito (flujo 3.8): cliente registrado; fuera de límite, sin crédito o sin conexión por
         // encima del tope, necesita PIN de supervisor.

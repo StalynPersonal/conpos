@@ -52,7 +52,12 @@ public sealed class ProductoService(
 
         IReadOnlyList<ComponenteDetalleDto> componentes = [];
         decimal? disponible = null;
-        if (p.EsKit)
+        decimal? costo = null;
+        if (!p.EsKit)
+        {
+            costo = (await inventario.ObtenerCostosPromedioAsync([p.Id], cancellationToken)).TryGetValue(p.Id, out var c) && c > 0 ? c : null;
+        }
+        else
         {
             var ids = p.ComponentesVigentes().Select(c => c.ComponenteId).ToList();
             var nombres = await productos.ObtenerNombresAsync(ids, cancellationToken);
@@ -77,6 +82,11 @@ public sealed class ProductoService(
 
             componentes = lista;
             disponible = InventarioKits.Disponible(hojas.Select(h => (existenciasHojas.GetValueOrDefault(h.Key), h.Value)));
+
+            // Costo del kit: el de sus componentes finales, con el costo promedio de cada uno.
+            var costos = await inventario.ObtenerCostosPromedioAsync(hojas.Keys.ToList(), cancellationToken);
+            var total = hojas.Sum(h => costos.GetValueOrDefault(h.Key) * h.Value);
+            costo = total > 0 ? decimal.Round(total, 4) : null;
         }
 
         return new ProductoDetalleDto(
@@ -85,7 +95,7 @@ public sealed class ProductoService(
             p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
                 .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
-            p.EsKit, componentes, disponible);
+            p.EsKit, componentes, disponible, costo);
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)

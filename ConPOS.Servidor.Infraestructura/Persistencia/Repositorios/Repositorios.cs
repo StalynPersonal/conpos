@@ -29,6 +29,9 @@ internal sealed class SucursalRepository(ConPOSDbContext db) : ISucursalReposito
     public async Task<IReadOnlyList<Sucursal>> ListarActivasAsync(CancellationToken cancellationToken) =>
         await db.Sucursales.Where(s => s.Activa && !s.Eliminado).OrderBy(s => s.Nombre).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Sucursal>> ListarAsync(CancellationToken cancellationToken) =>
+        await db.Sucursales.Where(s => !s.Eliminado).OrderBy(s => s.Nombre).ToListAsync(cancellationToken);
+
     public void Agregar(Sucursal sucursal) => db.Sucursales.Add(sucursal);
 }
 

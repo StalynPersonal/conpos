@@ -86,6 +86,9 @@ public sealed class EstadoConexionServiceTests
         public Task<ResultadoServidor<string>> EnviarLatidoAsync(string token, LatidoRequest latido, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Terminales.ConfiguracionTerminalResponse>> ObtenerConfiguracionAsync(
+            string token, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<ResultadoServidor<ConPOS.Comun.Contratos.Secuencias.SecuenciasCajaResponse>> ObtenerSecuenciasAsync(string token, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

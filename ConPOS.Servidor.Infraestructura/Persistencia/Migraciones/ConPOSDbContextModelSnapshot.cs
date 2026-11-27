@@ -1954,6 +1954,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("creado_por");
 
+                    b.Property<decimal>("DescuentoMaximoSinAutorizacion")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("descuento_maximo_sin_autorizacion");
+
                     b.Property<string>("Direccion")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -1979,6 +1984,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nombre_comercial");
 
+                    b.Property<bool>("PermitirExistenciaNegativa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("permitir_existencia_negativa");
+
                     b.Property<string>("Rnc")
                         .IsRequired()
                         .HasMaxLength(11)
@@ -1989,6 +1998,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("telefono");
+
+                    b.Property<decimal>("ToleranciaCierre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("tolerancia_cierre");
 
                     b.HasKey("Id")
                         .HasName("pk_empresas");
