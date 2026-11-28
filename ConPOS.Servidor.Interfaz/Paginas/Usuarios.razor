@@ -10,16 +10,24 @@
 
 <MudGrid>
     <MudItem xs="12" md="7">
+        <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true"
+                      Placeholder="Buscar por nombre o usuario" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" />
         <MudPaper Outlined="true">
             <MudSimpleTable Hover="true">
-                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th><th></th></tr></thead>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Creado</th><th>Estado</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var u in _usuarios)
+                    @if (!UsuariosFiltrados.Any())
+                    {
+                        <tr><td colspan="6" style="color: #4B5563;">Ningún usuario coincide con "@_busqueda".</td></tr>
+                    }
+                    @foreach (var u in UsuariosFiltrados)
                     {
                         <tr>
                             <td><b>@u.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@u.NombreUsuario</span></td>
                             <td>@u.Rol</td>
                             <td>@(u.TienePin ? "Sí" : "—")</td>
+                            <td style="white-space: nowrap;">@u.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@u.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></td>
                             <td>
                                 <MudTooltip Text="@(u.Activo ? "Activo: pulse para desactivarlo" : "Inactivo: pulse para activarlo")">
                                     <MudSwitch T="bool" Value="u.Activo" ValueChanged="_ => CambiarEstadoAsync(u)"
@@ -107,6 +115,25 @@
     private string _nombreCompleto = "", _nombreUsuario = "", _contrasena = "";
     private string? _pin, _error;
     private Guid _rolId;
+    private string? _busqueda;
+
+    /// <summary>Filtra por nombre completo o usuario, sin distinguir mayúsculas ni tildes.</summary>
+    private IEnumerable<UsuarioDto> UsuariosFiltrados
+    {
+        get
+        {
+            var texto = _busqueda?.Trim();
+            if (string.IsNullOrEmpty(texto))
+            {
+                return _usuarios;
+            }
+
+            var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+            const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+            return _usuarios.Where(u => comparador.IndexOf(u.NombreCompleto, texto, opciones) >= 0
+                                     || comparador.IndexOf(u.NombreUsuario, texto, opciones) >= 0);
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

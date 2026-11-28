@@ -23,6 +23,7 @@ public sealed class UsuariosEstadoTests(ServidorPruebas servidor) : IClassFixtur
         var cajero = await servidor.EjecutarAsync<IUsuarioService, UsuarioDto>(s => s.CrearAsync(
             new CrearUsuarioDto("cajero.estado", "Cajero Estado", "Cajero123", roles.Single(r => r.Nombre == Rol.Cajero).Id, null), CancellationToken.None));
         var admin = (await UsuariosAsync()).Single(u => u.NombreUsuario == ServidorPruebas.AdminUsuario);
+        Assert.InRange(cajero.CreadoEn, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(1));   // la lista muestra cuándo se creó
 
         var error = await Assert.ThrowsAsync<DominioException>(() =>
             servidor.EjecutarAsync<IUsuarioService>(s => s.CambiarEstadoAsync(admin.Id, false, CancellationToken.None)));

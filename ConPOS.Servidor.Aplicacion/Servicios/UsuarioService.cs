@@ -142,5 +142,5 @@ public sealed class UsuarioService(
     }
 
     private static UsuarioDto Mapear(Usuario u, string rol) =>
-        new(u.Id, u.NombreUsuario, u.NombreCompleto, u.RolId, rol, u.Activo, u.HashPin is not null);
+        new(u.Id, u.NombreUsuario, u.NombreCompleto, u.RolId, rol, u.Activo, u.HashPin is not null, u.CreadoEn);
 }

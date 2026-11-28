@@ -25,7 +25,8 @@ public sealed record UsuarioDto(
     Guid RolId,
     string Rol,
     bool Activo,
-    bool TienePin);
+    bool TienePin,
+    DateTimeOffset CreadoEn);
 
 public sealed record RolDto(
     Guid Id,
