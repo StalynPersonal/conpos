@@ -399,17 +399,17 @@ Debería ver:
 
 5.1 Códigos de barras alternos (otros códigos de la MISMA unidad: otro
     distribuidor, etiqueta vieja y nueva, código de origen y local)
-    - Abra MAR-16. En "Códigos de barras alternos" escriba 7460000000017 y
-      pulse Enter; luego 7460000000018 y Enter.
-      Debería ver: los dos como etiquetas debajo del campo (cada una con su
-      X para quitarla). Pulse Guardar.
+    - Abra MAR-16. Abajo, en el recuadro "Códigos de barras alternos",
+      escriba 7460000000017 y pulse Enter (o "Agregar"); luego 7460000000018.
+      Debería ver: los dos en el listado, numerados, cada uno con su
+      papelera para quitarlo. Pulse Guardar (arriba).
     - Vuelva a abrir MAR-16: siguen los dos alternos.
     - En el mismo campo escriba 7460000000016 (el código principal) y Enter.
       Debería ver: "El código 7460000000016 ya está en este producto." y no
       se agrega.
     - Abra CEM-425, agregue el alterno 7460000000017 y pulse Guardar.
       Debería ver: "El código de barras '7460000000017' ya pertenece a otro
-      producto." Quite la etiqueta con su X y salga sin guardar.
+      producto." Quítelo con su papelera y salga sin guardar.
     - En la lista de productos, busque 7460000000018.
       Debería ver: solo MAR-16.
 

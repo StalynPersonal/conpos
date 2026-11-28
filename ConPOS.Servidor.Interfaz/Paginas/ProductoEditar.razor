@@ -46,23 +46,6 @@
                 <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_codigoBarras" Label="Código de barras (opcional)" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_nuevoAlterno" Immediate="true" Label="Códigos de barras alternos" Variant="Variant.Outlined"
-                                  Placeholder="Escanee o escriba y pulse Enter" OnKeyDown="TeclaAlterno"
-                                  HelperText="Otros códigos de la misma unidad (otro distribuidor, etiqueta vieja...)"
-                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Add" OnAdornmentClick="AgregarAlterno" AdornmentAriaLabel="Agregar código alterno" />
-                </MudItem>
-                @if (_alternos.Count > 0)
-                {
-                    <MudItem xs="12">
-                        <MudChipSet T="string" AllClosable="true" OnClose="QuitarAlterno">
-                            @foreach (var a in _alternos)
-                            {
-                                <MudChip T="string" Value="a" Text="@a" Variant="Variant.Outlined" Style="font-family: monospace;" />
-                            }
-                        </MudChipSet>
-                    </MudItem>
-                }
-                <MudItem xs="12" sm="6">
                     <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="!EsNuevo"
                                HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : "No se puede cambiar")">
                         @foreach (var u in _unidades)
@@ -133,9 +116,9 @@
                                     }
                                 </MudSelect>
                             </td>
-                            <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" /></td>
-                            <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" /></td>
-                            <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
+                            <td style="min-width: 90px;"><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
+                            <td style="min-width: 130px;"><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
+                            <td style="min-width: 110px;"><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
                             <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
                             <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
                             <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
@@ -172,6 +155,39 @@
                             <td><MudNumericField @bind-Value="c.Factor" Variant="Variant.Text" Min="0" /></td>
                             <td><MudTextField @bind-Value="c.CodigoBarras" Variant="Variant.Text" /></td>
                             <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar presentación" OnClick="() => _conversiones.Remove(c)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4 mt-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Códigos de barras alternos</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                Otros códigos de la misma unidad base: otro distribuidor, la etiqueta vieja y la nueva, el código de origen y el local.
+                Escanear cualquiera vende este producto. Se guardan con "Guardar".
+            </MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudTextField @bind-Value="_nuevoAlterno" Immediate="true" Label="Código de barras alterno" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Placeholder="Escanee o escriba y pulse Enter" OnKeyDown="TeclaAlterno" Style="max-width: 360px;" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarAlterno">Agregar</MudButton>
+            </MudStack>
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>#</th><th>Código de barras</th><th></th></tr></thead>
+                <tbody>
+                    @if (_alternos.Count == 0)
+                    {
+                        <tr><td colspan="3">Sin códigos alternos.</td></tr>
+                    }
+                    @foreach (var (codigo, i) in _alternos.Select((c, i) => (c, i)))
+                    {
+                        <tr>
+                            <td style="width: 40px; color: #4B5563;">@(i + 1)</td>
+                            <td style="font-family: monospace;">@codigo</td>
+                            <td style="text-align: right;">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" title="Quitar" aria-label="Quitar código alterno"
+                                               OnClick="() => _alternos.Remove(codigo)" />
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -374,7 +390,6 @@
         _alternos.Add(codigo);
     }
 
-    private void QuitarAlterno(MudChip<string> chip) => _alternos.Remove(chip.Value!);
     private Guid _unidadBaseId, _categoriaId;
     private Guid? _marcaId, _simListaId;
     private TasaItbis _tasaItbis = TasaItbis.General;
