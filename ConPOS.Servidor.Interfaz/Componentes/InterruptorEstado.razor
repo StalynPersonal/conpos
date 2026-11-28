@@ -1,0 +1,28 @@
+@* Interruptor verde (activo) / rojo (inactivo) con el ícono de encendido, igual en todo el panel. *@
+<MudTooltip Text="@Ayuda">
+    <MudSwitch T="bool" Value="Activo" ValueChanged="_ => AlCambiar.InvokeAsync()" Disabled="Deshabilitado"
+               Color="Color.Success" UncheckedColor="Color.Error"
+               ThumbIcon="@Icons.Material.Filled.PowerSettingsNew"
+               ThumbIconColor="@(Activo ? Color.Success : Color.Error)"
+               Label="@Texto" />
+</MudTooltip>
+
+@code {
+    [Parameter] public bool Activo { get; set; }
+
+    /// <summary>"Activa/Inactiva" en lugar de "Activo/Inactivo" (unidad, categoría, marca, lista).</summary>
+    [Parameter] public bool Femenino { get; set; }
+
+    [Parameter] public bool Deshabilitado { get; set; }
+
+    /// <summary>Por qué no se puede cambiar (se muestra al pasar el ratón cuando está deshabilitado).</summary>
+    [Parameter] public string? MotivoDeshabilitado { get; set; }
+
+    [Parameter] public EventCallback AlCambiar { get; set; }
+
+    private string Texto => Activo ? (Femenino ? "Activa" : "Activo") : (Femenino ? "Inactiva" : "Inactivo");
+
+    private string Ayuda => Deshabilitado && MotivoDeshabilitado is not null
+        ? MotivoDeshabilitado
+        : Activo ? $"{Texto}: pulse para desactivar" : $"{Texto}: pulse para activar";
+}

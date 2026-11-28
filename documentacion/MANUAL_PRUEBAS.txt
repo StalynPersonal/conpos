@@ -282,7 +282,8 @@ Búsqueda (campo "Buscar por nombre o usuario", encima de la lista):
   - Escriba "CAJERO1": queda solo cajero1 (busca en el usuario; no importan
     mayúsculas ni tildes: "ana" y "Ána" dan lo mismo).
   - Escriba "zzz": "Ningún usuario coincide con "zzz"."
-  - Pulse la X del campo: vuelven todos.
+  - Pulse la X del campo: vuelven todos. La lista se pagina de 10 en 10
+    (abajo se elige 10/25/50/100) cuando hay más usuarios.
 
 Editar un usuario (lápiz al final de la fila):
   a) Lápiz de cajero1 > ponga PIN 1234 sin cambiar el rol > Guardar cambios.
@@ -316,11 +317,39 @@ Menú Catálogos. El sistema ya trae:
   - Listas de precios: Detalle (predeterminada) y Mayorista.
   - Categoría "General".
 
-4.1 Pestaña Categorías > agregue:
-      Herramientas, Construcción, Plomería, Fijaciones, Electricidad, Pinturas
+Cada pestaña tiene: buscador, botón "Nueva ...", lista paginada (10 por
+página; abajo se elige 10/25/50/100 y se pasa de página), interruptor de
+estado (verde "Activa" / rojo "Inactiva") y lápiz para editar. Crear y editar
+se hacen en una ventana (modal).
 
-4.2 Pestaña Marcas > agregue (marcas inventadas para la prueba):
+4.1 Pestaña Categorías > "Nueva categoría" > nombre > Crear. Agregue:
+      Herramientas, Construcción, Plomería, Fijaciones, Electricidad, Pinturas
+    Debería ver: el aviso verde "... creado" y la categoría en la lista.
+    - Nueva categoría "plomería" (minúsculas) > Crear.
+      Debería ver en la ventana: "Ya existe la categoría 'plomería'." Cancelar.
+    - Nueva categoría con el nombre vacío > Crear.
+      Debería ver: "El nombre de la categoría es obligatorio."
+
+4.2 Pestaña Marcas > "Nueva marca". Agregue (marcas inventadas):
       Ferrex, Tubotec, Lumina
+
+4.3 Editar y cambiar estado:
+    - Lápiz de "Lumina" > nombre "Lumina Pro" > Guardar cambios.
+      Debería ver: "Lumina Pro guardado..." y el nombre nuevo en la lista.
+      Vuelva a ponerle "Lumina" (el resto del manual usa ese nombre).
+    - Pulse el interruptor de "Tubotec": pasa a rojo "Inactiva" (aviso
+      amarillo). Púlselo otra vez: verde "Activa".
+    - Pestaña Listas de precios: el interruptor de "Detalle" está bloqueado
+      (al pasar el ratón: "La lista predeterminada siempre está activa").
+
+4.4 Buscar y paginar (pestaña Unidades, que trae más de 10):
+    - La lista muestra 10 unidades y abajo "1-10 de N". Pase a la página 2
+      con la flecha.
+    - Escriba "kilo" en el buscador: queda solo KG (busca en código y nombre,
+      sin importar mayúsculas ni tildes). Escriba "zzz": "Nada coincide con
+      "zzz"." Pulse la X: vuelven todas.
+    - Lápiz de ROLLO: la ventana tiene Código, Nombre y "Se vende en
+      fracciones". Cancelar sin cambiar nada.
 
 
 --------------------------------------------------------------------------------

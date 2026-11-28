@@ -49,6 +49,7 @@ public sealed class CatalogoService(
 
     public async Task<CategoriaDto> GuardarCategoriaAsync(CategoriaDto dto, CancellationToken cancellationToken)
     {
+        RechazarRepetido((await categorias.ListarAsync(false, cancellationToken)).Select(c => (c.Id, c.Nombre)), dto.Id, dto.Nombre, "la categoría");
         Categoria categoria;
         if (dto.Id == Guid.Empty)
         {
@@ -71,6 +72,7 @@ public sealed class CatalogoService(
 
     public async Task<MarcaDto> GuardarMarcaAsync(MarcaDto dto, CancellationToken cancellationToken)
     {
+        RechazarRepetido((await marcas.ListarAsync(false, cancellationToken)).Select(m => (m.Id, m.Nombre)), dto.Id, dto.Nombre, "la marca");
         Marca marca;
         if (dto.Id == Guid.Empty)
         {
@@ -93,6 +95,7 @@ public sealed class CatalogoService(
 
     public async Task<ListaPrecioDto> GuardarListaPrecioAsync(ListaPrecioDto dto, CancellationToken cancellationToken)
     {
+        RechazarRepetido((await listas.ListarAsync(false, cancellationToken)).Select(l => (l.Id, l.Nombre)), dto.Id, dto.Nombre, "la lista");
         ListaPrecio lista;
         if (dto.Id == Guid.Empty)
         {
@@ -108,6 +111,16 @@ public sealed class CatalogoService(
         lista.CambiarEstado(dto.Activa);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return Mapear(lista);
+    }
+
+    /// <summary>Dos categorías (o marcas, o listas) con el mismo nombre confunden al elegir en el producto.</summary>
+    private static void RechazarRepetido(IEnumerable<(Guid Id, string Nombre)> existentes, Guid id, string? nombre, string que)
+    {
+        var buscado = nombre?.Trim();
+        if (!string.IsNullOrEmpty(buscado) && existentes.Any(e => e.Id != id && string.Equals(e.Nombre.Trim(), buscado, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            throw new DominioException($"Ya existe {que} '{buscado}'.");
+        }
     }
 
     private static UnidadDto Mapear(Unidad u) => new(u.Id, u.Codigo, u.Nombre, u.PermiteDecimales, u.Activa);

@@ -13,39 +13,19 @@
         <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true"
                       Placeholder="Buscar por nombre o usuario" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" />
-        <MudPaper Outlined="true">
-            <MudSimpleTable Hover="true">
-                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Creado</th><th>Estado</th><th></th></tr></thead>
-                <tbody>
-                    @if (!UsuariosFiltrados.Any())
-                    {
-                        <tr><td colspan="6" style="color: #4B5563;">Ningún usuario coincide con "@_busqueda".</td></tr>
-                    }
-                    @foreach (var u in UsuariosFiltrados)
-                    {
-                        <tr>
-                            <td><b>@u.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@u.NombreUsuario</span></td>
-                            <td>@u.Rol</td>
-                            <td>@(u.TienePin ? "Sí" : "—")</td>
-                            <td style="white-space: nowrap;">@u.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@u.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></td>
-                            <td>
-                                <MudTooltip Text="@(u.Activo ? "Activo: pulse para desactivarlo" : "Inactivo: pulse para activarlo")">
-                                    <MudSwitch T="bool" Value="u.Activo" ValueChanged="_ => CambiarEstadoAsync(u)"
-                                               Color="Color.Success" UncheckedColor="Color.Error"
-                                               ThumbIcon="@Icons.Material.Filled.PowerSettingsNew"
-                                               ThumbIconColor="@(u.Activo ? Color.Success : Color.Error)"
-                                               Label="@(u.Activo ? "Activo" : "Inactivo")" />
-                                </MudTooltip>
-                            </td>
-                            <td>
-                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario"
-                                               OnClick="() => Editar(u)" />
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-        </MudPaper>
+        <MudTable T="UsuarioDto" Items="UsuariosFiltrados" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@context.NombreUsuario</span></MudTd>
+                <MudTd>@context.Rol</MudTd>
+                <MudTd>@(context.TienePin ? "Sí" : "—")</MudTd>
+                <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@context.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" /></MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay usuarios." : $"Ningún usuario coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
         <MudText Typo="Typo.body2" Class="mt-2">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
     </MudItem>
 
@@ -116,6 +96,7 @@
     private string? _pin, _error;
     private Guid _rolId;
     private string? _busqueda;
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
 
     /// <summary>Filtra por nombre completo o usuario, sin distinguir mayúsculas ni tildes.</summary>
     private IEnumerable<UsuarioDto> UsuariosFiltrados
