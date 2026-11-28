@@ -393,6 +393,9 @@ Además:
   - CAB-12: "Agregar presentación": unidad ROLLO, cantidad 100 (1 rollo = 100 m).
 
 Debería ver:
+  - Al pulsar Guardar en un producto nuevo: "Producto creado." y la página
+    pasa a ser su ficha, con el interruptor verde "Activo" junto a Guardar y,
+    en el Simulador de precio, la unidad del producto (por ejemplo UND).
   - Los 9 productos en la lista.
   - En la ficha de CEM-425, el botón "Calcular": 12 fundas a Detalle dan
     620 x 12 = 7,440.00 (precio por volumen).

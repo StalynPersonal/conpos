@@ -417,12 +417,30 @@
         _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
         _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
+    }
 
+    private Guid? _idCargado;
+    private bool _cargado;
+
+    /// <summary>
+    /// Se carga aquí y no en OnInitialized: al crear un producto se navega a su ficha y Blazor reutiliza este mismo componente
+    /// (solo cambia el Id), así que OnInitialized no vuelve a correr y la ficha quedaba sin el producto (el simulador mostraba
+    /// la unidad 00000000-... y no salía el interruptor de estado).
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_cargado && _idCargado == Id)
+        {
+            return;
+        }
+
+        (_cargado, _idCargado) = (true, Id);
         if (EsNuevo)
         {
+            _detalle = null;
             _unidadBaseId = _unidades.FirstOrDefault(u => u.Codigo == "UND")?.Id ?? _unidades.FirstOrDefault()?.Id ?? Guid.Empty;
             _categoriaId = _categorias.FirstOrDefault()?.Id ?? Guid.Empty;
-            _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty });
+            _precios = [new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty }];
             return;
         }
 
@@ -494,6 +512,7 @@
             if (EsNuevo)
             {
                 var id = await Productos.CrearAsync(dto, CancellationToken.None);
+                _ok = "Producto creado.";   // se conserva: la ficha nueva es este mismo componente
                 Navegacion.NavigateTo($"/admin/productos/{id}");
                 return;
             }
