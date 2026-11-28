@@ -11,10 +11,13 @@ central, comprobantes, correo, importación desde Excel).
 En cada paso dice QUÉ HACER y QUÉ DEBERÍA VER. Si lo que ve no coincide,
 anote el paso: es un posible error.
 
+Se sigue en orden, de la sección 0 a la 17: cada paso usa los datos de los
+anteriores, así que los totales solo cuadran empezando desde cero.
+
 Tiempo estimado: 3 horas la primera vez.
 
 Contenido
-  0. Antes de empezar
+  0. Preparar el equipo desde cero (borrar datos anteriores, conexión, claves)
   1. Arrancar el sistema
   2. Configuración inicial del panel
   3. Usuarios
@@ -32,40 +35,99 @@ Contenido
  15. Otras funciones (dashboard, conteos, transferencias, crédito, usuarios)
  16. Configuración central y funciones adicionales
  17. Respaldos
- 18. Empezar de cero
 
 
 --------------------------------------------------------------------------------
- 0. ANTES DE EMPEZAR
+ 0. PREPARAR EL EQUIPO DESDE CERO
 --------------------------------------------------------------------------------
 
-Necesita:
-  - PostgreSQL encendido (servicio "postgresql-x64-18" en services.msc).
-  - El SDK de .NET 10 (ya está en este equipo).
-  - La clave privada del proveedor, con la que se generan las licencias:
+Esta sección deja el equipo como si ConPOS nunca se hubiera usado. Hágala
+completa antes del paso 1, también si es la primera vez: puede haber datos de
+pruebas anteriores que harían que los números no cuadren.
+
+0.1 Lo que debe estar instalado
+    - PostgreSQL 18, con su servicio encendido ("postgresql-x64-18" en
+      services.msc) y la clave del usuario postgres.
+    - El SDK de .NET 10 (en PowerShell, "dotnet --version" muestra 10.0.x).
+    - El código del proyecto: la carpeta de la solución (ConPOS.slnx). Si no
+      la tiene:  git clone https://github.com/StalynPersonal/conpos.git
+    Todos los comandos de este manual se escriben en PowerShell, dentro de esa
+    carpeta.
+
+0.2 Cierre todo lo de ConPOS
+    Cierre la caja (ConPOS.Caja.Escritorio) y detenga el servidor
+    (ConPOS.Servidor.WebApi) si están abiertos.
+
+0.3 Conexión del servidor a PostgreSQL
+    El servidor lee la cadena de conexión de los user-secrets (nunca va en el
+    código). Vea si ya está:
+
+      dotnet user-secrets list --project ConPOS.Servidor.WebApi
+
+    Si no aparece "ConnectionStrings:ConPOS", créela con su clave de postgres
+    y el nombre de base "conpos":
+
+      dotnet user-secrets set "ConnectionStrings:ConPOS" `
+        "Host=localhost;Port=5432;Database=conpos;Username=postgres;Password=SU_CLAVE" `
+        --project ConPOS.Servidor.WebApi
+
+    Anote el nombre de la base (Database=...): se borra en el paso 0.4.
+
+0.4 Borrar los datos de pruebas anteriores
+    ATENCIÓN: esto borra TODOS los datos de ConPOS de este equipo.
+    a) Base del servidor: borre la base de la cadena del paso 0.3.
+         - con pgAdmin: clic derecho en la base > Delete; o
+         - con psql:    DROP DATABASE conpos;   (o el nombre que tenga)
+       Si no existe, siga. Al arrancar, el servidor la crea vacía.
+    b) Caja: borre la carpeta C:\ProgramData\ConPOS\Caja (base, registro y
+       respaldos locales de la caja).
+    c) Servidor: borre la carpeta C:\ProgramData\ConPOS\Servidor (licencia
+       cargada, clave de las sesiones, registros y respaldos). Al arrancar,
+       el servidor la vuelve a crear.
+    d) PDF de pruebas anteriores: borre el contenido de
+       Documentos\ConPOS\Documentos (si existe).
+    e) Licencias de prueba que haya generado antes en
+       %USERPROFILE%\ConPOS-Proveedor\ (licencia-otra.conpos,
+       licencia-demo.conpos, ...).
+       NO borre conpos-clave-privada.pem ni conpos-clave-publica.pem.
+    Debería ver: ninguna de las carpetas b) y c) existe.
+
+0.5 Claves del proveedor (para generar las licencias)
+    Las licencias las firma el proveedor con su clave privada; el servidor
+    solo tiene la clave pública. Vea si existe:
       %USERPROFILE%\ConPOS-Proveedor\conpos-clave-privada.pem
-    La licencia NO se usa hecha: se genera en el paso 2.2 con la herramienta
-    ConPOS.Herramientas.Licencias, igual que para un cliente real.
 
-Sobre las claves del proveedor (solo para saberlo, no lo haga):
-  El par de claves se crea una sola vez con
-    dotnet run --project ConPOS.Herramientas.Licencias -- claves <carpeta>
-  y la clave pública va dentro del servidor (ClavesProveedor.cs). Si creara
-  un par nuevo, el servidor rechazaría las licencias hasta cambiar esa clave
-  pública en el programa. Por eso se usa el par que ya existe.
+    - Si EXISTE (es el caso de este equipo): use esas claves; su clave pública
+      ya viene dentro del servidor. No cree otras.
+    - Si NO existe (equipo nuevo): créelas una sola vez y dígale al servidor
+      cuál es la clave pública:
 
-Se ejecutan DOS proyectos de la solución:
-  - ConPOS.Servidor.WebApi   -> servidor y panel (http://localhost:5080/admin)
-  - ConPOS.Caja.Escritorio   -> la caja (punto de venta)
+        dotnet run --project ConPOS.Herramientas.Licencias -- claves `
+          "$env:USERPROFILE\ConPOS-Proveedor"
+        dotnet user-secrets set "Licencia:ClavePublica" `
+          (Get-Content "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-publica.pem" -Raw) `
+          --project ConPOS.Servidor.WebApi
 
-Nota sobre la facturación electrónica:
-  Sin un certificado digital instalado, las ventas se hacen igual, pero el
-  comprobante queda "pendiente de firma". El envío a la DGII está apagado por
-  defecto: no se envía nada real. Las pruebas con certificado van aparte.
+      Debería ver: "Clave privada: ...  (GUÁRDELA y respáldela; nunca la
+      publique)" y "Clave pública: ...". Si la vuelve a correr, no sobrescribe
+      la privada.
+    La licencia se genera más adelante, en el paso 2.2.
 
-Nota sobre la impresora:
-  En la caja se usará el formato "No imprimir (PDF)" para no gastar papel.
-  Si quiere probar la impresora térmica, vea el paso 10.1.
+0.6 Para tener en cuenta
+    Se ejecutan DOS proyectos de la solución:
+      - ConPOS.Servidor.WebApi   -> servidor y panel (http://localhost:5080/admin)
+      - ConPOS.Caja.Escritorio   -> la caja (punto de venta)
+
+    Facturación electrónica: sin un certificado digital instalado, las ventas
+    se hacen igual, pero el comprobante queda "pendiente de firma". El envío a
+    la DGII está apagado por defecto: no se envía nada real. Por eso algunos
+    pasos (E41 a informales, nota de débito E33) dan un aviso: el manual dice
+    cuál es el esperado.
+
+    Impresora: en la caja se usa el formato "No imprimir (PDF)" para no gastar
+    papel. Para probar la impresora térmica, vea el paso 10.1.
+
+    Para repetir toda la prueba más adelante, vuelva al paso 0.2.
 
 
 --------------------------------------------------------------------------------
@@ -1047,28 +1109,5 @@ con fondo 500.00.
      - Sincronice: ya deja vender, y el siguiente e-NCF no repite ninguno de
        los ya usados.
 
-
---------------------------------------------------------------------------------
- 18. EMPEZAR DE CERO
---------------------------------------------------------------------------------
-
-ATENCIÓN: esto borra TODOS los datos de prueba.
-
-  1. Cierre la caja y detenga el servidor.
-  2. Caja: borre la carpeta C:\ProgramData\ConPOS\Caja (base y respaldos
-     locales).
-  3. Servidor: borre la base de datos de desarrollo de PostgreSQL. Use la
-     base indicada en la cadena de conexión de los user-secrets de
-     ConPOS.Servidor.WebApi:
-       - con pgAdmin: clic derecho en la base > Delete; o
-       - con psql:  DROP DATABASE <nombre_de_la_base>;
-     Al arrancar de nuevo, el servidor la crea vacía.
-  4. Licencia: borre C:\ProgramData\ConPOS\Servidor\licencia.conpos (si
-     no, la licencia anterior sigue cargada y el paso 2.2 no se prueba).
-     Borre también las licencias de prueba que generó en
-     %USERPROFILE%\ConPOS-Proveedor\ (licencia-otra, licencia-demo, ...);
-     NO borre las claves conpos-clave-privada.pem ni conpos-clave-publica.pem.
-  5. Si quiere, borre también C:\ProgramData\ConPOS\Servidor\respaldos.
-  6. Vuelva al paso 1.
 
 ================================================================================
