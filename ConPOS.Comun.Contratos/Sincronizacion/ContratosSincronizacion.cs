@@ -190,6 +190,9 @@ public sealed record ProductoSync(
 /// <summary>Componente de un kit (fase 16): <paramref name="Cantidad"/> en unidad base del componente por unidad del kit.</summary>
 public sealed record ComponenteKitSync(Guid Id, Guid KitId, Guid ComponenteId, decimal Cantidad, long ChangeVersion, bool Eliminado);
 
+/// <summary>Código de barras alterno de la unidad base de un producto.</summary>
+public sealed record CodigoBarrasSync(Guid Id, Guid ProductoId, string Codigo, long ChangeVersion, bool Eliminado);
+
 public sealed record ConversionSync(Guid Id, Guid ProductoId, Guid UnidadId, decimal Factor, string? CodigoBarras, long ChangeVersion, bool Eliminado);
 
 public sealed record PrecioSync(

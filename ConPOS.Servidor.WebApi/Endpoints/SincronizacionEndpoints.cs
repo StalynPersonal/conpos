@@ -50,6 +50,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             c => new ComponenteKitSync(c.Id, c.KitId, c.ComponenteId, c.Cantidad, c.ChangeVersion, c.Eliminado));
         MapCambios<ConversionUnidad, ConversionSync>(grupo, EntidadesSincronizadas.Conversiones,
             c => new ConversionSync(c.Id, c.ProductoId, c.UnidadId, c.Factor, c.CodigoBarras, c.ChangeVersion, c.Eliminado));
+        MapCambios<CodigoBarrasAlterno, CodigoBarrasSync>(grupo, EntidadesSincronizadas.CodigosBarras,
+            c => new CodigoBarrasSync(c.Id, c.ProductoId, c.Codigo, c.ChangeVersion, c.Eliminado));
         MapCambios<PrecioProducto, PrecioSync>(grupo, EntidadesSincronizadas.Precios,
             p => new PrecioSync(p.Id, p.ProductoId, p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta, p.ChangeVersion, p.Eliminado));
         MapCambios<Rol, RolCajaResponse>(grupo, EntidadesSincronizadas.Roles,

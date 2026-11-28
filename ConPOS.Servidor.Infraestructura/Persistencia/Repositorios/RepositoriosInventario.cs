@@ -110,7 +110,8 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
         {
             var patron = $"%{filtro.Texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
             consulta = consulta.Where(x => EF.Functions.ILike(x.p.Nombre, patron, "\\") || EF.Functions.ILike(x.p.Codigo, patron, "\\")
-                                           || x.p.CodigoBarras == filtro.Texto);
+                                           || x.p.CodigoBarras == filtro.Texto
+                                           || db.CodigosBarrasAlternos.Any(c => c.ProductoId == x.p.Id && c.Codigo == filtro.Texto && !c.Eliminado));
         }
 
         var total = await consulta.CountAsync(cancellationToken);

@@ -181,6 +181,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                     (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit), cancellationToken),
             IReadOnlyList<ComponenteKitSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ComponenteKit.Replicar(x.Id, x.KitId, x.ComponenteId, x.Cantidad, x.ChangeVersion, x.Eliminado), cancellationToken),
+            IReadOnlyList<CodigoBarrasSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => CodigoBarrasAlterno.Replicar(x.Id, x.ProductoId, x.Codigo, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ConversionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ConversionUnidad.Replicar(x.Id, x.ProductoId, x.UnidadId, x.Factor, x.CodigoBarras, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<PrecioSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,

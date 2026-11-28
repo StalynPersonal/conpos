@@ -35,6 +35,7 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();
     public DbSet<ComponenteKit> ComponentesKit => Set<ComponenteKit>();
+    public DbSet<CodigoBarrasAlterno> CodigosBarrasAlternos => Set<CodigoBarrasAlterno>();
     public DbSet<PrecioProducto> PreciosProducto => Set<PrecioProducto>();
 
     public DbSet<Existencia> Existencias => Set<Existencia>();

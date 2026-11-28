@@ -80,6 +80,36 @@ public sealed class PrecioProducto : EntidadSincronizable
     }
 }
 
+/// <summary>
+/// Otro código de barras de la misma unidad base: la misma botella de dos distribuidores, la etiqueta vieja y la nueva,
+/// el código de origen y el local. Escanearlo vende el mismo producto, con el mismo inventario.
+/// </summary>
+public sealed class CodigoBarrasAlterno : EntidadSincronizable
+{
+    public const int Maximo = 20;
+
+    private CodigoBarrasAlterno() { }
+
+    internal CodigoBarrasAlterno(Guid productoId, string codigo)
+    {
+        ProductoId = productoId;
+        Codigo = codigo;
+    }
+
+    private CodigoBarrasAlterno(Guid id) : base(id) { }
+
+    public Guid ProductoId { get; private set; }
+    public string Codigo { get; private set; } = string.Empty;
+
+    /// <summary>Copia recibida del servidor (caja).</summary>
+    public static CodigoBarrasAlterno Replicar(Guid id, Guid productoId, string codigo, long version, bool eliminado)
+    {
+        var alterno = new CodigoBarrasAlterno(id) { ProductoId = productoId, Codigo = codigo };
+        alterno.EstablecerVersionReplicada(version, eliminado);
+        return alterno;
+    }
+}
+
 public sealed record DatosConversion(Guid UnidadId, decimal Factor, string? CodigoBarras);
 
 public sealed record DatosPrecio(Guid ListaPrecioId, decimal CantidadMinima, decimal Precio, string? Etiqueta);
@@ -89,6 +119,7 @@ public sealed class Producto : EntidadSincronizable
     private readonly List<ConversionUnidad> _conversiones = [];
     private readonly List<PrecioProducto> _precios = [];
     private readonly List<ComponenteKit> _componentes = [];
+    private readonly List<CodigoBarrasAlterno> _codigosAlternos = [];
 
     private Producto() { }
 
@@ -122,6 +153,7 @@ public sealed class Producto : EntidadSincronizable
     public IReadOnlyCollection<ConversionUnidad> Conversiones => _conversiones;
     public IReadOnlyCollection<PrecioProducto> Precios => _precios;
     public IReadOnlyCollection<ComponenteKit> Componentes => _componentes;
+    public IReadOnlyCollection<CodigoBarrasAlterno> CodigosAlternos => _codigosAlternos;
 
     public void Actualizar(
         string codigo, string? codigoBarras, string nombre, string? descripcion,
@@ -156,6 +188,44 @@ public sealed class Producto : EntidadSincronizable
     public IEnumerable<PrecioProducto> PreciosVigentes() => _precios.Where(p => !p.Eliminado);
 
     public IEnumerable<ComponenteKit> ComponentesVigentes() => _componentes.Where(c => !c.Eliminado);
+
+    public IEnumerable<CodigoBarrasAlterno> CodigosAlternosVigentes() => _codigosAlternos.Where(c => !c.Eliminado);
+
+    /// <summary>
+    /// Deja exactamente estos códigos alternos (vacíos y espacios se ignoran). Los que siguen conservan su registro,
+    /// así un código nunca está dos veces vigente. Que no los use otro producto lo valida el servicio (necesita el repositorio).
+    /// </summary>
+    public void ReemplazarCodigosAlternos(IEnumerable<string?> codigos)
+    {
+        var nuevos = codigos.Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => Guardia.Texto(c, "El código de barras alterno", 50))
+            .ToList();
+
+        if (nuevos.Count > CodigoBarrasAlterno.Maximo)
+        {
+            throw new DominioException($"Un producto admite hasta {CodigoBarrasAlterno.Maximo} códigos de barras alternos.");
+        }
+
+        if (nuevos.Distinct().Count() != nuevos.Count)
+        {
+            throw new DominioException("Hay un código de barras alterno repetido.");
+        }
+
+        if (CodigoBarras is { } principal && nuevos.Contains(principal))
+        {
+            throw new DominioException($"El código '{principal}' ya es el código de barras principal del producto.");
+        }
+
+        foreach (var existente in CodigosAlternosVigentes().Where(c => !nuevos.Contains(c.Codigo)).ToList())
+        {
+            existente.MarcarEliminado();
+        }
+
+        foreach (var codigo in nuevos.Where(n => CodigosAlternosVigentes().All(c => c.Codigo != n)))
+        {
+            _codigosAlternos.Add(new CodigoBarrasAlterno(Id, codigo));
+        }
+    }
 
     /// <summary>
     /// Deja exactamente estos componentes. Con al menos uno el producto es un kit; sin ninguno deja de serlo.

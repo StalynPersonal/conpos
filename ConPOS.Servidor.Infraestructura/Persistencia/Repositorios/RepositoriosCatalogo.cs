@@ -79,7 +79,8 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
             // Código o código de barras exacto (lo que manda el lector): por índice, y si existe es la respuesta.
             var codigo = texto.ToUpperInvariant();
             var exactos = consulta.Where(p => p.Codigo == codigo || p.CodigoBarras == texto
-                || p.Conversiones.Any(c => c.CodigoBarras == texto && !c.Eliminado));
+                || p.Conversiones.Any(c => c.CodigoBarras == texto && !c.Eliminado)
+                || p.CodigosAlternos.Any(c => c.Codigo == texto && !c.Eliminado));
             if (!texto.Contains(' ') && await exactos.AnyAsync(cancellationToken))
             {
                 consulta = exactos;
@@ -110,6 +111,7 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
             .Include(p => p.Conversiones.Where(c => !c.Eliminado))
             .Include(p => p.Precios.Where(x => !x.Eliminado))
             .Include(p => p.Componentes.Where(c => !c.Eliminado))
+            .Include(p => p.CodigosAlternos.Where(c => !c.Eliminado))
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id && !p.Eliminado, cancellationToken);
 
@@ -132,7 +134,8 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
 
     public async Task<bool> ExisteCodigoBarrasAsync(string codigoBarras, Guid? excluirProductoId, CancellationToken cancellationToken) =>
         await db.Productos.AnyAsync(p => p.CodigoBarras == codigoBarras && !p.Eliminado && p.Id != excluirProductoId, cancellationToken)
-        || await db.ConversionesUnidad.AnyAsync(c => c.CodigoBarras == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken);
+        || await db.ConversionesUnidad.AnyAsync(c => c.CodigoBarras == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken)
+        || await db.CodigosBarrasAlternos.AnyAsync(c => c.Codigo == codigoBarras && !c.Eliminado && c.ProductoId != excluirProductoId, cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, (string Codigo, string Nombre)>> ObtenerNombresAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>

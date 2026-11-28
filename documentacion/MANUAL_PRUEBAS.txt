@@ -384,6 +384,22 @@ Debería ver:
   - En la ficha de CEM-425, el botón "Calcular": 12 fundas a Detalle dan
     620 x 12 = 7,440.00 (precio por volumen).
 
+5.1 Códigos de barras alternos (otros códigos de la MISMA unidad: otro
+    distribuidor, etiqueta vieja y nueva, código de origen y local)
+    - Abra MAR-16. En "Códigos de barras alternos" escriba 7460000000017 y
+      pulse Enter; luego 7460000000018 y Enter.
+      Debería ver: los dos como etiquetas debajo del campo (cada una con su
+      X para quitarla). Pulse Guardar.
+    - Vuelva a abrir MAR-16: siguen los dos alternos.
+    - En el mismo campo escriba 7460000000016 (el código principal) y Enter.
+      Debería ver: "El código 7460000000016 ya está en este producto." y no
+      se agrega.
+    - Abra CEM-425, agregue el alterno 7460000000017 y pulse Guardar.
+      Debería ver: "El código de barras '7460000000017' ya pertenece a otro
+      producto." Quite la etiqueta con su X y salga sin guardar.
+    - En la lista de productos, busque 7460000000018.
+      Debería ver: solo MAR-16.
+
 
 --------------------------------------------------------------------------------
  6. INVENTARIO INICIAL
@@ -502,6 +518,9 @@ Atajos del punto de venta:
      Debería ver: el punto de venta con "Turno abierto" arriba.
 
 10.3 VENTA 1 - Contado, consumidor final, con fracciones
+     - Escriba 7460000000018 en el buscador (un alterno de MAR-16, 5.1).
+       Debería ver: Martillo de uña 16 oz, el mismo producto. Bórrelo sin
+       agregarlo.
      - Busque MAR-16 (o escanee/escriba 7460000000016), cantidad 2 > Agregar.
      - Busque CLV-3, cantidad 3.5, unidad LB > Agregar.
      - F12 Cobrar > Efectivo, recibido 1,500.00.
@@ -1115,13 +1134,15 @@ con fondo 500.00.
      - Pulse "Plantilla Excel".
        Debería ver: un libro plantilla-productos.xlsx. La primera hoja trae
        los títulos (Código, Nombre, Categoría, Unidad, Código de barras,
-       Descripción, Marca, ITBIS, Stock mínimo y un "Precio ..." por cada
-       lista de precios). La segunda hoja trae las instrucciones, con las
+       Códigos alternos, Descripción, Marca, ITBIS, Stock mínimo y un
+       "Precio ..." por cada lista de precios). La segunda hoja trae las instrucciones, con las
        unidades y las categorías que existen.
      - Llene tres filas debajo de los títulos y guarde:
-         TOR-01 | Tornillo drywall 1" | Tornillería | UND | | | | 18 | 100 | 5.00
-         PIN-BL |                     |            |     | | | |    |     | 1300.00
-         CLV-X  | Clavo raro          | Fijaciones | BARRIL | ...      | 10.00
+         TOR-01 | Tornillo drywall 1" | Tornillería | UND | | 7460000000771, 7460000000772 | | | 18 | 100 | 5.00
+         PIN-BL |                     |            |     | |                              | | |    |     | 1300.00
+         CLV-X  | Clavo raro          | Fijaciones | BARRIL | ...                                     | 10.00
+       (La columna "Códigos alternos" lleva varios códigos separados por
+       coma. Si se deja vacía, el producto conserva los que tenía.)
      - "Importar desde Excel" > elija el archivo.
        Debería ver la vista previa (todavía no se guarda nada):
          - 1 nuevo, 1 a actualizar y 1 con error.
@@ -1129,7 +1150,8 @@ con fondo 500.00.
          - En CLV-X: "La unidad "BARRIL" no existe".
      - Pulse "Importar 2 producto(s)".
        Debería ver:
-         - TOR-01 en la lista, en la categoría nueva Tornillería.
+         - TOR-01 en la lista, en la categoría nueva Tornillería. En su
+           ficha, los alternos 7460000000771 y 7460000000772.
          - PIN-BL con precio Detalle 1,300.00. El resto de sus datos y sus
            otras listas no cambian (solo cambian las columnas con valor).
      - Vuelva PIN-BL a 1,250.00 desde su ficha, para que los pasos

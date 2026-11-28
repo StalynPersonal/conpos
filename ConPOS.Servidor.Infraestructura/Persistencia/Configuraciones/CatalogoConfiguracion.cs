@@ -73,6 +73,20 @@ internal sealed class ProductoConfiguracion : IEntityTypeConfiguration<Producto>
         builder.Navigation(e => e.Precios).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(e => e.Componentes).WithOne().HasForeignKey(c => c.KitId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(e => e.Componentes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.CodigosAlternos).WithOne().HasForeignKey(c => c.ProductoId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(e => e.CodigosAlternos).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class CodigoBarrasAlternoConfiguracion : IEntityTypeConfiguration<CodigoBarrasAlterno>
+{
+    public void Configure(EntityTypeBuilder<CodigoBarrasAlterno> builder)
+    {
+        builder.ToTable("producto_codigos_barras");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Codigo).HasMaxLength(50).IsRequired();
+        builder.HasIndex(e => e.Codigo).IsUnique().HasFilter("eliminado = false");
+        builder.HasIndex(e => e.ProductoId);
     }
 }
 

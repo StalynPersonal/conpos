@@ -490,6 +490,46 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("categorias", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.CodigoBarrasAlterno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo");
+
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("producto_codigos_barras", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2033,6 +2073,15 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("ventas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.CodigoBarrasAlterno", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("CodigosAlternos")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
@@ -2172,6 +2221,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
                 {
+                    b.Navigation("CodigosAlternos");
+
                     b.Navigation("Componentes");
 
                     b.Navigation("Conversiones");

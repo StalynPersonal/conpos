@@ -26,14 +26,14 @@ public sealed class ImportacionProductosService(
     public const int MaximoProductos = 5000;
 
     private const string Codigo = "codigo", Nombre = "nombre", Categoria = "categoria", Unidad = "unidad", Barras = "codigo de barras",
-        Descripcion = "descripcion", Marca = "marca", Itbis = "itbis", Minimo = "stock minimo";
+        Descripcion = "descripcion", Marca = "marca", Itbis = "itbis", Minimo = "stock minimo", Alternos = "codigos alternos";
 
     public async Task<ArchivoDto> PlantillaAsync(CancellationToken cancellationToken)
     {
         var listas = await catalogo.ListarListasPrecioAsync(true, cancellationToken);
         var unidades = await catalogo.ListarUnidadesAsync(true, cancellationToken);
         var categorias = await catalogo.ListarCategoriasAsync(true, cancellationToken);
-        var columnas = new[] { "Código", "Nombre", "Categoría", "Unidad", "Código de barras", "Descripción", "Marca", "ITBIS", "Stock mínimo" }
+        var columnas = new[] { "Código", "Nombre", "Categoría", "Unidad", "Código de barras", "Códigos alternos", "Descripción", "Marca", "ITBIS", "Stock mínimo" }
             .Concat(listas.OrderByDescending(l => l.EsPredeterminada).Select(l => $"Precio {l.Nombre}"))
             .Select(c => new ColumnaReporte(c))
             .ToList();
@@ -45,6 +45,7 @@ public sealed class ImportacionProductosService(
             new object?[] { "Si el código ya existe, el producto se actualiza: solo cambian las columnas con valor." },
             new object?[] { "Los precios van con ITBIS incluido y por unidad base, desde 1 unidad (los escalones por volumen se mantienen)." },
             new object?[] { "ITBIS: 18, 16 o 0 (exento). Vacío = 18 en los nuevos." },
+            new object?[] { "Códigos alternos: otros códigos de barras de la misma unidad, separados por coma (ej. 7460001, 7460002). Reemplazan a los que tenía; vacío = se conservan." },
             new object?[] { "Una categoría o marca que no exista se crea al importar." },
             new object?[] { "Unidades: " + string.Join(", ", unidades.Select(u => u.Codigo)) },
             new object?[] { "Categorías: " + string.Join(", ", categorias.Select(c => c.Nombre)) },
@@ -189,7 +190,10 @@ public sealed class ImportacionProductosService(
                 var dto = new GuardarProductoDto(
                     codigo, Vacio(Celda(fila, Col(Barras))) ?? actual?.CodigoBarras, nombre, Vacio(Celda(fila, Col(Descripcion))) ?? actual?.Descripcion,
                     categoriaId, marcaId, unidadId, tasa, minimo, actual?.Conversiones ?? [], precios,
-                    actual is { EsKit: true } kit ? (kit.Componentes ?? []).Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : null);
+                    actual is { EsKit: true } kit ? (kit.Componentes ?? []).Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : null,
+                    Vacio(Celda(fila, Col(Alternos))) is { } alternos
+                        ? alternos.Split([',', ';', '\n', '\r', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        : null);
 
                 if (!existe && listas.FirstOrDefault(l => l.EsPredeterminada) is { } detalle && precios.All(p => p.ListaPrecioId != detalle.Id))
                 {

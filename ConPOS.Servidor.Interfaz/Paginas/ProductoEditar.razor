@@ -46,6 +46,23 @@
                 <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_codigoBarras" Label="Código de barras (opcional)" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_nuevoAlterno" Immediate="true" Label="Códigos de barras alternos" Variant="Variant.Outlined"
+                                  Placeholder="Escanee o escriba y pulse Enter" OnKeyDown="TeclaAlterno"
+                                  HelperText="Otros códigos de la misma unidad (otro distribuidor, etiqueta vieja...)"
+                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Add" OnAdornmentClick="AgregarAlterno" AdornmentAriaLabel="Agregar código alterno" />
+                </MudItem>
+                @if (_alternos.Count > 0)
+                {
+                    <MudItem xs="12">
+                        <MudChipSet T="string" AllClosable="true" OnClose="QuitarAlterno">
+                            @foreach (var a in _alternos)
+                            {
+                                <MudChip T="string" Value="a" Text="@a" Variant="Variant.Outlined" Style="font-family: monospace;" />
+                            }
+                        </MudChipSet>
+                    </MudItem>
+                }
+                <MudItem xs="12" sm="6">
                     <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="!EsNuevo"
                                HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : "No se puede cambiar")">
                         @foreach (var u in _unidades)
@@ -326,6 +343,38 @@
 
     private string _codigo = "", _nombre = "";
     private string? _codigoBarras, _descripcion, _error, _ok, _simError;
+    private string? _nuevoAlterno;
+    private List<string> _alternos = [];
+
+    private void TeclaAlterno(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+        {
+            AgregarAlterno();
+        }
+    }
+
+    /// <summary>Agrega a la lista (se guarda con "Guardar"). Lo repetido se avisa aquí; que no lo tenga otro producto, al guardar.</summary>
+    private void AgregarAlterno()
+    {
+        var codigo = _nuevoAlterno?.Trim();
+        _nuevoAlterno = null;
+        if (string.IsNullOrEmpty(codigo))
+        {
+            return;
+        }
+
+        if (_alternos.Contains(codigo) || codigo == _codigoBarras?.Trim())
+        {
+            _error = $"El código {codigo} ya está en este producto.";
+            return;
+        }
+
+        _error = null;
+        _alternos.Add(codigo);
+    }
+
+    private void QuitarAlterno(MudChip<string> chip) => _alternos.Remove(chip.Value!);
     private Guid _unidadBaseId, _categoriaId;
     private Guid? _marcaId, _simListaId;
     private TasaItbis _tasaItbis = TasaItbis.General;
@@ -366,6 +415,7 @@
         }
 
         (_codigo, _codigoBarras, _nombre, _descripcion) = (_detalle.Codigo, _detalle.CodigoBarras, _detalle.Nombre, _detalle.Descripcion);
+        _alternos = (_detalle.CodigosAlternos ?? []).ToList();
         (_categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo) =
             (_detalle.CategoriaId, _detalle.MarcaId, _detalle.UnidadBaseId, _detalle.TasaItbis, _detalle.StockMinimo);
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
@@ -406,7 +456,8 @@
             _codigo, _codigoBarras, _nombre, _descripcion, _categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo,
             _conversiones.Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
-            _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : []);
+            _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : [],
+            _alternos.ToList());
         if (_esKit && _componentes.Count == 0)
         {
             _error = "Agregue al menos un componente o desmarque \"Es un kit\".";

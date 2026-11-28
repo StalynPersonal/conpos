@@ -137,6 +137,65 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("categorias", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.CodigoBarrasAlterno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<Guid>("ProductoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("producto_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_producto_codigos_barras");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_producto_codigos_barras_change_version");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_producto_codigos_barras_codigo")
+                        .HasFilter("eliminado = false");
+
+                    b.HasIndex("ProductoId")
+                        .HasDatabaseName("ix_producto_codigos_barras_producto_id");
+
+                    b.ToTable("producto_codigos_barras", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4704,6 +4763,16 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("ventas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.CodigoBarrasAlterno", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
+                        .WithMany("CodigosAlternos")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_producto_codigos_barras_productos_producto_id");
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.ComponenteKit", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Catalogo.Producto", null)
@@ -5424,6 +5493,8 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.Producto", b =>
                 {
+                    b.Navigation("CodigosAlternos");
+
                     b.Navigation("Componentes");
 
                     b.Navigation("Conversiones");

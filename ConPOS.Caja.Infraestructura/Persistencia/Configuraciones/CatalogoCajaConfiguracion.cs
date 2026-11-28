@@ -65,6 +65,20 @@ internal sealed class ProductoCajaConfiguracion : IEntityTypeConfiguration<Produ
         builder.Navigation(e => e.Precios).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(e => e.Componentes).WithOne().HasForeignKey(c => c.KitId);
         builder.Navigation(e => e.Componentes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.CodigosAlternos).WithOne().HasForeignKey(c => c.ProductoId);
+        builder.Navigation(e => e.CodigosAlternos).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class CodigoBarrasAlternoCajaConfiguracion : IEntityTypeConfiguration<CodigoBarrasAlterno>
+{
+    public void Configure(EntityTypeBuilder<CodigoBarrasAlterno> builder)
+    {
+        builder.ToTable("producto_codigos_barras");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Codigo).HasMaxLength(50);
+        builder.HasIndex(e => e.Codigo);
     }
 }
 

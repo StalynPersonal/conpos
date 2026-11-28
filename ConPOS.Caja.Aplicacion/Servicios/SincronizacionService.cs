@@ -255,6 +255,7 @@ public sealed class SincronizacionService(
         EntidadesSincronizadas.ListasPrecio => BajarAsync<ListaPrecioSync>(entidad, cancellationToken),
         EntidadesSincronizadas.Productos => BajarAsync<ProductoSync>(entidad, cancellationToken),
         EntidadesSincronizadas.Conversiones => BajarAsync<ConversionSync>(entidad, cancellationToken),
+        EntidadesSincronizadas.CodigosBarras => BajarAsync<CodigoBarrasSync>(entidad, cancellationToken),
         EntidadesSincronizadas.Precios => BajarAsync<PrecioSync>(entidad, cancellationToken),
         EntidadesSincronizadas.Roles => BajarAsync<RolCajaResponse>(entidad, cancellationToken),
         EntidadesSincronizadas.Usuarios => BajarAsync<UsuarioCajaResponse>(entidad, cancellationToken),

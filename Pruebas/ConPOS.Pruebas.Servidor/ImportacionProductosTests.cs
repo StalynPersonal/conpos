@@ -109,9 +109,46 @@ public sealed class ImportacionProductosTests(ServidorPruebas servidor) : IClass
         var titulos = filas.First(f => f.Contains("Código"));
         Assert.Contains("Precio Detalle", titulos);
         Assert.Contains("Precio Mayorista", titulos);
+        Assert.Contains("Códigos alternos", titulos);
 
         var vacia = await servidor.EjecutarAsync<IImportacionProductosService, ResultadoImportacionDto>(s =>
             s.ProcesarAsync(new MemoryStream(plantilla.Contenido), aplicar: false, CancellationToken.None));
         Assert.Contains(vacia.Avisos, a => a.Contains("no tiene productos"));
+    }
+
+    [Fact]
+    public async Task La_columna_de_codigos_alternos_los_reemplaza_y_vacia_los_conserva()
+    {
+        static MemoryStream LibroConAlternos(params object?[][] filas)
+        {
+            var columnas = new[] { "Código", "Nombre", "Categoría", "Unidad", "Códigos alternos", "Precio Detalle" }
+                .Select(c => new ColumnaReporte(c, c.StartsWith("Precio") ? TipoColumna.Moneda : TipoColumna.Texto)).ToList();
+            return new MemoryStream(ExportadorExcel.Generar(new DocumentoReporte("Productos", "Prueba", "", DateTimeOffset.UtcNow, [], [new SeccionReporte("Productos", columnas, filas)])));
+        }
+
+        async Task<IReadOnlyList<string>?> AlternosAsync()
+        {
+            var pagina = await servidor.EjecutarAsync<IProductoService, PaginaDto<ProductoResumenDto>>(s => s.BuscarAsync(new FiltroProductosDto("IMP-RON"), CancellationToken.None));
+            return (await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(Assert.Single(pagina.Elementos).Id, CancellationToken.None)))!.CodigosAlternos;
+        }
+
+        async Task<ResultadoImportacionDto> ImportarAsync(params object?[][] filas)
+        {
+            using var libro = LibroConAlternos(filas);
+            return await servidor.EjecutarAsync<IImportacionProductosService, ResultadoImportacionDto>(s => s.ProcesarAsync(libro, aplicar: true, CancellationToken.None));
+        }
+
+        Assert.Equal(0, (await ImportarAsync(["IMP-RON", "Ron importado", "General", "UND", "7469990001, 7469990002;7469990003", 590m])).ConError);
+        Assert.Equal(["7469990001", "7469990002", "7469990003"], await AlternosAsync());
+
+        Assert.Equal(0, (await ImportarAsync(["IMP-RON", "", "", "", "", 600m])).ConError);            // vacía: se conservan
+        Assert.Equal(3, (await AlternosAsync())!.Count);
+
+        Assert.Equal(0, (await ImportarAsync(["IMP-RON", "", "", "", "7469990002", null])).ConError);   // con valor: se reemplazan
+        Assert.Equal(["7469990002"], await AlternosAsync());
+
+        // Un alterno de otro producto se rechaza en esa fila.
+        var conflicto = await ImportarAsync(["IMP-OTRO", "Otro", "General", "UND", "7469990002", 10m]);
+        Assert.Contains(conflicto.Filas, f => f.Codigo == "IMP-OTRO" && f.Error!.Contains("ya pertenece a otro producto"));
     }
 }

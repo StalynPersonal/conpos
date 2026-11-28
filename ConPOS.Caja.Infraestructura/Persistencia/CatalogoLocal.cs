@@ -27,7 +27,8 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         // Código de barras exacto (lo que manda el lector), por índice: si existe, es la respuesta.
         // Así un escaneo no recorre los 50,000 productos (requisito: búsqueda < 200 ms).
         var porConversion = db.ConversionesUnidad.Where(c => c.CodigoBarras == limpio && !c.Eliminado).Select(c => c.ProductoId);
-        var exactos = activos.Where(p => p.CodigoBarras == limpio || porConversion.Contains(p.Id));
+        var porAlterno = db.CodigosBarrasAlternos.Where(c => c.Codigo == limpio && !c.Eliminado).Select(c => c.ProductoId);
+        var exactos = activos.Where(p => p.CodigoBarras == limpio || porConversion.Contains(p.Id) || porAlterno.Contains(p.Id));
         var consulta = await exactos.AnyAsync(cancellationToken)
             ? exactos
             : activos.Where(p => EF.Functions.Like(FuncionesSqlite.Plano(p.Nombre), patronPlano) || EF.Functions.Like(p.Codigo, patron));
@@ -69,6 +70,18 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         var producto = await CargarProducto(db)
             .FirstOrDefaultAsync(p => p.Activo && !p.Eliminado && (p.Codigo == codigoProducto || p.CodigoBarras == limpio), cancellationToken);
         var unidadSugerida = producto?.UnidadBaseId;
+
+        if (producto is null)
+        {
+            // Código alterno: la misma unidad base del producto.
+            var alterno = await db.CodigosBarrasAlternos.AsNoTracking()
+                .Where(c => c.Codigo == limpio && !c.Eliminado).Select(c => (Guid?)c.ProductoId).FirstOrDefaultAsync(cancellationToken);
+            if (alterno is { } productoAlterno)
+            {
+                producto = await CargarProducto(db).FirstOrDefaultAsync(p => p.Id == productoAlterno && p.Activo && !p.Eliminado, cancellationToken);
+                unidadSugerida = producto?.UnidadBaseId;
+            }
+        }
 
         if (producto is null)
         {

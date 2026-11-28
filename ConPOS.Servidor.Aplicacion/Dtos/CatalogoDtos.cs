@@ -54,7 +54,8 @@ public sealed record GuardarProductoDto(
     decimal StockMinimo,
     IReadOnlyList<ConversionDto> Conversiones,
     IReadOnlyList<PrecioDto> Precios,
-    IReadOnlyList<ComponenteDto>? Componentes = null);
+    IReadOnlyList<ComponenteDto>? Componentes = null,
+    IReadOnlyList<string>? CodigosAlternos = null);
 
 public sealed record ProductoDetalleDto(
     Guid Id,
@@ -75,7 +76,8 @@ public sealed record ProductoDetalleDto(
     bool EsKit = false,
     IReadOnlyList<ComponenteDetalleDto>? Componentes = null,
     decimal? DisponibleKit = null,
-    decimal? CostoPromedio = null);
+    decimal? CostoPromedio = null,
+    IReadOnlyList<string>? CodigosAlternos = null);
 
 public static class AccionImportacion
 {

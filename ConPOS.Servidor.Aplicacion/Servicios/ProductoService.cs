@@ -95,7 +95,7 @@ public sealed class ProductoService(
             p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
                 .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
-            p.EsKit, componentes, disponible, costo);
+            p.EsKit, componentes, disponible, costo, p.CodigosAlternosVigentes().Select(c => c.Codigo).Order(StringComparer.Ordinal).ToList());
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
@@ -156,7 +156,7 @@ public sealed class ProductoService(
             throw new DominioException($"Ya existe un producto con el código '{dto.Codigo.Trim().ToUpperInvariant()}'.");
         }
 
-        var codigosBarras = dto.Conversiones.Select(c => c.CodigoBarras).Append(dto.CodigoBarras)
+        var codigosBarras = dto.Conversiones.Select(c => c.CodigoBarras).Append(dto.CodigoBarras).Concat(dto.CodigosAlternos ?? [])
             .Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim()).ToList();
         if (codigosBarras.Count != codigosBarras.Distinct().Count())
         {
@@ -257,6 +257,11 @@ public sealed class ProductoService(
         }
 
         producto.ReemplazarConversiones(dto.Conversiones.Select(c => new DatosConversion(c.UnidadId, c.Factor, c.CodigoBarras)).ToList());
+        if (dto.CodigosAlternos is not null)   // null = no tocarlos (p. ej. una importación sin esa columna)
+        {
+            producto.ReemplazarCodigosAlternos(dto.CodigosAlternos);
+        }
+
         producto.ReemplazarPrecios(
             dto.Precios.Select(p => new DatosPrecio(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
             predeterminada.Id);
