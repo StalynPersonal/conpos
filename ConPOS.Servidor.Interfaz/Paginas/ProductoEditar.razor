@@ -102,13 +102,22 @@
             {
                 <MudText Typo="Typo.body2" Class="mb-2">Sin costo todavía: se conoce con la primera compra o entrada con costo.</MudText>
             }
-            <MudSimpleTable Dense="true">
+            @* Anchos proporcionales (table-layout fixed): la tabla nunca es más ancha que el recuadro. *@
+            <style>
+                .tabla-precios table { table-layout: fixed; width: 100%; }
+                .tabla-precios th, .tabla-precios td { padding-left: 6px !important; padding-right: 6px !important; }
+            </style>
+            <MudSimpleTable Dense="true" Class="tabla-precios">
+                <colgroup>
+                    <col style="width: 21%;" /><col style="width: 12%;" /><col style="width: 17%;" /><col style="width: 18%;" />
+                    <col style="width: 12%;" /><col style="width: 12%;" /><col style="width: 8%;" />
+                </colgroup>
                 <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var p in _precios)
                     {
                         <tr>
-                            <td style="min-width: 160px;">
+                            <td>
                                 <MudSelect T="Guid" @bind-Value="p.ListaPrecioId" Variant="Variant.Text" Dense="true">
                                     @foreach (var l in _listas)
                                     {
@@ -116,9 +125,9 @@
                                     }
                                 </MudSelect>
                             </td>
-                            <td style="min-width: 90px;"><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
-                            <td style="min-width: 130px;"><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
-                            <td style="min-width: 110px;"><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
+                            <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
+                            <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
+                            <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
                             <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
                             <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
                             <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
