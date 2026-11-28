@@ -281,9 +281,11 @@ public sealed class PromocionesTests
 
         MotorPromociones.AplicarALineas(lineas, promociones, Contexto());
 
-        // El mejor de 5: con las demás suites corriendo en paralelo, el promedio mide la carga de la máquina, no el motor.
+        // El mejor de 20, no el promedio ni las primeras vueltas: .NET compila primero código sin optimizar y lo
+        // optimiza en segundo plano tras ~30 llamadas; con la máquina cargada (otras suites, compilación) eso se
+        // retrasa y medir pronto daba 40-60 ms. Solo, el motor tarda ~9 ms; con los 16 núcleos al 100 %, ~15-24 ms.
         var mejor = double.MaxValue;
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 20; i++)
         {
             var reloj = Stopwatch.StartNew();
             MotorPromociones.AplicarALineas(lineas, promociones, Contexto());
