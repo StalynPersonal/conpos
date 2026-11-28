@@ -58,8 +58,8 @@ public sealed class AutorizacionService(IAlmacenLocal almacenLocal, ISesionCaja 
             _bloqueadoHasta = null;
         }
 
-        // El PIN es correcto, pero cada supervisor aprueba descuentos solo hasta su tope (vacío = sin límite).
-        if (porcentajeDescuento is { } pedido && supervisor.DescuentoMaximo is { } tope && pedido > tope)
+        // El PIN es correcto, pero cada supervisor aprueba descuentos solo hasta su tope (vacío o 0 = sin límite).
+        if (porcentajeDescuento is { } pedido && supervisor.DescuentoMaximo is > 0 and var tope && pedido > tope)
         {
             await almacenLocal.RegistrarAuditoriaAsync(
                 "AutorizacionRechazada", operacion, supervisor.Id, $"{detalle} · {supervisor.NombreUsuario} autoriza hasta {tope:0.##}%".Trim(' ', '·'), usuario, cancellationToken);

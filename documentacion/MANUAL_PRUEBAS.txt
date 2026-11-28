@@ -164,10 +164,7 @@ pruebas anteriores que harían que los números no cuadren.
         "Activo", rojo "Inactivo".
       - Excepciones: la ficha de un producto, las órdenes de compra, la
         recepción de mercancía, las transferencias y la hoja de un conteo son
-        páginas o formularios completos (tienen líneas). En la pestaña
-        Usuarios, el formulario "Nuevo usuario" está fijo a la derecha y el
-        lápiz abre el recuadro "Editar usuario" encima de él (la pestaña
-        Roles sí usa ventana).
+        páginas o formularios completos (tienen líneas).
 
 
 --------------------------------------------------------------------------------
@@ -279,8 +276,10 @@ Debería ver:
 --------------------------------------------------------------------------------
 
 Menú Usuarios y permisos. La pantalla tiene dos pestañas: Usuarios y Roles.
-En la pestaña Usuarios > formulario "Nuevo usuario" > Crear usuario. Deje
-"Descuento máximo %" vacío en los cuatro (se prueba en el paso 16.19):
+En la pestaña Usuarios > botón "Nuevo usuario" (abre una ventana) > datos >
+"Crear usuario". Deje "Descuento máximo %" en 0 (= sin tope propio; se
+prueba en el paso 16.19). El navegador no debe rellenar la ventana con su
+usuario y contraseña de admin: si lo hace, bórrelos.
 
   Usuario    Nombre completo     Contraseña   Rol          PIN de supervisor
   ---------  ------------------  -----------  -----------  -----------------
@@ -293,14 +292,15 @@ que ve, en la caja, las opciones Configuración (impresora, certificado,
 respaldos) y Reportes. Ni el administrador ni el supervisor las ven. No
 vende y no tiene PIN.
 
-Antes de crear super1, pruebe la regla del PIN: llene sus datos con Rol
-"Cajero" y PIN 1234 > Crear usuario.
-Debería ver: "El rol Cajero no autoriza operaciones: el PIN de supervisor no
-se usaría..." y no se crea. Cambie el Rol a "Supervisor" y créelo.
+Antes de crear super1, pruebe la regla del PIN: en la ventana llene sus
+datos con Rol "Cajero" y PIN 1234 > Crear usuario.
+Debería ver, dentro de la ventana: "El rol Cajero no autoriza operaciones:
+el PIN de supervisor no se usaría..." y no se crea. Cambie el Rol a
+"Supervisor" y créelo.
 
 Debería ver: los usuarios en la lista, con su rol (super1 con "Supervisor",
-soporte1 con "Soporte"; tras crear un usuario el formulario vuelve a
-"Cajero") y, en Estado, el interruptor verde "Activo".
+soporte1 con "Soporte"; la ventana de "Nuevo usuario" siempre empieza con
+Rol "Cajero") y, en Estado, el interruptor verde "Activo".
 
 En la columna "Creado" cada usuario muestra la fecha y hora en que se creó
 (admin: la de la configuración inicial; cajero1, super1 y soporte1: hoy).
@@ -313,11 +313,12 @@ Búsqueda (campo "Buscar por nombre o usuario", encima de la lista):
   - Pulse la X del campo: vuelven todos. La lista se pagina de 10 en 10
     (abajo se elige 10/25/50/100) cuando hay más usuarios.
 
-Editar un usuario (lápiz al final de la fila):
+Editar un usuario (el lápiz al final de la fila abre la ventana "Editar
+usuario"):
   a) Lápiz de cajero1 > ponga PIN 1234 sin cambiar el rol > Guardar cambios.
      Debería ver: el mismo aviso de que el rol Cajero no autoriza.
-  b) Borre el PIN, cambie el nombre a "Ana M. Cajera" y la contraseña a
-     Cajero456 > Guardar cambios.
+  b) En la misma ventana, borre el PIN, cambie el nombre a "Ana M. Cajera"
+     y la contraseña a Cajero456 > Guardar cambios.
      Debería ver: "Ana M. Cajera guardado..." y el nombre nuevo en la lista.
      El usuario (cajero1) no se puede cambiar.
   c) Lápiz de cajero1 > contraseña Cajero123 > Guardar cambios (para que el
@@ -335,8 +336,9 @@ se puede desactivar al único administrador activo.
 El cajero no puede aplicar descuentos, mover efectivo ni hacer devoluciones
 sin autorización. En esos casos la caja pide el PIN 1234 del supervisor.
 
-La columna "Desc. máx." dice "General" en todos: usan el descuento máximo
-general de Configuración (paso 16.2).
+La columna "Desc. máx." dice "0 %" en todos: 0 = sin tope propio, así que
+usan el descuento máximo general de Configuración (paso 16.2) y, al
+autorizar con su PIN, no tienen límite.
 
 3.1 Roles (pestaña Roles)
     Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
@@ -1395,12 +1397,13 @@ con fondo 500.00.
 16.19 Descuento máximo por usuario (panel y caja)
      Cada usuario puede tener su propio tope de descuento ("Descuento
      máximo %"): sin PIN da hasta ese tope, y al autorizar con su PIN
-     aprueba hasta ese tope. Vacío: sin PIN usa el general de Configuración
-     (5 % desde el paso 16.2) y, al autorizar, no tiene límite.
+     aprueba hasta ese tope. 0 = sin tope propio: sin PIN usa el general de
+     Configuración (5 % desde el paso 16.2) y, al autorizar, no tiene
+     límite.
      - Panel > Usuarios y permisos > lápiz de super1 > Descuento máximo % 10
        > Guardar cambios.
        Debería ver: en la columna "Desc. máx.", super1 con "10 %"; los demás
-       "General".
+       "0 %".
      - En la caja, sincronice. Salga y entre con super1. Abra turno con fondo
        0.00. PIN-BL y Enter.
      - F4 Descuento 8 %.
@@ -1411,7 +1414,7 @@ con fondo 500.00.
        supervisor." Escriba el PIN 1234 (el de super1).
        Debería ver: "Luis Supervisor puede autorizar descuentos de hasta
        10 %. Pida el PIN de otro supervisor." y no se aplica.
-     - Panel: lápiz de super1 > borre el Descuento máximo (vacío) > Guardar
+     - Panel: lápiz de super1 > Descuento máximo % 0 > Guardar
        cambios. En la caja, sincronice, salga y vuelva a entrar con super1.
      - F4 Descuento 12 % > PIN 1234.
        Debería ver: se aplica (sin tope propio, super1 autoriza cualquier

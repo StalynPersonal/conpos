@@ -244,6 +244,18 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await EntrarAsync("supervisor");
         Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(7, CancellationToken.None));
         Assert.True(await PuntoVenta.DescuentoRequiereAutorizacionAsync(12, CancellationToken.None));
+
+        // Un tope 0 que ya estuviera guardado vale como "sin tope propio": rige el general y autoriza sin límite.
+        await using (var db = await DbAsync())
+        {
+            await db.Usuarios.Where(u => u.NombreUsuario == "super5").ExecuteUpdateAsync(s => s.SetProperty(u => u.DescuentoMaximo, 0m));
+        }
+
+        await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
+        await EntrarAsync("super5");
+        Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(7, CancellationToken.None));
+        await AgregarAsync("MAN-01", 1);
+        Assert.True((await PuntoVenta.AplicarDescuentoAsync(null, 30, PinSupervisorConTope, CancellationToken.None)).Exitoso);
     }
 
     [Fact]

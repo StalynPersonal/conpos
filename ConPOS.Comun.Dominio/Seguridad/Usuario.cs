@@ -27,14 +27,15 @@ public sealed class Usuario : EntidadSincronizable
 
     /// <summary>
     /// Tope de descuento de este usuario, en %. Sin PIN puede dar hasta este tope; al autorizar con su PIN, aprueba hasta este
-    /// tope. Vacío: sin PIN usa el general de la empresa y, al autorizar, no tiene límite.
+    /// tope. Vacío (en pantalla, 0): sin tope propio: sin PIN usa el general de la empresa y, al autorizar, no tiene límite.
     /// </summary>
     public decimal? DescuentoMaximo { get; private set; }
 
+    /// <summary>0 o vacío = sin tope propio (se guarda vacío).</summary>
     public void AsignarDescuentoMaximo(decimal? porcentaje) =>
         DescuentoMaximo = porcentaje switch
         {
-            null => null,
+            null or 0 => null,
             < 0 or > 100 => throw new DominioException("El descuento máximo debe estar entre 0 % y 100 %."),
             _ => Math.Round(porcentaje.Value, 2, MidpointRounding.AwayFromZero),
         };

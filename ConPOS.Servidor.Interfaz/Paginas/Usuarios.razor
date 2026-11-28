@@ -10,115 +10,117 @@
 
 <MudTabs Outlined="true" Rounded="true" Class="pa-2">
 <MudTabPanel Text="Usuarios">
-<MudGrid Class="mt-2">
-    <MudItem xs="12" md="7">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
         <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true"
                       Placeholder="Buscar por nombre o usuario" Variant="Variant.Outlined" Margin="Margin.Dense"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" />
-        <MudTable T="UsuarioDto" Items="UsuariosFiltrados" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Desc. máx.</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
-            <RowTemplate>
-                <MudTd><b>@context.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@context.NombreUsuario</span></MudTd>
-                <MudTd>@context.Rol</MudTd>
-                <MudTd>@(context.TienePin ? "Sí" : "—")</MudTd>
-                <MudTd>@(context.DescuentoMaximo is { } d ? $"{d:0.##} %" : "General")</MudTd>
-                <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@context.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
-                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" /></MudTd>
-            </RowTemplate>
-            <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay usuarios." : $"Ningún usuario coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
-            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
-        </MudTable>
-        <MudText Typo="Typo.body2" Class="mt-2">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
-    </MudItem>
-
-    <MudItem xs="12" md="5">
-        @if (_editando is { } editando)
-        {
-            <MudPaper Outlined="true" Class="pa-4 mb-4">
-                <MudText Typo="Typo.h6" Class="mb-1">Editar usuario</MudText>
-                <MudText Typo="Typo.body2" Class="mb-3">Usuario: <b>@editando.NombreUsuario</b> (no se cambia)</MudText>
-                @if (_errorEdicion is not null)
-                {
-                    <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorEdicion</MudAlert>
-                }
-                <MudStack Spacing="3">
-                    <MudTextField @bind-Value="_edicion.NombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" />
-                    <MudSelect T="Guid" @bind-Value="_edicion.RolId" Label="Rol" Variant="Variant.Outlined">
-                        @foreach (var rol in _roles)
-                        {
-                            <MudSelectItem T="Guid" Value="@rol.Id">@rol.Nombre</MudSelectItem>
-                        }
-                    </MudSelect>
-                    @if (editando.TienePin)
-                    {
-                        <MudCheckBox T="bool" @bind-Value="_edicion.QuitarPin" Label="Quitar el PIN de supervisor" Color="Color.Error" Dense="true" />
-                    }
-                    @if (!_edicion.QuitarPin)
-                    {
-                        <MudTextField @bind-Value="_edicion.NuevoPin" InputType="InputType.Password" Variant="Variant.Outlined"
-                                      Label="@(editando.TienePin ? "PIN nuevo (vacío = se conserva el actual)" : "PIN de supervisor (opcional, 4 a 6 dígitos)")" />
-                    }
-                    <MudNumericField T="decimal?" @bind-Value="_edicion.DescuentoMaximo" Label="Descuento máximo % (vacío = el general)" Variant="Variant.Outlined"
-                                     Min="0" Max="100" HideSpinButtons="true" Clearable="true" HelperText="@AyudaDescuento" />
-                    <MudTextField @bind-Value="_edicion.NuevaContrasena" Label="Contraseña nueva (vacío = se conserva la actual)"
-                                  InputType="InputType.Password" Variant="Variant.Outlined" />
-                    <MudStack Row="true" Spacing="2">
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarEdicionAsync">Guardar cambios</MudButton>
-                        <MudButton OnClick="() => _editando = null">Cancelar</MudButton>
-                    </MudStack>
-                    <MudText Typo="Typo.caption">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
-                </MudStack>
-            </MudPaper>
-        }
-        <MudPaper Outlined="true" Class="pa-4">
-            <MudText Typo="Typo.h6" Class="mb-3">Nuevo usuario</MudText>
-            @if (_error is not null)
-            {
-                <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
-            }
-            <MudStack Spacing="3">
-                <MudTextField @bind-Value="_nombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_nombreUsuario" Label="Usuario" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_contrasena" Label="Contraseña (mínimo 6)" InputType="InputType.Password" Variant="Variant.Outlined" />
-                <MudSelect T="Guid" @bind-Value="_rolId" Label="Rol" Variant="Variant.Outlined">
-                    @foreach (var rol in _roles)
-                    {
-                        <MudSelectItem T="Guid" Value="@rol.Id">@rol.Nombre</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudTextField @bind-Value="_pin" Label="PIN de supervisor (opcional, 4 a 6 dígitos)" InputType="InputType.Password" Variant="Variant.Outlined" />
-                <MudNumericField T="decimal?" @bind-Value="_descuento" Label="Descuento máximo % (vacío = el general)" Variant="Variant.Outlined"
-                                 Min="0" Max="100" HideSpinButtons="true" Clearable="true" HelperText="@AyudaDescuento" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear usuario</MudButton>
-            </MudStack>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo usuario</MudButton>
+    </MudStack>
+    <MudTable T="UsuarioDto" Items="UsuariosFiltrados" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+        <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Desc. máx.</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+        <RowTemplate>
+            <MudTd><b>@context.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@context.NombreUsuario</span></MudTd>
+            <MudTd>@context.Rol</MudTd>
+            <MudTd>@(context.TienePin ? "Sí" : "—")</MudTd>
+            <MudTd>@($"{context.DescuentoMaximo ?? 0:0.##} %")</MudTd>
+            <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@context.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></MudTd>
+            <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+            <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" /></MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay usuarios." : $"Ningún usuario coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+        <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+    </MudTable>
+    <MudText Typo="Typo.body2" Class="mt-2">
+        Desc. máx. 0 % = sin tope propio: sin PIN rige el descuento máximo general de Configuración y, al autorizar con su PIN, no tiene límite.
+        Los cambios llegan a las cajas en la próxima sincronización.
+    </MudText>
 </MudTabPanel>
 <MudTabPanel Text="Roles">
     <RolesPanel Usuarios="_usuarios" AlCambiar="RecargarAsync" />
 </MudTabPanel>
 </MudTabs>
 
+@* Una sola ventana para crear y editar. *@
+<MudDialog @bind-Visible="_dialogo" Options="_opciones">
+    <TitleContent><MudText Typo="Typo.h6">@(EsNuevo ? "Nuevo usuario" : "Editar usuario")</MudText></TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+        }
+        <MudStack Spacing="3" Class="pb-2">
+            @if (EsNuevo)
+            {
+                <MudTextField @bind-Value="_f.NombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" AutoFocus="true" UserAttributes="SinAutocompletar" />
+                <MudTextField @bind-Value="_f.NombreUsuario" Label="Usuario" Variant="Variant.Outlined" UserAttributes="SinAutocompletar" />
+                <MudTextField @bind-Value="_f.Contrasena" Label="Contraseña (mínimo 6)" InputType="InputType.Password" Variant="Variant.Outlined" UserAttributes="ContrasenaNueva" />
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">Usuario: <b>@_editando!.NombreUsuario</b> (no se cambia)</MudText>
+                <MudTextField @bind-Value="_f.NombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" UserAttributes="SinAutocompletar" />
+            }
+            <MudSelect T="Guid" @bind-Value="_f.RolId" Label="Rol" Variant="Variant.Outlined">
+                @foreach (var rol in _roles)
+                {
+                    <MudSelectItem T="Guid" Value="@rol.Id">@rol.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            @if (!EsNuevo && _editando!.TienePin)
+            {
+                <MudCheckBox T="bool" @bind-Value="_f.QuitarPin" Label="Quitar el PIN de supervisor" Color="Color.Error" Dense="true" />
+            }
+            @if (!_f.QuitarPin)
+            {
+                <MudTextField @bind-Value="_f.Pin" InputType="InputType.Password" Variant="Variant.Outlined" UserAttributes="ContrasenaNueva"
+                              Label="@(!EsNuevo && _editando!.TienePin ? "PIN nuevo (vacío = se conserva el actual)" : "PIN de supervisor (opcional, 4 a 6 dígitos)")" />
+            }
+            <MudNumericField T="decimal" @bind-Value="_f.DescuentoMaximo" Label="Descuento máximo %" Variant="Variant.Outlined" Min="0" Max="100" HideSpinButtons="true"
+                             HelperText="0 = sin tope propio (rige el general de Configuración). Con un tope: sin PIN da hasta ese %, y al autorizar con su PIN aprueba hasta ese %." />
+            @if (!EsNuevo)
+            {
+                <MudTextField @bind-Value="_f.Contrasena" Label="Contraseña nueva (vacío = se conserva la actual)"
+                              InputType="InputType.Password" Variant="Variant.Outlined" UserAttributes="ContrasenaNueva" />
+            }
+            <MudText Typo="Typo.caption">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogo = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(EsNuevo ? "Crear usuario" : "Guardar cambios")</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+
+    // El navegador no debe rellenar el formulario con la cuenta guardada del administrador.
+    private static readonly Dictionary<string, object?> SinAutocompletar = new() { ["autocomplete"] = "off" };
+    private static readonly Dictionary<string, object?> ContrasenaNueva = new() { ["autocomplete"] = "new-password" };
+
+    private readonly DialogOptions _opciones = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
     private IReadOnlyList<UsuarioDto> _usuarios = [];
     private IReadOnlyList<RolDto> _roles = [];
-    private string _nombreCompleto = "", _nombreUsuario = "", _contrasena = "";
-    private string? _pin, _error;
-    private decimal? _descuento;
-    private Guid _rolId;
+    private string? _busqueda, _error;
+    private bool _dialogo;
+    private UsuarioDto? _editando;
+    private Formulario _f = new();
 
-    private const string AyudaDescuento = "Sin PIN da hasta este %. Si autoriza con su PIN, aprueba hasta este %. Vacío: sin PIN usa el general de Configuración y al autorizar no tiene límite.";
+    private bool EsNuevo => _editando is null;
 
-    /// <summary>Al crear, editar o borrar un rol: la lista de roles de los formularios y el nombre del rol en la tabla.</summary>
-    private async Task RecargarAsync()
+    private sealed class Formulario
     {
-        _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
-        _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+        public string NombreCompleto { get; set; } = string.Empty;
+        public string NombreUsuario { get; set; } = string.Empty;
+        public string? Contrasena { get; set; }
+        public Guid RolId { get; set; }
+        public string? Pin { get; set; }
+        public bool QuitarPin { get; set; }
+
+        /// <summary>0 = sin tope propio (se guarda vacío).</summary>
+        public decimal DescuentoMaximo { get; set; }
     }
-    private string? _busqueda;
-    private static readonly int[] Tamanos = [10, 25, 50, 100];
 
     /// <summary>Filtra por nombre completo o usuario, sin distinguir mayúsculas ni tildes.</summary>
     private IEnumerable<UsuarioDto> UsuariosFiltrados
@@ -138,23 +140,53 @@
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => RecargarAsync();
+
+    /// <summary>También al crear, editar o borrar un rol: la lista de roles de la ventana y el nombre del rol en la tabla.</summary>
+    private async Task RecargarAsync()
     {
         _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
-        _rolId = RolPredeterminado();
         _usuarios = await Servicio.ListarAsync(CancellationToken.None);
     }
 
-    private async Task CrearAsync()
+    private Guid RolPredeterminado() => _roles.FirstOrDefault(r => r.Nombre == Rol.Cajero)?.Id ?? _roles.FirstOrDefault()?.Id ?? Guid.Empty;
+
+    private void Nuevo()
+    {
+        _editando = null;
+        _f = new Formulario { RolId = RolPredeterminado() };   // siempre empieza en Cajero
+        _error = null;
+        _dialogo = true;
+    }
+
+    private void Editar(UsuarioDto usuario)
+    {
+        _editando = usuario;
+        _f = new Formulario { NombreCompleto = usuario.NombreCompleto, RolId = usuario.RolId, DescuentoMaximo = usuario.DescuentoMaximo ?? 0 };
+        _error = null;
+        _dialogo = true;
+    }
+
+    private async Task GuardarAsync()
     {
         _error = null;
+        decimal? tope = _f.DescuentoMaximo > 0 ? _f.DescuentoMaximo : null;
         try
         {
-            await Servicio.CrearAsync(new CrearUsuarioDto(_nombreUsuario, _nombreCompleto, _contrasena, _rolId, _pin, _descuento), CancellationToken.None);
-            _nombreCompleto = _nombreUsuario = _contrasena = "";
-            _pin = null;
-            _descuento = null;
-            _rolId = RolPredeterminado();   // no arrastrar el rol del usuario anterior
+            if (EsNuevo)
+            {
+                var creado = await Servicio.CrearAsync(
+                    new CrearUsuarioDto(_f.NombreUsuario, _f.NombreCompleto, _f.Contrasena ?? string.Empty, _f.RolId, _f.Pin, tope), CancellationToken.None);
+                Avisos.Add($"{creado.NombreCompleto} creado. Las cajas lo reciben al sincronizar.", Severity.Success);
+            }
+            else
+            {
+                var guardado = await Servicio.EditarAsync(_editando!.Id, new EditarUsuarioDto(
+                    _f.NombreCompleto, _f.RolId, _f.Pin, _f.QuitarPin, _f.Contrasena, tope), CancellationToken.None);
+                Avisos.Add($"{guardado.NombreCompleto} guardado. Las cajas lo reciben al sincronizar.", Severity.Success);
+            }
+
+            _dialogo = false;
             _usuarios = await Servicio.ListarAsync(CancellationToken.None);
         }
         catch (FluentValidation.ValidationException ex)
@@ -165,54 +197,6 @@
         {
             _error = ex.Message;
         }
-    }
-
-    private UsuarioDto? _editando;
-    private readonly Edicion _edicion = new();
-    private string? _errorEdicion;
-
-    private Guid RolPredeterminado() => _roles.FirstOrDefault(r => r.Nombre == Rol.Cajero)?.Id ?? _roles.FirstOrDefault()?.Id ?? Guid.Empty;
-
-    private void Editar(UsuarioDto usuario)
-    {
-        _editando = usuario;
-        _errorEdicion = null;
-        _edicion.NombreCompleto = usuario.NombreCompleto;
-        _edicion.RolId = usuario.RolId;
-        _edicion.NuevoPin = _edicion.NuevaContrasena = null;
-        _edicion.QuitarPin = false;
-        _edicion.DescuentoMaximo = usuario.DescuentoMaximo;
-    }
-
-    private async Task GuardarEdicionAsync()
-    {
-        _errorEdicion = null;
-        try
-        {
-            var guardado = await Servicio.EditarAsync(_editando!.Id, new EditarUsuarioDto(
-                _edicion.NombreCompleto, _edicion.RolId, _edicion.NuevoPin, _edicion.QuitarPin, _edicion.NuevaContrasena, _edicion.DescuentoMaximo), CancellationToken.None);
-            Avisos.Add($"{guardado.NombreCompleto} guardado. Las cajas lo reciben al sincronizar.", Severity.Success);
-            _editando = null;
-            _usuarios = await Servicio.ListarAsync(CancellationToken.None);
-        }
-        catch (FluentValidation.ValidationException ex)
-        {
-            _errorEdicion = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
-        }
-        catch (DominioException ex)
-        {
-            _errorEdicion = ex.Message;
-        }
-    }
-
-    private sealed class Edicion
-    {
-        public string NombreCompleto { get; set; } = string.Empty;
-        public Guid RolId { get; set; }
-        public string? NuevoPin { get; set; }
-        public bool QuitarPin { get; set; }
-        public string? NuevaContrasena { get; set; }
-        public decimal? DescuentoMaximo { get; set; }
     }
 
     private async Task CambiarEstadoAsync(UsuarioDto usuario)

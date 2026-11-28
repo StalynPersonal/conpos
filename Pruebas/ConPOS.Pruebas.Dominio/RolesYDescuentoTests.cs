@@ -29,11 +29,14 @@ public sealed class RolesYDescuentoTests
     }
 
     [Fact]
-    public void El_descuento_maximo_se_redondea_y_vacio_es_el_general()
+    public void El_descuento_maximo_se_redondea_y_cero_o_vacio_es_sin_tope_propio()
     {
         var usuario = new Usuario("luis", "Luis", "hash", Guid.CreateVersion7());
         usuario.AsignarDescuentoMaximo(12.345m);
         Assert.Equal(12.35m, usuario.DescuentoMaximo);
+        usuario.AsignarDescuentoMaximo(0);
+        Assert.Null(usuario.DescuentoMaximo);
+        usuario.AsignarDescuentoMaximo(7);
         usuario.AsignarDescuentoMaximo(null);
         Assert.Null(usuario.DescuentoMaximo);
     }
