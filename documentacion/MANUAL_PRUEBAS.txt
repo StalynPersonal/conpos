@@ -369,9 +369,12 @@ se hacen en una ventana (modal).
  5. PRODUCTOS
 --------------------------------------------------------------------------------
 
-Menú Productos y precios > Nuevo producto. Los precios van CON ITBIS (18 %)
-y por unidad base. En "Precios", ponga el precio de la lista Detalle y, si la
-tabla lo indica, una segunda línea para la lista Mayorista.
+Menú Productos y precios > Nuevo producto. Arriba van Código y Unidad, y
+debajo el Nombre. Los precios van CON ITBIS (18 %) y por unidad base. En
+"Precios", ponga el precio de la lista Detalle y, si la tabla lo indica, una
+segunda línea para la lista Mayorista. El código de barras se agrega abajo,
+en el recuadro "Códigos de barras": escríbalo (o escanéelo) y pulse Enter o
+"Agregar"; queda en el listado como "Principal".
 
  Código   Cód. barras    Nombre                          Categoría     Unidad  Mín.  Detalle  Mayorista
  -------  -------------  ------------------------------  ------------  ------  ----  -------  ---------
@@ -400,17 +403,23 @@ Debería ver:
   - En la ficha de CEM-425, el botón "Calcular": 12 fundas a Detalle dan
     620 x 12 = 7,440.00 (precio por volumen).
 
-5.1 Códigos de barras alternos (otros códigos de la MISMA unidad: otro
+5.1 Varios códigos de barras (otros códigos de la MISMA unidad: otro
     distribuidor, etiqueta vieja y nueva, código de origen y local)
-    - Abra MAR-16. Abajo, en el recuadro "Códigos de barras alternos",
-      escriba 7460000000017 y pulse Enter (o "Agregar"); luego 7460000000018.
-      Debería ver: los dos en el listado, numerados, cada uno con su
-      papelera para quitarlo. Pulse Guardar (arriba).
-    - Vuelva a abrir MAR-16: siguen los dos alternos.
-    - En el mismo campo escriba 7460000000016 (el código principal) y Enter.
-      Debería ver: "El código 7460000000016 ya está en este producto." y no
-      se agrega.
-    - Abra CEM-425, agregue el alterno 7460000000017 y pulse Guardar.
+    - Abra MAR-16. En el recuadro "Códigos de barras" está 7460000000016 con
+      la etiqueta "Principal". Escriba 7460000000017 y pulse Enter (o
+      "Agregar"); luego 7460000000018.
+      Debería ver: los tres en el listado, numerados, cada uno con su
+      papelera; los nuevos con una estrella ("Hacer principal"). Pulse
+      Guardar (arriba).
+    - Vuelva a abrir MAR-16: siguen los tres, 7460000000016 como principal.
+    - Escriba 7460000000016 otra vez y Enter.
+      Debería ver, debajo del campo: "El código 7460000000016 ya está en este
+      producto." y no se agrega.
+    - Estrella de 7460000000018: pasa al primer lugar como "Principal". Pulse
+      la estrella de 7460000000016 para devolverlo a principal y Guardar
+      (el principal es el que se ve debajo del nombre en la lista y en la
+      caja).
+    - Abra CEM-425, agregue el código 7460000000017 y pulse Guardar.
       Debería ver: "El código de barras '7460000000017' ya pertenece a otro
       producto." Quítelo con su papelera y salga sin guardar.
     - En la lista de productos, busque 7460000000018.

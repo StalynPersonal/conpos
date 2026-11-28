@@ -43,9 +43,7 @@
             <MudText Typo="Typo.h6" Class="mb-3">Datos generales</MudText>
             <MudGrid Spacing="2">
                 <MudItem xs="12" sm="4"><MudTextField @bind-Value="_codigo" Label="Código" Variant="Variant.Outlined" /></MudItem>
-                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" /></MudItem>
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_codigoBarras" Label="Código de barras (opcional)" Variant="Variant.Outlined" /></MudItem>
-                <MudItem xs="12" sm="6">
+                <MudItem xs="12" sm="8">
                     <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="!EsNuevo"
                                HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : "No se puede cambiar")">
                         @foreach (var u in _unidades)
@@ -54,6 +52,7 @@
                         }
                     </MudSelect>
                 </MudItem>
+                <MudItem xs="12"><MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="6">
                     <MudSelect T="Guid" @bind-Value="_categoriaId" Label="Categoría" Variant="Variant.Outlined">
                         @foreach (var c in _categorias)
@@ -171,31 +170,44 @@
         </MudPaper>
 
         <MudPaper Outlined="true" Class="pa-4 mt-4">
-            <MudText Typo="Typo.h6" Class="mb-2">Códigos de barras alternos</MudText>
+            <MudText Typo="Typo.h6" Class="mb-2">Códigos de barras</MudText>
             <MudText Typo="Typo.body2" Class="mb-3">
-                Otros códigos de la misma unidad base: otro distribuidor, la etiqueta vieja y la nueva, el código de origen y el local.
-                Escanear cualquiera vende este producto. Se guardan con "Guardar".
+                Los códigos de la unidad base (opcionales). Puede tener varios: otro distribuidor, la etiqueta vieja y la nueva, el código de
+                origen y el local; escanear cualquiera vende este producto. El <b>principal</b> es el que se muestra en las listas y en la caja.
+                Los de una caja o paquete van en su presentación. Se guardan con "Guardar".
             </MudText>
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
-                <MudTextField @bind-Value="_nuevoAlterno" Immediate="true" Label="Código de barras alterno" Variant="Variant.Outlined" Margin="Margin.Dense"
-                              Placeholder="Escanee o escriba y pulse Enter" OnKeyDown="TeclaAlterno" Style="max-width: 360px;" />
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarAlterno">Agregar</MudButton>
+                <MudTextField @bind-Value="_nuevoCodigo" Immediate="true" Label="Código de barras" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Placeholder="Escanee o escriba y pulse Enter" OnKeyDown="TeclaCodigo" Style="max-width: 360px;"
+                              Error="_errorCodigo is not null" ErrorText="@_errorCodigo" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarCodigo">Agregar</MudButton>
             </MudStack>
             <MudSimpleTable Dense="true">
-                <thead><tr><th>#</th><th>Código de barras</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>Código de barras</th><th></th><th></th></tr></thead>
                 <tbody>
-                    @if (_alternos.Count == 0)
+                    @if (_codigosBarras.Count == 0)
                     {
-                        <tr><td colspan="3">Sin códigos alternos.</td></tr>
+                        <tr><td colspan="4">Sin códigos de barras.</td></tr>
                     }
-                    @foreach (var (codigo, i) in _alternos.Select((c, i) => (c, i)))
+                    @foreach (var (codigo, i) in _codigosBarras.Select((c, i) => (c, i)))
                     {
                         <tr>
                             <td style="width: 40px; color: #4B5563;">@(i + 1)</td>
                             <td style="font-family: monospace;">@codigo</td>
+                            <td>
+                                @if (i == 0)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">Principal</MudChip>
+                                }
+                                else
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.StarOutline" Size="Size.Small" title="Hacer principal" aria-label="Hacer principal"
+                                                   OnClick="() => HacerPrincipal(codigo)" />
+                                }
+                            </td>
                             <td style="text-align: right;">
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" title="Quitar" aria-label="Quitar código alterno"
-                                               OnClick="() => _alternos.Remove(codigo)" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" title="Quitar" aria-label="Quitar código de barras"
+                                               OnClick="() => _codigosBarras.Remove(codigo)" />
                             </td>
                         </tr>
                     }
@@ -367,36 +379,46 @@
     private ProductoDetalleDto? _detalle;
 
     private string _codigo = "", _nombre = "";
-    private string? _codigoBarras, _descripcion, _error, _ok, _simError;
-    private string? _nuevoAlterno;
-    private List<string> _alternos = [];
+    private string? _descripcion, _error, _ok, _simError;
+    /// <summary>
+    /// Todos los códigos de barras de la unidad base. El primero es el principal (Producto.CodigoBarras: el que muestran las listas
+    /// y la caja) y los demás son los alternos.
+    /// </summary>
+    private List<string> _codigosBarras = [];
+    private string? _nuevoCodigo, _errorCodigo;
 
-    private void TeclaAlterno(KeyboardEventArgs e)
+    private void TeclaCodigo(KeyboardEventArgs e)
     {
         if (e.Key is "Enter" or "NumpadEnter")
         {
-            AgregarAlterno();
+            AgregarCodigo();
         }
     }
 
     /// <summary>Agrega a la lista (se guarda con "Guardar"). Lo repetido se avisa aquí; que no lo tenga otro producto, al guardar.</summary>
-    private void AgregarAlterno()
+    private void AgregarCodigo()
     {
-        var codigo = _nuevoAlterno?.Trim();
-        _nuevoAlterno = null;
+        var codigo = _nuevoCodigo?.Trim();
+        _nuevoCodigo = null;
+        _errorCodigo = null;
         if (string.IsNullOrEmpty(codigo))
         {
             return;
         }
 
-        if (_alternos.Contains(codigo) || codigo == _codigoBarras?.Trim())
+        if (_codigosBarras.Contains(codigo))
         {
-            _error = $"El código {codigo} ya está en este producto.";
+            _errorCodigo = $"El código {codigo} ya está en este producto.";
             return;
         }
 
-        _error = null;
-        _alternos.Add(codigo);
+        _codigosBarras.Add(codigo);
+    }
+
+    private void HacerPrincipal(string codigo)
+    {
+        _codigosBarras.Remove(codigo);
+        _codigosBarras.Insert(0, codigo);
     }
 
     private Guid _unidadBaseId, _categoriaId;
@@ -456,8 +478,9 @@
             return;
         }
 
-        (_codigo, _codigoBarras, _nombre, _descripcion) = (_detalle.Codigo, _detalle.CodigoBarras, _detalle.Nombre, _detalle.Descripcion);
-        _alternos = (_detalle.CodigosAlternos ?? []).ToList();
+        (_codigo, _nombre, _descripcion) = (_detalle.Codigo, _detalle.Nombre, _detalle.Descripcion);
+        _codigosBarras = new[] { _detalle.CodigoBarras }.OfType<string>().Concat(_detalle.CodigosAlternos ?? []).ToList();
+        (_nuevoCodigo, _errorCodigo) = (null, null);
         (_categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo) =
             (_detalle.CategoriaId, _detalle.MarcaId, _detalle.UnidadBaseId, _detalle.TasaItbis, _detalle.StockMinimo);
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
@@ -495,11 +518,11 @@
         _guardando = true;
         _error = _ok = null;
         var dto = new GuardarProductoDto(
-            _codigo, _codigoBarras, _nombre, _descripcion, _categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo,
+            _codigo, _codigosBarras.FirstOrDefault(), _nombre, _descripcion, _categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo,
             _conversiones.Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
             _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : [],
-            _alternos.ToList());
+            _codigosBarras.Skip(1).ToList());
         if (_esKit && _componentes.Count == 0)
         {
             _error = "Agregue al menos un componente o desmarque \"Es un kit\".";

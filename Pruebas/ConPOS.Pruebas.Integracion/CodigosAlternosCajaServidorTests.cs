@@ -85,4 +85,23 @@ public sealed class CodigosAlternosCajaServidorTests(ServidorPruebas servidor) :
         Assert.True((await caja.SincronizarAsync()).Exitosa);
         Assert.Equal(vino, (await catalogo.ObtenerParaVentaAsync("0087000009003", CancellationToken.None))!.Id);
     }
+
+    [Fact]
+    public async Task Hacer_principal_un_alterno_intercambia_los_codigos_y_ambos_siguen_vendiendo()
+    {
+        // En la ficha, "Hacer principal" sube un alterno al primer lugar: el viejo principal pasa a ser alterno, en el mismo guardado.
+        var (cerveza, _) = await Entorno.ProductoAsync("CERV-ALT", precio: 125m, cantidad: 48, costo: 80m);
+        await GuardarAsync(cerveza, Edicion((await DetalleAsync(cerveza))!, "7460000009501", ["7460000009502", "7460000009503"]));
+
+        await GuardarAsync(cerveza, Edicion((await DetalleAsync(cerveza))!, "7460000009502", ["7460000009501", "7460000009503"]));
+
+        var detalle = (await DetalleAsync(cerveza))!;
+        Assert.Equal("7460000009502", detalle.CodigoBarras);
+        Assert.Equal(["7460000009501", "7460000009503"], detalle.CodigosAlternos!);
+        await using var caja = await Entorno.CajaListaParaVenderAsync();
+        foreach (var codigo in new[] { "7460000009501", "7460000009502", "7460000009503" })
+        {
+            Assert.Equal(cerveza, (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync(codigo, CancellationToken.None))!.Id);
+        }
+    }
 }
