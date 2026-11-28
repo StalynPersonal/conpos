@@ -463,7 +463,7 @@ Debería ver:
   - En la pestaña Existencias, las cantidades y el valor de cada producto
     (por ejemplo, CEM-425: 100 x 500 = 50,000.00).
   - Con el filtro "Bajo mínimo", solo BOM-01.
-  - En "Kárdex" de cualquier producto, el movimiento de entrada.
+  - En "Movimientos" de cualquier producto, el movimiento de entrada.
 
 
 --------------------------------------------------------------------------------
@@ -690,7 +690,7 @@ Atajos del punto de venta:
      Debería ver:
        MAR-16 29      CEM-425 88     VAR-38 180     TUB-12 60     CLV-3 196.5
        CAB-12 490     PIN-BL 14      CIN-MT 23      BOM-01 3
-     BOM-01 aparece con el filtro "Bajo mínimo". El kárdex de MAR-16 muestra
+     BOM-01 aparece con el filtro "Bajo mínimo". Los movimientos de MAR-16 muestran
      la entrada, la venta y la devolución.
 
 11.3 Despachos
@@ -893,7 +893,7 @@ su lista y la oferta).
      - Reportes > Ventas por producto: KIT-PLOM con costo 400.00
        (2 tubos x 120 + 1 cinta x 160), venta sin ITBIS 508.47 y ganancia
        108.47.
-     - Kárdex de TUB-12: la salida dice "Venta ... (kit KIT-PLOM)".
+     - Movimientos de TUB-12: la salida dice "Venta ... (kit KIT-PLOM)".
      - Reportes > Inventario valorizado: la sección de Kits muestra KIT-PLOM
        con 22 (limita CIN-MT) y costo por kit 400.00, y KIT-MAESTRO. No suman
        al total, porque su valor ya está en los componentes.
@@ -957,7 +957,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
        Debería ver:
          - el conteo aplicado;
          - en Existencias, CIN-MT en 21 (había 22);
-         - en su Kárdex, un "Ajuste (-)" de 1;
+         - en sus Movimientos, un "Ajuste (-)" de 1;
          - MAR-16 sin cambios.
        La ficha de KIT-PLOM ahora dice que alcanza para 21 kits.
 
@@ -973,7 +973,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
        Debería ver:
          - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
            Depósito;
-         - en el Kárdex, "Transferencia enviada" y "Transferencia recibida".
+         - en Movimientos, "Transferencia enviada" y "Transferencia recibida".
      - La caja vende del almacén principal: en la búsqueda, VAR-38 muestra 160
        después de sincronizar.
 
@@ -1185,7 +1185,7 @@ con fondo 500.00.
           - NCS-000001 por -1,227.20.
           - En Cuentas por pagar, la factura B0100000001 baja a 18,452.80
             (19,680.00 - 1,227.20).
-          - En Inventario, CEM-425 baja 2. Su kárdex dice "Devolución a
+          - En Inventario, CEM-425 baja 2. Sus movimientos dicen "Devolución a
             Distribuidora Central SRL (NCS-000001)".
      b) Nota de débito:
           Mismo suplidor - NCF B0300000001 - modifica B0100000001 - subtotal

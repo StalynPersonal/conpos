@@ -76,7 +76,7 @@
                         <MudChip T="string" Size="Size.Small" Color="Color.Success">Normal</MudChip>
                     }
                 </MudTd>
-                <MudTd><MudButton Size="Size.Small" OnClick="() => VerKardexAsync(context)">Kárdex</MudButton></MudTd>
+                <MudTd><MudButton Size="Size.Small" OnClick="() => VerKardexAsync(context)">Movimientos</MudButton></MudTd>
             </RowTemplate>
             <NoRecordsContent>
                 <MudText Typo="Typo.body2">Sin existencias que coincidan. Los productos aparecen aquí con su primer movimiento.</MudText>
@@ -88,9 +88,9 @@
         @if (_kardexProducto is not null)
         {
             <MudPaper Outlined="true" Class="pa-4 mt-4">
-                <MudText Typo="Typo.h6">Kárdex · @_kardexProducto.Producto (@_kardexProducto.Almacen)</MudText>
+                <MudText Typo="Typo.h6">Movimientos · @_kardexProducto.Producto (@_kardexProducto.Almacen)</MudText>
                 <MudText Typo="Typo.body2" Class="mb-3">Cada movimiento suma o resta; el saldo nunca se sobrescribe. Más reciente primero.</MudText>
-                @* @key: al ver el kárdex de otro producto la tabla vuelve a la primera página. *@
+                @* @key: al ver los movimientos de otro producto la tabla vuelve a la primera página. *@
                 <MudTable T="MovimientoDto" @key="_kardexProducto" Items="_kardex" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
                     <HeaderContent>
                         <MudTh>Fecha</MudTh><MudTh>Tipo</MudTh><MudTh>Referencia</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
@@ -114,7 +114,7 @@
 
     <MudTabPanel Text="Ajuste">
         <MudText Typo="Typo.body2" Class="my-3">
-            Para mercancía encontrada, mermas o el inventario inicial. Cada ajuste queda en el kárdex con su motivo y usuario.
+            Para mercancía encontrada, mermas o el inventario inicial. Cada ajuste queda en los movimientos del producto con su motivo y usuario.
         </MudText>
         <MudStack Spacing="3" Style="max-width: 640px;">
             <SelectorProducto @bind-Valor="_ajusteProducto" />
