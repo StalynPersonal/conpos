@@ -111,10 +111,10 @@ pruebas anteriores que harían que los números no cuadren.
          %PROGRAMDATA%\ConPOS\Proveedor\conpos-clave-privada.pem
        - Si EXISTE: úsela; su clave pública ya viene dentro del servidor. No
          cree otras.
-       - En este equipo las claves estaban antes en
-         %USERPROFILE%\ConPOS-Proveedor. La primera vez que abra
-         ConPOS-Licencias.exe (paso 2.2) las mueve solas a la carpeta nueva y
-         dice "Las claves estaban en ...: se movieron a ...".
+       - Si las claves estuvieran en la carpeta anterior
+         (%USERPROFILE%\ConPOS-Proveedor), ConPOS-Licencias.exe las mueve solo
+         a la carpeta nueva y dice "Las claves estaban en ...: se movieron a
+         ...". En este equipo ya están en la carpeta nueva.
        La carpeta %PROGRAMDATA%\ConPOS\Proveedor se crea con permisos solo
        para su usuario y los administradores: ahí está la clave privada.
        - Si NO existe (equipo nuevo): abra ConPOS-Licencias.exe con doble clic.
@@ -193,9 +193,7 @@ Debería ver:
     b) Abra instaladores\salida\licencias\ConPOS-Licencias.exe con doble
        clic.
        Debería ver: "ConPOS · Generar licencia" y "Clave del proveedor:
-       C:\ProgramData\ConPOS\Proveedor\conpos-clave-privada.pem". En este
-       equipo, la primera vez sale antes "Las claves estaban en
-       ...\ConPOS-Proveedor: se movieron a C:\ProgramData\ConPOS\Proveedor".
+       C:\ProgramData\ConPOS\Proveedor\conpos-clave-privada.pem".
        El asistente pregunta un dato a la vez y no avanza si está mal.
        Pruébelo así (Enter después de cada respuesta):
          Nombre del cliente ......... (Enter, vacío)

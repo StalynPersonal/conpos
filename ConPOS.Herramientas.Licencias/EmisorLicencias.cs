@@ -76,7 +76,7 @@ public static class EmisorLicencias
             var destino = Path.Combine(nueva, Path.GetFileName(archivo));
             if (!File.Exists(destino))
             {
-                File.Move(archivo, destino);
+                Mover(archivo, destino);
                 movidos.Add(destino);
             }
         }
@@ -90,7 +90,7 @@ public static class EmisorLicencias
                 var destino = Path.Combine(nueva, CarpetaLicencias, Path.GetFileName(archivo));
                 if (!File.Exists(destino))
                 {
-                    File.Move(archivo, destino);
+                    Mover(archivo, destino);
                     movidos.Add(destino);
                 }
             }
@@ -153,6 +153,16 @@ public static class EmisorLicencias
         using var ecdsa = ECDsa.Create();
         ecdsa.ImportFromPem(clavePrivadaPem);
         return ecdsa.ExportSubjectPublicKeyInfoPem();
+    }
+
+    /// <summary>
+    /// Copia y borra en vez de File.Move: un archivo movido conserva los permisos de su carpeta anterior (donde todos los
+    /// usuarios podían leerlo); el copiado toma los de la carpeta nueva, restringida.
+    /// </summary>
+    private static void Mover(string origen, string destino)
+    {
+        File.Copy(origen, destino);
+        File.Delete(origen);
     }
 
     /// <summary>Agrega la licencia al registro (CSV separado por punto y coma, se abre con Excel).</summary>
