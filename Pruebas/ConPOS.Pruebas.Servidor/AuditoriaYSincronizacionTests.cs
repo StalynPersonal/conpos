@@ -53,7 +53,7 @@ public sealed class AuditoriaYSincronizacionTests(ServidorPruebas servidor) : IC
         var creado = await servidor.EjecutarAsync<IUsuarioService, UsuarioDto>(async s =>
         {
             var roles = await s.ListarRolesAsync(CancellationToken.None);
-            return await s.CrearAsync(new CrearUsuarioDto("cajero1", "Cajero Uno", "clave123", roles.First(r => r.Nombre == "Cajero").Id, "1234"), CancellationToken.None);
+            return await s.CrearAsync(new CrearUsuarioDto("cajero1", "Cajero Uno", "clave123", roles.First(r => r.Nombre == "Supervisor").Id, "1234"), CancellationToken.None);
         });
 
         long VersionActual()

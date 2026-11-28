@@ -265,10 +265,29 @@ Menú Usuarios y permisos > Crear usuario:
   cajero1    Ana Cajera          Cajero123    Cajero       (vacío)
   super1     Luis Supervisor     Super123     Supervisor   1234
 
+Antes de crear super1, pruebe la regla del PIN: llene sus datos con Rol
+"Cajero" y PIN 1234 > Crear usuario.
+Debería ver: "El rol Cajero no autoriza operaciones: el PIN de supervisor no
+se usaría..." y no se crea. Cambie el Rol a "Supervisor" y créelo.
+
 Debería ver: los dos usuarios en la lista, con su rol (super1 con
-"Supervisor": revise el campo Rol antes de crearlo, porque el formulario
-conserva el último rol elegido) y, en Estado, el interruptor verde
-"Activo".
+"Supervisor"; tras crear un usuario el formulario vuelve a "Cajero") y, en
+Estado, el interruptor verde "Activo".
+
+Editar un usuario (lápiz al final de la fila):
+  a) Lápiz de cajero1 > ponga PIN 1234 sin cambiar el rol > Guardar cambios.
+     Debería ver: el mismo aviso de que el rol Cajero no autoriza.
+  b) Borre el PIN, cambie el nombre a "Ana M. Cajera" y la contraseña a
+     Cajero456 > Guardar cambios.
+     Debería ver: "Ana M. Cajera guardado..." y el nombre nuevo en la lista.
+     El usuario (cajero1) no se puede cambiar.
+  c) Lápiz de cajero1 > contraseña Cajero123 > Guardar cambios (para que el
+     resto del manual siga con la contraseña original).
+  d) Lápiz de admin > Rol "Cajero" > Guardar cambios.
+     Debería ver: "No puede cambiar su propio rol: pídaselo a otro
+     administrador." Pulse Cancelar.
+  e) Lápiz de super1: aparece "Quitar el PIN de supervisor". No lo marque;
+     con el PIN vacío se conserva el actual. Pulse Cancelar.
 
 En la fila de admin, pulse el interruptor.
 Debería ver: "No puede desactivar su propio usuario." y sigue activo. Tampoco

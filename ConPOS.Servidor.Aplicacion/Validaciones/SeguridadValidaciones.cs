@@ -30,6 +30,19 @@ public sealed class CrearUsuarioDtoValidator : AbstractValidator<CrearUsuarioDto
     }
 }
 
+public sealed class EditarUsuarioDtoValidator : AbstractValidator<EditarUsuarioDto>
+{
+    public EditarUsuarioDtoValidator()
+    {
+        RuleFor(x => x.NombreCompleto).NotEmpty().WithMessage("Indique el nombre completo.").MaximumLength(150);
+        RuleFor(x => x.RolId).NotEmpty().WithMessage("Seleccione un rol.");
+        RuleFor(x => x.NuevaContrasena).MinimumLength(6).When(x => !string.IsNullOrEmpty(x.NuevaContrasena))
+            .WithMessage("La contraseña debe tener al menos 6 caracteres.");
+        RuleFor(x => x.NuevoPin).Matches("^[0-9]{4,6}$").When(x => !string.IsNullOrEmpty(x.NuevoPin))
+            .WithMessage("El PIN debe tener entre 4 y 6 dígitos.");
+    }
+}
+
 public sealed class RegistrarTerminalDtoValidator : AbstractValidator<RegistrarTerminalDto>
 {
     public RegistrarTerminalDtoValidator()

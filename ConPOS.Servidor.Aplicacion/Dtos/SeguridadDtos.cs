@@ -34,6 +34,16 @@ public sealed record RolDto(
     IReadOnlyList<string> Permisos,
     bool EsSistema);
 
+/// <param name="NuevoPin">Vacío: se conserva el PIN actual (o ninguno).</param>
+/// <param name="QuitarPin">Quita el PIN de supervisor.</param>
+/// <param name="NuevaContrasena">Vacía: se conserva la contraseña actual.</param>
+public sealed record EditarUsuarioDto(
+    string NombreCompleto,
+    Guid RolId,
+    string? NuevoPin,
+    bool QuitarPin,
+    string? NuevaContrasena);
+
 public sealed record CrearUsuarioDto(
     string NombreUsuario,
     string NombreCompleto,

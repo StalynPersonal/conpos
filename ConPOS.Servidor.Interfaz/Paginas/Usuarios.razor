@@ -12,7 +12,7 @@
     <MudItem xs="12" md="7">
         <MudPaper Outlined="true">
             <MudSimpleTable Hover="true">
-                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var u in _usuarios)
                     {
@@ -29,6 +29,10 @@
                                                Label="@(u.Activo ? "Activo" : "Inactivo")" />
                                 </MudTooltip>
                             </td>
+                            <td>
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario"
+                                               OnClick="() => Editar(u)" />
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -38,6 +42,42 @@
     </MudItem>
 
     <MudItem xs="12" md="5">
+        @if (_editando is { } editando)
+        {
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudText Typo="Typo.h6" Class="mb-1">Editar usuario</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">Usuario: <b>@editando.NombreUsuario</b> (no se cambia)</MudText>
+                @if (_errorEdicion is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorEdicion</MudAlert>
+                }
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="_edicion.NombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" />
+                    <MudSelect T="Guid" @bind-Value="_edicion.RolId" Label="Rol" Variant="Variant.Outlined">
+                        @foreach (var rol in _roles)
+                        {
+                            <MudSelectItem T="Guid" Value="@rol.Id">@rol.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (editando.TienePin)
+                    {
+                        <MudCheckBox T="bool" @bind-Value="_edicion.QuitarPin" Label="Quitar el PIN de supervisor" Color="Color.Error" Dense="true" />
+                    }
+                    @if (!_edicion.QuitarPin)
+                    {
+                        <MudTextField @bind-Value="_edicion.NuevoPin" InputType="InputType.Password" Variant="Variant.Outlined"
+                                      Label="@(editando.TienePin ? "PIN nuevo (vacío = se conserva el actual)" : "PIN de supervisor (opcional, 4 a 6 dígitos)")" />
+                    }
+                    <MudTextField @bind-Value="_edicion.NuevaContrasena" Label="Contraseña nueva (vacío = se conserva la actual)"
+                                  InputType="InputType.Password" Variant="Variant.Outlined" />
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarEdicionAsync">Guardar cambios</MudButton>
+                        <MudButton OnClick="() => _editando = null">Cancelar</MudButton>
+                    </MudStack>
+                    <MudText Typo="Typo.caption">Los cambios llegan a las cajas en la próxima sincronización.</MudText>
+                </MudStack>
+            </MudPaper>
+        }
         <MudPaper Outlined="true" Class="pa-4">
             <MudText Typo="Typo.h6" Class="mb-3">Nuevo usuario</MudText>
             @if (_error is not null)
@@ -71,7 +111,7 @@
     protected override async Task OnInitializedAsync()
     {
         _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
-        _rolId = _roles.FirstOrDefault(r => r.Nombre == Rol.Cajero)?.Id ?? _roles.FirstOrDefault()?.Id ?? Guid.Empty;
+        _rolId = RolPredeterminado();
         _usuarios = await Servicio.ListarAsync(CancellationToken.None);
     }
 
@@ -83,6 +123,7 @@
             await Servicio.CrearAsync(new CrearUsuarioDto(_nombreUsuario, _nombreCompleto, _contrasena, _rolId, _pin), CancellationToken.None);
             _nombreCompleto = _nombreUsuario = _contrasena = "";
             _pin = null;
+            _rolId = RolPredeterminado();   // no arrastrar el rol del usuario anterior
             _usuarios = await Servicio.ListarAsync(CancellationToken.None);
         }
         catch (FluentValidation.ValidationException ex)
@@ -93,6 +134,52 @@
         {
             _error = ex.Message;
         }
+    }
+
+    private UsuarioDto? _editando;
+    private readonly Edicion _edicion = new();
+    private string? _errorEdicion;
+
+    private Guid RolPredeterminado() => _roles.FirstOrDefault(r => r.Nombre == Rol.Cajero)?.Id ?? _roles.FirstOrDefault()?.Id ?? Guid.Empty;
+
+    private void Editar(UsuarioDto usuario)
+    {
+        _editando = usuario;
+        _errorEdicion = null;
+        _edicion.NombreCompleto = usuario.NombreCompleto;
+        _edicion.RolId = usuario.RolId;
+        _edicion.NuevoPin = _edicion.NuevaContrasena = null;
+        _edicion.QuitarPin = false;
+    }
+
+    private async Task GuardarEdicionAsync()
+    {
+        _errorEdicion = null;
+        try
+        {
+            var guardado = await Servicio.EditarAsync(_editando!.Id, new EditarUsuarioDto(
+                _edicion.NombreCompleto, _edicion.RolId, _edicion.NuevoPin, _edicion.QuitarPin, _edicion.NuevaContrasena), CancellationToken.None);
+            Avisos.Add($"{guardado.NombreCompleto} guardado. Las cajas lo reciben al sincronizar.", Severity.Success);
+            _editando = null;
+            _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _errorEdicion = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _errorEdicion = ex.Message;
+        }
+    }
+
+    private sealed class Edicion
+    {
+        public string NombreCompleto { get; set; } = string.Empty;
+        public Guid RolId { get; set; }
+        public string? NuevoPin { get; set; }
+        public bool QuitarPin { get; set; }
+        public string? NuevaContrasena { get; set; }
     }
 
     private async Task CambiarEstadoAsync(UsuarioDto usuario)

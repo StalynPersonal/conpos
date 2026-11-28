@@ -40,6 +40,10 @@ public interface IUsuarioService
     Task<IReadOnlyList<UsuarioDto>> ListarAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<RolDto>> ListarRolesAsync(CancellationToken cancellationToken);
     Task<UsuarioDto> CrearAsync(CrearUsuarioDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Nombre, rol, PIN y contraseña (lo vacío se conserva). Llega a las cajas en la próxima sincronización.</summary>
+    Task<UsuarioDto> EditarAsync(Guid usuarioId, EditarUsuarioDto dto, CancellationToken cancellationToken);
+
     Task CambiarEstadoAsync(Guid usuarioId, bool activo, CancellationToken cancellationToken);
 }
 
