@@ -632,6 +632,8 @@ Atajos del punto de venta:
   F2 buscar · F3 cliente · F4 descuento · F5 suspender · F6 cotizar
   F7 movimiento de caja · F8 cargar cotización · F9 ventas del turno
   F10 cerrar turno · F11 suspendidas · F12 cobrar
+  Los mismos atajos están en la barra de abajo de la pantalla Vender: un
+  clic en cualquiera (por ejemplo "F2 Buscar") hace lo mismo que la tecla.
 
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la

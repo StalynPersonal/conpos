@@ -41,11 +41,24 @@ html, body {
     color: #374151;
 }
 
-.pos-atajos span {
+.pos-atajos button {
     background: #fff;
     border: 1px solid #D1D5DB;
     border-radius: 4px;
     padding: 2px 8px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.pos-atajos button:hover {
+    background: #EEF3FC;
+    border-color: #1F4E9E;
+}
+
+.pos-atajos button:focus-visible {
+    outline: 2px solid #1F4E9E;
+    outline-offset: 1px;
 }
 
 .pos-atajos b {

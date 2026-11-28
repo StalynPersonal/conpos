@@ -212,22 +212,22 @@ else if (_listo)
         </MudItem>
     </MudGrid>
 
+    @* Cada atajo también se pulsa con el ratón: hace exactamente lo mismo que su tecla. *@
     <div class="pos-atajos mt-2">
-        <span><b>F2</b>Buscar</span>
-        <span><b>F3</b>Cliente</span>
-        <span><b>F4</b>Descuento</span>
-        <span><b>F5</b>Suspender</span>
-        <span><b>F11</b>Suspendidas</span>
-        <span><b>F6</b>Cotizar</span>
-        <span><b>F8</b>Cargar cotización</span>
-        <span><b>F7</b>Movimiento de caja</span>
-        <span><b>F9</b>Ventas del turno</span>
-        <span><b>F10</b>Cerrar turno</span>
-        <span><b>F12</b>Cobrar</span>
+        @foreach (var (tecla, nombre) in Atajos)
+        {
+            <button type="button" title="@($"{nombre} ({tecla})")" @onclick="() => AlPresionarAtajo(tecla)"><b>@tecla</b>@nombre</button>
+        }
     </div>
 }
 
 @code {
+    private static readonly (string Tecla, string Nombre)[] Atajos =
+    [
+        ("F2", "Buscar"), ("F3", "Cliente"), ("F4", "Descuento"), ("F5", "Suspender"), ("F11", "Suspendidas"), ("F6", "Cotizar"),
+        ("F8", "Cargar cotización"), ("F7", "Movimiento de caja"), ("F9", "Ventas del turno"), ("F10", "Cerrar turno"), ("F12", "Cobrar"),
+    ];
+
     private MudTextField<string>? _campoBusqueda;
     private MudNumericField<decimal>? _campoCantidad;
     private DotNetObjectReference<Pos>? _referencia;
