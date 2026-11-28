@@ -267,9 +267,13 @@ else if (_listo)
         _listo = true;
     }
 
+    /// <summary>
+    /// Los atajos (F1-F12) se activan la primera vez que la pantalla está lista, no en el primer dibujo: la carga es asíncrona,
+    /// así que el primer dibujo llega antes de _listo y, con "firstRender", nunca se activaban (las teclas no hacían nada).
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && _listo)
+        if (_listo && _referencia is null)
         {
             _referencia = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("conposCaja.activarAtajos", _referencia);
