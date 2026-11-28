@@ -143,14 +143,38 @@
         catch (OperationCanceledException)
         {
         }
+        catch (ObjectDisposedException) when (_cerrado)
+        {
+            // Se cerró la caja entre dos revisiones.
+        }
     }
 
     /// <summary>Al cambiar de pantalla se refrescan el turno y los pendientes (una venta los cambia).</summary>
-    private void AlNavegar(object? sender, LocationChangedEventArgs e) =>
+    private void AlNavegar(object? sender, LocationChangedEventArgs e) => RefrescarEnSegundoPlano();
+
+    private bool _cerrado;
+
+    /// <summary>
+    /// Refresca la barra de arriba sin esperar. Al salir o cerrar la caja este componente se desmonta y cancela sus consultas;
+    /// un aviso que llegue en ese momento (cambio de pantalla, fin de sincronización) se descarta. Antes la cancelación quedaba
+    /// sin atender y la caja se cerraba con "Ocurrió un error inesperado".
+    /// </summary>
+    private void RefrescarEnSegundoPlano() =>
         _ = InvokeAsync(async () =>
         {
-            await ActualizarLocalAsync();
-            StateHasChanged();
+            if (_cerrado)
+            {
+                return;
+            }
+
+            try
+            {
+                await ActualizarLocalAsync();
+                StateHasChanged();
+            }
+            catch (Exception ex) when (_cerrado && ex is OperationCanceledException or ObjectDisposedException)
+            {
+            }
         });
 
     private async Task ActualizarAsync()
@@ -176,12 +200,7 @@
         await ActualizarLocalAsync();
     }
 
-    private void AlCambiarSincronizacion() =>
-        _ = InvokeAsync(async () =>
-        {
-            await ActualizarLocalAsync();
-            StateHasChanged();
-        });
+    private void AlCambiarSincronizacion() => RefrescarEnSegundoPlano();
 
     /// <summary>La sincronización cierra la sesión si el usuario fue desactivado en el servidor.</summary>
     private void AlCambiarSesion() =>
@@ -201,6 +220,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _cerrado = true;
         Navegacion.LocationChanged -= AlNavegar;
         Sincronizacion.Cambio -= AlCambiarSincronizacion;
         Sesion.Cambio -= AlCambiarSesion;
