@@ -81,6 +81,34 @@ public sealed class AsistenteLicenciasTests : IDisposable
     }
 
     [Fact]
+    public void Las_claves_de_la_carpeta_anterior_se_mueven_a_la_nueva()
+    {
+        var anterior = _carpeta + "-anterior";
+        try
+        {
+            EmisorLicencias.CrearClaves(anterior);
+            var salida = new StringWriter();
+            var codigo = new Asistente(new StringReader("Ferretería Demo SRL\n101000000\n5\n\nS\nN\n"), salida, _carpeta, Hoy, anterior).Ejecutar();
+
+            Assert.Equal(0, codigo);
+            Assert.Contains("se movieron a", salida.ToString());
+            Assert.True(File.Exists(Path.Combine(_carpeta, EmisorLicencias.NombreClavePrivada)));
+            Assert.False(File.Exists(Path.Combine(anterior, EmisorLicencias.NombreClavePrivada)));
+            Assert.Single(Directory.GetFiles(Path.Combine(_carpeta, EmisorLicencias.CarpetaLicencias)));
+
+            // Con la clave ya en la nueva, no se vuelve a mover nada.
+            Assert.Empty(EmisorLicencias.MoverDesde(anterior, _carpeta));
+        }
+        finally
+        {
+            if (Directory.Exists(anterior))
+            {
+                Directory.Delete(anterior, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void Sin_claves_y_sin_querer_crearlas_no_hace_nada_y_no_sobrescribe_una_clave_existente()
     {
         Assert.Equal(1, Ejecutar("N").Codigo);

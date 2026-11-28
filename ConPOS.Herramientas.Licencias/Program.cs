@@ -13,7 +13,8 @@ if (args.Length == 0)
     int codigo;
     try
     {
-        codigo = new Asistente(Console.In, Console.Out, EmisorLicencias.CarpetaPredeterminada, DateOnly.FromDateTime(DateTime.Today)).Ejecutar();
+        codigo = new Asistente(Console.In, Console.Out, EmisorLicencias.CarpetaPredeterminada, DateOnly.FromDateTime(DateTime.Today),
+            EmisorLicencias.CarpetaAnterior).Ejecutar();
     }
     catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
     {

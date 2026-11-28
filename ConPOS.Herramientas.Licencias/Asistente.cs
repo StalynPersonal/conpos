@@ -6,7 +6,7 @@ namespace ConPOS.Herramientas.Licencias;
 /// Asistente para generar licencias sin escribir comandos: pregunta cada dato, lo valida, muestra un resumen, genera la
 /// licencia, la comprueba y la anota en el registro. Se abre con doble clic en la herramienta (sin parámetros).
 /// </summary>
-public sealed class Asistente(TextReader entrada, TextWriter salida, string carpetaProveedor, DateOnly hoy)
+public sealed class Asistente(TextReader entrada, TextWriter salida, string carpetaProveedor, DateOnly hoy, string? carpetaAnterior = null)
 {
     public int Ejecutar()
     {
@@ -75,6 +75,12 @@ public sealed class Asistente(TextReader entrada, TextWriter salida, string carp
     /// <summary>La clave privada de la carpeta del proveedor; si no existe, ofrece crear el par de claves.</summary>
     private string? ClavePrivada()
     {
+        if (carpetaAnterior is not null && EmisorLicencias.MoverDesde(carpetaAnterior, carpetaProveedor) is { Count: > 0 } movidos)
+        {
+            salida.WriteLine($"Las claves estaban en {carpetaAnterior}: se movieron a {carpetaProveedor} ({movidos.Count} archivo(s)).");
+            salida.WriteLine();
+        }
+
         var ruta = Path.Combine(carpetaProveedor, EmisorLicencias.NombreClavePrivada);
         if (File.Exists(ruta))
         {

@@ -89,7 +89,7 @@ caja replica el mismo patrón sobre SQLite. El dominio, los contratos y la parte
    - firma y comprueba la licencia;
    - la anota en `licencias-emitidas.csv`.
 
-   Las claves y las licencias quedan en `%USERPROFILE%\ConPOS-Proveedor`, fuera del repositorio. La licencia se carga
+   Las claves y las licencias quedan en `%PROGRAMDATA%\ConPOS\Proveedor`, fuera del repositorio. La licencia se carga
    en el panel (Configuración) y debe ser del RNC de la empresa.
 
 4. **Caja:** se registra contra el servidor con un código que se genera en el panel (Cajas y sincronización).

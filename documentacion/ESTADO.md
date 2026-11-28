@@ -63,9 +63,12 @@ en fases posteriores se quitó.
 - `ConPOS-Licencias.exe`, la herramienta del proveedor, abre sin parámetros un asistente para quien no es desarrollador:
   - pregunta el cliente, el RNC o cédula (9 u 11 dígitos), las cajas (1 a 999) y el vencimiento (opcional y futuro);
   - muestra un resumen para confirmar, firma y comprueba la licencia con la clave pública de su propia clave privada;
-  - la guarda en `ConPOS-Proveedor\licencias` sin pisar otra y la anota en `licencias-emitidas.csv`;
+  - la guarda en `%PROGRAMDATA%\ConPOS\Proveedor\licencias` sin pisar otra y la anota en `licencias-emitidas.csv`;
   - si no hay clave privada, ofrece crear el par, con advertencias.
 - Los comandos `claves` y `emitir` siguen igual.
+- Las claves, las licencias y el registro están en `%PROGRAMDATA%\ConPOS\Proveedor` (junto a `Servidor` y `Caja`), con
+  permisos solo para el usuario y los administradores. Si las claves están en la carpeta anterior
+  (`%USERPROFILE%\ConPOS-Proveedor`), el asistente las mueve.
 - `instaladores/licencias/publicar.ps1` lo publica como un solo `.exe` que no necesita .NET. No va en el paquete de los
   clientes.
 - Manual: pasos 0.5, 2.2 y 16.18. 3 pruebas nuevas (`AsistenteLicenciasTests`).
@@ -1125,5 +1128,5 @@ para administradores y el servicio. README actualizado con PostgreSQL, primer us
 
 - Cadena de conexión de desarrollo y de pruebas: **user-secrets** de `ConPOS.Servidor.WebApi`,
   `ConPOS.Pruebas.Servidor` y `ConPOS.Pruebas.Integracion`.
-- Claves del proveedor y licencia de desarrollo (5 cajas): `%USERPROFILE%\ConPOS-Proveedor\`.
+- Claves del proveedor y licencia de desarrollo (5 cajas): `%PROGRAMDATA%\ConPOS\Proveedor\`.
   **La clave privada hay que respaldarla**: si se pierde, no se pueden emitir más licencias válidas.

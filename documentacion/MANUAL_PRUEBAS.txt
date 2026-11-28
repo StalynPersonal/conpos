@@ -87,11 +87,12 @@ pruebas anteriores que harían que los números no cuadren.
     d) PDF de pruebas anteriores: borre el contenido de
        Documentos\ConPOS\Documentos (si existe).
     e) Licencias de prueba que haya generado antes: en
-       %USERPROFILE%\ConPOS-Proveedor\ borre la carpeta "licencias", el
+       %PROGRAMDATA%\ConPOS\Proveedor\ borre la carpeta "licencias", el
        archivo licencias-emitidas.csv y cualquier otro .conpos.
        (Solo en este equipo de pruebas: con clientes reales, ese registro es
        la lista de lo que se le entregó a cada uno y no se borra.)
-       NO borre conpos-clave-privada.pem ni conpos-clave-publica.pem.
+       NO borre conpos-clave-privada.pem ni conpos-clave-publica.pem (ni la
+       carpeta C:\ProgramData\ConPOS\Proveedor completa).
     Debería ver: ninguna de las carpetas b) y c) existe.
 
 0.5 Herramienta de licencias y claves del proveedor
@@ -107,9 +108,15 @@ pruebas anteriores que harían que los números no cuadren.
        emite las licencias.
 
     b) Vea si existe la clave privada:
-         %USERPROFILE%\ConPOS-Proveedor\conpos-clave-privada.pem
-       - Si EXISTE (es el caso de este equipo): úsela; su clave pública ya
-         viene dentro del servidor. No cree otras.
+         %PROGRAMDATA%\ConPOS\Proveedor\conpos-clave-privada.pem
+       - Si EXISTE: úsela; su clave pública ya viene dentro del servidor. No
+         cree otras.
+       - En este equipo las claves estaban antes en
+         %USERPROFILE%\ConPOS-Proveedor. La primera vez que abra
+         ConPOS-Licencias.exe (paso 2.2) las mueve solas a la carpeta nueva y
+         dice "Las claves estaban en ...: se movieron a ...".
+       La carpeta %PROGRAMDATA%\ConPOS\Proveedor se crea con permisos solo
+       para su usuario y los administradores: ahí está la clave privada.
        - Si NO existe (equipo nuevo): abra ConPOS-Licencias.exe con doble clic.
          Dice "No se encontró la clave privada..." y pregunta "¿Crear claves
          nuevas ahora? (S/N)". Responda S.
@@ -117,7 +124,7 @@ pruebas anteriores que harían que los números no cuadren.
          y "Clave pública: ...". Cierre con N y Enter. Después dígale al
          servidor cuál es la clave pública nueva:
            dotnet user-secrets set "Licencia:ClavePublica" `
-             (Get-Content "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-publica.pem" -Raw) `
+             (Get-Content "$env:ProgramData\ConPOS\Proveedor\conpos-clave-publica.pem" -Raw) `
              --project ConPOS.Servidor.WebApi
     La licencia se genera más adelante, en el paso 2.2.
 
@@ -186,7 +193,9 @@ Debería ver:
     b) Abra instaladores\salida\licencias\ConPOS-Licencias.exe con doble
        clic.
        Debería ver: "ConPOS · Generar licencia" y "Clave del proveedor:
-       ...\ConPOS-Proveedor\conpos-clave-privada.pem".
+       C:\ProgramData\ConPOS\Proveedor\conpos-clave-privada.pem". En este
+       equipo, la primera vez sale antes "Las claves estaban en
+       ...\ConPOS-Proveedor: se movieron a C:\ProgramData\ConPOS\Proveedor".
        El asistente pregunta un dato a la vez y no avanza si está mal.
        Pruébelo así (Enter después de cada respuesta):
          Nombre del cliente ......... (Enter, vacío)
@@ -205,7 +214,7 @@ Debería ver:
        130000001, Cajas 5, Vence sin vencimiento.
          ¿Generar la licencia con estos datos? ... S
        Debería ver: "Licencia generada y comprobada:" con el archivo
-       ...\ConPOS-Proveedor\licencias\licencia-otra-ferreteria-srl-130000001-AAAAMMDD.conpos
+       ...\ConPOS\Proveedor\licencias\licencia-otra-ferreteria-srl-130000001-AAAAMMDD.conpos
        y "Quedó anotada en ...\licencias-emitidas.csv".
 
     c) Siga en el asistente:
@@ -1107,8 +1116,8 @@ con fondo 500.00.
         en la carpeta del proyecto, con la fecha de ayer en --vence):
           .\instaladores\salida\licencias\ConPOS-Licencias.exe emitir `
             --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 --vence 2026-11-26 `
-            --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
-            --salida "$env:USERPROFILE\ConPOS-Proveedor\licencias\licencia-vencida.conpos"
+            --clave "$env:ProgramData\ConPOS\Proveedor\conpos-clave-privada.pem" `
+            --salida "$env:ProgramData\ConPOS\Proveedor\licencias\licencia-vencida.conpos"
         Cárguela.
         Debería ver: Estado "Vencida". La caja sigue vendiendo, sincronizando
         y emitiendo: el vencimiento solo impide registrar cajas nuevas (el

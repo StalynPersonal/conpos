@@ -19,9 +19,85 @@ public static class EmisorLicencias
     public const string NombreRegistro = "licencias-emitidas.csv";
     public const string CarpetaLicencias = "licencias";
 
-    /// <summary>Carpeta del proveedor: %USERPROFILE%\ConPOS-Proveedor.</summary>
+    /// <summary>Carpeta del proveedor: %PROGRAMDATA%\ConPOS\Proveedor (junto a Servidor y Caja).</summary>
     public static string CarpetaPredeterminada =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ConPOS", "Proveedor");
+
+    /// <summary>Donde estaban las claves antes: %USERPROFILE%\ConPOS-Proveedor.</summary>
+    public static string CarpetaAnterior =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "ConPOS-Proveedor");
+
+    /// <summary>
+    /// Crea la carpeta del proveedor con permisos solo para el usuario actual y los administradores: ProgramData lo pueden
+    /// leer todos los usuarios del equipo, y aquí está la clave privada.
+    /// </summary>
+    public static void PrepararCarpeta(string carpeta)
+    {
+        var existia = Directory.Exists(carpeta);
+        Directory.CreateDirectory(carpeta);
+        if (existia || !OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var seguridad = new System.Security.AccessControl.DirectorySecurity();
+        seguridad.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        var herencia = System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit;
+        foreach (var identidad in new System.Security.Principal.IdentityReference[]
+                 {
+                     System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+                     new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null),
+                 })
+        {
+            seguridad.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(identidad,
+                System.Security.AccessControl.FileSystemRights.FullControl, herencia, System.Security.AccessControl.PropagationFlags.None,
+                System.Security.AccessControl.AccessControlType.Allow));
+        }
+
+        new DirectoryInfo(carpeta).SetAccessControl(seguridad);
+    }
+
+    /// <summary>
+    /// Si las claves siguen en la carpeta anterior y no en la nueva, las mueve (con las licencias y el registro).
+    /// Devuelve lo que movió.
+    /// </summary>
+    public static IReadOnlyList<string> MoverDesde(string anterior, string nueva)
+    {
+        var privadaAnterior = Path.Combine(anterior, NombreClavePrivada);
+        if (!File.Exists(privadaAnterior) || File.Exists(Path.Combine(nueva, NombreClavePrivada)))
+        {
+            return [];
+        }
+
+        PrepararCarpeta(nueva);
+        var movidos = new List<string>();
+        foreach (var archivo in Directory.GetFiles(anterior))
+        {
+            var destino = Path.Combine(nueva, Path.GetFileName(archivo));
+            if (!File.Exists(destino))
+            {
+                File.Move(archivo, destino);
+                movidos.Add(destino);
+            }
+        }
+
+        var licencias = Path.Combine(anterior, CarpetaLicencias);
+        if (Directory.Exists(licencias))
+        {
+            Directory.CreateDirectory(Path.Combine(nueva, CarpetaLicencias));
+            foreach (var archivo in Directory.GetFiles(licencias))
+            {
+                var destino = Path.Combine(nueva, CarpetaLicencias, Path.GetFileName(archivo));
+                if (!File.Exists(destino))
+                {
+                    File.Move(archivo, destino);
+                    movidos.Add(destino);
+                }
+            }
+        }
+
+        return movidos;
+    }
 
     /// <summary>Solo los dígitos de un RNC o cédula.</summary>
     public static string Digitos(string? texto) => new((texto ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
@@ -32,7 +108,7 @@ public static class EmisorLicencias
     /// <summary>Crea el par de claves. No sobrescribe una clave privada que ya existe.</summary>
     public static (string Privada, string Publica) CrearClaves(string carpeta)
     {
-        Directory.CreateDirectory(carpeta);
+        PrepararCarpeta(carpeta);
         var rutaPrivada = Path.Combine(carpeta, NombreClavePrivada);
         var rutaPublica = Path.Combine(carpeta, NombreClavePublica);
         if (File.Exists(rutaPrivada))
