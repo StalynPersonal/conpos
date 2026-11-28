@@ -618,13 +618,13 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasDatabaseName("ix_productos_unidad_base_id");
 
                     b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm")
-                        .HasDatabaseName("ix_productos_codigo1");
+                        .HasDatabaseName("ix_productos_codigo_trgm");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Codigo" }, "ix_productos_codigo_trgm"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm")
-                        .HasDatabaseName("ix_productos_nombre");
+                        .HasDatabaseName("ix_productos_nombre_trgm");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Nombre" }, "ix_productos_nombre_trgm"), new[] { "gin_trgm_ops" });

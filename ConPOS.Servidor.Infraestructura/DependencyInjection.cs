@@ -31,6 +31,16 @@ public static class DependencyInjection
                     "Falta la cadena de conexión 'ConnectionStrings:ConPOS' en appsettings.json.");
             }
 
+            // El servidor va en SSD (requisito). Con el valor de fábrica (4, pensado para discos mecánicos) PostgreSQL prefiere
+            // recorrer toda la tabla antes que usar los índices de trigramas: buscar "pintura" en 50,000 productos tardaba
+            // ~85 ms en vez de ~13 ms. Se pone por conexión para no depender de la configuración del PostgreSQL del cliente.
+            var conexion = new Npgsql.NpgsqlConnectionStringBuilder(cadena);
+            if (conexion.Options?.Contains("random_page_cost", StringComparison.OrdinalIgnoreCase) != true)
+            {
+                conexion.Options = $"{conexion.Options} -c random_page_cost=1.1".Trim();
+            }
+
+            cadena = conexion.ConnectionString;
             opciones
                 .UseNpgsql(cadena, npgsql => npgsql.MigrationsAssembly(typeof(ConPOSDbContext).Assembly.FullName))
                 .UseSnakeCaseNamingConvention()

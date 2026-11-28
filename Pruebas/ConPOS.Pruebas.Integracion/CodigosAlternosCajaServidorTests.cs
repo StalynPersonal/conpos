@@ -55,6 +55,9 @@ public sealed class CodigosAlternosCajaServidorTests(ServidorPruebas servidor) :
         // El buscador del panel lo encuentra por el alterno.
         var pagina = await servidor.EjecutarAsync<IProductoService, PaginaDto<ProductoResumenDto>>(s => s.BuscarAsync(new FiltroProductosDto("0087000009003"), CancellationToken.None));
         Assert.Equal("RON-ALT", Assert.Single(pagina.Elementos).Codigo);
+        var existencias = await servidor.EjecutarAsync<IInventarioService, PaginaDto<ExistenciaDto>>(s =>
+            s.BuscarExistenciasAsync(new FiltroExistenciasDto(Texto: "0087000009003"), CancellationToken.None));
+        Assert.Equal("RON-ALT", Assert.Single(existencias.Elementos).Codigo);   // también en Inventario
 
         // La caja recibe los alternos: escanear cualquiera trae el ron en su unidad base.
         await using var caja = await Entorno.CajaListaParaVenderAsync();

@@ -60,8 +60,10 @@ internal sealed class ProductoConfiguracion : IEntityTypeConfiguration<Producto>
         builder.HasIndex(e => e.Codigo).IsUnique().HasFilter("eliminado = false");
         builder.HasIndex(e => e.CodigoBarras).IsUnique().HasFilter("codigo_barras IS NOT NULL AND eliminado = false");
         builder.HasIndex(e => e.Nombre);
-        builder.HasIndex(e => e.Nombre, "ix_productos_nombre_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
-        builder.HasIndex(e => e.Codigo, "ix_productos_codigo_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        // Búsqueda "contiene" del panel (ILIKE '%texto%'). El segundo argumento de HasIndex es el nombre en el MODELO; sin
+        // HasDatabaseName la convención snake_case lo llamaba igual que el índice normal (ix_productos_nombre) y EF no lo creaba.
+        builder.HasIndex(e => e.Nombre, "ix_productos_nombre_trgm").HasDatabaseName("ix_productos_nombre_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        builder.HasIndex(e => e.Codigo, "ix_productos_codigo_trgm").HasDatabaseName("ix_productos_codigo_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
 
         builder.HasOne<Categoria>().WithMany().HasForeignKey(e => e.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Marca>().WithMany().HasForeignKey(e => e.MarcaId).OnDelete(DeleteBehavior.Restrict);

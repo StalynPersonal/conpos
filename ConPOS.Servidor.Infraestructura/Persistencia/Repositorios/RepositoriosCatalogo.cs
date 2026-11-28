@@ -72,16 +72,21 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
             consulta = consulta.Where(p => p.CategoriaId == categoriaId);
         }
 
+        var porTexto = false;
         if (!string.IsNullOrWhiteSpace(filtro.Texto))
         {
             var texto = filtro.Texto.Trim();
 
-            // Código o código de barras exacto (lo que manda el lector): por índice, y si existe es la respuesta.
+            // Código o código de barras exacto (lo que manda el lector): si existe, es la respuesta. Se buscan los ids por
+            // separado, cada uno por su índice; en un solo OR con los EXISTS, PostgreSQL recorría la tabla (~45 ms).
             var codigo = texto.ToUpperInvariant();
-            var exactos = consulta.Where(p => p.Codigo == codigo || p.CodigoBarras == texto
-                || p.Conversiones.Any(c => c.CodigoBarras == texto && !c.Eliminado)
-                || p.CodigosAlternos.Any(c => c.Codigo == texto && !c.Eliminado));
-            if (!texto.Contains(' ') && await exactos.AnyAsync(cancellationToken))
+            var ids = texto.Contains(' ') ? [] : await db.Productos.Where(p => !p.Eliminado && (p.Codigo == codigo || p.CodigoBarras == texto)).Select(p => p.Id)
+                .Concat(db.ConversionesUnidad.Where(c => c.CodigoBarras == texto && !c.Eliminado).Select(c => c.ProductoId))
+                .Concat(db.CodigosBarrasAlternos.Where(c => c.Codigo == texto && !c.Eliminado).Select(c => c.ProductoId))
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            var exactos = consulta.Where(p => ids.Contains(p.Id));
+            if (ids.Count > 0 && await exactos.AnyAsync(cancellationToken))
             {
                 consulta = exactos;
             }
@@ -91,13 +96,18 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
                 consulta = consulta.Where(p =>
                     EF.Functions.ILike(p.Nombre, patron, "\\")
                     || EF.Functions.ILike(p.Codigo, patron, "\\"));
+                porTexto = true;
             }
         }
 
         var total = await consulta.CountAsync(cancellationToken);
-        var elementos = await consulta
+
+        // Con texto se ordena por una expresión (nombre || '') a propósito: con "ORDER BY nombre LIMIT 25" PostgreSQL recorre
+        // el índice de nombre en orden y descarta fila por fila hasta juntar 25 ("pintura" está a mitad del alfabeto: ~38,000
+        // filas, ~60 ms). Así usa los índices de trigramas y ordena solo lo que coincide (~13 ms). Sin texto, el índice es lo mejor.
+        var ordenada = porTexto ? consulta.OrderBy(p => p.Nombre + "") : consulta.OrderBy(p => p.Nombre);
+        var elementos = await ordenada
             .Include(p => p.Precios.Where(x => !x.Eliminado))
-            .OrderBy(p => p.Nombre)
             .Skip((filtro.Pagina - 1) * filtro.TamanoPagina)
             .Take(filtro.TamanoPagina)
             .AsSplitQuery()

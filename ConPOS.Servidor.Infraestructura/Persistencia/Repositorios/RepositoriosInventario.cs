@@ -109,9 +109,12 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
         if (!string.IsNullOrWhiteSpace(filtro.Texto))
         {
             var patron = $"%{filtro.Texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            // El código alterno se resuelve antes, por su índice: un EXISTS dentro del OR obliga a recorrer la tabla.
+            var porAlterno = await db.CodigosBarrasAlternos.Where(c => c.Codigo == filtro.Texto && !c.Eliminado)
+                .Select(c => c.ProductoId).ToListAsync(cancellationToken);
             consulta = consulta.Where(x => EF.Functions.ILike(x.p.Nombre, patron, "\\") || EF.Functions.ILike(x.p.Codigo, patron, "\\")
                                            || x.p.CodigoBarras == filtro.Texto
-                                           || db.CodigosBarrasAlternos.Any(c => c.ProductoId == x.p.Id && c.Codigo == filtro.Texto && !c.Eliminado));
+                                           || porAlterno.Contains(x.p.Id));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
