@@ -11,7 +11,7 @@ public sealed class Asistente(TextReader entrada, TextWriter salida, string carp
     public int Ejecutar()
     {
         salida.WriteLine("==============================================================");
-        salida.WriteLine(" ConPOS · Generar licencia (uso exclusivo del proveedor)");
+        salida.WriteLine(" ConPOS · Generar licencia (uso exclusivo del Ingeniero Stalyn Contreras)");
         salida.WriteLine("==============================================================");
         salida.WriteLine();
 
