@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permisos.AdminUsuarios)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IUsuarioService Servicio
+@inject ISnackbar Avisos
 
 <PageTitle>Usuarios · ConPOS</PageTitle>
 
@@ -11,7 +12,7 @@
     <MudItem xs="12" md="7">
         <MudPaper Outlined="true">
             <MudSimpleTable Hover="true">
-                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th><th></th></tr></thead>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th></tr></thead>
                 <tbody>
                     @foreach (var u in _usuarios)
                     {
@@ -20,10 +21,13 @@
                             <td>@u.Rol</td>
                             <td>@(u.TienePin ? "Sí" : "—")</td>
                             <td>
-                                <MudChip T="string" Size="Size.Small" Color="@(u.Activo ? Color.Success : Color.Default)">@(u.Activo ? "Activo" : "Inactivo")</MudChip>
-                            </td>
-                            <td>
-                                <MudButton Size="Size.Small" OnClick="() => CambiarEstadoAsync(u)">@(u.Activo ? "Desactivar" : "Activar")</MudButton>
+                                <MudTooltip Text="@(u.Activo ? "Activo: pulse para desactivarlo" : "Inactivo: pulse para activarlo")">
+                                    <MudSwitch T="bool" Value="u.Activo" ValueChanged="_ => CambiarEstadoAsync(u)"
+                                               Color="Color.Success" UncheckedColor="Color.Error"
+                                               ThumbIcon="@Icons.Material.Filled.PowerSettingsNew"
+                                               ThumbIconColor="@(u.Activo ? Color.Success : Color.Error)"
+                                               Label="@(u.Activo ? "Activo" : "Inactivo")" />
+                                </MudTooltip>
                             </td>
                         </tr>
                     }
@@ -93,7 +97,17 @@
 
     private async Task CambiarEstadoAsync(UsuarioDto usuario)
     {
-        await Servicio.CambiarEstadoAsync(usuario.Id, !usuario.Activo, CancellationToken.None);
+        try
+        {
+            await Servicio.CambiarEstadoAsync(usuario.Id, !usuario.Activo, CancellationToken.None);
+            Avisos.Add($"{usuario.NombreCompleto} quedó {(usuario.Activo ? "inactivo" : "activo")}. Las cajas lo reciben al sincronizar.",
+                usuario.Activo ? Severity.Warning : Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
         _usuarios = await Servicio.ListarAsync(CancellationToken.None);
     }
 }

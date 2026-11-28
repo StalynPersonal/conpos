@@ -265,7 +265,14 @@ Menú Usuarios y permisos > Crear usuario:
   cajero1    Ana Cajera          Cajero123    Cajero       (vacío)
   super1     Luis Supervisor     Super123     Supervisor   1234
 
-Debería ver: los dos usuarios activos en la lista.
+Debería ver: los dos usuarios en la lista, con su rol (super1 con
+"Supervisor": revise el campo Rol antes de crearlo, porque el formulario
+conserva el último rol elegido) y, en Estado, el interruptor verde
+"Activo".
+
+En la fila de admin, pulse el interruptor.
+Debería ver: "No puede desactivar su propio usuario." y sigue activo. Tampoco
+se puede desactivar al único administrador activo.
 
 El cajero no puede aplicar descuentos, mover efectivo ni hacer devoluciones
 sin autorización. En esos casos la caja pide el PIN 1234 del supervisor.
@@ -844,11 +851,13 @@ Siga con el turno abierto en el paso 14 (cajero1).
      Debería ver: diferencia 0.00. Cierre y sincronice.
 
 15.8 Usuario desactivado
-     - Panel > Usuarios y permisos > cajero1 > Desactivar.
+     - Panel > Usuarios y permisos > pulse el interruptor de cajero1.
+       Debería ver: el interruptor pasa a rojo, "Inactivo", y el aviso de
+       que las cajas lo reciben al sincronizar.
      - En la caja, sincronice.
        Debería ver: la sesión de cajero1 se cierra y ya no puede entrar.
-     - Vuelva a activarlo en el panel y sincronice la caja (entre con super1
-       o espere la sincronización automática).
+     - Vuelva a activarlo con el interruptor (verde, "Activo") y sincronice la
+       caja (entre con super1 o espere la sincronización automática).
        Debería ver: cajero1 entra de nuevo.
 
 

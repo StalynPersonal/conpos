@@ -11,6 +11,7 @@ public sealed class UsuarioService(
     IUsuarioRepository usuarios,
     IRolRepository roles,
     IUnidadDeTrabajo unidadDeTrabajo,
+    IUsuarioActual usuarioActual,
     IValidator<CrearUsuarioDto> validador) : IUsuarioService
 {
     public async Task<IReadOnlyList<UsuarioDto>> ListarAsync(CancellationToken cancellationToken)
@@ -61,6 +62,19 @@ public sealed class UsuarioService(
         }
         else
         {
+            // Nadie se queda fuera del panel por un clic: ni el usuario con la sesión abierta ni el último administrador.
+            if (string.Equals((await usuarioActual.ObtenerAsync(cancellationToken)).Usuario, usuario.NombreUsuario, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new DominioException("No puede desactivar su propio usuario.");
+            }
+
+            var administrador = (await roles.ListarAsync(cancellationToken)).FirstOrDefault(r => r.Nombre == Rol.Administrador)?.Id;
+            if (usuario.RolId == administrador
+                && !(await usuarios.ListarAsync(cancellationToken)).Any(u => u.Id != usuario.Id && u.Activo && u.RolId == administrador))
+            {
+                throw new DominioException("Es el único administrador activo: active otro administrador antes de desactivarlo.");
+            }
+
             usuario.Desactivar();
         }
 
