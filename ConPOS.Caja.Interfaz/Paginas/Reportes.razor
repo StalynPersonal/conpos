@@ -13,9 +13,9 @@
     Con los datos guardados en esta caja: funcionan sin conexión. Los reportes consolidados de todas las cajas están en el panel del servidor.
 </MudText>
 
-@if (!Sesion.TienePermiso(Permisos.AdminReportes))
+@if (!Sesion.TienePermiso(Permisos.SoporteCaja))
 {
-    <MudAlert Severity="Severity.Warning">Su usuario no tiene permiso para ver reportes.</MudAlert>
+    <MudAlert Severity="Severity.Warning">Los reportes de la caja son solo para el usuario de soporte técnico. Los reportes del negocio están en el panel de administración.</MudAlert>
 }
 else
 {

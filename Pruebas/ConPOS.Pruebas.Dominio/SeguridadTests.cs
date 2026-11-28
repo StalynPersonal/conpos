@@ -45,12 +45,17 @@ public sealed class RolYUsuarioTests
     }
 
     [Fact]
-    public void Los_roles_iniciales_incluyen_un_administrador_con_todos_los_permisos()
+    public void Los_roles_iniciales_incluyen_un_administrador_con_todos_los_permisos_menos_el_de_soporte()
     {
         var roles = Rol.CrearRolesIniciales();
 
         var admin = Assert.Single(roles, r => r.Nombre == Rol.Administrador);
-        Assert.Equal(Permisos.Todos.Count, admin.Permisos.Count);
+        Assert.Equal(Permisos.Todos.Count - 1, admin.Permisos.Count);
+        Assert.False(admin.TienePermiso(Permisos.SoporteCaja));
+
+        // Configuración y reportes de la caja: solo el rol Soporte.
+        Assert.Equal([Rol.Soporte], roles.Where(r => r.TienePermiso(Permisos.SoporteCaja)).Select(r => r.Nombre));
+        Assert.Equal([Permisos.SoporteCaja], roles.Single(r => r.Nombre == Rol.Soporte).Permisos);
         Assert.True(roles.Single(r => r.Nombre == Rol.Cajero).TienePermiso(Permisos.Vender));
         Assert.False(roles.Single(r => r.Nombre == Rol.Cajero).TienePermiso(Permisos.AdminUsuarios));
     }

@@ -1,5 +1,6 @@
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Servidor.Aplicacion.Interfaces;
 
 namespace ConPOS.Servidor.Aplicacion.Servicios;
@@ -9,6 +10,7 @@ public sealed class DatosBaseService(
     IListaPrecioRepository listas,
     ICategoriaRepository categorias,
     IComprasRepository compras,
+    IRolRepository roles,
     IUnidadDeTrabajo unidadDeTrabajo) : IDatosBaseService
 {
     public async Task AsegurarAsync(CancellationToken cancellationToken)
@@ -45,6 +47,14 @@ public sealed class DatosBaseService(
                 compras.AgregarCategoria(categoria);
             }
 
+            cambios = true;
+        }
+
+        // Instalaciones de antes del rol Soporte. Sin roles todavía no se hace nada: la configuración inicial los crea todos.
+        var existentes = await roles.ListarAsync(cancellationToken);
+        if (existentes.Count > 0 && existentes.All(r => r.Nombre != Rol.Soporte))
+        {
+            roles.Agregar(Rol.CrearSoporte());
             cambios = true;
         }
 

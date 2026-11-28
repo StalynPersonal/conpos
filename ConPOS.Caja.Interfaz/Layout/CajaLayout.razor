@@ -67,9 +67,13 @@
                 <MudNavLink Href="/movimientos" Icon="@Icons.Material.Filled.SwapVert">Movimientos de efectivo</MudNavLink>
                 <MudNavLink Href="/cierre" Icon="@Icons.Material.Filled.LockClock">Cierre</MudNavLink>
                 <MudDivider Class="my-2" />
-                <MudNavLink Href="/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
                 <MudNavLink Href="/estado" Icon="@Icons.Material.Filled.Info">Estado</MudNavLink>
-                <MudNavLink Href="/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+                @if (Sesion.TienePermiso(Permisos.SoporteCaja))
+                {
+                    @* Solo soporte técnico: los reportes están en el panel y la configuración de la caja no es del cajero. *@
+                    <MudNavLink Href="/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
+                    <MudNavLink Href="/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+                }
             </MudNavMenu>
         </MudDrawer>
 

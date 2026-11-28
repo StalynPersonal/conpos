@@ -15,7 +15,7 @@
 
 @if (!PuedeConfigurar)
 {
-    <MudAlert Severity="Severity.Warning">Solo un supervisor o un administrador puede cambiar la configuración de la caja.</MudAlert>
+    <MudAlert Severity="Severity.Warning">La configuración de la caja es solo para el usuario de soporte técnico.</MudAlert>
 }
 else if (_p is not null)
 {
@@ -153,7 +153,7 @@ else if (_p is not null)
     private ConfiguracionCajaDto? _configuracion;
     private string? _error;
 
-    private bool PuedeConfigurar => Sesion.TienePermiso(Permisos.Autorizar) || Sesion.TienePermiso(Permisos.AdminConfiguracion);
+    private bool PuedeConfigurar => Sesion.TienePermiso(Permisos.SoporteCaja);
 
     protected override async Task OnInitializedAsync()
     {

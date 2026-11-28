@@ -35,7 +35,7 @@ public sealed class TerminalesTests(ServidorPruebas servidor) : IClassFixture<Se
         Assert.False(string.IsNullOrWhiteSpace(registrada.Secreto));
         Assert.Equal("101000000", registrada.Configuracion.Empresa.Rnc);
         Assert.Contains(registrada.Configuracion.Usuarios, u => u.NombreUsuario == ServidorPruebas.AdminUsuario && u.HashContrasena.StartsWith("pbkdf2"));
-        Assert.Equal(4, registrada.Configuracion.Roles.Count);
+        Assert.Equal(5, registrada.Configuracion.Roles.Count);   // Administrador, Supervisor, Cajero, Almacén y Soporte
 
         // El mismo código no sirve dos veces.
         var codigoRepetido = await Registrar(http, Guid.CreateVersion7(), codigo);

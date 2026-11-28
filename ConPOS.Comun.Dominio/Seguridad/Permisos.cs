@@ -15,6 +15,9 @@ public static class Permisos
     public const string RecibirAbonos = "caja.abonos";
     public const string Autorizar = "caja.autorizar";
 
+    /// <summary>Configuración y reportes de la caja: solo el rol Soporte (ni el administrador lo trae).</summary>
+    public const string SoporteCaja = "caja.soporte";
+
     // Administración (servidor)
     public const string AdminProductos = "admin.productos";
     public const string AdminInventario = "admin.inventario";
@@ -41,6 +44,7 @@ public static class Permisos
         [CerrarConDiferencia] = "Cerrar caja con diferencia",
         [RecibirAbonos] = "Recibir abonos de clientes",
         [Autorizar] = "Autorizar operaciones con PIN de supervisor",
+        [SoporteCaja] = "Configuración y reportes de la caja (soporte técnico)",
         [AdminProductos] = "Productos y precios",
         [AdminInventario] = "Inventario",
         [AdminCompras] = "Compras",

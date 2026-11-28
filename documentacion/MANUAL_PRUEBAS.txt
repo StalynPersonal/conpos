@@ -283,18 +283,24 @@ Menú Usuarios y permisos > Crear usuario:
   ---------  ------------------  -----------  -----------  -----------------
   cajero1    Ana Cajera          Cajero123    Cajero       (vacío)
   super1     Luis Supervisor     Super123     Supervisor   1234
+  soporte1   Técnico Soporte     Soporte123   Soporte      (vacío)
+
+El rol Soporte es el técnico que instala y configura las cajas: es el único
+que ve, en la caja, las opciones Configuración (impresora, certificado,
+respaldos) y Reportes. Ni el administrador ni el supervisor las ven. No
+vende y no tiene PIN.
 
 Antes de crear super1, pruebe la regla del PIN: llene sus datos con Rol
 "Cajero" y PIN 1234 > Crear usuario.
 Debería ver: "El rol Cajero no autoriza operaciones: el PIN de supervisor no
 se usaría..." y no se crea. Cambie el Rol a "Supervisor" y créelo.
 
-Debería ver: los dos usuarios en la lista, con su rol (super1 con
-"Supervisor"; tras crear un usuario el formulario vuelve a "Cajero") y, en
-Estado, el interruptor verde "Activo".
+Debería ver: los usuarios en la lista, con su rol (super1 con "Supervisor",
+soporte1 con "Soporte"; tras crear un usuario el formulario vuelve a
+"Cajero") y, en Estado, el interruptor verde "Activo".
 
 En la columna "Creado" cada usuario muestra la fecha y hora en que se creó
-(admin: la de la configuración inicial; cajero1 y super1: hoy).
+(admin: la de la configuración inicial; cajero1, super1 y soporte1: hoy).
 
 Búsqueda (campo "Buscar por nombre o usuario", encima de la lista):
   - Escriba "luis": queda solo super1 (busca en el nombre completo).
@@ -550,14 +556,14 @@ y 50 de E34.
 
     Debería ver: la pantalla de inicio de sesión de la caja.
 
-9.3 Entre con super1 / Super123 (supervisor).
+9.3 Entre con soporte1 / Soporte123 (soporte técnico).
     El menú de la caja está a la izquierda, solo con íconos: al pasar el
     ratón por encima (o con el botón ☰ de arriba) muestra los nombres:
     Vender, Ventas del turno, Cobros, Devoluciones, Cotizaciones, Movimientos
-    de efectivo, Cierre y, debajo de la línea, Reportes, Estado y
-    Configuración. La opción en la que está queda resaltada. La barra de
-    arriba muestra la caja, el turno, los pendientes, el servidor y el
-    usuario.
+    de efectivo, Cierre y, debajo de la línea, Estado y (solo para soporte)
+    Reportes y Configuración. La opción en la que está queda resaltada. La
+    barra de arriba muestra la caja, el turno, los pendientes, el servidor y
+    el usuario.
     Vaya a Configuración:
       - Formato predeterminado: "No imprimir (guardar PDF)".
       - Guarde.
@@ -570,6 +576,9 @@ y 50 de E34.
       - En la pantalla Estado, los e-NCF disponibles: E32 500, E31 100, E34 50.
 
 9.5 Salga (botón Salir) y entre con cajero1 / Cajero123.
+    Debería ver: en el menú ya no salen Reportes ni Configuración (tampoco
+    con super1). Si escribe la dirección de esas pantallas, dicen que son
+    solo para el usuario de soporte técnico.
 
 
 --------------------------------------------------------------------------------
@@ -592,7 +601,7 @@ Cómo se agrega un producto a la venta:
   Para quitar una línea, use su papelera.
 
 10.1 (Opcional) Impresora térmica
-     Requiere entrar como super1 en Configuración: elija la impresora, ponga
+     Requiere entrar como soporte1 en Configuración: elija la impresora, ponga
      42 caracteres por línea y pulse "Imprimir prueba". Para el resto del
      manual, deje "No imprimir (guardar PDF)".
 
@@ -679,9 +688,9 @@ Cómo se agrega un producto a la venta:
      Debería ver: "Pendientes: 0".
 
 10.12 REPORTES DE LA CAJA
-     Con cajero1, menú Reportes dice "Su usuario no tiene permiso para ver
-     reportes." (el rol Cajero no lo tiene). Salga, entre con super1 /
-     Super123 > Reportes > Hoy:
+     Con cajero1 el menú no muestra Reportes (solo soporte los ve; los
+     reportes del negocio están en el panel). Salga, entre con soporte1 /
+     Soporte123 > Reportes > Hoy:
        - Ventas por día: 6 ventas.
        - Ventas por forma de pago: el efectivo sin contar el cambio dado.
      Debería ver: el aviso "Solo esta caja". Pruebe "Excel" y "PDF": se
@@ -943,7 +952,7 @@ su lista y la oferta).
        al total, porque su valor ya está en los componentes.
      - Productos > BOM-01: en "Promociones activas" salen "3x2 Bombillos" y
        "5% desde RD$5,000" (la de factura alcanza a todos los productos).
-     - En la caja (con super1; cajero1 no ve Reportes): Reportes >
+     - En la caja (con soporte1; los demás no ven Reportes): Reportes >
        Promociones > Hoy muestra las mismas tres
        promociones, con el descuento cedido y lo cobrado. Es solo esta caja y
        no lleva costo.
@@ -1076,7 +1085,7 @@ con fondo 500.00.
 16.2 Parámetros de las cajas (panel > Configuración)
      - Descuento máximo 5 %, tolerancia 50.00, y apague "Permitir vender
        con existencia negativa" > Guardar parámetros.
-     - En la caja, sincronice. Salga y entre con super1 > Configuración.
+     - En la caja, sincronice. Salga y entre con soporte1 > Configuración.
        Debería ver: en "Límites de operación" el aviso de que estos valores
        se configuran en el panel, y el descuento máximo (5 %) y la tolerancia
        (50.00) bloqueados. Salga y entre de nuevo con cajero1.
@@ -1353,7 +1362,7 @@ con fondo 500.00.
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en esa carpeta.
 
-17.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
+17.2 En la caja (como soporte1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
        "Bases de las cajas".
@@ -1363,7 +1372,7 @@ con fondo 500.00.
        reciente y confirme.
      - Cierre y abra la caja. Arriba aparece el aviso "se restauró desde un
        respaldo".
-     - Intente vender: no lo deja.
+     - Entre con cajero1 e intente vender: no lo deja.
      - Sincronice: ya deja vender, y el siguiente e-NCF no repite ninguno de
        los ya usados.
 
