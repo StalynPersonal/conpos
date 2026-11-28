@@ -86,31 +86,39 @@ pruebas anteriores que harían que los números no cuadren.
        el servidor la vuelve a crear.
     d) PDF de pruebas anteriores: borre el contenido de
        Documentos\ConPOS\Documentos (si existe).
-    e) Licencias de prueba que haya generado antes en
-       %USERPROFILE%\ConPOS-Proveedor\ (licencia-otra.conpos,
-       licencia-demo.conpos, ...).
+    e) Licencias de prueba que haya generado antes: en
+       %USERPROFILE%\ConPOS-Proveedor\ borre la carpeta "licencias", el
+       archivo licencias-emitidas.csv y cualquier otro .conpos.
+       (Solo en este equipo de pruebas: con clientes reales, ese registro es
+       la lista de lo que se le entregó a cada uno y no se borra.)
        NO borre conpos-clave-privada.pem ni conpos-clave-publica.pem.
     Debería ver: ninguna de las carpetas b) y c) existe.
 
-0.5 Claves del proveedor (para generar las licencias)
-    Las licencias las firma el proveedor con su clave privada; el servidor
-    solo tiene la clave pública. Vea si existe:
-      %USERPROFILE%\ConPOS-Proveedor\conpos-clave-privada.pem
+0.5 Herramienta de licencias y claves del proveedor
+    Las licencias las genera el proveedor con la herramienta ConPOS-Licencias,
+    que las firma con su clave privada. El servidor solo tiene la clave
+    pública: valida la licencia, pero no puede crearla.
 
-    - Si EXISTE (es el caso de este equipo): use esas claves; su clave pública
-      ya viene dentro del servidor. No cree otras.
-    - Si NO existe (equipo nuevo): créelas una sola vez y dígale al servidor
-      cuál es la clave pública:
+    a) Publique la herramienta (crea un solo .exe que no necesita .NET):
+         .\instaladores\licencias\publicar.ps1
+       Debería ver: "Herramienta de licencias publicada:
+       ...\instaladores\salida\licencias\ConPOS-Licencias.exe".
+       Esa herramienta NO va en el paquete de los clientes: es solo para quien
+       emite las licencias.
 
-        dotnet run --project ConPOS.Herramientas.Licencias -- claves `
-          "$env:USERPROFILE\ConPOS-Proveedor"
-        dotnet user-secrets set "Licencia:ClavePublica" `
-          (Get-Content "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-publica.pem" -Raw) `
-          --project ConPOS.Servidor.WebApi
-
-      Debería ver: "Clave privada: ...  (GUÁRDELA y respáldela; nunca la
-      publique)" y "Clave pública: ...". Si la vuelve a correr, no sobrescribe
-      la privada.
+    b) Vea si existe la clave privada:
+         %USERPROFILE%\ConPOS-Proveedor\conpos-clave-privada.pem
+       - Si EXISTE (es el caso de este equipo): úsela; su clave pública ya
+         viene dentro del servidor. No cree otras.
+       - Si NO existe (equipo nuevo): abra ConPOS-Licencias.exe con doble clic.
+         Dice "No se encontró la clave privada..." y pregunta "¿Crear claves
+         nuevas ahora? (S/N)". Responda S.
+         Debería ver: "Clave privada: ... (GUÁRDELA y haga dos respaldos...)"
+         y "Clave pública: ...". Cierre con N y Enter. Después dígale al
+         servidor cuál es la clave pública nueva:
+           dotnet user-secrets set "Licencia:ClavePublica" `
+             (Get-Content "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-publica.pem" -Raw) `
+             --project ConPOS.Servidor.WebApi
     La licencia se genera más adelante, en el paso 2.2.
 
 0.6 Para tener en cuenta
@@ -175,36 +183,57 @@ Debería ver:
        Debería ver: "No hay licencia cargada. Sin licencia no se pueden
        registrar cajas."
 
-    b) Una licencia de OTRO negocio (debe rechazarse). En una ventana de
-       PowerShell, en la carpeta del proyecto:
+    b) Abra instaladores\salida\licencias\ConPOS-Licencias.exe con doble
+       clic.
+       Debería ver: "ConPOS · Generar licencia" y "Clave del proveedor:
+       ...\ConPOS-Proveedor\conpos-clave-privada.pem".
+       El asistente pregunta un dato a la vez y no avanza si está mal.
+       Pruébelo así (Enter después de cada respuesta):
+         Nombre del cliente ......... (Enter, vacío)
+           Debería ver: "Este dato es obligatorio."
+         Nombre del cliente ......... Otra Ferretería SRL
+         RNC o cédula ............... 12345
+           Debería ver: "El RNC tiene 9 dígitos y la cédula 11..."
+         RNC o cédula ............... 130000001
+         Cantidad de cajas .......... 0
+           Debería ver: "Escriba un número de 1 a 999."
+         Cantidad de cajas .......... 5
+         Vence ...................... 01/01/2020
+           Debería ver: "La fecha de vencimiento debe ser posterior a hoy."
+         Vence ...................... (Enter: sin vencimiento)
+       Debería ver el resumen: Cliente Otra Ferretería SRL, RNC/cédula
+       130000001, Cajas 5, Vence sin vencimiento.
+         ¿Generar la licencia con estos datos? ... S
+       Debería ver: "Licencia generada y comprobada:" con el archivo
+       ...\ConPOS-Proveedor\licencias\licencia-otra-ferreteria-srl-130000001-AAAAMMDD.conpos
+       y "Quedó anotada en ...\licencias-emitidas.csv".
 
-         dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
-           --cliente "Otra Ferretería SRL" --rnc 130000001 --cajas 5 `
-           --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
-           --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-otra.conpos"
+    c) Siga en el asistente:
+         ¿Generar otra licencia? ...... S
+         Nombre del cliente ........... Ferretería Demo SRL
+         RNC o cédula ................. 101-00000-0
+         Cantidad de cajas ............ 5
+         Vence ........................ (Enter)
+       Debería ver: en el resumen, RNC/cédula 101000000 (los guiones se quitan).
+         ¿Generar la licencia...? ..... S
+         ¿Generar otra licencia? ...... N   y Enter para salir.
+       Debería ver: licencia-ferreteria-demo-srl-101000000-AAAAMMDD.conpos en
+       la carpeta "licencias". Abra licencias-emitidas.csv con Excel: dos
+       filas, con fecha, cliente, RNC, cajas y vencimiento de cada una.
 
-       Debería ver: "Licencia emitida: ..." con Cliente: Otra Ferretería SRL,
-       RNC: 130000001, Cajas: 5, Vence: sin vencimiento.
-       En el panel, cárguela (elija licencia-otra.conpos).
+    d) En el panel, cargue la licencia de Otra Ferretería (debe rechazarse).
        Debería ver: "La licencia es del RNC 130000001 (Otra Ferretería SRL) y
        esta empresa tiene el RNC 101000000: no corresponde a este negocio."
        Sigue sin licencia.
 
-    c) La licencia de este negocio:
-
-         dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
-           --cliente "Ferretería Demo SRL" --rnc 101-00000-0 --cajas 5 `
-           --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
-           --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-demo.conpos"
-
-       Debería ver: RNC: 101000000 (los guiones se quitan) y Cajas: 5.
-       En el panel, cargue licencia-demo.conpos.
+    e) Cargue la licencia de Ferretería Demo.
        Debería ver: "Licencia cargada: Ferretería Demo SRL, 5 cajas" y en la
        tabla: RNC 101000000, Cajas "0 en uso de 5", Vence "Sin vencimiento",
        Estado "Vigente".
 
-    d) Abra licencia-demo.conpos con el Bloc de notas, cambie una letra de la
-       "firma" y guárdelo con otro nombre (licencia-alterada.conpos). Cárguelo.
+    f) Copie la licencia de Ferretería Demo con otro nombre
+       (licencia-alterada.conpos), ábrala con el Bloc de notas, cambie una
+       letra de la "firma", guárdela y cárguela en el panel.
        Debería ver: "La firma de la licencia no es válida" (o "El archivo de
        licencia está dañado", según la letra que cambió): el servidor solo
        acepta archivos firmados con la clave del proveedor. La licencia buena
@@ -1065,21 +1094,27 @@ con fondo 500.00.
      En una prueba normal la lista no aparece: es lo esperado.
 
 16.18 Licencias: ampliar, vencer y RNC (panel > Configuración)
-     a) Ampliar a 6 cajas:
-          dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
-            --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 `
-            --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
-            --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-demo-6.conpos"
-        Cárguela.
+     a) Ampliar a 6 cajas: abra ConPOS-Licencias.exe y genere otra licencia
+        para Ferretería Demo SRL, RNC 101000000, 6 cajas, sin vencimiento.
+        Debería ver: el archivo termina en "-2.conpos": no pisa la licencia
+        anterior del mismo día, y el registro tiene una fila más.
+        Cárguela en el panel.
         Debería ver: "1 en uso de 6". No se borró nada: las ventas, el
         inventario y la caja registrada siguen igual, y la caja sigue
         vendiendo y sincronizando sin hacer nada.
-     b) Licencia vencida: emita otra igual con --cajas 6 y --vence con la
-        fecha de ayer (por ejemplo --vence 2026-11-26) y cárguela.
+     b) Licencia vencida. El asistente no acepta un vencimiento ya pasado,
+        así que esta prueba se hace con la línea de comandos (en PowerShell,
+        en la carpeta del proyecto, con la fecha de ayer en --vence):
+          .\instaladores\salida\licencias\ConPOS-Licencias.exe emitir `
+            --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 --vence 2026-11-26 `
+            --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
+            --salida "$env:USERPROFILE\ConPOS-Proveedor\licencias\licencia-vencida.conpos"
+        Cárguela.
         Debería ver: Estado "Vencida". La caja sigue vendiendo, sincronizando
         y emitiendo: el vencimiento solo impide registrar cajas nuevas (el
         registro respondería "La licencia está vencida").
-        Vuelva a cargar licencia-demo-6.conpos (Estado "Vigente").
+        Vuelva a cargar la licencia de 6 cajas del punto a) (Estado
+        "Vigente").
      c) En "Datos de la empresa", cambie el RNC a 130000001 > Guardar datos.
         Debería ver: "El RNC debe ser el de la licencia (101000000)...". Nada
         cambia. Para cambiar el RNC hay que pedir una licencia con el RNC

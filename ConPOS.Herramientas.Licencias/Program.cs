@@ -1,10 +1,33 @@
-using ConPOS.Comun.Dominio.Licencias;
+using System.Text;
+using ConPOS.Herramientas.Licencias;
 
 // Herramienta del PROVEEDOR de ConPOS (no se entrega a los clientes).
+//   (sin parámetros)                                    asistente: pregunta los datos y genera la licencia
 //   claves  <carpeta>                                   crea el par de claves del proveedor
 //   emitir  --cliente "X" --rnc 101000000 --cajas 3 --clave <privada.pem> --salida <archivo> [--vence 2027-12-31]
 
-return args.FirstOrDefault()?.ToLowerInvariant() switch
+if (args.Length == 0)
+{
+    Console.OutputEncoding = Encoding.UTF8;
+    Console.InputEncoding = Encoding.UTF8;
+    int codigo;
+    try
+    {
+        codigo = new Asistente(Console.In, Console.Out, EmisorLicencias.CarpetaPredeterminada, DateOnly.FromDateTime(DateTime.Today)).Ejecutar();
+    }
+    catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+        codigo = 1;
+    }
+
+    Console.WriteLine();
+    Console.Write("Pulse Enter para salir...");
+    Console.ReadLine();
+    return codigo;
+}
+
+return args[0].ToLowerInvariant() switch
 {
     "claves" => GenerarClaves(args),
     "emitir" => Emitir(args),
@@ -14,23 +37,18 @@ return args.FirstOrDefault()?.ToLowerInvariant() switch
 static int GenerarClaves(string[] args)
 {
     var carpeta = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
-    Directory.CreateDirectory(carpeta);
-    var rutaPrivada = Path.Combine(carpeta, "conpos-clave-privada.pem");
-    var rutaPublica = Path.Combine(carpeta, "conpos-clave-publica.pem");
-
-    if (File.Exists(rutaPrivada))
+    try
     {
-        Console.Error.WriteLine($"Ya existe {rutaPrivada}. No se sobrescribe: perderla invalida la emisión de licencias.");
+        var (privada, publica) = EmisorLicencias.CrearClaves(carpeta);
+        Console.WriteLine($"Clave privada: {privada}  (GUÁRDELA y respáldela; nunca la publique)");
+        Console.WriteLine($"Clave pública: {publica}  (va dentro del servidor ConPOS)");
+        return 0;
+    }
+    catch (InvalidOperationException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
         return 1;
     }
-
-    var (privada, publica) = ArchivoLicencia.GenerarClaves();
-    File.WriteAllText(rutaPrivada, privada);
-    File.WriteAllText(rutaPublica, publica);
-
-    Console.WriteLine($"Clave privada: {rutaPrivada}  (GUÁRDELA y respáldela; nunca la publique)");
-    Console.WriteLine($"Clave pública: {rutaPublica}  (va dentro del servidor ConPOS)");
-    return 0;
 }
 
 static int Emitir(string[] args)
@@ -45,23 +63,24 @@ static int Emitir(string[] args)
     var rnc = Valor("--rnc");
     var clave = Valor("--clave");
     var salida = Valor("--salida");
-    if (cliente is null || rnc is null || clave is null || salida is null || !int.TryParse(Valor("--cajas"), out var cajas))
+    if (cliente is null || rnc is null || clave is null || salida is null || !int.TryParse(Valor("--cajas"), out var cajas) || cajas < 1)
     {
         return Ayuda();
     }
 
-    DateOnly? vence = Valor("--vence") is { } texto ? DateOnly.Parse(texto) : null;
-    var datos = new DatosLicencia(
-        Guid.CreateVersion7().ToString(),
-        cliente,
-        new string(rnc.Where(char.IsDigit).ToArray()),
-        cajas,
-        DateOnly.FromDateTime(DateTime.Today),
-        vence);
+    if (!EmisorLicencias.EsRncValido(rnc))
+    {
+        Console.Error.WriteLine("El RNC tiene 9 dígitos y la cédula 11.");
+        return 1;
+    }
 
-    File.WriteAllText(salida, ArchivoLicencia.Firmar(datos, File.ReadAllText(clave)));
-    Console.WriteLine($"Licencia emitida: {salida}");
-    Console.WriteLine($"  Cliente: {datos.Cliente} | RNC: {datos.Rnc} | Cajas: {datos.Cajas} | Vence: {datos.VenceEn?.ToString() ?? "sin vencimiento"}");
+    DateOnly? vence = Valor("--vence") is { } texto ? DateOnly.Parse(texto) : null;
+    var carpetaRegistro = Path.GetDirectoryName(Path.GetFullPath(clave))!;
+    var emitida = EmisorLicencias.Emitir(File.ReadAllText(clave), cliente, rnc, cajas, DateOnly.FromDateTime(DateTime.Today), vence,
+        Path.GetDirectoryName(Path.GetFullPath(salida))!, carpetaRegistro, salida);
+    var d = emitida.Datos;
+    Console.WriteLine($"Licencia emitida: {emitida.Archivo}");
+    Console.WriteLine($"  Cliente: {d.Cliente} | RNC: {d.Rnc} | Cajas: {d.Cajas} | Vence: {d.VenceEn?.ToString() ?? "sin vencimiento"}");
     return 0;
 }
 
@@ -70,6 +89,7 @@ static int Ayuda()
     Console.WriteLine("""
         ConPOS · herramienta de licencias (uso exclusivo del proveedor)
 
+          (sin parámetros)   abre el asistente que pregunta los datos
           claves  <carpeta>
           emitir  --cliente "Ferretería X" --rnc 101000000 --cajas 3 --clave <privada.pem> --salida <archivo.conpos> [--vence 2027-12-31]
         """);

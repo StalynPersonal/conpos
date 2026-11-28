@@ -9,6 +9,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>ConPOS-Licencias</AssemblyName>
+    <RootNamespace>ConPOS.Herramientas.Licencias</RootNamespace>
   </PropertyGroup>
 
 </Project>

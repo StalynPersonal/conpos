@@ -58,7 +58,7 @@ caja replica el mismo patrón sobre SQLite. El dominio, los contratos y la parte
 | `ConPOS.Caja.Infraestructura` | EF Core con SQLite, cliente HTTP del servidor, firma con el almacén de Windows. |
 | `ConPOS.Caja.Interfaz` | Pantallas de la caja (Razor + MudBlazor). |
 | `ConPOS.Caja.Escritorio` | Aplicación WinForms que aloja la interfaz (BlazorWebView), la impresión y las actualizaciones (Velopack). |
-| `ConPOS.Herramientas.Licencias` | Herramienta del proveedor para generar claves y licencias. |
+| `ConPOS.Herramientas.Licencias` | Herramienta del proveedor (`ConPOS-Licencias.exe`): asistente que genera claves y licencias. |
 | `Pruebas/*` | xUnit: dominio, caja, servidor e integración caja-servidor. |
 
 ## Requisitos para desarrollar
@@ -83,8 +83,14 @@ caja replica el mismo patrón sobre SQLite. El dominio, los contratos y la parte
    dotnet run --project ConPOS.Servidor.WebApi
    ```
 
-3. **Licencia:** se genera un par de claves y una licencia de desarrollo con `ConPOS.Herramientas.Licencias`. La
-   clave privada se guarda fuera del repositorio. La licencia se carga en el panel (Configuración).
+3. **Licencia:** se genera con la herramienta del proveedor. `instaladores/licencias/publicar.ps1` crea
+   `ConPOS-Licencias.exe`, un asistente que se abre con doble clic:
+   - pregunta el cliente, el RNC, las cajas y el vencimiento, y valida cada dato;
+   - firma y comprueba la licencia;
+   - la anota en `licencias-emitidas.csv`.
+
+   Las claves y las licencias quedan en `%USERPROFILE%\ConPOS-Proveedor`, fuera del repositorio. La licencia se carga
+   en el panel (Configuración) y debe ser del RNC de la empresa.
 
 4. **Caja:** se registra contra el servidor con un código que se genera en el panel (Cajas y sincronización).
 

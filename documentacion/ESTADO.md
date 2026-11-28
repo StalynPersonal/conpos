@@ -59,6 +59,17 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Asistente de licencias (27/11/2026)
+- `ConPOS-Licencias.exe`, la herramienta del proveedor, abre sin parámetros un asistente para quien no es desarrollador:
+  - pregunta el cliente, el RNC o cédula (9 u 11 dígitos), las cajas (1 a 999) y el vencimiento (opcional y futuro);
+  - muestra un resumen para confirmar, firma y comprueba la licencia con la clave pública de su propia clave privada;
+  - la guarda en `ConPOS-Proveedor\licencias` sin pisar otra y la anota en `licencias-emitidas.csv`;
+  - si no hay clave privada, ofrece crear el par, con advertencias.
+- Los comandos `claves` y `emitir` siguen igual.
+- `instaladores/licencias/publicar.ps1` lo publica como un solo `.exe` que no necesita .NET. No va en el paquete de los
+  clientes.
+- Manual: pasos 0.5, 2.2 y 16.18. 3 pruebas nuevas (`AsistenteLicenciasTests`).
+
 ## Licencia por RNC (27/11/2026)
 - La licencia solo vale para la empresa de su RNC:
   - no se carga una de otro RNC;
