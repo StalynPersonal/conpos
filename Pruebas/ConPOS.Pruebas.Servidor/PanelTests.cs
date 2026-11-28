@@ -57,5 +57,7 @@ public sealed class PanelTests(ServidorPruebas servidor) : IClassFixture<Servido
 
         Assert.Contains("Brocha 2 pulgadas", html);
         Assert.Contains("Simulador de precio", html);
+        Assert.Contains("mud-switch", html);                       // el interruptor verde/rojo, no un botón
+        Assert.DoesNotContain(">Desactivar<", html);
     }
 }

@@ -400,6 +400,19 @@ Debería ver:
     - En la lista de productos, busque 7460000000018.
       Debería ver: solo MAR-16.
 
+5.2 La lista de productos
+    - Busca sola mientras escribe (no hay botón Buscar). Escriba "cable":
+      queda CAB-12. Pulse la X del buscador: vuelven los 9.
+    - Categoría "Electricidad": quedan CAB-12 y BOM-01. Quite la categoría.
+    - Abajo, "Filas por página": elija 10 y luego 25. Con 9 productos todo
+      cabe en una página ("1-9 de 9"); con más, las flechas pasan de página.
+    - Lápiz de CIN-MT (o clic en su nombre): abre su ficha.
+    - Pulse el interruptor de CIN-MT: pasa a rojo "Inactivo" (aviso
+      amarillo). Marque "Solo activos": CIN-MT desaparece. Desmárquelo y
+      vuelva a activar CIN-MT con el interruptor (verde "Activo").
+    - En la ficha de un producto, el estado también es un interruptor
+      (arriba, junto a Guardar).
+
 
 --------------------------------------------------------------------------------
  6. INVENTARIO INICIAL

@@ -22,7 +22,7 @@
     <MudStack Row="true" Spacing="2">
         @if (!EsNuevo && _detalle is not null)
         {
-            <MudButton Variant="Variant.Outlined" OnClick="CambiarEstadoAsync">@(_detalle.Activo ? "Desactivar" : "Activar")</MudButton>
+            <InterruptorEstado Activo="_detalle.Activo" AlCambiar="CambiarEstadoAsync" />
         }
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync" Disabled="_guardando">Guardar</MudButton>
     </MudStack>
