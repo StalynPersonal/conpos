@@ -29,15 +29,17 @@
                     }
                 </MudList>
             }
-            @if (_registrado is not null)
+            @* Copia local: el contenido del aviso lo dibuja MudAlert y puede redibujarse justo después de que su X vacíe _registrado
+               (antes eso daba NullReferenceException al quitar el cliente). *@
+            @if (_registrado is { } registrado)
             {
                 <MudAlert Severity="Severity.Info" Dense="true" ShowCloseIcon="true" CloseIconClicked="QuitarRegistrado">
-                    Cliente registrado: <b>@_registrado.Nombre</b>
-                    @if (_registrado.CreditoHabilitado)
+                    Cliente registrado: <b>@registrado.Nombre</b>
+                    @if (registrado.CreditoHabilitado)
                     {
-                        <span> · crédito disponible RD$ @_registrado.Disponible.ToString("N2")</span>
+                        <span> · crédito disponible RD$ @registrado.Disponible.ToString("N2")</span>
                     }
-                    @if (_registrado.ListaPrecioId is not null)
+                    @if (registrado.ListaPrecioId is not null)
                     {
                         <span> · tiene lista de precios propia</span>
                     }
