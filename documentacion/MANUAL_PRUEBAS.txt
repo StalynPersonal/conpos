@@ -42,8 +42,17 @@ Contenido
 Necesita:
   - PostgreSQL encendido (servicio "postgresql-x64-18" en services.msc).
   - El SDK de .NET 10 (ya está en este equipo).
-  - La licencia de desarrollo:
-      %USERPROFILE%\ConPOS-Proveedor\licencia-desarrollo.conpos
+  - La clave privada del proveedor, con la que se generan las licencias:
+      %USERPROFILE%\ConPOS-Proveedor\conpos-clave-privada.pem
+    La licencia NO se usa hecha: se genera en el paso 2.2 con la herramienta
+    ConPOS.Herramientas.Licencias, igual que para un cliente real.
+
+Sobre las claves del proveedor (solo para saberlo, no lo haga):
+  El par de claves se crea una sola vez con
+    dotnet run --project ConPOS.Herramientas.Licencias -- claves <carpeta>
+  y la clave pública va dentro del servidor (ClavesProveedor.cs). Si creara
+  un par nuevo, el servidor rechazaría las licencias hasta cambiar esa clave
+  pública en el programa. Por eso se usa el par que ya existe.
 
 Se ejecutan DOS proyectos de la solución:
   - ConPOS.Servidor.WebApi   -> servidor y panel (http://localhost:5080/admin)
@@ -99,12 +108,45 @@ Debería ver:
 
     Debería ver: la pantalla de inicio de sesión. Entre con admin / Admin12345.
 
-2.2 Menú Configuración > Licencia > elija el archivo
-      %USERPROFILE%\ConPOS-Proveedor\licencia-desarrollo.conpos
+2.2 Generar y cargar la licencia
+    a) Panel > Configuración, abajo, recuadro "Licencia".
+       Debería ver: "No hay licencia cargada. Sin licencia no se pueden
+       registrar cajas."
 
-    Debería ver: la licencia cargada, con 5 cajas. La licencia de desarrollo
-    es del RNC 101000000, el mismo de la empresa del paso 2.1: una licencia de
-    otro RNC no se carga ("no corresponde a este negocio").
+    b) Una licencia de OTRO negocio (debe rechazarse). En una ventana de
+       PowerShell, en la carpeta del proyecto:
+
+         dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
+           --cliente "Otra Ferretería SRL" --rnc 130000001 --cajas 5 `
+           --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
+           --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-otra.conpos"
+
+       Debería ver: "Licencia emitida: ..." con Cliente: Otra Ferretería SRL,
+       RNC: 130000001, Cajas: 5, Vence: sin vencimiento.
+       En el panel, cárguela (elija licencia-otra.conpos).
+       Debería ver: "La licencia es del RNC 130000001 (Otra Ferretería SRL) y
+       esta empresa tiene el RNC 101000000: no corresponde a este negocio."
+       Sigue sin licencia.
+
+    c) La licencia de este negocio:
+
+         dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
+           --cliente "Ferretería Demo SRL" --rnc 101-00000-0 --cajas 5 `
+           --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
+           --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-demo.conpos"
+
+       Debería ver: RNC: 101000000 (los guiones se quitan) y Cajas: 5.
+       En el panel, cargue licencia-demo.conpos.
+       Debería ver: "Licencia cargada: Ferretería Demo SRL, 5 cajas" y en la
+       tabla: RNC 101000000, Cajas "0 en uso de 5", Vence "Sin vencimiento",
+       Estado "Vigente".
+
+    d) Abra licencia-demo.conpos con el Bloc de notas, cambie una letra de la
+       "firma" y guárdelo con otro nombre (licencia-alterada.conpos). Cárguelo.
+       Debería ver: "La firma de la licencia no es válida" (o "El archivo de
+       licencia está dañado", según la letra que cambió): el servidor solo
+       acepta archivos firmados con la clave del proveedor. La licencia buena
+       sigue cargada.
 
 
 --------------------------------------------------------------------------------
@@ -960,6 +1002,27 @@ con fondo 500.00.
          sincronización.
      En una prueba normal la lista no aparece: es lo esperado.
 
+16.18 Licencias: ampliar, vencer y RNC (panel > Configuración)
+     a) Ampliar a 6 cajas:
+          dotnet run --project ConPOS.Herramientas.Licencias -- emitir `
+            --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 `
+            --clave "$env:USERPROFILE\ConPOS-Proveedor\conpos-clave-privada.pem" `
+            --salida "$env:USERPROFILE\ConPOS-Proveedor\licencia-demo-6.conpos"
+        Cárguela.
+        Debería ver: "1 en uso de 6". No se borró nada: las ventas, el
+        inventario y la caja registrada siguen igual, y la caja sigue
+        vendiendo y sincronizando sin hacer nada.
+     b) Licencia vencida: emita otra igual con --cajas 6 y --vence con la
+        fecha de ayer (por ejemplo --vence 2026-11-26) y cárguela.
+        Debería ver: Estado "Vencida". La caja sigue vendiendo, sincronizando
+        y emitiendo: el vencimiento solo impide registrar cajas nuevas (el
+        registro respondería "La licencia está vencida").
+        Vuelva a cargar licencia-demo-6.conpos (Estado "Vigente").
+     c) En "Datos de la empresa", cambie el RNC a 130000001 > Guardar datos.
+        Debería ver: "El RNC debe ser el de la licencia (101000000)...". Nada
+        cambia. Para cambiar el RNC hay que pedir una licencia con el RNC
+        nuevo.
+
 --------------------------------------------------------------------------------
  17. RESPALDOS
 --------------------------------------------------------------------------------
@@ -1000,7 +1063,12 @@ ATENCIÓN: esto borra TODOS los datos de prueba.
        - con pgAdmin: clic derecho en la base > Delete; o
        - con psql:  DROP DATABASE <nombre_de_la_base>;
      Al arrancar de nuevo, el servidor la crea vacía.
-  4. Si quiere, borre también C:\ProgramData\ConPOS\Servidor\respaldos.
-  5. Vuelva al paso 1.
+  4. Licencia: borre C:\ProgramData\ConPOS\Servidor\licencia.conpos (si
+     no, la licencia anterior sigue cargada y el paso 2.2 no se prueba).
+     Borre también las licencias de prueba que generó en
+     %USERPROFILE%\ConPOS-Proveedor\ (licencia-otra, licencia-demo, ...);
+     NO borre las claves conpos-clave-privada.pem ni conpos-clave-publica.pem.
+  5. Si quiere, borre también C:\ProgramData\ConPOS\Servidor\respaldos.
+  6. Vuelva al paso 1.
 
 ================================================================================
