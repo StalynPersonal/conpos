@@ -164,9 +164,10 @@ pruebas anteriores que harían que los números no cuadren.
         "Activo", rojo "Inactivo".
       - Excepciones: la ficha de un producto, las órdenes de compra, la
         recepción de mercancía, las transferencias y la hoja de un conteo son
-        páginas o formularios completos (tienen líneas). En Usuarios, el
-        formulario "Nuevo usuario" está fijo a la derecha y el lápiz abre el
-        recuadro "Editar usuario" encima de él.
+        páginas o formularios completos (tienen líneas). En la pestaña
+        Usuarios, el formulario "Nuevo usuario" está fijo a la derecha y el
+        lápiz abre el recuadro "Editar usuario" encima de él (la pestaña
+        Roles sí usa ventana).
 
 
 --------------------------------------------------------------------------------
@@ -277,7 +278,9 @@ Debería ver:
  3. USUARIOS
 --------------------------------------------------------------------------------
 
-Menú Usuarios y permisos > Crear usuario:
+Menú Usuarios y permisos. La pantalla tiene dos pestañas: Usuarios y Roles.
+En la pestaña Usuarios > formulario "Nuevo usuario" > Crear usuario. Deje
+"Descuento máximo %" vacío en los cuatro (se prueba en el paso 16.19):
 
   Usuario    Nombre completo     Contraseña   Rol          PIN de supervisor
   ---------  ------------------  -----------  -----------  -----------------
@@ -331,6 +334,44 @@ se puede desactivar al único administrador activo.
 
 El cajero no puede aplicar descuentos, mover efectivo ni hacer devoluciones
 sin autorización. En esos casos la caja pide el PIN 1234 del supervisor.
+
+La columna "Desc. máx." dice "General" en todos: usan el descuento máximo
+general de Configuración (paso 16.2).
+
+3.1 Roles (pestaña Roles)
+    Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
+    "Del sistema", con cuántos permisos tienen ("22 de 23", "11 de 23"...) y
+    cuántos usuarios. Su papelera está deshabilitada (no se borran).
+  a) "Nuevo rol" (abre una ventana): nombre "Encargado de tienda",
+     descripción "Supervisa la tienda". En "Caja" pulse "Marcar todos" y
+     desmarque "Configuración y reportes de la caja"; en "Administración
+     (panel)" marque Productos y precios, Inventario, Clientes, Despachos y
+     Reportes. Arriba dice cuántos van marcados. > "Crear".
+     Debería ver: "Rol Encargado de tienda creado..." y el rol "Creado" con
+     15 de 23 permisos y 0 usuarios.
+  b) "Nuevo rol" > nombre "encargado DE TIENDA", marque Vender > Crear.
+     Debería ver en la ventana: "Ya existe el rol 'encargado DE TIENDA'."
+     Cambie el nombre a "Prueba" y desmarque Vender (ningún permiso) > Crear.
+     Debería ver: "El rol necesita al menos un permiso." Cancelar.
+  c) Lápiz de Administrador: el nombre está bloqueado y "Usuarios y
+     permisos" tiene un candado (🔒) y no se desmarca. Cancelar.
+  d) Lápiz de Supervisor: desmarque "Autorizar operaciones con PIN de
+     supervisor".
+     Debería ver: el aviso amarillo "super1 tiene(n) PIN: quíteselo antes de
+     quitar "Autorizar"...". Pulse "Guardar cambios".
+     Debería ver en la ventana: "Hay 1 usuario(s) con PIN en este rol
+     (super1): quíteles el PIN antes de quitar...". Cancelar.
+  e) Pestaña Usuarios > lápiz de cajero1: el Rol ya ofrece "Encargado de
+     tienda". Elíjalo > Guardar cambios. Vuelva a la pestaña Roles.
+     Debería ver: Encargado de tienda con 1 usuario y la papelera
+     deshabilitada (al pasar el ratón: "1 usuario(s) lo tienen").
+  f) Pestaña Usuarios > lápiz de cajero1 > Rol "Cajero" > Guardar cambios
+     (el resto del manual usa cajero1 como Cajero).
+  g) Pestaña Roles > papelera de Encargado de tienda.
+     Debería ver: "Rol Encargado de tienda borrado..." y desaparece.
+  Los cambios de un rol llegan a las cajas al sincronizar. En el panel, una
+  persona con la sesión abierta conserva los permisos con que entró: los
+  nuevos le aplican cuando vuelve a entrar.
 
 
 --------------------------------------------------------------------------------
@@ -1350,6 +1391,33 @@ con fondo 500.00.
         Debería ver: "El RNC debe ser el de la licencia (101000000)...". Nada
         cambia. Para cambiar el RNC hay que pedir una licencia con el RNC
         nuevo.
+
+16.19 Descuento máximo por usuario (panel y caja)
+     Cada usuario puede tener su propio tope de descuento ("Descuento
+     máximo %"): sin PIN da hasta ese tope, y al autorizar con su PIN
+     aprueba hasta ese tope. Vacío: sin PIN usa el general de Configuración
+     (5 % desde el paso 16.2) y, al autorizar, no tiene límite.
+     - Panel > Usuarios y permisos > lápiz de super1 > Descuento máximo % 10
+       > Guardar cambios.
+       Debería ver: en la columna "Desc. máx.", super1 con "10 %"; los demás
+       "General".
+     - En la caja, sincronice. Salga y entre con super1. Abra turno con fondo
+       0.00. PIN-BL y Enter.
+     - F4 Descuento 8 %.
+       Debería ver: no pide PIN (super1 llega hasta su 10 %, aunque el
+       general sea 5 %). Aplíquelo.
+     - F4 Descuento 12 %.
+       Debería ver: "Este descuento requiere la autorización de un
+       supervisor." Escriba el PIN 1234 (el de super1).
+       Debería ver: "Luis Supervisor puede autorizar descuentos de hasta
+       10 %. Pida el PIN de otro supervisor." y no se aplica.
+     - Panel: lápiz de super1 > borre el Descuento máximo (vacío) > Guardar
+       cambios. En la caja, sincronice, salga y vuelva a entrar con super1.
+     - F4 Descuento 12 % > PIN 1234.
+       Debería ver: se aplica (sin tope propio, super1 autoriza cualquier
+       porcentaje). F4 Descuento 7 %: pide PIN (pasa del general de 5 %).
+     - Quite la línea con su papelera (esta venta NO se hace) y cierre el
+       turno con F10 (efectivo 0.00).
 
 --------------------------------------------------------------------------------
  17. RESPALDOS

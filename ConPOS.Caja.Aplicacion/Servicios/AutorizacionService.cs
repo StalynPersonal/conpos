@@ -17,7 +17,8 @@ public sealed class AutorizacionService(IAlmacenLocal almacenLocal, ISesionCaja 
     private int _fallidos;
     private DateTimeOffset? _bloqueadoHasta;
 
-    public async Task<Resultado<string>> AutorizarAsync(string? pin, string operacion, string? detalle, CancellationToken cancellationToken)
+    public async Task<Resultado<string>> AutorizarAsync(string? pin, string operacion, string? detalle, CancellationToken cancellationToken,
+        decimal? porcentajeDescuento = null)
     {
         var usuario = sesion.Actual?.NombreUsuario;
         lock (_bloqueo)
@@ -55,6 +56,14 @@ public sealed class AutorizacionService(IAlmacenLocal almacenLocal, ISesionCaja 
         {
             _fallidos = 0;
             _bloqueadoHasta = null;
+        }
+
+        // El PIN es correcto, pero cada supervisor aprueba descuentos solo hasta su tope (vacío = sin límite).
+        if (porcentajeDescuento is { } pedido && supervisor.DescuentoMaximo is { } tope && pedido > tope)
+        {
+            await almacenLocal.RegistrarAuditoriaAsync(
+                "AutorizacionRechazada", operacion, supervisor.Id, $"{detalle} · {supervisor.NombreUsuario} autoriza hasta {tope:0.##}%".Trim(' ', '·'), usuario, cancellationToken);
+            return Resultado<string>.Falla($"{supervisor.NombreCompleto} puede autorizar descuentos de hasta {tope:0.##} %. Pida el PIN de otro supervisor.");
         }
 
         await almacenLocal.RegistrarAuditoriaAsync(

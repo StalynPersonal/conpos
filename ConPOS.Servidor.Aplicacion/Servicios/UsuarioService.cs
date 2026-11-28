@@ -13,7 +13,8 @@ public sealed class UsuarioService(
     IUnidadDeTrabajo unidadDeTrabajo,
     IUsuarioActual usuarioActual,
     IValidator<CrearUsuarioDto> validador,
-    IValidator<EditarUsuarioDto> validadorEdicion) : IUsuarioService
+    IValidator<EditarUsuarioDto> validadorEdicion,
+    IValidator<GuardarRolDto> validadorRol) : IUsuarioService
 {
     public async Task<IReadOnlyList<UsuarioDto>> ListarAsync(CancellationToken cancellationToken)
     {
@@ -25,8 +26,77 @@ public sealed class UsuarioService(
     public async Task<IReadOnlyList<RolDto>> ListarRolesAsync(CancellationToken cancellationToken)
     {
         var lista = await roles.ListarAsync(cancellationToken);
-        return lista.Select(r => new RolDto(r.Id, r.Nombre, r.Descripcion, r.Permisos.ToList(), r.EsSistema)).ToList();
+        var porRol = (await usuarios.ListarAsync(cancellationToken)).GroupBy(u => u.RolId).ToDictionary(g => g.Key, g => g.Count());
+        return lista.Select(r => MapearRol(r, porRol.GetValueOrDefault(r.Id))).ToList();
     }
+
+    public async Task<RolDto> CrearRolAsync(GuardarRolDto dto, CancellationToken cancellationToken)
+    {
+        await validadorRol.ValidateAndThrowAsync(dto, cancellationToken);
+        await RechazarNombreRepetidoAsync(dto.Nombre, null, cancellationToken);
+
+        var rol = new Rol(dto.Nombre, dto.Descripcion, dto.Permisos);
+        roles.Agregar(rol);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return MapearRol(rol, 0);
+    }
+
+    public async Task<RolDto> EditarRolAsync(Guid rolId, GuardarRolDto dto, CancellationToken cancellationToken)
+    {
+        await validadorRol.ValidateAndThrowAsync(dto, cancellationToken);
+        var rol = await roles.ObtenerPorIdAsync(rolId, cancellationToken) ?? throw new DominioException("El rol no existe.");
+        await RechazarNombreRepetidoAsync(dto.Nombre, rol.Id, cancellationToken);
+
+        // Si el Administrador pierde "Usuarios y permisos", nadie podría volver a arreglar los roles.
+        if (rol.Nombre == Rol.Administrador && !dto.Permisos.Contains(Permisos.AdminUsuarios))
+        {
+            throw new DominioException("El rol Administrador no puede perder el permiso \"Usuarios y permisos\": nadie podría volver a editar los roles.");
+        }
+
+        var delRol = (await usuarios.ListarAsync(cancellationToken)).Where(u => u.RolId == rol.Id).ToList();
+        var conPin = delRol.Where(u => u.HashPin is not null).ToList();
+        if (rol.TienePermiso(Permisos.Autorizar) && !dto.Permisos.Contains(Permisos.Autorizar) && conPin.Count > 0)
+        {
+            throw new DominioException(
+                $"Hay {conPin.Count} usuario(s) con PIN en este rol ({string.Join(", ", conPin.Select(u => u.NombreUsuario))}): " +
+                "quíteles el PIN antes de quitar \"Autorizar operaciones con PIN de supervisor\".");
+        }
+
+        rol.Actualizar(dto.Nombre, dto.Descripcion);
+        rol.AsignarPermisos(dto.Permisos);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return MapearRol(rol, delRol.Count);
+    }
+
+    public async Task EliminarRolAsync(Guid rolId, CancellationToken cancellationToken)
+    {
+        var rol = await roles.ObtenerPorIdAsync(rolId, cancellationToken) ?? throw new DominioException("El rol no existe.");
+        if (rol.EsSistema)
+        {
+            throw new DominioException($"El rol {rol.Nombre} es del sistema: no se puede borrar.");
+        }
+
+        var cuantos = (await usuarios.ListarAsync(cancellationToken)).Count(u => u.RolId == rol.Id);
+        if (cuantos > 0)
+        {
+            throw new DominioException($"No se puede borrar: {cuantos} usuario(s) tienen este rol. Cámbieles el rol primero.");
+        }
+
+        rol.MarcarEliminado();   // lógico: las cajas se enteran al sincronizar
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    private async Task RechazarNombreRepetidoAsync(string nombre, Guid? excepto, CancellationToken cancellationToken)
+    {
+        var buscado = nombre.Trim();
+        if ((await roles.ListarAsync(cancellationToken)).Any(r => r.Id != excepto && string.Equals(r.Nombre, buscado, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            throw new DominioException($"Ya existe el rol '{buscado}'.");
+        }
+    }
+
+    private static RolDto MapearRol(Rol r, int usuariosDelRol) =>
+        new(r.Id, r.Nombre, r.Descripcion, r.Permisos.ToList(), r.EsSistema, usuariosDelRol);
 
     public async Task<UsuarioDto> CrearAsync(CrearUsuarioDto dto, CancellationToken cancellationToken)
     {
@@ -43,6 +113,7 @@ public sealed class UsuarioService(
         ValidarPin(rol, !string.IsNullOrEmpty(dto.Pin));
 
         var usuario = new Usuario(nombreUsuario, dto.NombreCompleto, HasherContrasena.Hash(dto.Contrasena), rol.Id);
+        usuario.AsignarDescuentoMaximo(dto.DescuentoMaximo);
         if (!string.IsNullOrEmpty(dto.Pin))
         {
             usuario.EstablecerPin(HasherContrasena.Hash(dto.Pin));
@@ -80,6 +151,7 @@ public sealed class UsuarioService(
 
         usuario.Actualizar(dto.NombreCompleto);
         usuario.AsignarRol(rol.Id);
+        usuario.AsignarDescuentoMaximo(dto.DescuentoMaximo);   // vacío = el general de la empresa
         if (dto.QuitarPin)
         {
             usuario.EstablecerPin(null);
@@ -142,5 +214,5 @@ public sealed class UsuarioService(
     }
 
     private static UsuarioDto Mapear(Usuario u, string rol) =>
-        new(u.Id, u.NombreUsuario, u.NombreCompleto, u.RolId, rol, u.Activo, u.HashPin is not null, u.CreadoEn);
+        new(u.Id, u.NombreUsuario, u.NombreCompleto, u.RolId, rol, u.Activo, u.HashPin is not null, u.CreadoEn, u.DescuentoMaximo);
 }

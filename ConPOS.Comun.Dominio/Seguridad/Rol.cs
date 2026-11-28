@@ -42,6 +42,19 @@ public sealed class Rol : EntidadSincronizable
 
     public bool TienePermiso(string permiso) => _permisos.Contains(permiso);
 
+    /// <summary>Nombre y descripción. Un rol del sistema conserva su nombre: el código lo busca por él.</summary>
+    public void Actualizar(string nombre, string? descripcion)
+    {
+        var limpio = Guardia.Texto(nombre, "El nombre del rol", 80);
+        if (EsSistema && limpio != Nombre)
+        {
+            throw new DominioException($"El rol {Nombre} es del sistema: no se le puede cambiar el nombre.");
+        }
+
+        Nombre = limpio;
+        Descripcion = Guardia.TextoOpcional(descripcion, "La descripción", 250);
+    }
+
     /// <summary>Copia recibida del servidor (caja).</summary>
     public static Rol Replicar(Guid id, string nombre, IEnumerable<string> permisos, long version, bool eliminado)
     {

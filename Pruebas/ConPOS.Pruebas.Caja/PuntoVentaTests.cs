@@ -21,6 +21,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 {
     private const string Clave = "Clave12345";
     private const string PinSupervisor = "4321";
+    private const string PinSupervisorConTope = "8765";
     private const string Termica = "Termica Prueba";
     private static readonly Guid Almacen = Guid.CreateVersion7();
     private static readonly DateOnly Vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
@@ -61,6 +62,10 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var otro = new Usuario("cajera2", "Ana Gómez", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Cajero).Id);
         var supervisor = new Usuario("supervisor", "María Díaz", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Supervisor).Id);
         supervisor.EstablecerPin(HasherContrasena.Hash(PinSupervisor));
+        // Supervisor con tope propio de 5 %: sin PIN da hasta 5 % y con su PIN autoriza hasta 5 %.
+        var conTope = new Usuario("super5", "Luis Mena", HasherContrasena.Hash(Clave), roles.Single(r => r.Nombre == Rol.Supervisor).Id);
+        conTope.EstablecerPin(HasherContrasena.Hash(PinSupervisorConTope));
+        conTope.AsignarDescuentoMaximo(5m);
 
         await using var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync();
         db.Configuracion.Add(new ConfiguracionLocal
@@ -70,7 +75,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         });
         db.AddRange(_und, _metro, detalle, _clavo, _cable, _libro);
         db.Roles.AddRange(roles);
-        db.Usuarios.AddRange(cajero, otro, supervisor);
+        db.Usuarios.AddRange(cajero, otro, supervisor, conTope);
         db.ExistenciasConocidas.Add(new ExistenciaConocida { ProductoId = _clavo.Id, AlmacenId = Almacen, CantidadServidor = 500, ActualizadaEn = DateTimeOffset.UtcNow });
 
         // Bloques de e-NCF que el servidor asignó a la caja (E32 y E31; E45 no tiene).
@@ -205,6 +210,40 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var fraccion = await Venta.CambiarCantidadAsync(linea.Id, 1.5m, CancellationToken.None);
         Assert.False(fraccion.Exitoso);
         Assert.Contains("fracciones", fraccion.Error);
+    }
+
+    [Fact]
+    public async Task Cada_supervisor_autoriza_hasta_su_tope_y_sin_tope_propio_rige_el_general()
+    {
+        // El cajero no tiene permiso de descuento: siempre pide PIN. El supervisor con tope 5 % no aprueba 7 %.
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 2);   // 500.00
+        var rechazado = await PuntoVenta.AplicarDescuentoAsync(null, 7, PinSupervisorConTope, CancellationToken.None);
+        Assert.False(rechazado.Exitoso);
+        Assert.Equal("Luis Mena puede autorizar descuentos de hasta 5 %. Pida el PIN de otro supervisor.", rechazado.Error);
+        Assert.Equal(0m, Venta.Totales.Descuento);
+
+        // Hasta su tope, sí; y el supervisor sin tope propio autoriza cualquier porcentaje.
+        Assert.True((await PuntoVenta.AplicarDescuentoAsync(null, 5, PinSupervisorConTope, CancellationToken.None)).Exitoso);
+        Assert.Equal(25m, Venta.Totales.Descuento);
+        Assert.True((await PuntoVenta.AplicarDescuentoAsync(null, 7, PinSupervisor, CancellationToken.None)).Exitoso);
+        Assert.Equal(35m, Venta.Totales.Descuento);
+        Venta.Limpiar();
+        await using (var db = await DbAsync())
+        {
+            Assert.Contains("AutorizacionRechazada", await db.RegistrosAuditoria.Select(r => r.Operacion).ToListAsync());
+        }
+
+        // Sin PIN: el supervisor con tope llega hasta 5 %; el que no tiene tope, hasta el general (10 % por defecto).
+        await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
+        await EntrarAsync("super5");
+        Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(5, CancellationToken.None));
+        Assert.True(await PuntoVenta.DescuentoRequiereAutorizacionAsync(7, CancellationToken.None));
+        await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
+        await EntrarAsync("supervisor");
+        Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(7, CancellationToken.None));
+        Assert.True(await PuntoVenta.DescuentoRequiereAutorizacionAsync(12, CancellationToken.None));
     }
 
     [Fact]

@@ -25,6 +25,20 @@ public sealed class Usuario : EntidadSincronizable
     public Guid RolId { get; private set; }
     public bool Activo { get; private set; }
 
+    /// <summary>
+    /// Tope de descuento de este usuario, en %. Sin PIN puede dar hasta este tope; al autorizar con su PIN, aprueba hasta este
+    /// tope. Vacío: sin PIN usa el general de la empresa y, al autorizar, no tiene límite.
+    /// </summary>
+    public decimal? DescuentoMaximo { get; private set; }
+
+    public void AsignarDescuentoMaximo(decimal? porcentaje) =>
+        DescuentoMaximo = porcentaje switch
+        {
+            null => null,
+            < 0 or > 100 => throw new DominioException("El descuento máximo debe estar entre 0 % y 100 %."),
+            _ => Math.Round(porcentaje.Value, 2, MidpointRounding.AwayFromZero),
+        };
+
     public void CambiarContrasena(string hashContrasena) =>
         HashContrasena = Guardia.Texto(hashContrasena, "La contraseña", 300);
 
@@ -49,7 +63,7 @@ public sealed class Usuario : EntidadSincronizable
     /// <summary>Copia recibida del servidor (caja).</summary>
     public static Usuario Replicar(
         Guid id, string nombreUsuario, string nombreCompleto, string hashContrasena, string? hashPin,
-        Guid rolId, bool activo, long version, bool eliminado)
+        Guid rolId, bool activo, long version, bool eliminado, decimal? descuentoMaximo = null)
     {
         var usuario = new Usuario(id)
         {
@@ -59,6 +73,7 @@ public sealed class Usuario : EntidadSincronizable
             HashPin = hashPin,
             RolId = rolId,
             Activo = activo,
+            DescuentoMaximo = descuentoMaximo,
         };
         usuario.EstablecerVersionReplicada(version, eliminado);
         return usuario;

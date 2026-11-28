@@ -25,6 +25,8 @@ public sealed class CrearUsuarioDtoValidator : AbstractValidator<CrearUsuarioDto
         RuleFor(x => x.NombreCompleto).NotEmpty().WithMessage("Indique el nombre completo.").MaximumLength(150);
         RuleFor(x => x.Contrasena).NotEmpty().MinimumLength(6).WithMessage("La contraseña debe tener al menos 6 caracteres.");
         RuleFor(x => x.RolId).NotEmpty().WithMessage("Seleccione un rol.");
+        RuleFor(x => x.DescuentoMaximo).InclusiveBetween(0, 100).When(x => x.DescuentoMaximo is not null)
+            .WithMessage("El descuento máximo debe estar entre 0 % y 100 %.");
         RuleFor(x => x.Pin).Matches("^[0-9]{4,6}$").When(x => !string.IsNullOrEmpty(x.Pin))
             .WithMessage("El PIN debe tener entre 4 y 6 dígitos.");
     }
@@ -36,10 +38,22 @@ public sealed class EditarUsuarioDtoValidator : AbstractValidator<EditarUsuarioD
     {
         RuleFor(x => x.NombreCompleto).NotEmpty().WithMessage("Indique el nombre completo.").MaximumLength(150);
         RuleFor(x => x.RolId).NotEmpty().WithMessage("Seleccione un rol.");
+        RuleFor(x => x.DescuentoMaximo).InclusiveBetween(0, 100).When(x => x.DescuentoMaximo is not null)
+            .WithMessage("El descuento máximo debe estar entre 0 % y 100 %.");
         RuleFor(x => x.NuevaContrasena).MinimumLength(6).When(x => !string.IsNullOrEmpty(x.NuevaContrasena))
             .WithMessage("La contraseña debe tener al menos 6 caracteres.");
         RuleFor(x => x.NuevoPin).Matches("^[0-9]{4,6}$").When(x => !string.IsNullOrEmpty(x.NuevoPin))
             .WithMessage("El PIN debe tener entre 4 y 6 dígitos.");
+    }
+}
+
+public sealed class GuardarRolDtoValidator : AbstractValidator<GuardarRolDto>
+{
+    public GuardarRolDtoValidator()
+    {
+        RuleFor(x => x.Nombre).NotEmpty().WithMessage("Indique el nombre del rol.").MaximumLength(80);
+        RuleFor(x => x.Descripcion).MaximumLength(250);
+        RuleFor(x => x.Permisos).NotEmpty().WithMessage("El rol necesita al menos un permiso.");
     }
 }
 

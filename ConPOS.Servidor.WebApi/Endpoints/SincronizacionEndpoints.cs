@@ -57,7 +57,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         MapCambios<Rol, RolCajaResponse>(grupo, EntidadesSincronizadas.Roles,
             r => new RolCajaResponse(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado));
         MapCambios<Usuario, UsuarioCajaResponse>(grupo, EntidadesSincronizadas.Usuarios,
-            u => new UsuarioCajaResponse(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado));
+            u => new UsuarioCajaResponse(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado,
+                u.DescuentoMaximo));
         MapCambios<Cliente, ClienteSync>(grupo, EntidadesSincronizadas.Clientes,
             c => new ClienteSync(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, (int)c.TipoComprobante, c.ListaPrecioId, c.Activo,
                 c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado));

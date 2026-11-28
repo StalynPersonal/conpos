@@ -1393,6 +1393,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("CreadoPor")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("DescuentoMaximo")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Eliminado")
                         .HasColumnType("INTEGER");
 

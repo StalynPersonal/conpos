@@ -45,6 +45,15 @@ public interface IUsuarioService
     Task<UsuarioDto> EditarAsync(Guid usuarioId, EditarUsuarioDto dto, CancellationToken cancellationToken);
 
     Task CambiarEstadoAsync(Guid usuarioId, bool activo, CancellationToken cancellationToken);
+
+    /// <summary>Rol nuevo con los permisos marcados. Llega a las cajas en la próxima sincronización.</summary>
+    Task<RolDto> CrearRolAsync(GuardarRolDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Nombre (no en los del sistema), descripción y permisos.</summary>
+    Task<RolDto> EditarRolAsync(Guid rolId, GuardarRolDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Solo un rol creado (no del sistema) que ningún usuario tenga.</summary>
+    Task EliminarRolAsync(Guid rolId, CancellationToken cancellationToken);
 }
 
 public interface ITerminalService

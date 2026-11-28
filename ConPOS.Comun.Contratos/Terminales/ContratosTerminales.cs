@@ -58,4 +58,5 @@ public sealed record UsuarioCajaResponse(
     Guid RolId,
     bool Activo,
     long ChangeVersion,
-    bool Eliminado);
+    bool Eliminado,
+    decimal? DescuentoMaximo = null);

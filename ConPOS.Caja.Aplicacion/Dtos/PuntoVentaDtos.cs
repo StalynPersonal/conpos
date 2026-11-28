@@ -62,7 +62,9 @@ public sealed record ResultadoImpresion(bool Exitoso, string? Mensaje, string? A
 }
 
 /// <summary>Supervisor que autorizó una operación con su PIN.</summary>
-public sealed record SupervisorLocalDto(Guid Id, string NombreUsuario, string NombreCompleto, string HashPin, IReadOnlyList<string> Permisos);
+/// <param name="DescuentoMaximo">Hasta cuánto descuento autoriza con su PIN; vacío = sin límite.</param>
+public sealed record SupervisorLocalDto(Guid Id, string NombreUsuario, string NombreCompleto, string HashPin, IReadOnlyList<string> Permisos,
+    decimal? DescuentoMaximo = null);
 
 // ---------- Documentos para imprimir ----------
 

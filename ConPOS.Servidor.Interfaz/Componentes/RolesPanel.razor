@@ -1,0 +1,238 @@
+@* Pestaña "Roles" de Usuarios y permisos: crear, editar y borrar roles, marcando cada permiso del sistema. *@
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IUsuarioService Servicio
+@inject ISnackbar Avisos
+
+<MudText Typo="Typo.body2" Class="my-3">
+    Cada rol es un grupo de permisos y cada usuario tiene un rol. Los cambios llegan a las cajas al sincronizar; en el panel,
+    cuando el usuario vuelve a entrar.
+</MudText>
+
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o descripción"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo rol</MudButton>
+</MudStack>
+
+<MudTable T="RolDto" Items="_roles" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+    <HeaderContent>
+        <MudTh>Rol</MudTh><MudTh>Permisos</MudTh><MudTh Style="text-align: right;">Usuarios</MudTh><MudTh>Tipo</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><b>@context.Nombre</b><br /><span style="color: #4B5563; font-size: 13px;">@context.Descripcion</span></MudTd>
+        <MudTd Style="white-space: nowrap;">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                <MudProgressLinear Value="@(100.0 * context.Permisos.Count / Total)" Color="Color.Primary" Style="width: 110px;" />
+                <span>@context.Permisos.Count de @Total</span>
+            </MudStack>
+        </MudTd>
+        <MudTd Style="text-align: right;">@context.Usuarios</MudTd>
+        <MudTd>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.EsSistema ? Color.Default : Color.Primary)">
+                @(context.EsSistema ? "Del sistema" : "Creado")
+            </MudChip>
+        </MudTd>
+        <MudTd Style="text-align: right; white-space: nowrap;">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="@($"Editar {context.Nombre}")" OnClick="() => Editar(context)" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="@(context.EsSistema || context.Usuarios > 0)"
+                           title="@MotivoBorrar(context)" aria-label="@($"Borrar {context.Nombre}")" OnClick="() => BorrarAsync(context)" />
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay roles." : $"Nada coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+<MudText Typo="Typo.caption" Class="mt-2" Style="display: block;">
+    Los roles del sistema se editan, pero no se borran ni cambian de nombre. Un rol creado se borra solo si ningún usuario lo tiene.
+</MudText>
+
+<MudDialog @bind-Visible="_dialogo" Options="_opciones">
+    <TitleContent><MudText Typo="Typo.h6">@(_id == Guid.Empty ? "Nuevo rol" : "Editar rol")</MudText></TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+        }
+        <MudStack Spacing="3" Class="pb-2">
+            <MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" MaxLength="80" Disabled="_esSistema"
+                          HelperText="@(_esSistema ? "Rol del sistema: el nombre no se cambia" : null)" />
+            <MudTextField @bind-Value="_descripcion" Label="Descripción" Variant="Variant.Outlined" MaxLength="250" />
+            <MudText Typo="Typo.subtitle2">Permisos: @_marcados.Count de @Total marcados</MudText>
+
+            @foreach (var grupo in Grupos)
+            {
+                <div>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-1">
+                        <MudText Typo="Typo.subtitle1"><b>@grupo.Titulo</b></MudText>
+                        <MudSpacer />
+                        <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, true)">Marcar todos</MudButton>
+                        <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, false)">Quitar todos</MudButton>
+                    </MudStack>
+                    <MudDivider Class="mb-2" />
+                    <MudGrid Spacing="0">
+                        @foreach (var permiso in grupo.Permisos)
+                        {
+                            <MudItem xs="12" sm="@(grupo.DosColumnas ? 6 : 12)">
+                                <MudCheckBox T="bool" Value="_marcados.Contains(permiso)" ValueChanged="v => Cambiar(permiso, v)" Dense="true"
+                                             Disabled="Bloqueado(permiso)" Color="Color.Primary"
+                                             Label="@(Permisos.Descripciones[permiso] + (Bloqueado(permiso) ? " 🔒" : ""))" />
+                            </MudItem>
+                        }
+                    </MudGrid>
+                    @if (grupo.Titulo == "Caja" && AvisoPin is { } aviso)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">@aviso</MudAlert>
+                    }
+                </div>
+            }
+            @if (_nombreOriginal == Rol.Administrador)
+            {
+                <MudText Typo="Typo.caption">El Administrador no puede perder "Usuarios y permisos" (🔒): si no, nadie podría volver a editar los roles.</MudText>
+            }
+            <MudText Typo="Typo.caption">Los cambios llegan a las cajas al sincronizar; en el panel, cuando cada usuario vuelve a entrar.</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogo = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(_id == Guid.Empty ? "Crear" : "Guardar cambios")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Se avisa a la página para que la pestaña Usuarios recargue la lista de roles.</summary>
+    [Parameter] public EventCallback AlCambiar { get; set; }
+
+    /// <summary>Usuarios con PIN por rol (para avisar antes de quitar "Autorizar").</summary>
+    [Parameter] public IReadOnlyList<UsuarioDto> Usuarios { get; set; } = [];
+
+    private sealed record Grupo(string Titulo, IReadOnlyList<string> Permisos, bool DosColumnas);
+
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private static readonly IReadOnlyList<Grupo> Grupos =
+    [
+        new("Caja", Permisos.Todos.Where(p => p.StartsWith("caja.", StringComparison.Ordinal)).ToList(), DosColumnas: false),
+        new("Administración (panel)", Permisos.Todos.Where(p => p.StartsWith("admin.", StringComparison.Ordinal)).ToList(), DosColumnas: true),
+    ];
+    private static int Total => Permisos.Todos.Count;
+
+    private readonly DialogOptions _opciones = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+    private IReadOnlyList<RolDto> _roles = [];
+    private string? _busqueda, _error, _descripcion;
+    private string _nombre = "", _nombreOriginal = "";
+    private bool _dialogo, _esSistema;
+    private Guid _id;
+    private HashSet<string> _marcados = [];
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync() => _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
+
+    private bool Coincide(RolDto r)
+    {
+        var texto = _busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return comparador.IndexOf(r.Nombre, texto, opciones) >= 0 || comparador.IndexOf(r.Descripcion ?? "", texto, opciones) >= 0;
+    }
+
+    private static string MotivoBorrar(RolDto r) =>
+        r.EsSistema ? "Los roles del sistema no se borran" : r.Usuarios > 0 ? $"{r.Usuarios} usuario(s) lo tienen" : "Borrar";
+
+    /// <summary>El Administrador no puede quedarse sin "Usuarios y permisos".</summary>
+    private bool Bloqueado(string permiso) => _nombreOriginal == Rol.Administrador && permiso == Permisos.AdminUsuarios;
+
+    private string? AvisoPin
+    {
+        get
+        {
+            if (_id == Guid.Empty || _marcados.Contains(Permisos.Autorizar))
+            {
+                return null;
+            }
+
+            var rol = _roles.FirstOrDefault(r => r.Id == _id);
+            var conPin = Usuarios.Where(u => u.RolId == _id && u.TienePin).Select(u => u.NombreUsuario).ToList();
+            return rol is not null && rol.Permisos.Contains(Permisos.Autorizar) && conPin.Count > 0
+                ? $"{string.Join(", ", conPin)} tiene(n) PIN: quíteselo antes de quitar \"Autorizar\" (el PIN solo sirve en roles que autorizan)."
+                : null;
+        }
+    }
+
+    private void Nuevo() => Abrir(Guid.Empty, "", null, [], esSistema: false);
+
+    private void Editar(RolDto r) => Abrir(r.Id, r.Nombre, r.Descripcion, r.Permisos, r.EsSistema);
+
+    private void Abrir(Guid id, string nombre, string? descripcion, IEnumerable<string> permisos, bool esSistema)
+    {
+        (_id, _nombre, _nombreOriginal, _descripcion, _esSistema) = (id, nombre, nombre, descripcion, esSistema);
+        _marcados = permisos.ToHashSet();
+        _error = null;
+        _dialogo = true;
+    }
+
+    private void Cambiar(string permiso, bool marcado)
+    {
+        if (marcado)
+        {
+            _marcados.Add(permiso);
+        }
+        else if (!Bloqueado(permiso))
+        {
+            _marcados.Remove(permiso);
+        }
+    }
+
+    private void MarcarGrupo(Grupo grupo, bool marcar)
+    {
+        foreach (var permiso in grupo.Permisos)
+        {
+            Cambiar(permiso, marcar);
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        _error = null;
+        try
+        {
+            // En el orden del catálogo, para que el rol se lea igual en todas partes.
+            var dto = new GuardarRolDto(_nombre, _descripcion, Permisos.Todos.Where(_marcados.Contains).ToList());
+            var guardado = _id == Guid.Empty
+                ? await Servicio.CrearRolAsync(dto, CancellationToken.None)
+                : await Servicio.EditarRolAsync(_id, dto, CancellationToken.None);
+            Avisos.Add($"Rol {guardado.Nombre} {(_id == Guid.Empty ? "creado" : "guardado")}. Las cajas lo reciben al sincronizar.", Severity.Success);
+            _dialogo = false;
+            await CargarAsync();
+            await AlCambiar.InvokeAsync();
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task BorrarAsync(RolDto r)
+    {
+        try
+        {
+            await Servicio.EliminarRolAsync(r.Id, CancellationToken.None);
+            Avisos.Add($"Rol {r.Nombre} borrado. Las cajas lo reciben al sincronizar.", Severity.Warning);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
+        await AlCambiar.InvokeAsync();
+    }
+}

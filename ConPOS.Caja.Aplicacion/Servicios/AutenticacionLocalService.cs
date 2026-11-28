@@ -32,7 +32,7 @@ public sealed class AutenticacionLocalService(
 
         sesion.Iniciar(new SesionUsuario(
             usuario.Id, usuario.NombreUsuario, usuario.NombreCompleto, usuario.Rol,
-            usuario.Permisos.ToHashSet(), reloj.GetUtcNow()));
+            usuario.Permisos.ToHashSet(), reloj.GetUtcNow(), usuario.DescuentoMaximo));
 
         await almacenLocal.RegistrarAuditoriaAsync("InicioSesion", "Usuario", usuario.Id, null, usuario.NombreUsuario, cancellationToken);
         return ResultadoOperacion.Ok();

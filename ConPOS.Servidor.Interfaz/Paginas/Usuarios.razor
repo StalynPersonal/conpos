@@ -6,19 +6,22 @@
 
 <PageTitle>Usuarios · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-6">Usuarios y permisos</MudText>
+<MudText Typo="Typo.h4" Class="mb-4">Usuarios y permisos</MudText>
 
-<MudGrid>
+<MudTabs Outlined="true" Rounded="true" Class="pa-2">
+<MudTabPanel Text="Usuarios">
+<MudGrid Class="mt-2">
     <MudItem xs="12" md="7">
         <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true"
                       Placeholder="Buscar por nombre o usuario" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" />
         <MudTable T="UsuarioDto" Items="UsuariosFiltrados" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+            <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Desc. máx.</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.NombreCompleto</b><br /><span style="color: #4B5563; font-size: 13px;">@context.NombreUsuario</span></MudTd>
                 <MudTd>@context.Rol</MudTd>
                 <MudTd>@(context.TienePin ? "Sí" : "—")</MudTd>
+                <MudTd>@(context.DescuentoMaximo is { } d ? $"{d:0.##} %" : "General")</MudTd>
                 <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@context.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></MudTd>
                 <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
                 <MudTd><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" /></MudTd>
@@ -56,6 +59,8 @@
                         <MudTextField @bind-Value="_edicion.NuevoPin" InputType="InputType.Password" Variant="Variant.Outlined"
                                       Label="@(editando.TienePin ? "PIN nuevo (vacío = se conserva el actual)" : "PIN de supervisor (opcional, 4 a 6 dígitos)")" />
                     }
+                    <MudNumericField T="decimal?" @bind-Value="_edicion.DescuentoMaximo" Label="Descuento máximo % (vacío = el general)" Variant="Variant.Outlined"
+                                     Min="0" Max="100" HideSpinButtons="true" Clearable="true" HelperText="@AyudaDescuento" />
                     <MudTextField @bind-Value="_edicion.NuevaContrasena" Label="Contraseña nueva (vacío = se conserva la actual)"
                                   InputType="InputType.Password" Variant="Variant.Outlined" />
                     <MudStack Row="true" Spacing="2">
@@ -83,18 +88,35 @@
                     }
                 </MudSelect>
                 <MudTextField @bind-Value="_pin" Label="PIN de supervisor (opcional, 4 a 6 dígitos)" InputType="InputType.Password" Variant="Variant.Outlined" />
+                <MudNumericField T="decimal?" @bind-Value="_descuento" Label="Descuento máximo % (vacío = el general)" Variant="Variant.Outlined"
+                                 Min="0" Max="100" HideSpinButtons="true" Clearable="true" HelperText="@AyudaDescuento" />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear usuario</MudButton>
             </MudStack>
         </MudPaper>
     </MudItem>
 </MudGrid>
+</MudTabPanel>
+<MudTabPanel Text="Roles">
+    <RolesPanel Usuarios="_usuarios" AlCambiar="RecargarAsync" />
+</MudTabPanel>
+</MudTabs>
 
 @code {
     private IReadOnlyList<UsuarioDto> _usuarios = [];
     private IReadOnlyList<RolDto> _roles = [];
     private string _nombreCompleto = "", _nombreUsuario = "", _contrasena = "";
     private string? _pin, _error;
+    private decimal? _descuento;
     private Guid _rolId;
+
+    private const string AyudaDescuento = "Sin PIN da hasta este %. Si autoriza con su PIN, aprueba hasta este %. Vacío: sin PIN usa el general de Configuración y al autorizar no tiene límite.";
+
+    /// <summary>Al crear, editar o borrar un rol: la lista de roles de los formularios y el nombre del rol en la tabla.</summary>
+    private async Task RecargarAsync()
+    {
+        _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
+        _usuarios = await Servicio.ListarAsync(CancellationToken.None);
+    }
     private string? _busqueda;
     private static readonly int[] Tamanos = [10, 25, 50, 100];
 
@@ -128,9 +150,10 @@
         _error = null;
         try
         {
-            await Servicio.CrearAsync(new CrearUsuarioDto(_nombreUsuario, _nombreCompleto, _contrasena, _rolId, _pin), CancellationToken.None);
+            await Servicio.CrearAsync(new CrearUsuarioDto(_nombreUsuario, _nombreCompleto, _contrasena, _rolId, _pin, _descuento), CancellationToken.None);
             _nombreCompleto = _nombreUsuario = _contrasena = "";
             _pin = null;
+            _descuento = null;
             _rolId = RolPredeterminado();   // no arrastrar el rol del usuario anterior
             _usuarios = await Servicio.ListarAsync(CancellationToken.None);
         }
@@ -158,6 +181,7 @@
         _edicion.RolId = usuario.RolId;
         _edicion.NuevoPin = _edicion.NuevaContrasena = null;
         _edicion.QuitarPin = false;
+        _edicion.DescuentoMaximo = usuario.DescuentoMaximo;
     }
 
     private async Task GuardarEdicionAsync()
@@ -166,7 +190,7 @@
         try
         {
             var guardado = await Servicio.EditarAsync(_editando!.Id, new EditarUsuarioDto(
-                _edicion.NombreCompleto, _edicion.RolId, _edicion.NuevoPin, _edicion.QuitarPin, _edicion.NuevaContrasena), CancellationToken.None);
+                _edicion.NombreCompleto, _edicion.RolId, _edicion.NuevoPin, _edicion.QuitarPin, _edicion.NuevaContrasena, _edicion.DescuentoMaximo), CancellationToken.None);
             Avisos.Add($"{guardado.NombreCompleto} guardado. Las cajas lo reciben al sincronizar.", Severity.Success);
             _editando = null;
             _usuarios = await Servicio.ListarAsync(CancellationToken.None);
@@ -188,6 +212,7 @@
         public string? NuevoPin { get; set; }
         public bool QuitarPin { get; set; }
         public string? NuevaContrasena { get; set; }
+        public decimal? DescuentoMaximo { get; set; }
     }
 
     private async Task CambiarEstadoAsync(UsuarioDto usuario)

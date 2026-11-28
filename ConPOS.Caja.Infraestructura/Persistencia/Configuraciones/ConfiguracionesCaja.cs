@@ -42,6 +42,7 @@ internal sealed class UsuarioCajaConfiguracion : IEntityTypeConfiguration<Usuari
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.NombreUsuario).HasMaxLength(50);
         builder.Property(e => e.NombreCompleto).HasMaxLength(150);
+        builder.Property(e => e.DescuentoMaximo).HasPrecision(5, 2);
         builder.HasIndex(e => e.NombreUsuario);
     }
 }

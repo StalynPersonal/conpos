@@ -53,7 +53,7 @@ internal sealed class AlmacenLocal(
         await db.Roles.ExecuteDeleteAsync(cancellationToken);
         db.Roles.AddRange(configuracion.Roles.Select(r => Rol.Replicar(r.Id, r.Nombre, r.Permisos, r.ChangeVersion, r.Eliminado)));
         db.Usuarios.AddRange(configuracion.Usuarios.Select(u => Usuario.Replicar(
-            u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado)));
+            u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena, u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado, u.DescuentoMaximo)));
         if (configuracion.Parametros is { } parametros)
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(
@@ -110,7 +110,7 @@ internal sealed class AlmacenLocal(
         var rol = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == usuario.RolId && !r.Eliminado, cancellationToken);
         return new UsuarioLocalDto(
             usuario.Id, usuario.NombreUsuario, usuario.NombreCompleto, usuario.HashContrasena, usuario.Activo,
-            rol?.Nombre ?? string.Empty, rol?.Permisos.ToList() ?? []);
+            rol?.Nombre ?? string.Empty, rol?.Permisos.ToList() ?? [], usuario.DescuentoMaximo);
     }
 
     public async Task<IReadOnlyList<SupervisorLocalDto>> ObtenerSupervisoresAsync(CancellationToken cancellationToken)
@@ -126,7 +126,7 @@ internal sealed class AlmacenLocal(
 
         return usuarios
             .Where(u => roles.ContainsKey(u.RolId))
-            .Select(u => new SupervisorLocalDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashPin!, roles[u.RolId].Permisos.ToList()))
+            .Select(u => new SupervisorLocalDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashPin!, roles[u.RolId].Permisos.ToList(), u.DescuentoMaximo))
             .ToList();
     }
 

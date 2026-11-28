@@ -51,7 +51,8 @@ public sealed record UsuarioReplicaDto(
     Guid RolId,
     bool Activo,
     long ChangeVersion,
-    bool Eliminado);
+    bool Eliminado,
+    decimal? DescuentoMaximo = null);
 
 public sealed record LicenciaDto(
     bool Cargada,

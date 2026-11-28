@@ -23,10 +23,11 @@ public sealed class PuntoVentaService(
     IGuardiaReloj guardiaReloj,
     TimeProvider reloj) : IPuntoVentaService
 {
+    /// <summary>Sin PIN, cada usuario con permiso de descuento llega hasta su tope; sin tope propio, hasta el general de la empresa.</summary>
     public async Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
         porcentaje > 0
         && (!sesion.TienePermiso(Permisos.AplicarDescuento)
-            || porcentaje > (await parametros.ObtenerAsync(cancellationToken)).DescuentoMaximoSinAutorizacion);
+            || porcentaje > (sesion.Actual?.DescuentoMaximo ?? (await parametros.ObtenerAsync(cancellationToken)).DescuentoMaximoSinAutorizacion));
 
     /// <summary>D3: un descuento manual sobre una línea que ya tiene promoción siempre requiere supervisor.</summary>
     public bool DescuentoSobrePromocion(Guid? lineaId) =>
@@ -49,7 +50,7 @@ public sealed class PuntoVentaService(
         if (sobrePromocion || await DescuentoRequiereAutorizacionAsync(porcentaje, cancellationToken))
         {
             var resultado = await autorizacion.AutorizarAsync(
-                pinSupervisor, sobrePromocion ? "Descuento sobre promoción" : "Descuento", $"{porcentaje:0.##}%", cancellationToken);
+                pinSupervisor, sobrePromocion ? "Descuento sobre promoción" : "Descuento", $"{porcentaje:0.##}%", cancellationToken, porcentajeDescuento: porcentaje);
             if (!resultado.Exitoso)
             {
                 return ResultadoOperacion.Falla(resultado.Error!);

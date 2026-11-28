@@ -13,7 +13,7 @@ internal sealed class RolConfiguracion : IEntityTypeConfiguration<Rol>
         builder.ConfigurarSincronizable();
         builder.Property(e => e.Nombre).HasMaxLength(80).IsRequired();
         builder.Property(e => e.Descripcion).HasMaxLength(250);
-        builder.HasIndex(e => e.Nombre).IsUnique();
+        builder.HasIndex(e => e.Nombre).IsUnique().HasFilter("eliminado = false");
 
         builder.Ignore(e => e.Permisos);
         builder.PrimitiveCollection<List<string>>("_permisos").HasColumnName("permisos");
@@ -30,6 +30,7 @@ internal sealed class UsuarioConfiguracion : IEntityTypeConfiguration<Usuario>
         builder.Property(e => e.NombreCompleto).HasMaxLength(150).IsRequired();
         builder.Property(e => e.HashContrasena).HasMaxLength(300).IsRequired();
         builder.Property(e => e.HashPin).HasMaxLength(300);
+        builder.Property(e => e.DescuentoMaximo).HasPrecision(5, 2);
         builder.HasIndex(e => e.NombreUsuario).IsUnique();
         builder.HasOne<Rol>().WithMany().HasForeignKey(e => e.RolId).OnDelete(DeleteBehavior.Restrict);
     }

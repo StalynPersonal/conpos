@@ -22,7 +22,8 @@ public sealed record UsuarioLocalDto(
     string HashContrasena,
     bool Activo,
     string Rol,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<string> Permisos,
+    decimal? DescuentoMaximo = null);
 
 public sealed record SesionUsuario(
     Guid UsuarioId,
@@ -30,7 +31,8 @@ public sealed record SesionUsuario(
     string NombreCompleto,
     string Rol,
     IReadOnlySet<string> Permisos,
-    DateTimeOffset IniciadaEn);
+    DateTimeOffset IniciadaEn,
+    decimal? DescuentoMaximo = null);
 
 public sealed record ResultadoOperacion(bool Exitoso, string? Error)
 {

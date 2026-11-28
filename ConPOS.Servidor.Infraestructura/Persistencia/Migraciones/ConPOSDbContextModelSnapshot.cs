@@ -3438,7 +3438,8 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("Nombre")
                         .IsUnique()
-                        .HasDatabaseName("ix_roles_nombre");
+                        .HasDatabaseName("ix_roles_nombre")
+                        .HasFilter("eliminado = false");
 
                     b.ToTable("roles", (string)null);
                 });
@@ -3465,6 +3466,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("creado_por");
+
+                    b.Property<decimal?>("DescuentoMaximo")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("descuento_maximo");
 
                     b.Property<bool>("Eliminado")
                         .HasColumnType("boolean")

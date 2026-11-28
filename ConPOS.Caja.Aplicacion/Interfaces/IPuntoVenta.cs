@@ -97,7 +97,9 @@ public interface IParametrosLocales
 public interface IAutorizacionService
 {
     /// <summary>Devuelve el usuario del supervisor que autoriza, o el error. Todo intento queda auditado.</summary>
-    Task<Resultado<string>> AutorizarAsync(string? pin, string operacion, string? detalle, CancellationToken cancellationToken);
+    /// <param name="porcentajeDescuento">Solo en descuentos: el supervisor aprueba hasta su propio tope (si tiene uno).</param>
+    Task<Resultado<string>> AutorizarAsync(string? pin, string operacion, string? detalle, CancellationToken cancellationToken,
+        decimal? porcentajeDescuento = null);
 }
 
 public interface ITurnoService
