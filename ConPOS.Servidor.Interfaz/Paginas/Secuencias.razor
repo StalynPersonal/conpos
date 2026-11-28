@@ -31,137 +31,111 @@
 
 <MudTabs Outlined="true" Rounded="true" Class="mt-4" TabPanelsClass="pa-4">
     <MudTabPanel Text="Rangos autorizados">
-        <MudGrid>
-            <MudItem xs="12" lg="8">
-                <MudSimpleTable Hover="true" Dense="true">
-                    <thead>
-                        <tr>
-                            <th>Tipo</th><th>Desde</th><th>Hasta</th><th>Vence</th><th style="text-align:right">Cantidad</th>
-                            <th style="text-align:right">Asignadas</th><th style="text-align:right">Sin asignar</th><th style="text-align:right">Usadas</th>
-                            <th>Consumo</th><th>Estado</th><th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (_rangos.Count == 0)
-                        {
-                            <tr><td colspan="11">Todavía no hay rangos registrados. Sin rangos, las cajas no pueden emitir comprobantes.</td></tr>
-                        }
-                        @foreach (var r in _rangos)
-                        {
-                            <tr>
-                                <td><b>@TiposComprobante.Codigo(r.Tipo)</b></td>
-                                <td>@r.Desde.ToString("N0")</td>
-                                <td>@r.Hasta.ToString("N0")</td>
-                                <td>@r.Vencimiento.ToString("dd/MM/yyyy")</td>
-                                <td style="text-align:right">@r.Cantidad.ToString("N0")</td>
-                                <td style="text-align:right">@r.Asignadas.ToString("N0")</td>
-                                <td style="text-align:right">@r.Disponibles.ToString("N0")</td>
-                                <td style="text-align:right">@r.Usadas.ToString("N0")</td>
-                                <td style="min-width: 110px;">
-                                    <MudProgressLinear Value="@((double)r.PorcentajeConsumo)" Color="Color.Primary" Size="Size.Medium" />
-                                    <MudText Typo="Typo.caption">@r.PorcentajeConsumo.ToString("0.#")%</MudText>
-                                </td>
-                                <td>
-                                    <MudChip T="string" Size="Size.Small" Color="@(r.Estado == "Vigente" ? Color.Success : r.Estado == "Vencido" ? Color.Error : Color.Default)">@r.Estado</MudChip>
-                                </td>
-                                <td>
-                                    @if (r.Estado == "Vencido" && r.Disponibles > 0)
-                                    {
-                                        <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => AnularRangoAsync(r.Id)">Anular no asignados</MudButton>
-                                    }
-                                    @if (r.Asignadas == 0)
-                                    {
-                                        <MudTooltip Text="Eliminar (todavía no se asignó nada)">
-                                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => EliminarRangoAsync(r.Id)" />
-                                        </MudTooltip>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-            </MudItem>
-            <MudItem xs="12" lg="4">
-                <MudPaper Outlined="true" Class="pa-4">
-                    <MudText Typo="Typo.h6" Class="mb-3">Registrar rango autorizado</MudText>
-                    <MudStack Spacing="3">
-                        <MudSelect T="TipoComprobanteFiscal" @bind-Value="_nuevoTipo" Label="Tipo de comprobante" Variant="Variant.Outlined">
-                            @foreach (var tipo in TiposConSecuencia.Admitidos)
-                            {
-                                <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
-                            }
-                        </MudSelect>
-                        <MudNumericField T="long" @bind-Value="_nuevoDesde" Label="Desde" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
-                        <MudNumericField T="long" @bind-Value="_nuevoHasta" Label="Hasta" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
-                        <MudDatePicker @bind-Date="_nuevoVence" Label="Fecha de vencimiento" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
-                        <MudText Typo="Typo.caption">Copie los datos tal como aparecen en la autorización de la DGII. Los rangos de un mismo tipo no pueden solaparse.</MudText>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarRangoAsync">Registrar rango</MudButton>
-                    </MudStack>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
+        @* Pocos por naturaleza (unos cuantos por tipo y año): basta la paginación, sin buscador. *@
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudText Typo="Typo.body2">Copie los datos tal como aparecen en la autorización de la DGII. Los rangos de un mismo tipo no pueden solaparse.</MudText>
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoRango">Registrar rango autorizado</MudButton>
+        </MudStack>
+        <MudTable T="RangoDto" Items="_rangos" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent>
+                <MudTh>Tipo</MudTh><MudTh>Desde</MudTh><MudTh>Hasta</MudTh><MudTh>Vence</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
+                <MudTh Style="text-align: right;">Asignadas</MudTh><MudTh Style="text-align: right;">Sin asignar</MudTh><MudTh Style="text-align: right;">Usadas</MudTh>
+                <MudTh>Consumo</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@TiposComprobante.Codigo(context.Tipo)</b></MudTd>
+                <MudTd>@context.Desde.ToString("N0")</MudTd>
+                <MudTd>@context.Hasta.ToString("N0")</MudTd>
+                <MudTd>@context.Vencimiento.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd Style="text-align: right;">@context.Cantidad.ToString("N0")</MudTd>
+                <MudTd Style="text-align: right;">@context.Asignadas.ToString("N0")</MudTd>
+                <MudTd Style="text-align: right;">@context.Disponibles.ToString("N0")</MudTd>
+                <MudTd Style="text-align: right;">@context.Usadas.ToString("N0")</MudTd>
+                <MudTd Style="min-width: 110px;">
+                    <MudProgressLinear Value="@((double)context.PorcentajeConsumo)" Color="Color.Primary" Size="Size.Medium" />
+                    <MudText Typo="Typo.caption">@context.PorcentajeConsumo.ToString("0.#")%</MudText>
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.Estado == "Vigente" ? Color.Success : context.Estado == "Vencido" ? Color.Error : Color.Default)">@context.Estado</MudChip>
+                </MudTd>
+                <MudTd>
+                    @{ var r = context; }
+                    @if (r.Estado == "Vencido" && r.Disponibles > 0)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => AnularRangoAsync(r.Id)">Anular no asignados</MudButton>
+                    }
+                    @if (r.Asignadas == 0)
+                    {
+                        <MudTooltip Text="Eliminar (todavía no se asignó nada)">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Eliminar rango" OnClick="() => EliminarRangoAsync(r.Id)" />
+                        </MudTooltip>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">Todavía no hay rangos registrados. Sin rangos, las cajas no pueden emitir comprobantes.</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 
     <MudTabPanel Text="Asignaciones a cajas">
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead>
-                <tr>
-                    <th>Caja</th><th>Tipo</th><th>Bloque</th><th>Vence</th><th>Asignada</th><th style="text-align:right">Usadas</th>
-                    <th>Último confirmado</th><th>Último según la caja</th><th style="text-align:right">Restantes</th><th>Estado</th><th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (_asignaciones.Count == 0)
-                {
-                    <tr><td colspan="11">Las cajas piden su primera asignación al sincronizar.</td></tr>
-                }
-                @foreach (var a in _asignaciones)
-                {
-                    <tr>
-                        <td><b>Caja @a.NumeroCaja</b></td>
-                        <td>@TiposComprobante.Codigo(a.Tipo)</td>
-                        <td style="font-family: monospace;">@NumeroENcf.Formatear(a.Tipo, a.Desde) – @NumeroENcf.Formatear(a.Tipo, a.Hasta)</td>
-                        <td>@a.Vencimiento.ToString("dd/MM/yyyy")</td>
-                        <td>@a.AsignadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td style="text-align:right">@a.Usadas.ToString("N0") de @((a.Hasta - a.Desde + 1).ToString("N0"))</td>
-                        <td>@(a.UltimaUsada?.ToString("N0") ?? "—")</td>
-                        <td>@(a.UltimaReportada?.ToString("N0") ?? "—")</td>
-                        <td style="text-align:right">@a.Restantes.ToString("N0")</td>
-                        <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(a.Estado)">@NombreEstado(a.Estado)</MudChip></td>
-                        <td>
-                            @if (a.Estado == EstadoAsignacion.Congelada)
+        <MudTextField @bind-Value="_busquedaAsignacion" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por caja, tipo o estado"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 360px;" />
+        <MudTable T="AsignacionDto" Items="_asignaciones" Filter="CoincideAsignacion" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent>
+                <MudTh>Caja</MudTh><MudTh>Tipo</MudTh><MudTh>Bloque</MudTh><MudTh>Vence</MudTh><MudTh>Asignada</MudTh><MudTh Style="text-align: right;">Usadas</MudTh>
+                <MudTh>Último confirmado</MudTh><MudTh>Último según la caja</MudTh><MudTh Style="text-align: right;">Restantes</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>Caja @context.NumeroCaja</b></MudTd>
+                <MudTd>@TiposComprobante.Codigo(context.Tipo)</MudTd>
+                <MudTd Style="font-family: monospace;">@NumeroENcf.Formatear(context.Tipo, context.Desde) – @NumeroENcf.Formatear(context.Tipo, context.Hasta)</MudTd>
+                <MudTd>@context.Vencimiento.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd Style="white-space: nowrap;">@context.AsignadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="text-align: right;">@context.Usadas.ToString("N0") de @((context.Hasta - context.Desde + 1).ToString("N0"))</MudTd>
+                <MudTd>@(context.UltimaUsada?.ToString("N0") ?? "—")</MudTd>
+                <MudTd>@(context.UltimaReportada?.ToString("N0") ?? "—")</MudTd>
+                <MudTd Style="text-align: right;">@context.Restantes.ToString("N0")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@NombreEstado(context.Estado)</MudChip></MudTd>
+                <MudTd>
+                    @{ var a = context; }
+                    @if (a.Estado == EstadoAsignacion.Congelada)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => ConciliarAsync(a.Id)">Conciliar</MudButton>
+                    }
+                    else if (a.Estado == EstadoAsignacion.Conciliada)
+                    {
+                        <MudText Typo="Typo.caption" Style="display:block; min-width: 220px;">
+                            Usadas: @a.Usadas.ToString("N0") · Inciertas (no se reutilizan): @(a.Inciertas?.ToString("N0") ?? "0")<br />
+                            @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
                             {
-                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => ConciliarAsync(a.Id)">Conciliar</MudButton>
+                                <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
+                                @if (a.AnulacionId is null)
+                                {
+                                    <br />
+                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
+                                }
+                                else
+                                {
+                                    <span> · anulación solicitada (ver Facturación electrónica)</span>
+                                }
                             }
-                            else if (a.Estado == EstadoAsignacion.Conciliada)
+                            else
                             {
-                                <MudText Typo="Typo.caption" Style="display:block; min-width: 220px;">
-                                    Usadas: @a.Usadas.ToString("N0") · Inciertas (no se reutilizan): @(a.Inciertas?.ToString("N0") ?? "0")<br />
-                                    @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
-                                    {
-                                        <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
-                                        @if (a.AnulacionId is null)
-                                        {
-                                            <br />
-                                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
-                                        }
-                                        else
-                                        {
-                                            <span> · anulación solicitada (ver Facturación electrónica)</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span>Nada que anular.</span>
-                                    }
-                                    <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
-                                </MudText>
+                                <span>Nada que anular.</span>
                             }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+                            <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </MudText>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busquedaAsignacion) ? "Las cajas piden su primera asignación al sincronizar." : $"Ninguna asignación coincide con \"{_busquedaAsignacion.Trim()}\".")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
         <MudText Typo="Typo.body2" Class="mt-3">
             Al dar de baja una caja sus bloques quedan <b>congelados</b>. Conciliar separa los números usados (ventas recibidas), los
             inciertos (la caja dijo haberlos usado pero no llegaron: nunca se reutilizan) y los libres, que deben anularse ante la DGII
@@ -219,7 +193,36 @@
     </MudTabPanel>
 </MudTabs>
 
+<MudDialog @bind-Visible="_dialogoRango" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Registrar rango autorizado</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorRango is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorRango</MudAlert>
+        }
+        <MudStack Spacing="3" Class="pb-2">
+            <MudSelect T="TipoComprobanteFiscal" @bind-Value="_nuevoTipo" Label="Tipo de comprobante" Variant="Variant.Outlined">
+                @foreach (var tipo in TiposConSecuencia.Admitidos)
+                {
+                    <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudNumericField T="long" @bind-Value="_nuevoDesde" Label="Desde" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
+            <MudNumericField T="long" @bind-Value="_nuevoHasta" Label="Hasta" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
+            <MudDatePicker @bind-Date="_nuevoVence" Label="Fecha de vencimiento" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+            <MudText Typo="Typo.caption">Copie los datos tal como aparecen en la autorización de la DGII. Los rangos de un mismo tipo no pueden solaparse.</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoRango = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarRangoAsync">Registrar rango</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
+
     private sealed class ParametroEditable
     {
         public TipoComprobanteFiscal Tipo { get; init; }
@@ -236,7 +239,10 @@
     private IReadOnlyList<AsignacionDto> _asignaciones = [];
     private List<ParametroEditable> _parametros = [];
     private IReadOnlyList<TerminalDto> _cajas = [];
-    private string? _error, _mensaje;
+    private string? _error, _mensaje, _busquedaAsignacion;
+
+    private bool _dialogoRango;
+    private string? _errorRango;
 
     private TipoComprobanteFiscal _nuevoTipo = TipoComprobanteFiscal.Consumo;
     private long _nuevoDesde = 1, _nuevoHasta;
@@ -282,20 +288,58 @@
         }
     }
 
-    private Task RegistrarRangoAsync()
+    private void NuevoRango()
     {
+        _nuevoDesde = 1;
+        _nuevoHasta = 0;
+        _errorRango = null;
+        _dialogoRango = true;
+    }
+
+    /// <summary>Los errores se muestran dentro del modal; el aviso de éxito, arriba como los demás de la pantalla.</summary>
+    private async Task RegistrarRangoAsync()
+    {
+        _errorRango = null;
         if (_nuevoVence is not { } vence)
         {
-            _error = "Indique la fecha de vencimiento.";
-            return Task.CompletedTask;
+            _errorRango = "Indique la fecha de vencimiento.";
+            return;
         }
 
-        return EjecutarAsync(async () =>
+        try
         {
             await Servicio.RegistrarRangoAsync(new RegistrarRangoDto(_nuevoTipo, _nuevoDesde, _nuevoHasta, DateOnly.FromDateTime(vence)), CancellationToken.None);
-            _nuevoDesde = 1;
-            _nuevoHasta = 0;
-        }, $"Rango {TiposComprobante.Codigo(_nuevoTipo)} registrado.");
+        }
+        catch (DominioException ex)
+        {
+            _errorRango = ex.Message;
+            return;
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _errorRango = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+            return;
+        }
+
+        _dialogoRango = false;
+        _error = null;
+        _mensaje = $"Rango {TiposComprobante.Codigo(_nuevoTipo)} registrado.";
+        await CargarAsync();
+    }
+
+    /// <summary>Busca por caja, tipo y estado sin distinguir mayúsculas ni tildes.</summary>
+    private bool CoincideAsignacion(AsignacionDto a)
+    {
+        var texto = _busquedaAsignacion?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return new[] { $"Caja {a.NumeroCaja}", TiposComprobante.Codigo(a.Tipo), TiposComprobante.Nombre(a.Tipo), NombreEstado(a.Estado) }
+            .Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
     }
 
     private Task EliminarRangoAsync(Guid id) =>

@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permisos.AdminSuplidores)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IComprasService Servicio
+@inject ISnackbar Avisos
 
 <PageTitle>Suplidores · ConPOS</PageTitle>
 
@@ -11,61 +12,57 @@
     física sin comprobantes) la empresa le emite el comprobante de compras E41 y le retiene el ITBIS y el ISR.
 </MudText>
 
-<MudGrid>
-    <MudItem xs="12" lg="7">
-        <MudPaper Outlined="true" Class="pa-3">
-            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar (nombre o RNC/cédula)" Variant="Variant.Outlined"
-                          Immediate="true" DebounceInterval="300" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-2" />
-            <MudSimpleTable Hover="true" Dense="true">
-                <thead><tr><th>Suplidor</th><th>RNC/Cédula</th><th>Tipo</th><th>Plazo</th><th style="text-align:right">Saldo por pagar</th><th></th></tr></thead>
-                <tbody>
-                    @if (_suplidores.Count == 0)
-                    {
-                        <tr><td colspan="6">No hay suplidores.</td></tr>
-                    }
-                    @foreach (var s in _suplidores)
-                    {
-                        <tr>
-                            <td><b>@s.Nombre</b> @(s.Activo ? "" : "(inactivo)")</td>
-                            <td>@(s.Documento ?? "—")</td>
-                            <td>@(s.Informal ? "Informal (E41)" : "Formal")</td>
-                            <td>@(s.DiasCredito > 0 ? $"{s.DiasCredito} días" : "Contado")</td>
-                            <td style="text-align:right">@s.Saldo.ToString("N2")</td>
-                            <td><MudButton Size="Size.Small" OnClick="() => Editar(s)">Editar</MudButton></td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-        </MudPaper>
-    </MudItem>
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o RNC/cédula"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo suplidor</MudButton>
+</MudStack>
 
-    <MudItem xs="12" lg="5">
-        <MudPaper Outlined="true" Class="pa-4">
-            <MudText Typo="Typo.h6" Class="mb-3">@(_editandoId is null ? "Nuevo suplidor" : "Editar suplidor")</MudText>
-            @if (_error is not null)
+<MudTable T="SuplidorDto" Items="_suplidores" Filter="s => Coincide(_busqueda, s.Nombre, s.Documento ?? string.Empty)" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+    <HeaderContent>
+        <MudTh>Suplidor</MudTh><MudTh>RNC/Cédula</MudTh><MudTh>Tipo</MudTh><MudTh>Plazo</MudTh><MudTh Style="text-align:right">Saldo por pagar</MudTh>
+        <MudTh>Estado</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><b>@context.Nombre</b></MudTd>
+        <MudTd>@(context.Documento ?? "—")</MudTd>
+        <MudTd>@(context.Informal ? "Informal (E41)" : "Formal")</MudTd>
+        <MudTd>@(context.DiasCredito > 0 ? $"{context.DiasCredito} días" : "Contado")</MudTd>
+        <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
+        <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+        <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay suplidores." : $"Ningún suplidor coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+
+<MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">@(_editandoId is null ? "Nuevo suplidor" : "Editar suplidor")</MudText></TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+        }
+        <MudStack Spacing="2" Class="pb-2">
+            <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" AutoFocus="true" />
+            <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
+            <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo de crédito (días, 0 = contado)" Variant="Variant.Outlined" Min="0" Max="365" />
+            <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
+            @if (_editandoId is not null)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+                <MudText Typo="Typo.caption">El estado se cambia con el interruptor de la lista. Los cambios llegan a las cajas en la próxima sincronización.</MudText>
             }
-            <MudStack Spacing="2">
-                <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
-                <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo de crédito (días, 0 = contado)" Variant="Variant.Outlined" Min="0" Max="365" />
-                <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
-                <MudSwitch T="bool" @bind-Value="_f.Activo" Color="Color.Primary" Label="Activo" />
-                <MudStack Row="true" Spacing="2">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
-                    @if (_editandoId is not null)
-                    {
-                        <MudButton OnClick="Nuevo">Cancelar</MudButton>
-                    }
-                </MudStack>
-            </MudStack>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(_editandoId is null ? "Crear" : "Guardar cambios")</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     private sealed class Formulario
@@ -80,17 +77,39 @@
         public bool Activo { get; set; } = true;
     }
 
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+
     private IReadOnlyList<SuplidorDto> _suplidores = [];
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
+    private bool _dialogoVisible;
 
-    protected override Task OnInitializedAsync() => BuscarAsync(null);
+    protected override Task OnInitializedAsync() => CargarAsync();
 
-    private async Task BuscarAsync(string? texto)
+    private async Task CargarAsync() => _suplidores = await Servicio.ListarSuplidoresAsync(null, CancellationToken.None);
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string[] textos)
     {
-        _busqueda = texto;
-        _suplidores = await Servicio.ListarSuplidoresAsync(texto, CancellationToken.None);
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => comparador.IndexOf(t, texto, opciones) >= 0);
+    }
+
+    private void Nuevo()
+    {
+        _editandoId = null;
+        _f = new Formulario();
+        _error = null;
+        _dialogoVisible = true;
     }
 
     private void Editar(SuplidorDto s)
@@ -102,13 +121,7 @@
             Nombre = s.Nombre, Documento = s.Documento, Telefono = s.Telefono, Correo = s.Correo, Direccion = s.Direccion, Dias = s.DiasCredito,
             Informal = s.Informal, Activo = s.Activo,
         };
-    }
-
-    private void Nuevo()
-    {
-        _editandoId = null;
-        _f = new Formulario();
-        _error = null;
+        _dialogoVisible = true;
     }
 
     private async Task GuardarAsync()
@@ -126,12 +139,35 @@
                 await Servicio.CrearSuplidorAsync(dto, CancellationToken.None);
             }
 
-            Nuevo();
-            await BuscarAsync(_busqueda);
+            Avisos.Add($"{dto.Nombre.Trim()} {(_editandoId is null ? "creado" : "guardado")}. Las cajas lo reciben al sincronizar.", Severity.Success);
+            _dialogoVisible = false;
+            await CargarAsync();
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
         }
         catch (DominioException ex)
         {
             _error = ex.Message;
         }
+    }
+
+    /// <summary>El servicio no tiene un método solo para el estado: se guarda el suplidor completo con el estado invertido.</summary>
+    private async Task CambiarEstadoAsync(SuplidorDto s)
+    {
+        var activar = !s.Activo;
+        try
+        {
+            await Servicio.ActualizarSuplidorAsync(s.Id, new GuardarSuplidorDto(s.Nombre, s.Documento, s.Telefono, s.Correo, s.Direccion, s.DiasCredito,
+                s.Informal, activar), CancellationToken.None);
+            Avisos.Add($"{s.Nombre} quedó {(activar ? "activo" : "inactivo")}. Las cajas lo reciben al sincronizar.", activar ? Severity.Success : Severity.Warning);
+        }
+        catch (Exception ex) when (ex is DominioException or FluentValidation.ValidationException)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
     }
 }

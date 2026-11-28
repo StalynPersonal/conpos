@@ -62,48 +62,39 @@
             </MudPaper>
         </MudItem>
         <MudItem xs="12" lg="7">
-            <MudPaper Outlined="true" Class="mb-3">
-                <MudText Typo="Typo.h6" Class="pa-3">Base del servidor</MudText>
-                <MudSimpleTable Dense="true" Hover="true">
-                    <thead><tr><th>Archivo</th><th>Fecha</th><th style="text-align:right">Tamaño</th><th></th></tr></thead>
-                    <tbody>
-                        @if (r.Servidor.Count == 0)
-                        {
-                            <tr><td colspan="4">Todavía no hay respaldos.</td></tr>
-                        }
-                        @foreach (var a in r.Servidor)
-                        {
-                            <tr>
-                                <td style="font-family:monospace">@a.Archivo</td>
-                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                <td style="text-align:right">@Tamano(a.Bytes)</td>
-                                <td><MudButton Size="Size.Small" Href="@Descarga(a.Archivo)" Target="_blank">Descargar</MudButton></td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.h6" Class="mb-2">Base del servidor</MudText>
+                @* Uno por día durante los días que se conservan: basta la paginación (más reciente primero). *@
+                <MudTable T="ArchivoRespaldoDto" Items="r.Servidor" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+                    <HeaderContent><MudTh>Archivo</MudTh><MudTh>Fecha</MudTh><MudTh Style="text-align: right;">Tamaño</MudTh><MudTh></MudTh></HeaderContent>
+                    <RowTemplate>
+                        <MudTd Style="font-family: monospace;">@context.Archivo</MudTd>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
+                        <MudTd><MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton></MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent><MudText Typo="Typo.body2">Todavía no hay respaldos.</MudText></NoRecordsContent>
+                    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+                </MudTable>
             </MudPaper>
-            <MudPaper Outlined="true">
-                <MudText Typo="Typo.h6" Class="pa-3">Bases de las cajas</MudText>
-                <MudSimpleTable Dense="true" Hover="true">
-                    <thead><tr><th>Caja</th><th>Archivo</th><th>Recibido</th><th style="text-align:right">Tamaño</th><th></th></tr></thead>
-                    <tbody>
-                        @if (r.Cajas.Count == 0)
-                        {
-                            <tr><td colspan="5">Las cajas suben su copia al sincronizar, una vez al día.</td></tr>
-                        }
-                        @foreach (var a in r.Cajas)
-                        {
-                            <tr>
-                                <td>Caja @a.NumeroCaja</td>
-                                <td style="font-family:monospace">@Path.GetFileName(a.Archivo)</td>
-                                <td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                <td style="text-align:right">@Tamano(a.Bytes)</td>
-                                <td><MudButton Size="Size.Small" Href="@Descarga(a.Archivo)" Target="_blank">Descargar</MudButton></td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudText Typo="Typo.h6" Class="mb-2">Bases de las cajas</MudText>
+                <MudTextField @bind-Value="_busquedaCaja" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por caja o archivo"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 320px;" />
+                <MudTable T="ArchivoRespaldoDto" Items="r.Cajas" Filter="CoincideCaja" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+                    <HeaderContent><MudTh>Caja</MudTh><MudTh>Archivo</MudTh><MudTh>Recibido</MudTh><MudTh Style="text-align: right;">Tamaño</MudTh><MudTh></MudTh></HeaderContent>
+                    <RowTemplate>
+                        <MudTd Style="white-space: nowrap;">Caja @context.NumeroCaja</MudTd>
+                        <MudTd Style="font-family: monospace;">@Path.GetFileName(context.Archivo)</MudTd>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
+                        <MudTd><MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton></MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busquedaCaja) ? "Las cajas suben su copia al sincronizar, una vez al día." : $"Ningún respaldo coincide con \"{_busquedaCaja.Trim()}\".")</MudText>
+                    </NoRecordsContent>
+                    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+                </MudTable>
             </MudPaper>
         </MudItem>
     </MudGrid>
@@ -119,10 +110,11 @@
         public int Dias { get; set; }
     }
 
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
     private ResumenRespaldosDto? _resumen;
     private Formulario _f = new();
     private bool _trabajando;
-    private string? _mensaje, _error;
+    private string? _mensaje, _error, _busquedaCaja;
 
     protected override Task OnInitializedAsync() => CargarAsync();
 
@@ -134,6 +126,20 @@
         {
             Activo = c.Activo, Hora = c.Hora.ToTimeSpan(), CarpetaPrincipal = c.CarpetaPrincipal, CarpetaSecundaria = c.CarpetaSecundaria, Dias = c.DiasRetencion,
         };
+    }
+
+    /// <summary>Busca por número de caja o nombre del archivo, sin distinguir mayúsculas ni tildes.</summary>
+    private bool CoincideCaja(ArchivoRespaldoDto a)
+    {
+        var texto = _busquedaCaja?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return new[] { $"Caja {a.NumeroCaja}", Path.GetFileName(a.Archivo) }.Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
     }
 
     private static string Descarga(string archivo) => $"/respaldos/descargar?archivo={Uri.EscapeDataString(archivo)}";

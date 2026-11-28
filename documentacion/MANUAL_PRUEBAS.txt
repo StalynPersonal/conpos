@@ -151,6 +151,19 @@ pruebas anteriores que harían que los números no cuadren.
 
     Para repetir toda la prueba más adelante, vuelva al paso 0.2.
 
+    Cómo funcionan las pantallas del panel (todas iguales):
+      - Las listas tienen un buscador arriba que filtra mientras escribe (sin
+        botón Buscar; no importan mayúsculas ni tildes; la X lo borra) y, abajo,
+        "Filas por página" (10/25/50/100) con las flechas para pasar de página.
+      - Crear y editar se hace en una ventana: botón "Nuevo ..." o "Registrar
+        ..." arriba de la lista, o el lápiz al final de cada fila. Los errores
+        salen dentro de la ventana; "Cancelar" la cierra sin guardar.
+      - El estado activo/inactivo es un interruptor en la lista: verde
+        "Activo", rojo "Inactivo".
+      - Excepciones: la ficha de un producto, las órdenes de compra, la
+        recepción de mercancía, las transferencias y la hoja de un conteo son
+        páginas o formularios completos (tienen líneas).
+
 
 --------------------------------------------------------------------------------
  1. ARRANCAR EL SISTEMA
@@ -445,7 +458,8 @@ Debería ver:
  7. CLIENTES Y SUPLIDORES
 --------------------------------------------------------------------------------
 
-7.1 Menú Clientes > Nuevo cliente:
+7.1 Menú Clientes > botón "Nuevo cliente" (abre una ventana). Llene los
+    datos y pulse "Crear". Cree estos dos:
 
   a) Constructora del Este SRL
        RNC 131000077 - Comprobante E31 (Crédito fiscal)
@@ -457,7 +471,7 @@ Debería ver:
        Cédula 00112345678 - Comprobante E32 (Consumo)
        Sin lista de precios - Sin crédito
 
-7.2 Menú Suplidores > Nuevo suplidor:
+7.2 Menú Suplidores > botón "Nuevo suplidor" (ventana) > datos > "Crear":
 
   a) Distribuidora Central SRL
        RNC 101234567 - Plazo de crédito 30 días - Formal (no informal)
@@ -467,12 +481,26 @@ Debería ver:
        El E41 a informales necesita el certificado del servidor; sin él, la
        recepción con E41 dará un aviso. Es lo esperado.
 
+7.3 Revisar las listas
+    - Clientes: escriba "perez" en el buscador: queda Juan Pérez (sin tildes
+      también encuentra). Escriba 131000077: queda la Constructora. Borre con
+      la X.
+    - Lápiz de Juan Pérez > teléfono 809-555-0300 > "Guardar cambios".
+      Debería ver: el aviso verde "Juan Pérez guardado..." y el teléfono en la
+      ventana si vuelve a abrirla.
+    - Interruptor de Juan Pérez: rojo "Inactivo" (aviso amarillo). Vuelva a
+      activarlo (verde). Un cliente inactivo no se puede elegir en la caja.
+    - Ícono de recibo (tooltip "Estado de cuenta") de la Constructora: abre
+      debajo el estado de cuenta (todavía vacío). La X lo cierra.
+    - Suplidores: el mismo buscador, interruptor y lápiz.
+
 
 --------------------------------------------------------------------------------
  8. SECUENCIAS e-NCF (COMPROBANTES)
 --------------------------------------------------------------------------------
 
-Menú Secuencias e-NCF > pestaña "Rangos autorizados" > Registrar rango:
+Menú Secuencias e-NCF > pestaña "Rangos autorizados" > botón "Registrar
+rango autorizado" (abre una ventana) > datos > "Registrar rango". Uno por uno:
 
   Tipo de comprobante        Desde   Hasta     Fecha de vencimiento
   -------------------------  ------  --------  --------------------
@@ -654,11 +682,16 @@ Atajos del punto de venta:
      la entrada, la venta y la devolución.
 
 11.3 Despachos
-     - El conduce de la venta 3 con 15 varillas pendientes.
-     - Registre una entrega de 10 (quién recibe: "Maestro Ramón").
-     Debería ver: el conduce sigue abierto con 5 pendientes.
-     - Entregue "Todo lo pendiente".
-     Debería ver: el conduce cerrado.
+     - En la lista, el conduce de la venta 3: "1 de 1 con pendiente".
+     - Botón "Entregar" de esa fila (abre una ventana con las líneas): las 15
+       varillas pendientes. Entregar ahora 10, quién recibe "Maestro Ramón" >
+       "Registrar entrega".
+     Debería ver: el aviso "Entrega del conduce ... registrada." y el conduce
+     sigue abierto con 5 pendientes.
+     - "Entregar" otra vez > "Todo lo pendiente" > "Registrar entrega".
+     Debería ver: el conduce cerrado. Con "Solo pendientes de entregar"
+     marcado ya no sale; desmarcado, sale con el botón "Ver" (sus entregas,
+     botón "Cerrar").
 
 11.4 Finanzas > Cuentas por cobrar
      Debería ver: Constructora del Este con saldo 4,000.00 en "Por vencer" y
@@ -703,17 +736,18 @@ Atajos del punto de venta:
 12.4 Cuentas por pagar y pago
      Finanzas > pestaña Cuentas por pagar:
      Debería ver: la factura B0100000001 por 30,680.00, que vence en 30 días.
-     - Registrar pago: Distribuidora Central, 10,000.00, Transferencia,
-       referencia TR-500.
+     - Botón "Registrar pago" (ventana "Registrar pago a suplidor"):
+       Distribuidora Central, 10,000.00, Transferencia, referencia TR-500 >
+       "Registrar pago".
      Debería ver: el saldo baja a 20,680.00.
 
 12.5 Gastos
      Finanzas > pestaña Gastos:
      a) La salida de la caja (500.00, "Botellones de agua") aparece resaltada
-        "Por clasificar" > Clasificar:
+        "Por clasificar" > botón "Clasificar" de esa fila (ventana):
           Categoría Agua - Proveedor "Agua Planeta" - Comprobante "Sin
           comprobante" - Subtotal 500.00 - Guardar.
-     b) Registrar gasto:
+     b) Botón "Registrar gasto" (ventana):
           Categoría Energía eléctrica - Descripción "Luz de noviembre" -
           NCF del proveedor B0100000777 - Subtotal 4,500.00 - ITBIS 810.00 -
           Forma de pago Transferencia - Guardar.
@@ -755,28 +789,34 @@ acumulan: a cada artículo le toca la que más le conviene al cliente. Por
 defecto aplican a la lista Detalle (un cliente Mayorista paga lo menor entre
 su lista y la oferta).
 
-14.1 Panel > Promociones > Nueva promoción. Cree estas tres:
+14.1 Panel > Promociones > botón "Nueva promoción" (abre una ventana grande
+     con el formulario, las reglas y el Simulador). Cree estas tres:
 
      a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (3x2)" - Lleve 3,
-        Pague 2 - Desde hoy - "Agregar producto": BOM-01 > Guardar.
-        Debería ver: la promoción "Vigente ahora" en la lista.
-        Simulador: producto BOM-01, cantidad 3 > Simular.
+        Pague 2 - Desde hoy - "Agregar producto": BOM-01.
+        Antes de crearla, en el Simulador de la misma ventana: producto
+        BOM-01, cantidad 3 > Simular.
         Debería ver: importe 285.00, descuento 95.00, total 190.00.
+        Pulse "Crear".
+        Debería ver: el aviso "3x2 Bombillos creada..." y la promoción con
+        "Vigente ahora" y el interruptor verde "Activa" en la lista.
 
      b) Nombre "Martillo especial" - Tipo "Precio especial" - producto
-        MAR-16 con precio 250.00 > Guardar.
+        MAR-16 con precio 250.00 > Crear.
         Debería ver: un aviso amarillo de que queda por debajo del costo
         (sin ITBIS, 250.00 son 211.86 y el martillo cuesta 280.00). Se guarda
-        igual.
-        Cambie el precio a 420.00 > Guardar.
+        igual (el aviso queda hasta que lo cierre con su X).
+        Lápiz de "Martillo especial" > precio 420.00 > "Guardar cambios".
         Debería ver: el aviso ya no sale.
 
      c) Nombre "5% desde RD$5,000" - Tipo "Por monto de factura" -
-        Desde 5,000.00 - % de descuento 5 > Guardar.
+        Desde 5,000.00 - % de descuento 5 > Crear.
 
-     Pruebe también "Duplicar" en una de ellas.
-     Debería ver: una copia inactiva con "(copia)" en el nombre (la lista
-     pasa a mostrar las inactivas). Déjela inactiva.
+     Pruebe también el ícono de copiar ("Duplicar") en una de ellas.
+     Debería ver: "Copia creada (inactiva)..." y la copia con "(copia)" en
+     el nombre y el interruptor rojo "Inactiva". Déjela inactiva.
+     Busque "bombillo" en el buscador: quedan la original y, si la duplicó,
+     su copia.
 
 14.2 Kit (combo)
      Productos y precios > Nuevo producto:
@@ -896,8 +936,8 @@ Siga con el turno abierto en el paso 14 (cajero1).
      - Cancele el cobro y quite la línea: esta venta NO se hace.
 
 15.4 Conteo físico (panel > Inventario > Conteos físicos)
-     - Almacén principal, categoría Herramientas, descripción "Conteo de
-       herramientas" > Crear conteo.
+     - Botón "Nuevo conteo" (ventana): almacén principal, categoría
+       Herramientas, descripción "Conteo de herramientas" > "Crear conteo".
        Debería ver: el conteo #1 con MAR-16 y CIN-MT. Los kits nunca salen en
        un conteo, porque no tienen existencia propia.
      - Entre al conteo. Contado: MAR-16 28, CIN-MT 21. Motivo del ajuste
@@ -910,7 +950,9 @@ Siga con el turno abierto en el paso 14 (cajero1).
        La ficha de KIT-PLOM ahora dice que alcanza para 21 kits.
 
 15.5 Almacenes y transferencias (panel > Inventario)
-     - Pestaña Almacenes: sucursal Principal, nombre "Depósito" > Agregar.
+     - Pestaña Almacenes > botón "Nuevo almacén" (ventana): sucursal
+       Principal, nombre "Depósito" > "Crear".
+       Debería ver: el aviso "Almacén Depósito creado en Principal." 
      - Botón Transferencias > Nueva transferencia:
          Desde el almacén principal, hacia Depósito.
          VAR-38 cantidad 20 > Agregar > Enviar transferencia.
@@ -961,9 +1003,10 @@ con fondo 500.00.
 16.1 Datos de la empresa y sucursales (panel > Configuración)
      - "Datos de la empresa": cambie el teléfono a 809-555-0111 > Guardar
        datos.
-     - "Sucursales" > Editar en Principal: dirección "Av. Duarte 100" >
-       Guardar.
-     - Agregue la sucursal "Sucursal Norte", dirección "Santiago".
+     - "Sucursales" > lápiz de Principal (ventana "Editar sucursal"):
+       dirección "Av. Duarte 100" > "Guardar cambios".
+     - Botón "Nueva sucursal" (ventana): "Sucursal Norte", dirección
+       "Santiago" > "Crear".
        Debería ver:
          - Sucursal Norte con 0 cajas, y Principal con 1.
          - En Inventario > Almacenes, el almacén "Principal" de Sucursal
@@ -1095,12 +1138,13 @@ con fondo 500.00.
      1,605.00, cierre y sincronice.
 
 16.12 Nota de débito E33 (panel)
-     - Secuencias e-NCF > Registrar rango: E33 Nota de débito, desde 1 hasta
-       1000, vence 31/12/2027.
+     - Secuencias e-NCF > botón "Registrar rango autorizado": E33 Nota de
+       débito, desde 1 hasta 1000, vence 31/12/2027 > "Registrar rango".
      - Ventas > copie el e-NCF (E31...) de la venta de Ferretería Los Primos.
-     - Pestaña "Notas de débito": pegue el e-NCF, concepto "Flete de
+     - Pestaña "Notas de débito" > botón "Emitir nota de débito" (ventana
+       "Emitir nota de débito (E33)"): pegue el e-NCF, concepto "Flete de
        entrega", monto 118.00, ITBIS 18 %, motivo "Entrega a domicilio" >
-       Emitir nota de débito.
+       "Emitir".
        Debería ver, con el certificado del servidor configurado
        (Facturación electrónica > Configuración fiscal):
          - ND-000001 con su e-NCF E330000000001, en la lista.
@@ -1117,6 +1161,8 @@ con fondo 500.00.
        Debería ver: "la venta debe tener un cliente registrado".
 
 16.13 Notas de suplidores (panel > Finanzas > pestaña Notas de suplidores)
+     Cada nota se registra con el botón "Registrar nota del suplidor" (abre
+     una ventana que empieza vacía cada vez: elija de nuevo el suplidor).
      a) Nota de crédito con devolución:
           Suplidor Distribuidora Central SRL - NCF B0400000001 - modifica
           B0100000001 - tipo 09 (costo de venta). Mercancía devuelta: almacén

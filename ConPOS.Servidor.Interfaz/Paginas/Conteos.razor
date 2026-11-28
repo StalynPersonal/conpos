@@ -12,58 +12,66 @@
 <MudLink Href="/admin/inventario" Typo="Typo.body2">← Inventario</MudLink>
 <MudText Typo="Typo.h4" Class="mb-4">Conteos físicos</MudText>
 
-@if (_error is not null)
-{
-    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
-}
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número, descripción o almacén"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo conteo</MudButton>
+</MudStack>
 
-<MudPaper Outlined="true" Class="pa-4 mb-4">
-    <MudText Typo="Typo.h6" Class="mb-3">Nuevo conteo</MudText>
-    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-        <MudSelect T="Guid" @bind-Value="_almacenId" Label="Almacén" Variant="Variant.Outlined" Style="min-width: 200px;">
-            @foreach (var a in _almacenes)
-            {
-                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
-            }
-        </MudSelect>
-        <MudSelect T="Guid?" @bind-Value="_categoriaId" Label="Categoría (vacío = todos los productos)" Variant="Variant.Outlined" Clearable="true" Style="min-width: 260px;">
-            @foreach (var c in _categorias)
-            {
-                <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
-            }
-        </MudSelect>
-        <MudTextField @bind-Value="_descripcion" Label="Descripción" Variant="Variant.Outlined" Style="min-width: 260px;" />
+<MudTable T="ConteoDto" Items="_conteos" Filter="c => Coincide(_busqueda, c.Numero.ToString(), c.Descripcion, c.Almacen)" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+    <HeaderContent><MudTh>N.º</MudTh><MudTh>Descripción</MudTh><MudTh>Almacén</MudTh><MudTh>Productos</MudTh><MudTh>Estado</MudTh><MudTh>Creado</MudTh></HeaderContent>
+    <RowTemplate>
+        <MudTd><MudLink Href="@($"/admin/inventario/conteos/{context.Id}")"><b>#@context.Numero</b></MudLink></MudTd>
+        <MudTd>@context.Descripcion</MudTd>
+        <MudTd>@context.Almacen</MudTd>
+        <MudTd>@context.Contadas de @context.Lineas.Count contados</MudTd>
+        <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip></MudTd>
+        <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay conteos." : $"Ningún conteo coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+
+<MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Nuevo conteo</MudText></TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+        }
+        <MudStack Spacing="3" Class="pb-2">
+            <MudSelect T="Guid" @bind-Value="_almacenId" Label="Almacén" Variant="Variant.Outlined">
+                @foreach (var a in _almacenes)
+                {
+                    <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="Guid?" @bind-Value="_categoriaId" Label="Categoría (vacío = todos los productos)" Variant="Variant.Outlined" Clearable="true">
+                @foreach (var c in _categorias)
+                {
+                    <MudSelectItem T="Guid?" Value="@c.Id">@c.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField @bind-Value="_descripcion" Label="Descripción" Variant="Variant.Outlined" />
+            <MudText Typo="Typo.caption">La hoja de conteo guarda la existencia de cada producto en este momento; al crearlo se abre para empezar a contar.</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear conteo</MudButton>
-    </MudStack>
-</MudPaper>
-
-<MudPaper Outlined="true">
-    <MudSimpleTable Hover="true">
-        <thead><tr><th>N.º</th><th>Descripción</th><th>Almacén</th><th>Productos</th><th>Estado</th><th>Creado</th></tr></thead>
-        <tbody>
-            @if (_conteos.Count == 0)
-            {
-                <tr><td colspan="6">No hay conteos.</td></tr>
-            }
-            @foreach (var c in _conteos)
-            {
-                <tr>
-                    <td><MudLink Href="@($"/admin/inventario/conteos/{c.Id}")"><b>#@c.Numero</b></MudLink></td>
-                    <td>@c.Descripcion</td>
-                    <td>@c.Almacen</td>
-                    <td>@c.Contadas de @c.Lineas.Count contados</td>
-                    <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(c.Estado)">@c.Estado</MudChip></td>
-                    <td>@c.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                </tr>
-            }
-        </tbody>
-    </MudSimpleTable>
-</MudPaper>
+    </DialogActions>
+</MudDialog>
 
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
+
     private IReadOnlyList<ConteoDto> _conteos = [];
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private IReadOnlyList<CategoriaDto> _categorias = [];
+    private string? _busqueda;
+    private bool _dialogoVisible;
     private Guid _almacenId;
     private Guid? _categoriaId;
     private string _descripcion = "";
@@ -77,6 +85,26 @@
         _conteos = await ServicioConteos.ListarAsync(CancellationToken.None);
     }
 
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string[] textos)
+    {
+        var texto = busqueda?.Trim().TrimStart('#');
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => comparador.IndexOf(t, texto, opciones) >= 0);
+    }
+
+    private void Nuevo()
+    {
+        _error = null;
+        _dialogoVisible = true;
+    }
+
     private async Task CrearAsync()
     {
         _error = null;
@@ -88,6 +116,10 @@
         catch (DominioException ex)
         {
             _error = ex.Message;
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
         }
     }
 

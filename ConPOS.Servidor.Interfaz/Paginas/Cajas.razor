@@ -62,79 +62,76 @@
     <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
 }
 
-<MudPaper Outlined="true">
-    <MudSimpleTable Hover="true" Dense="false">
-        <thead>
-            <tr>
-                <th>Caja</th><th>Equipo</th><th>Sucursal</th><th>Versión</th><th>Última sincronización</th>
-                <th>Pendientes</th><th>Reloj</th><th>Disco libre</th><th>Alertas</th><th>Estado</th><th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (_terminales.Count == 0)
+<MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número de caja, equipo o sucursal"
+              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 400px;" />
+
+<MudTable T="TerminalDto" Items="_terminales" Filter="CoincideCaja"
+          Hover="true" Outlined="true" RowsPerPage="10">
+    <HeaderContent>
+        <MudTh>Caja</MudTh><MudTh>Equipo</MudTh><MudTh>Sucursal</MudTh><MudTh>Versión</MudTh><MudTh>Última sincronización</MudTh>
+        <MudTh>Pendientes</MudTh><MudTh>Reloj</MudTh><MudTh>Disco libre</MudTh><MudTh>Alertas</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><b>Caja @context.Numero</b></MudTd>
+        <MudTd>@context.NombreEquipo</MudTd>
+        <MudTd>@context.Sucursal</MudTd>
+        <MudTd>@context.VersionApp</MudTd>
+        <MudTd>
+            @(context.UltimaSincronizacion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
+            @if (context.UltimaSincronizacion is { } sync && DateTimeOffset.UtcNow - sync > TimeSpan.FromMinutes(15) && context.Estado == EstadoTerminal.Activa)
             {
-                <tr><td colspan="11">Todavía no hay cajas registradas.</td></tr>
+                <MudText Typo="Typo.caption" Color="Color.Warning" Style="display:block;">hace @Hace(sync)</MudText>
             }
-            @foreach (var t in _terminales)
+        </MudTd>
+        <MudTd>@context.OperacionesPendientes</MudTd>
+        <MudTd>
+            @if (context.DesfaseRelojSegundos is { } desfase)
             {
-                <tr>
-                    <td><b>Caja @t.Numero</b></td>
-                    <td>@t.NombreEquipo</td>
-                    <td>@t.Sucursal</td>
-                    <td>@t.VersionApp</td>
-                    <td>
-                        @(t.UltimaSincronizacion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
-                        @if (t.UltimaSincronizacion is { } sync && DateTimeOffset.UtcNow - sync > TimeSpan.FromMinutes(15) && t.Estado == EstadoTerminal.Activa)
-                        {
-                            <MudText Typo="Typo.caption" Color="Color.Warning" Style="display:block;">hace @Hace(sync)</MudText>
-                        }
-                    </td>
-                    <td>@t.OperacionesPendientes</td>
-                    <td>
-                        @if (t.DesfaseRelojSegundos is { } desfase)
-                        {
-                            <MudText Typo="Typo.body2" Color="@(Math.Abs(desfase) > 300 ? Color.Error : Color.Default)">@(desfase > 0 ? "+" : "")@desfase s</MudText>
-                        }
-                        else
-                        {
-                            <span>—</span>
-                        }
-                    </td>
-                    <td>@(t.DiscoLibreMb is { } mb ? $"{mb / 1024.0:0.0} GB" : "—")</td>
-                    <td>
-                        @if (t.OperacionesRechazadas > 0)
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Error">@t.OperacionesRechazadas rechazada(s)</MudChip>
-                        }
-                        @if (t.HayHuecoSecuencia)
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">Faltan operaciones</MudChip>
-                        }
-                    </td>
-                    <td>
-                        <MudChip T="string" Size="Size.Small" Color="@(t.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
-                            @(t.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
-                        </MudChip>
-                    </td>
-                    <td>
-                        @if (t.Estado == EstadoTerminal.Activa)
-                        {
-                            @if (_confirmarBaja == t.Id)
-                            {
-                                <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Filled" OnClick="() => DarDeBajaAsync(t.Id)">Confirmar baja</MudButton>
-                                <MudButton Size="Size.Small" OnClick="() => _confirmarBaja = null">Cancelar</MudButton>
-                            }
-                            else
-                            {
-                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => _confirmarBaja = t.Id">Dar de baja</MudButton>
-                            }
-                        }
-                    </td>
-                </tr>
+                <MudText Typo="Typo.body2" Color="@(Math.Abs(desfase) > 300 ? Color.Error : Color.Default)">@(desfase > 0 ? "+" : "")@desfase s</MudText>
             }
-        </tbody>
-    </MudSimpleTable>
-</MudPaper>
+            else
+            {
+                <span>—</span>
+            }
+        </MudTd>
+        <MudTd>@(context.DiscoLibreMb is { } mb ? $"{mb / 1024.0:0.0} GB" : "—")</MudTd>
+        <MudTd>
+            @if (context.OperacionesRechazadas > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Error">@context.OperacionesRechazadas rechazada(s)</MudChip>
+            }
+            @if (context.HayHuecoSecuencia)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning">Faltan operaciones</MudChip>
+            }
+        </MudTd>
+        <MudTd>
+            @* No es un interruptor: dar de baja no tiene vuelta atrás (la caja se registra de nuevo con otro código). *@
+            <MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
+                @(context.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
+            </MudChip>
+        </MudTd>
+        <MudTd>
+            @if (context.Estado == EstadoTerminal.Activa)
+            {
+                var t = context;
+                @if (_confirmarBaja == t.Id)
+                {
+                    <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Filled" OnClick="() => DarDeBajaAsync(t.Id)">Confirmar baja</MudButton>
+                    <MudButton Size="Size.Small" OnClick="() => _confirmarBaja = null">Cancelar</MudButton>
+                }
+                else
+                {
+                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => _confirmarBaja = t.Id">Dar de baja</MudButton>
+                }
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "Todavía no hay cajas registradas." : $"Ninguna caja coincide con \"{_busqueda.Trim()}\".")</MudText>
+    </NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
 
 @if (_rechazadas.Count > 0)
 {
@@ -144,32 +141,47 @@
             Las de negocio (por ejemplo, una venta que no cuadra) se corrigen en la caja. Las de <b>error técnico</b> quedaron apartadas con sus datos
             para que la caja siga sincronizando: cuando se corrija la causa, pulse "Reprocesar". La caja se entera en su próxima sincronización.
         </MudText>
-        <MudSimpleTable Dense="true" Hover="true">
-            <thead><tr><th>Caja</th><th>Consecutivo</th><th>Tipo</th><th>Fecha</th><th>Error</th><th></th></tr></thead>
-            <tbody>
-                @foreach (var r in _rechazadas)
-                {
-                    <tr>
-                        <td>Caja @r.NumeroCaja</td>
-                        <td>@r.Secuencia</td>
-                        <td>@r.Tipo</td>
-                        <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td style="color:@(r.ErrorTecnico ? "#B45309" : "#B91C1C")">@r.Error</td>
-                        <td>
-                            @if (r.ErrorTecnico)
-                            {
-                                <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ReprocesarAsync(r)">Reprocesar</MudButton>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudTable T="OperacionRechazadaDto" Items="_rechazadas" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent><MudTh>Caja</MudTh><MudTh>Consecutivo</MudTh><MudTh>Tipo</MudTh><MudTh>Fecha</MudTh><MudTh>Error</MudTh><MudTh></MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd>Caja @context.NumeroCaja</MudTd>
+                <MudTd>@context.Secuencia</MudTd>
+                <MudTd>@context.Tipo</MudTd>
+                <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="@($"color:{(context.ErrorTecnico ? "#B45309" : "#B91C1C")}")">@context.Error</MudTd>
+                <MudTd>
+                    @if (context.ErrorTecnico)
+                    {
+                        var r = context;
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ReprocesarAsync(r)">Reprocesar</MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudPaper>
 }
 
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
     private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
+    private string? _busqueda;
+
+    private bool CoincideCaja(TerminalDto t) => Coincide(_busqueda, t.Numero.ToString(), $"Caja {t.Numero}", t.NombreEquipo, t.Sucursal);
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => comparador.IndexOf(t, texto, opciones) >= 0);
+    }
 
     private async Task CargarRechazadasAsync() => _rechazadas = await Sincronizacion.ListarRechazadasAsync(200, CancellationToken.None);
 

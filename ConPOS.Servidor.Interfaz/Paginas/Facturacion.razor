@@ -41,79 +41,76 @@
 
 <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-4">
     <MudTabPanel Text="Comprobantes">
-        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_busquedaComprobante" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por e-NCF, RNC del comprador, TrackId o mensaje"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <MudSpacer />
             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Send" OnClick="ProcesarAsync" Disabled="_procesando">
                 @(_procesando ? "Enviando…" : "Enviar pendientes ahora")
             </MudButton>
         </MudStack>
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead>
-                <tr>
-                    <th>e-NCF</th><th>Caja</th><th>Firmado</th><th>Comprador</th><th style="text-align:right">Total</th><th>Envío</th>
-                    <th>Estado</th><th>TrackId</th><th>Mensajes</th><th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (_comprobantes.Count == 0)
-                {
-                    <tr><td colspan="10">No hay comprobantes@(_filtro is null ? "" : " en ese estado").</td></tr>
-                }
-                @foreach (var c in _comprobantes)
-                {
-                    <tr>
-                        <td style="font-family: monospace;">@c.ENcf</td>
-                        <td>@(c.NumeroCaja == 0 ? "Servidor" : $"Caja {c.NumeroCaja}")</td>
-                        <td>@c.FechaFirma.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@(c.RncComprador ?? "Consumidor final")</td>
-                        <td style="text-align:right">@c.MontoTotal.ToString("N2")</td>
-                        <td>@(c.EsResumen ? "Resumen (RFCE)" : "e-CF completo")</td>
-                        <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(c.Estado)">@EstadosFiscales.Nombre(c.Estado)</MudChip></td>
-                        <td style="font-family: monospace; font-size: 12px;">@(c.TrackId ?? "—")</td>
-                        <td style="max-width: 320px; font-size: 13px;">
-                            @c.Mensajes
-                            @if (c.Estado == EstadoFiscal.ErrorComunicacion)
-                            {
-                                <MudText Typo="Typo.caption" Style="display:block;">Intento @c.Intentos · próximo @c.ProximoIntento.ToLocalTime().ToString("HH:mm")</MudText>
-                            }
-                        </td>
-                        <td>
-                            @if (!EstadosFiscales.EsFinal(c.Estado))
-                            {
-                                <MudButton Size="Size.Small" OnClick="() => ReintentarAsync(c.Id)">Reintentar</MudButton>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudTable T="ComprobanteResumenDto" Items="_comprobantes" Filter="CoincideComprobante" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>e-NCF</MudTh><MudTh>Caja</MudTh><MudTh>Firmado</MudTh><MudTh>Comprador</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh>Envío</MudTh>
+                <MudTh>Estado</MudTh><MudTh>TrackId</MudTh><MudTh>Mensajes</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd Style="font-family: monospace;">@context.ENcf</MudTd>
+                <MudTd>@(context.NumeroCaja == 0 ? "Servidor" : $"Caja {context.NumeroCaja}")</MudTd>
+                <MudTd>@context.FechaFirma.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@(context.RncComprador ?? "Consumidor final")</MudTd>
+                <MudTd Style="text-align:right">@context.MontoTotal.ToString("N2")</MudTd>
+                <MudTd>@(context.EsResumen ? "Resumen (RFCE)" : "e-CF completo")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@EstadosFiscales.Nombre(context.Estado)</MudChip></MudTd>
+                <MudTd Style="font-family: monospace; font-size: 12px;">@(context.TrackId ?? "—")</MudTd>
+                <MudTd Style="max-width: 320px; font-size: 13px;">
+                    @context.Mensajes
+                    @if (context.Estado == EstadoFiscal.ErrorComunicacion)
+                    {
+                        <MudText Typo="Typo.caption" Style="display:block;">Intento @context.Intentos · próximo @context.ProximoIntento.ToLocalTime().ToString("HH:mm")</MudText>
+                    }
+                </MudTd>
+                <MudTd Style="text-align: right;">
+                    @if (!EstadosFiscales.EsFinal(context.Estado))
+                    {
+                        <MudButton Size="Size.Small" OnClick="() => ReintentarAsync(context.Id)">Reintentar</MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@SinResultados(_busquedaComprobante, _filtro is null ? "No hay comprobantes." : "No hay comprobantes en ese estado.")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
         <MudText Typo="Typo.caption" Class="mt-2">
             Un comprobante rechazado por la DGII no se reenvía: su e-NCF no se reutiliza y se corrige con una nota de crédito (E34).
         </MudText>
     </MudTabPanel>
 
     <MudTabPanel Text="Anulaciones (ANECF)">
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th style="text-align:right">Cantidad</th><th>Motivo</th><th>Solicitada</th><th>Estado</th><th>Mensajes</th></tr></thead>
-            <tbody>
-                @if (_anulaciones.Count == 0)
-                {
-                    <tr><td colspan="8">Sin anulaciones. Se solicitan desde Secuencias e-NCF (números libres de cajas dadas de baja o no asignados de un rango).</td></tr>
-                }
-                @foreach (var a in _anulaciones)
-                {
-                    <tr>
-                        <td>@TiposComprobante.Codigo(a.Tipo)</td>
-                        <td style="font-family: monospace;">@NumeroENcf.Formatear(a.Tipo, a.Desde)</td>
-                        <td style="font-family: monospace;">@NumeroENcf.Formatear(a.Tipo, a.Hasta)</td>
-                        <td style="text-align:right">@a.Cantidad.ToString("N0")</td>
-                        <td>@a.Motivo</td>
-                        <td>@a.SolicitadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td><MudChip T="string" Size="Size.Small" Color="@(a.Estado switch { EstadoAnulacion.Aceptada => Color.Success, EstadoAnulacion.Rechazada => Color.Error, EstadoAnulacion.ErrorComunicacion => Color.Warning, _ => Color.Default })">@a.Estado</MudChip></td>
-                        <td style="font-size: 13px;">@a.Mensajes</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_busquedaAnulacion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por tipo, e-NCF, motivo o estado"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+        </MudStack>
+        <MudTable T="AnulacionDto" Items="_anulaciones" Filter="CoincideAnulacion" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Tipo</MudTh><MudTh>Desde</MudTh><MudTh>Hasta</MudTh><MudTh Style="text-align:right">Cantidad</MudTh><MudTh>Motivo</MudTh><MudTh>Solicitada</MudTh><MudTh>Estado</MudTh><MudTh>Mensajes</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@TiposComprobante.Codigo(context.Tipo)</MudTd>
+                <MudTd Style="font-family: monospace;">@NumeroENcf.Formatear(context.Tipo, context.Desde)</MudTd>
+                <MudTd Style="font-family: monospace;">@NumeroENcf.Formatear(context.Tipo, context.Hasta)</MudTd>
+                <MudTd Style="text-align:right">@context.Cantidad.ToString("N0")</MudTd>
+                <MudTd>@context.Motivo</MudTd>
+                <MudTd>@context.SolicitadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorAnulacion(context.Estado)">@context.Estado</MudChip></MudTd>
+                <MudTd Style="font-size: 13px;">@context.Mensajes</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@SinResultados(_busquedaAnulacion, "Sin anulaciones. Se solicitan desde Secuencias e-NCF (números libres de cajas dadas de baja o no asignados de un rango).")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 
     <MudTabPanel Text="Configuración fiscal">
@@ -149,6 +146,8 @@
 </MudTabs>
 
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+
     private ResumenFacturacionDto? _resumen;
     private IReadOnlyList<ComprobanteResumenDto> _comprobantes = [];
     private IReadOnlyList<AnulacionDto> _anulaciones = [];
@@ -157,7 +156,7 @@
     private AmbienteDgii _ambiente;
     private string? _huella;
     private bool _envioActivo, _procesando;
-    private string? _error, _mensaje;
+    private string? _error, _mensaje, _busquedaComprobante, _busquedaAnulacion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -223,6 +222,37 @@
             _procesando = false;
         }
     }
+
+    private bool CoincideComprobante(ComprobanteResumenDto c) =>
+        Coincide(_busquedaComprobante, c.ENcf, c.RncComprador ?? "Consumidor final", c.TrackId, c.Mensajes, c.NumeroCaja == 0 ? "Servidor" : $"Caja {c.NumeroCaja}");
+
+    private bool CoincideAnulacion(AnulacionDto a) =>
+        Coincide(_busquedaAnulacion, TiposComprobante.Codigo(a.Tipo), NumeroENcf.Formatear(a.Tipo, a.Desde), NumeroENcf.Formatear(a.Tipo, a.Hasta), a.Motivo, a.Estado.ToString(), a.Mensajes);
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string?[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => t is not null && comparador.IndexOf(t, texto, opciones) >= 0);
+    }
+
+    private static string SinResultados(string? busqueda, string vacio) =>
+        string.IsNullOrWhiteSpace(busqueda) ? vacio : $"Nada coincide con \"{busqueda.Trim()}\".";
+
+    private static Color ColorAnulacion(EstadoAnulacion estado) => estado switch
+    {
+        EstadoAnulacion.Aceptada => Color.Success,
+        EstadoAnulacion.Rechazada => Color.Error,
+        EstadoAnulacion.ErrorComunicacion => Color.Warning,
+        _ => Color.Default,
+    };
 
     private static Color ColorEstado(EstadoFiscal estado) => estado switch
     {

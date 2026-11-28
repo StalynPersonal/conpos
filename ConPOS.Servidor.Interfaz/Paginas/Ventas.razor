@@ -15,165 +15,207 @@
 
 <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-2">
     <MudTabPanel Text="Ventas">
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead>
-                <tr><th>Venta</th><th>Fecha</th><th>Caja</th><th>Cajero</th><th>Cliente</th><th>Comprobante</th><th>e-NCF</th><th>Forma de pago</th><th style="text-align:right">Total</th></tr>
-            </thead>
-            <tbody>
-                @if (_ventas.Count == 0)
-                {
-                    <tr><td colspan="9">Todavía no se ha recibido ninguna venta.</td></tr>
-                }
-                @foreach (var v in _ventas)
-                {
-                    <tr>
-                        <td><b>@v.Numero</b></td>
-                        <td>@v.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>Caja @v.NumeroCaja</td>
-                        <td>@v.Usuario</td>
-                        <td>@v.Cliente</td>
-                        <td>E@((int)v.TipoComprobante)</td>
-                        <td style="font-family: monospace;">@(v.ENcf ?? "—")</td>
-                        <td>@v.FormasPago</td>
-                        <td style="text-align:right">@v.Total.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaVenta" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, cajero, caja o e-NCF"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+        </MudStack>
+        <MudTable T="VentaRecibidaDto" Items="_ventas" Filter="CoincideVenta"
+                  Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Venta</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cajero</MudTh><MudTh>Cliente</MudTh><MudTh>Comprobante</MudTh><MudTh>e-NCF</MudTh>
+                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Numero</b></MudTd>
+                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>Caja @context.NumeroCaja</MudTd>
+                <MudTd>@context.Usuario</MudTd>
+                <MudTd>@context.Cliente</MudTd>
+                <MudTd>E@((int)context.TipoComprobante)</MudTd>
+                <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
+                <MudTd>@context.FormasPago</MudTd>
+                <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaVenta, "Todavía no se ha recibido ninguna venta.")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 
     <MudTabPanel Text="Devoluciones">
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead>
-                <tr><th>Devolución</th><th>Fecha</th><th>Venta</th><th>e-NCF original</th><th>Nota de crédito</th><th>Cliente</th><th>Reembolso</th><th>Motivo</th><th>Autorizó</th><th style="text-align:right">Total</th></tr>
-            </thead>
-            <tbody>
-                @if (_devoluciones.Count == 0)
-                {
-                    <tr><td colspan="10">No hay devoluciones.</td></tr>
-                }
-                @foreach (var d in _devoluciones)
-                {
-                    <tr>
-                        <td><b>@d.Numero</b></td>
-                        <td>@d.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@d.NumeroVenta</td>
-                        <td style="font-family: monospace;">@d.ENcfOriginal</td>
-                        <td style="font-family: monospace;">@(d.ENcf ?? "—")</td>
-                        <td>@d.Cliente</td>
-                        <td>@(d.FormaReembolso switch { FormaReembolso.Efectivo => "Efectivo", FormaReembolso.RebajaCredito => "Rebaja de crédito", _ => "Mismo medio" })</td>
-                        <td>@d.Motivo</td>
-                        <td>@d.AutorizadoPor</td>
-                        <td style="text-align:right">@d.Total.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaDevolucion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente o motivo"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+        </MudStack>
+        <MudTable T="DevolucionResumenDto" Items="_devoluciones"
+                  Filter="d => Coincide(_busquedaDevolucion, d.Numero, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.Cliente, d.Motivo, d.AutorizadoPor)"
+                  Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Devolución</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF original</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Cliente</MudTh>
+                <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Numero</b></MudTd>
+                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.NumeroVenta</MudTd>
+                <MudTd Style="font-family: monospace;">@context.ENcfOriginal</MudTd>
+                <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
+                <MudTd>@context.Cliente</MudTd>
+                <MudTd>@(context.FormaReembolso switch { FormaReembolso.Efectivo => "Efectivo", FormaReembolso.RebajaCredito => "Rebaja de crédito", _ => "Mismo medio" })</MudTd>
+                <MudTd>@context.Motivo</MudTd>
+                <MudTd>@context.AutorizadoPor</MudTd>
+                <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaDevolucion, "No hay devoluciones.")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 
     <MudTabPanel Text="Cotizaciones">
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead><tr><th>Cotización</th><th>Fecha</th><th>Cliente</th><th>Atendió</th><th>Válida hasta</th><th>Estado</th><th style="text-align:right">Total</th></tr></thead>
-            <tbody>
-                @if (_cotizaciones.Count == 0)
-                {
-                    <tr><td colspan="7">No hay cotizaciones.</td></tr>
-                }
-                @foreach (var c in _cotizaciones)
-                {
-                    <tr>
-                        <td><b>@c.Numero</b></td>
-                        <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@c.Cliente</td>
-                        <td>@c.Usuario</td>
-                        <td>@c.VenceEn.ToString("dd/MM/yyyy")</td>
-                        <td><MudChip T="string" Size="Size.Small" Color="@(c.Estado == EstadoCotizacion.Facturada ? Color.Success : Color.Default)">@c.Estado</MudChip></td>
-                        <td style="text-align:right">@c.Total.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaCotizacion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, atendió o estado"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+        </MudStack>
+        <MudTable T="CotizacionResumenDto" Items="_cotizaciones" Filter="c => Coincide(_busquedaCotizacion, c.Numero, c.Cliente, c.Usuario, c.Estado.ToString())"
+                  Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Numero</b></MudTd>
+                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.Cliente</MudTd>
+                <MudTd>@context.Usuario</MudTd>
+                <MudTd>@context.VenceEn.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoCotizacion.Facturada ? Color.Success : Color.Default)">@context.Estado</MudChip></MudTd>
+                <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaCotizacion, "No hay cotizaciones.")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 
     <MudTabPanel Text="Notas de débito">
-        <MudPaper Outlined="true" Class="pa-4 mb-3" Style="max-width: 820px;">
-            <MudText Typo="Typo.h6" Class="mb-2">Emitir nota de débito (E33)</MudText>
-            <MudText Typo="Typo.body2" Class="mb-3">
-                Aumenta lo que el cliente debe por una venta ya facturada (intereses, flete, diferencia de precio). Referencia el e-NCF de la venta,
-                la firma el servidor con su certificado y queda en la cuenta del cliente: se cobra con un abono en cualquier caja.
-            </MudText>
-            <MudGrid Spacing="2">
-                <MudItem xs="12" sm="4"><MudTextField @bind-Value="_nd.ENcf" Label="e-NCF de la venta" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_nd.Concepto" Label="Concepto" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Ej. Flete de entrega" /></MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudNumericField T="decimal" @bind-Value="_nd.Total" Label="Monto con ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" />
-                </MudItem>
-                <MudItem xs="12" sm="3">
-                    <MudSelect T="TasaItbis" @bind-Value="_nd.Tasa" Label="ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense">
-                        <MudSelectItem T="TasaItbis" Value="TasaItbis.General">18%</MudSelectItem>
-                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Reducida">16%</MudSelectItem>
-                        <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="5"><MudTextField @bind-Value="_nd.Motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-            </MudGrid>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="EmitirNotaDebitoAsync" Disabled="_emitiendo">Emitir nota de débito</MudButton>
-        </MudPaper>
-
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead><tr><th>Nota</th><th>Fecha</th><th>Venta</th><th>e-NCF</th><th>Cliente</th><th>Concepto</th><th>Emitió</th><th style="text-align:right">Total</th></tr></thead>
-            <tbody>
-                @if (_notas.Count == 0)
-                {
-                    <tr><td colspan="8">No hay notas de débito.</td></tr>
-                }
-                @foreach (var n in _notas)
-                {
-                    <tr>
-                        <td><b>@n.Numero</b></td>
-                        <td>@n.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@n.NumeroVenta · <span style="font-family: monospace;">@n.ENcfOriginal</span></td>
-                        <td style="font-family: monospace;">@n.ENcf</td>
-                        <td>@n.Cliente</td>
-                        <td>@n.Concepto</td>
-                        <td>@n.Usuario</td>
-                        <td style="text-align:right">@n.Total.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudText Typo="Typo.body2" Class="mt-3">
+            La nota de débito (E33) aumenta lo que el cliente debe por una venta ya facturada (intereses, flete, diferencia de precio). Referencia el e-NCF de la venta,
+            la firma el servidor con su certificado y queda en la cuenta del cliente: se cobra con un abono en cualquier caja.
+        </MudText>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaNota" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente o concepto"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaNotaDebito">Emitir nota de débito</MudButton>
+        </MudStack>
+        <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario)"
+                  Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Numero</b></MudTd>
+                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.NumeroVenta · <span style="font-family: monospace;">@context.ENcfOriginal</span></MudTd>
+                <MudTd Style="font-family: monospace;">@context.ENcf</MudTd>
+                <MudTd>@context.Cliente</MudTd>
+                <MudTd>@context.Concepto</MudTd>
+                <MudTd>@context.Usuario</MudTd>
+                <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaNota, "No hay notas de débito.")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 </MudTabs>
 
+<MudDialog @bind-Visible="_dialogoNota" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Emitir nota de débito (E33)</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorNota is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorNota</MudAlert>
+        }
+        <MudGrid Spacing="2" Class="pb-2">
+            <MudItem xs="12" sm="5"><MudTextField @bind-Value="_nd.ENcf" Label="e-NCF de la venta" Variant="Variant.Outlined" Margin="Margin.Dense" AutoFocus="true" /></MudItem>
+            <MudItem xs="12" sm="7"><MudTextField @bind-Value="_nd.Concepto" Label="Concepto" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Ej. Flete de entrega" /></MudItem>
+            <MudItem xs="12" sm="7">
+                <MudNumericField T="decimal" @bind-Value="_nd.Total" Label="Monto con ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" />
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudSelect T="TasaItbis" @bind-Value="_nd.Tasa" Label="ITBIS" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="TasaItbis" Value="TasaItbis.General">18%</MudSelectItem>
+                    <MudSelectItem T="TasaItbis" Value="TasaItbis.Reducida">16%</MudSelectItem>
+                    <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="_nd.Motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoNota = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EmitirNotaDebitoAsync" Disabled="_emitiendo">Emitir</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+
     private IReadOnlyList<VentaRecibidaDto> _ventas = [];
     private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
     private IReadOnlyList<CotizacionResumenDto> _cotizaciones = [];
     private IReadOnlyList<NotaDebitoDto> _notas = [];
-    private readonly NotaEditable _nd = new();
-    private bool _emitiendo;
+    private string? _busquedaVenta, _busquedaDevolucion, _busquedaCotizacion, _busquedaNota;
+    private NotaEditable _nd = new();
+    private bool _emitiendo, _dialogoNota;
+    private string? _errorNota;
+
+    private void NuevaNotaDebito()
+    {
+        _nd = new NotaEditable();
+        _errorNota = null;
+        _dialogoNota = true;
+    }
 
     private async Task EmitirNotaDebitoAsync()
     {
         _emitiendo = true;
+        _errorNota = null;
         try
         {
             var nota = await NotasDebito.EmitirAsync(new EmitirNotaDebitoDto(_nd.ENcf ?? string.Empty, _nd.Concepto ?? string.Empty, _nd.Total, _nd.Tasa,
                 _nd.Motivo ?? string.Empty), CancellationToken.None);
             Avisos.Add($"Nota de débito {nota.Numero} emitida con el e-NCF {nota.ENcf}.", Severity.Success);
-            _nd.ENcf = _nd.Concepto = _nd.Motivo = null;
-            _nd.Total = 0;
+            _dialogoNota = false;
             _notas = await NotasDebito.ListarAsync(200, CancellationToken.None);
         }
         catch (DominioException ex)
         {
-            Avisos.Add(ex.Message, Severity.Error);
+            _errorNota = ex.Message;
         }
         finally
         {
             _emitiendo = false;
         }
     }
+
+    private bool CoincideVenta(VentaRecibidaDto v) =>
+        Coincide(_busquedaVenta, v.Numero, v.Cliente, v.Usuario, v.ENcf, v.FormasPago, $"Caja {v.NumeroCaja}");
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string?[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => t is not null && comparador.IndexOf(t, texto, opciones) >= 0);
+    }
+
+    private static string SinResultados(string? busqueda, string vacio) =>
+        string.IsNullOrWhiteSpace(busqueda) ? vacio : $"Nada coincide con \"{busqueda.Trim()}\".";
 
     private sealed class NotaEditable
     {

@@ -102,38 +102,37 @@
     <MudTabPanel Text="Órdenes de compra">
         <MudGrid>
             <MudItem xs="12" lg="7">
-                <MudSwitch T="bool" Value="_soloAbiertas" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes" />
-                <MudSimpleTable Dense="true" Hover="true">
-                    <thead><tr><th>Orden</th><th>Fecha</th><th>Suplidor</th><th>Estado</th><th style="text-align:right">Total esperado</th><th></th></tr></thead>
-                    <tbody>
-                        @if (_ordenes.Count == 0)
-                        {
-                            <tr><td colspan="6">No hay órdenes.</td></tr>
-                        }
-                        @foreach (var o in _ordenes)
-                        {
-                            <tr>
-                                <td>@o.Numero</td>
-                                <td>@o.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                                <td>@o.Suplidor</td>
-                                <td>@o.Estado</td>
-                                <td style="text-align:right">@o.TotalEsperado.ToString("N2")</td>
-                                <td>
-                                    @if (o.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
-                                    {
-                                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(o.Id)">Cancelar</MudButton>
-                                    }
-                                </td>
-                            </tr>
-                            <tr>
-                                <td></td>
-                                <td colspan="5" style="font-size:12px; color:#6B7280">
-                                    @string.Join(" · ", o.Lineas.Select(l => $"{l.Descripcion}: {l.Recibida:0.##}/{l.Cantidad:0.##}"))
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+                    <MudTextField @bind-Value="_busquedaOrden" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, suplidor o artículo"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+                    <MudSwitch T="bool" Value="_soloAbiertas" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes" />
+                </MudStack>
+                <MudTable T="OrdenCompraDto" Items="_ordenes" Filter="CoincideOrden" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+                    <HeaderContent><MudTh>Orden</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total esperado</MudTh><MudTh></MudTh></HeaderContent>
+                    <RowTemplate>
+                        <MudTd><b>@context.Numero</b></MudTd>
+                        <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd>@context.Suplidor</MudTd>
+                        <MudTd>@context.Estado</MudTd>
+                        <MudTd Style="text-align:right">@context.TotalEsperado.ToString("N2")</MudTd>
+                        <MudTd Style="text-align:right">
+                            @if (context.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(context.Id)">Cancelar</MudButton>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                    <ChildRowContent>
+                        <MudTr>
+                            <td></td>
+                            <td colspan="5" style="font-size:12px; color:#6B7280; padding-bottom: 6px;">
+                                @string.Join(" · ", context.Lineas.Select(l => $"{l.Descripcion}: {l.Recibida:0.##}/{l.Cantidad:0.##}"))
+                            </td>
+                        </MudTr>
+                    </ChildRowContent>
+                    <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaOrden, _soloAbiertas ? "No hay órdenes pendientes." : "No hay órdenes.")</MudText></NoRecordsContent>
+                    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+                </MudTable>
             </MudItem>
             <MudItem xs="12" lg="5">
                 <MudPaper Outlined="true" Class="pa-3">
@@ -155,25 +154,30 @@
     </MudTabPanel>
 
     <MudTabPanel Text="Recepciones">
-        <MudSimpleTable Dense="true" Hover="true">
-            <thead><tr><th>Recepción</th><th>Fecha</th><th>Suplidor</th><th>Orden</th><th>Comprobante</th><th>Condición</th><th style="text-align:right">Total</th><th style="text-align:right">Retenciones</th><th style="text-align:right">A pagar</th></tr></thead>
-            <tbody>
-                @foreach (var r in _recepciones)
-                {
-                    <tr>
-                        <td>@r.Numero</td>
-                        <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@r.Suplidor</td>
-                        <td>@(r.OrdenCompra ?? "—")</td>
-                        <td style="font-family:monospace">@(r.ENcf ?? r.Ncf ?? "—")</td>
-                        <td>@r.Condicion</td>
-                        <td style="text-align:right">@r.Total.ToString("N2")</td>
-                        <td style="text-align:right">@(r.Retenciones > 0 ? r.Retenciones.ToString("N2") : "—")</td>
-                        <td style="text-align:right"><b>@r.APagar.ToString("N2")</b></td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudTextField @bind-Value="_busquedaRecepcion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, suplidor, orden o NCF"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+        </MudStack>
+        <MudTable T="RecepcionDto" Items="_recepciones" Filter="r => Coincide(_busquedaRecepcion, r.Numero, r.Suplidor, r.OrdenCompra, r.Ncf, r.ENcf)"
+                  Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent>
+                <MudTh>Recepción</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Orden</MudTh><MudTh>Comprobante</MudTh><MudTh>Condición</MudTh>
+                <MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:right">Retenciones</MudTh><MudTh Style="text-align:right">A pagar</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Numero</b></MudTd>
+                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.Suplidor</MudTd>
+                <MudTd>@(context.OrdenCompra ?? "—")</MudTd>
+                <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
+                <MudTd>@context.Condicion</MudTd>
+                <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:right">@(context.Retenciones > 0 ? context.Retenciones.ToString("N2") : "—")</MudTd>
+                <MudTd Style="text-align:right"><b>@context.APagar.ToString("N2")</b></MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaRecepcion, "No hay recepciones.")</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
     </MudTabPanel>
 </MudTabs>
 
@@ -216,8 +220,9 @@
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private FormularioRecepcion _r = new();
     private FormularioOrden _o = new();
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
     private bool _soloAbiertas = true;
-    private string? _mensaje, _error;
+    private string? _mensaje, _error, _busquedaOrden, _busquedaRecepcion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -232,6 +237,26 @@
         _ordenes = await Servicio.ListarOrdenesAsync(_soloAbiertas, CancellationToken.None);
         _recepciones = await Servicio.ListarRecepcionesAsync(100, CancellationToken.None);
     }
+
+    private bool CoincideOrden(OrdenCompraDto o) =>
+        Coincide(_busquedaOrden, [o.Numero, o.Suplidor, o.Estado.ToString(), o.Notas, .. o.Lineas.Select(l => l.Descripcion), .. o.Lineas.Select(l => l.Codigo)]);
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string?[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => t is not null && comparador.IndexOf(t, texto, opciones) >= 0);
+    }
+
+    private static string SinResultados(string? busqueda, string vacio) =>
+        string.IsNullOrWhiteSpace(busqueda) ? vacio : $"Nada coincide con \"{busqueda.Trim()}\".";
 
     private async Task CambiarFiltroAsync(bool valor)
     {

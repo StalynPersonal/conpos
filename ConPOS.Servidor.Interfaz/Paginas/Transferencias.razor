@@ -59,62 +59,59 @@
     }
 </MudPaper>
 
-<MudPaper Outlined="true">
-    <MudSimpleTable Hover="true">
-        <thead><tr><th>N.º</th><th>Desde → hacia</th><th>Productos</th><th>Estado</th><th>Enviada</th><th></th></tr></thead>
-        <tbody>
-            @if (_transferencias.Count == 0)
+<MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número, almacén o código de producto"
+              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 400px;" />
+
+<MudTable T="TransferenciaDto" Items="_transferencias" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+    <HeaderContent><MudTh>N.º</MudTh><MudTh>Desde → hacia</MudTh><MudTh>Productos</MudTh><MudTh>Estado</MudTh><MudTh>Enviada</MudTh><MudTh></MudTh></HeaderContent>
+    <RowTemplate>
+        <MudTd><b>#@context.Numero</b></MudTd>
+        <MudTd>@context.Origen → @context.Destino</MudTd>
+        <MudTd>
+            @foreach (var l in context.Lineas)
             {
-                <tr><td colspan="6">No hay transferencias.</td></tr>
+                <div>
+                    @l.Codigo: @l.CantidadEnviada.ToString("#,0.####")
+                    @if (l.CantidadRecibida is not null && l.Diferencia != 0)
+                    {
+                        <span style="color: #B91C1C;"> (recibido @l.CantidadRecibida?.ToString("#,0.####"), diferencia @l.Diferencia.ToString("#,0.####"))</span>
+                    }
+                </div>
             }
-            @foreach (var t in _transferencias)
+        </MudTd>
+        <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTransferencia.EnTransito ? Color.Info : context.Estado == EstadoTransferencia.Recibida ? Color.Success : Color.Default)">@Nombre(context.Estado)</MudChip></MudTd>
+        <MudTd Style="white-space: nowrap;">@context.EnviadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd>
+            @if (context.Estado == EstadoTransferencia.EnTransito)
             {
-                <tr>
-                    <td><b>#@t.Numero</b></td>
-                    <td>@t.Origen → @t.Destino</td>
-                    <td>
+                var t = context;
+                @if (_recibiendo == t.Id)
+                {
+                    <MudStack Spacing="1">
                         @foreach (var l in t.Lineas)
                         {
-                            <div>
-                                @l.Codigo: @l.CantidadEnviada.ToString("#,0.####")
-                                @if (l.CantidadRecibida is not null && l.Diferencia != 0)
-                                {
-                                    <span style="color: #B91C1C;"> (recibido @l.CantidadRecibida?.ToString("#,0.####"), diferencia @l.Diferencia.ToString("#,0.####"))</span>
-                                }
-                            </div>
+                            <MudNumericField T="decimal" Label="@($"{l.Codigo} recibido")" Value="_recibido.GetValueOrDefault(l.ProductoId, l.CantidadEnviada)"
+                                             ValueChanged="v => _recibido[l.ProductoId] = v" Variant="Variant.Text" Min="0" Max="l.CantidadEnviada" />
                         }
-                    </td>
-                    <td><MudChip T="string" Size="Size.Small" Color="@(t.Estado == EstadoTransferencia.EnTransito ? Color.Info : t.Estado == EstadoTransferencia.Recibida ? Color.Success : Color.Default)">@Nombre(t.Estado)</MudChip></td>
-                    <td>@t.EnviadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>
-                        @if (t.Estado == EstadoTransferencia.EnTransito)
-                        {
-                            @if (_recibiendo == t.Id)
-                            {
-                                <MudStack Spacing="1">
-                                    @foreach (var l in t.Lineas)
-                                    {
-                                        <MudNumericField T="decimal" Label="@($"{l.Codigo} recibido")" Value="_recibido.GetValueOrDefault(l.ProductoId, l.CantidadEnviada)"
-                                                         ValueChanged="v => _recibido[l.ProductoId] = v" Variant="Variant.Text" Min="0" Max="l.CantidadEnviada" />
-                                    }
-                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => RecibirAsync(t.Id)">Confirmar recepción</MudButton>
-                                </MudStack>
-                            }
-                            else
-                            {
-                                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => { _recibiendo = t.Id; _recibido = []; }">Recibir</MudButton>
-                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(t.Id)">Anular</MudButton>
-                            }
-                        }
-                    </td>
-                </tr>
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => RecibirAsync(t.Id)">Confirmar recepción</MudButton>
+                    </MudStack>
+                }
+                else
+                {
+                    <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => { _recibiendo = t.Id; _recibido = []; }">Recibir</MudButton>
+                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(t.Id)">Anular</MudButton>
+                }
             }
-        </tbody>
-    </MudSimpleTable>
-</MudPaper>
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay transferencias." : $"Ninguna transferencia coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
 
 @code {
     private sealed record Linea(ProductoResumenDto Producto, decimal Cantidad);
+
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
 
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private IReadOnlyList<TransferenciaDto> _transferencias = [];
@@ -124,7 +121,7 @@
     private readonly List<Linea> _lineas = [];
     private Guid? _recibiendo;
     private Dictionary<Guid, decimal> _recibido = [];
-    private string? _error, _ok;
+    private string? _error, _ok, _busqueda;
 
     protected override async Task OnInitializedAsync()
     {
@@ -135,6 +132,21 @@
     }
 
     private async Task CargarAsync() => _transferencias = await ServicioTransferencias.ListarAsync(CancellationToken.None);
+
+    /// <summary>Busca en el número, los almacenes, el estado y los códigos de los productos, sin distinguir mayúsculas ni tildes.</summary>
+    private bool Coincide(TransferenciaDto t)
+    {
+        var texto = _busqueda?.Trim().TrimStart('#');
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return new[] { t.Numero.ToString(), t.Origen, t.Destino, Nombre(t.Estado) }.Concat(t.Lineas.Select(l => l.Codigo))
+            .Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
+    }
 
     private void AgregarLinea()
     {

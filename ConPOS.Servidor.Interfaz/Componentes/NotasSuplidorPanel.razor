@@ -4,27 +4,59 @@
 @inject IInventarioService Inventario
 @inject ISnackbar Avisos
 
-<MudGrid>
-    <MudItem xs="12" lg="5">
-        <MudPaper Outlined="true" Class="pa-3">
-            <MudText Typo="Typo.h6" Class="mb-2">Registrar nota del suplidor</MudText>
-            <MudText Typo="Typo.body2" Class="mb-2">
-                La nota de crédito rebaja lo que se le debe (primero la factura que modifica). Si devuelve mercancía, agréguela: sale del inventario.
-                La nota de débito crea una cuenta por pagar nueva. Las dos van al 606.
-            </MudText>
-            <MudStack Spacing="2">
-                <MudRadioGroup T="TipoNotaSuplidor" @bind-Value="_f.Tipo">
-                    <MudRadio Value="TipoNotaSuplidor.NotaCredito" Color="Color.Primary">Nota de crédito</MudRadio>
-                    <MudRadio Value="TipoNotaSuplidor.NotaDebito" Color="Color.Primary">Nota de débito</MudRadio>
-                </MudRadioGroup>
-                <MudSelect T="Guid?" @bind-Value="_f.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
-                    @foreach (var s in Suplidores.Where(s => s.Activo))
-                    {
-                        <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre · debe @s.Saldo.ToString("N2")</MudSelectItem>
-                    }
-                </MudSelect>
+<MudText Typo="Typo.body2" Class="mb-2">
+    La nota de crédito rebaja lo que se le debe al suplidor (primero la factura que modifica); si devuelve mercancía, sale del inventario.
+    La nota de débito crea una cuenta por pagar nueva. Las dos van al 606.
+</MudText>
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, suplidor, NCF o motivo"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nueva">Registrar nota del suplidor</MudButton>
+</MudStack>
+<MudTable T="NotaSuplidorDto" Items="_notas" Filter="n => Coincide(_busqueda, n.Numero, n.Suplidor, n.Ncf, n.NcfModificado, n.Motivo)"
+          Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+    <HeaderContent>
+        <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>NCF</MudTh><MudTh>Modifica</MudTh><MudTh>Motivo</MudTh><MudTh Style="text-align:right">Total</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><b>@context.Numero</b>@(context.LineasDevueltas > 0 ? $" · devolvió {context.LineasDevueltas} producto(s)" : "")</MudTd>
+        <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+        <MudTd>@context.Suplidor</MudTd>
+        <MudTd Style="font-family:monospace">@context.Ncf</MudTd>
+        <MudTd Style="font-family:monospace">@context.NcfModificado</MudTd>
+        <MudTd>@context.Motivo</MudTd>
+        <MudTd Style="@($"text-align:right; color:{(context.Tipo == TipoNotaSuplidor.NotaCredito ? "#15803D" : "#B91C1C")}")">
+            @(context.Tipo == TipoNotaSuplidor.NotaCredito ? "−" : "+")@context.Total.ToString("N2")
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay notas de suplidores." : $"Nada coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+
+<MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Registrar nota del suplidor</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorDialogo is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorDialogo</MudAlert>
+        }
+        <MudStack Spacing="2" Class="pb-2">
+            <MudRadioGroup T="TipoNotaSuplidor" @bind-Value="_f.Tipo">
+                <MudRadio Value="TipoNotaSuplidor.NotaCredito" Color="Color.Primary">Nota de crédito</MudRadio>
+                <MudRadio Value="TipoNotaSuplidor.NotaDebito" Color="Color.Primary">Nota de débito</MudRadio>
+            </MudRadioGroup>
+            <MudSelect T="Guid?" @bind-Value="_f.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
+                @foreach (var s in Suplidores.Where(s => s.Activo))
+                {
+                    <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre · debe @s.Saldo.ToString("N2")</MudSelectItem>
+                }
+            </MudSelect>
+            <MudStack Row="true" Spacing="2">
                 <MudTextField @bind-Value="_f.Ncf" Label="NCF de la nota (B04/E34 o B03/E33)" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_f.NcfModificado" Label="NCF de la factura que modifica" Variant="Variant.Outlined" />
+            </MudStack>
+            <MudStack Row="true" Spacing="2">
                 <MudDatePicker @bind-Date="_f.Fecha" Label="Fecha del comprobante" Variant="Variant.Outlined" />
                 <MudSelect T="int" @bind-Value="_f.TipoBienServicio" Label="Tipo de bien o servicio (606)" Variant="Variant.Outlined">
                     @foreach (var (codigo, nombre) in TiposBienServicio.Nombres)
@@ -32,63 +64,43 @@
                         <MudSelectItem T="int" Value="@codigo">@codigo.ToString("00") · @nombre</MudSelectItem>
                     }
                 </MudSelect>
-                @if (_f.Tipo == TipoNotaSuplidor.NotaCredito)
-                {
-                    <MudText Typo="Typo.subtitle2">Mercancía devuelta (opcional)</MudText>
-                    <MudSelect T="Guid?" @bind-Value="_f.AlmacenId" Label="Sale del almacén" Variant="Variant.Outlined" Clearable="true">
-                        @foreach (var a in _almacenes)
-                        {
-                            <MudSelectItem T="Guid?" Value="@a.Id">@a.Sucursal · @a.Nombre</MudSelectItem>
-                        }
-                    </MudSelect>
-                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                        <SelectorProducto @bind-Valor="_producto" Etiqueta="Producto" />
-                        <MudNumericField T="decimal" @bind-Value="_cantidad" Label="Cant." Variant="Variant.Outlined" Min="0" Style="max-width:90px" />
-                        <MudNumericField T="decimal" @bind-Value="_costo" Label="Costo c/u" Variant="Variant.Outlined" Min="0" Format="N2" Style="max-width:120px" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Add" aria-label="Agregar" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0" />
-                    </MudStack>
-                    @foreach (var l in _lineas)
+            </MudStack>
+            @if (_f.Tipo == TipoNotaSuplidor.NotaCredito)
+            {
+                <MudText Typo="Typo.subtitle2">Mercancía devuelta (opcional)</MudText>
+                <MudSelect T="Guid?" @bind-Value="_f.AlmacenId" Label="Sale del almacén" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var a in _almacenes)
                     {
-                        <MudText Typo="Typo.body2">
-                            @l.Producto · @l.Cantidad.ToString("0.##") x @l.Costo.ToString("N2") = @((l.Cantidad * l.Costo).ToString("N2"))
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" />
-                        </MudText>
+                        <MudSelectItem T="Guid?" Value="@a.Id">@a.Sucursal · @a.Nombre</MudSelectItem>
                     }
+                </MudSelect>
+                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                    <SelectorProducto @bind-Valor="_producto" Etiqueta="Producto" />
+                    <MudNumericField T="decimal" @bind-Value="_cantidad" Label="Cant." Variant="Variant.Outlined" Min="0" Style="max-width:90px" />
+                    <MudNumericField T="decimal" @bind-Value="_costo" Label="Costo c/u" Variant="Variant.Outlined" Min="0" Format="N2" Style="max-width:120px" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Add" title="Agregar" aria-label="Agregar" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0" />
+                </MudStack>
+                @foreach (var l in _lineas)
+                {
+                    <MudText Typo="Typo.body2">
+                        @l.Producto · @l.Cantidad.ToString("0.##") x @l.Costo.ToString("N2") = @((l.Cantidad * l.Costo).ToString("N2"))
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Quitar" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" />
+                    </MudText>
                 }
+            }
+            <MudStack Row="true" Spacing="2">
                 <MudNumericField T="decimal" @bind-Value="_f.Subtotal" Label="Subtotal sin ITBIS" Variant="Variant.Outlined" Format="N2" Min="0"
                                  HelperText="@(_lineas.Count > 0 ? $"En 0 se toma lo devuelto: {_lineas.Sum(l => l.Cantidad * l.Costo):N2}" : null)" />
                 <MudNumericField T="decimal" @bind-Value="_f.Itbis" Label="ITBIS" Variant="Variant.Outlined" Format="N2" Min="0" />
-                <MudTextField @bind-Value="_f.Motivo" Label="Motivo" Variant="Variant.Outlined" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarAsync" Disabled="_f.SuplidorId is null || _guardando">Registrar nota</MudButton>
             </MudStack>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="12" lg="7">
-        <MudSimpleTable Dense="true" Hover="true">
-            <thead><tr><th>Nota</th><th>Fecha</th><th>Suplidor</th><th>NCF</th><th>Modifica</th><th>Motivo</th><th style="text-align:right">Total</th></tr></thead>
-            <tbody>
-                @if (_notas.Count == 0)
-                {
-                    <tr><td colspan="7">No hay notas de suplidores.</td></tr>
-                }
-                @foreach (var n in _notas)
-                {
-                    <tr>
-                        <td><b>@n.Numero</b>@(n.LineasDevueltas > 0 ? $" · devolvió {n.LineasDevueltas} producto(s)" : "")</td>
-                        <td>@n.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                        <td>@n.Suplidor</td>
-                        <td style="font-family:monospace">@n.Ncf</td>
-                        <td style="font-family:monospace">@n.NcfModificado</td>
-                        <td>@n.Motivo</td>
-                        <td style="text-align:right; color:@(n.Tipo == TipoNotaSuplidor.NotaCredito ? "#15803D" : "#B91C1C")">
-                            @(n.Tipo == TipoNotaSuplidor.NotaCredito ? "−" : "+")@n.Total.ToString("N2")
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-    </MudItem>
-</MudGrid>
+            <MudTextField @bind-Value="_f.Motivo" Label="Motivo" Variant="Variant.Outlined" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarAsync" Disabled="_f.SuplidorId is null || _guardando">Registrar nota</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     [Parameter] public IReadOnlyList<SuplidorDto> Suplidores { get; set; } = [];
@@ -96,19 +108,35 @@
     /// <summary>Después de registrar: la página recarga las cuentas por pagar.</summary>
     [Parameter] public EventCallback AlRegistrar { get; set; }
 
-    private readonly Formulario _f = new();
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+
+    // Medium: la fila de mercancía devuelta (buscador de producto, cantidad y costo) no cabe en Small.
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+
+    private Formulario _f = new();
     private readonly List<Linea> _lineas = [];
     private IReadOnlyList<NotaSuplidorDto> _notas = [];
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private ProductoResumenDto? _producto;
     private decimal _cantidad = 1, _costo;
-    private bool _guardando;
+    private bool _guardando, _dialogoVisible;
+    private string? _busqueda, _errorDialogo;
 
     protected override async Task OnInitializedAsync()
     {
         _almacenes = await Inventario.ListarAlmacenesAsync(CancellationToken.None);
-        _f.AlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id;
         _notas = await Servicio.ListarNotasSuplidorAsync(null, 100, CancellationToken.None);
+    }
+
+    private void Nueva()
+    {
+        _f = new Formulario { AlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id };
+        _lineas.Clear();
+        _producto = null;
+        _cantidad = 1;
+        _costo = 0;
+        _errorDialogo = null;
+        _dialogoVisible = true;
     }
 
     private void AgregarLinea()
@@ -123,6 +151,7 @@
     private async Task RegistrarAsync()
     {
         _guardando = true;
+        _errorDialogo = null;
         try
         {
             var lineas = _f.Tipo == TipoNotaSuplidor.NotaCredito
@@ -133,20 +162,33 @@
                 DateOnly.FromDateTime(_f.Fecha ?? DateTime.Today), _f.TipoBienServicio, _f.Subtotal, _f.Itbis, _f.Motivo ?? string.Empty,
                 lineas.Count > 0 ? _f.AlmacenId : null, lineas), CancellationToken.None);
             Avisos.Add($"Nota {nota.Numero} registrada por RD$ {nota.Total:N2}.", Severity.Success);
-            _f.Ncf = _f.NcfModificado = _f.Motivo = null;
-            _f.Subtotal = _f.Itbis = 0;
+            _dialogoVisible = false;
             _lineas.Clear();
             _notas = await Servicio.ListarNotasSuplidorAsync(null, 100, CancellationToken.None);
             await AlRegistrar.InvokeAsync();
         }
         catch (DominioException ex)
         {
-            Avisos.Add(ex.Message, Severity.Error);
+            _errorDialogo = ex.Message;
         }
         finally
         {
             _guardando = false;
         }
+    }
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string?[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => t is not null && comparador.IndexOf(t, texto, opciones) >= 0);
     }
 
     private sealed record Linea(Guid ProductoId, string Producto, decimal Cantidad, decimal Costo);

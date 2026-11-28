@@ -4,6 +4,7 @@
 @using ConPOS.Comun.Dominio.Fiscal
 @inject IClienteService Servicio
 @inject ICatalogoService Catalogo
+@inject ISnackbar Avisos
 
 <PageTitle>Clientes · ConPOS</PageTitle>
 
@@ -13,126 +14,129 @@
     consolida aquí con las ventas a crédito, los abonos y las devoluciones de todas las cajas.
 </MudText>
 
-<MudGrid>
-    <MudItem xs="12" lg="7">
-        <MudPaper Outlined="true" Class="pa-3">
-            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar (nombre o RNC/cédula)" Variant="Variant.Outlined"
-                          Immediate="true" DebounceInterval="300" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-2" />
-            <MudSimpleTable Hover="true" Dense="true">
-                <thead><tr><th>Cliente</th><th>RNC/Cédula</th><th>Comprobante</th><th style="text-align:right">Límite</th><th style="text-align:right">Saldo</th><th style="text-align:right">Disponible</th><th></th></tr></thead>
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Immediate="true" DebounceInterval="250" Clearable="true"
+                  Placeholder="Buscar por nombre o RNC/cédula" Variant="Variant.Outlined" Margin="Margin.Dense"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo cliente</MudButton>
+</MudStack>
+
+<MudTable T="ClienteDto" Items="_clientes" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+    <HeaderContent>
+        <MudTh>Cliente</MudTh><MudTh>RNC/Cédula</MudTh><MudTh>Comprobante</MudTh><MudTh Style="text-align:right">Límite</MudTh>
+        <MudTh Style="text-align:right">Saldo</MudTh><MudTh Style="text-align:right">Disponible</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><b>@context.Nombre</b></MudTd>
+        <MudTd>@(context.Documento ?? "—")</MudTd>
+        <MudTd>@TiposComprobante.Codigo(context.TipoComprobante)</MudTd>
+        <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.LimiteCredito.ToString("N2") : "—")</MudTd>
+        <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
+        <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.Disponible.ToString("N2") : "—")</MudTd>
+        <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+        <MudTd Style="text-align: right; white-space: nowrap;">
+            <MudTooltip Text="Estado de cuenta">
+                <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Size="Size.Small" aria-label="Estado de cuenta" OnClick="() => EstadoCuentaAsync(context.Id)" />
+            </MudTooltip>
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay clientes." : $"Ningún cliente coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+
+@if (_estado is { } e)
+{
+    <MudPaper Outlined="true" Class="pa-3 mt-3">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">Estado de cuenta · @e.Cliente.Nombre</MudText>
+            <MudSpacer />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Cerrar" aria-label="Cerrar" OnClick="() => _estado = null" />
+        </MudStack>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            Por vencer: @e.Antiguedad.PorVencer.ToString("N2") · 1-30: @e.Antiguedad.De1a30.ToString("N2") · 31-60: @e.Antiguedad.De31a60.ToString("N2")
+            · 61-90: @e.Antiguedad.De61a90.ToString("N2") · +90: @e.Antiguedad.MasDe90.ToString("N2") · <b>Total: @e.Antiguedad.Total.ToString("N2")</b>
+            @if (e.Cliente.SaldoAFavor > 0)
+            {
+                <span> · Saldo a favor: @e.Cliente.SaldoAFavor.ToString("N2")</span>
+            }
+        </MudText>
+        <MudSimpleTable Dense="true">
+            <thead><tr><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th>Atraso</th></tr></thead>
+            <tbody>
+                @foreach (var c in e.Pendientes)
+                {
+                    <tr>
+                        <td>@c.NumeroVenta</td>
+                        <td style="font-family: monospace;">@c.ENcf</td>
+                        <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td>@c.Vencimiento.ToString("dd/MM/yyyy")</td>
+                        <td style="text-align:right">@c.Monto.ToString("N2")</td>
+                        <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
+                        <td style="color:@(c.DiasVencida > 0 ? "#B91C1C" : "inherit")">@(c.DiasVencida > 0 ? $"{c.DiasVencida} días" : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        @if (e.Abonos.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-3">Abonos recientes</MudText>
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>Recibo</th><th>Fecha</th><th>Forma</th><th style="text-align:right">Monto</th><th>Cajero</th></tr></thead>
                 <tbody>
-                    @if (_clientes.Count == 0)
+                    @foreach (var a in e.Abonos)
                     {
-                        <tr><td colspan="7">No hay clientes.</td></tr>
-                    }
-                    @foreach (var c in _clientes)
-                    {
-                        <tr>
-                            <td><b>@c.Nombre</b> @(c.Activo ? "" : "(inactivo)")</td>
-                            <td>@(c.Documento ?? "—")</td>
-                            <td>@TiposComprobante.Codigo(c.TipoComprobante)</td>
-                            <td style="text-align:right">@(c.CreditoHabilitado ? c.LimiteCredito.ToString("N2") : "—")</td>
-                            <td style="text-align:right">@c.Saldo.ToString("N2")</td>
-                            <td style="text-align:right">@(c.CreditoHabilitado ? c.Disponible.ToString("N2") : "—")</td>
-                            <td>
-                                <MudButton Size="Size.Small" OnClick="() => Editar(c)">Editar</MudButton>
-                                <MudButton Size="Size.Small" OnClick="() => EstadoCuentaAsync(c.Id)">Estado de cuenta</MudButton>
-                            </td>
-                        </tr>
+                        <tr><td>@a.Numero</td><td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@a.Metodo</td><td style="text-align:right">@a.Monto.ToString("N2")</td><td>@a.Usuario</td></tr>
                     }
                 </tbody>
             </MudSimpleTable>
-        </MudPaper>
-
-        @if (_estado is { } e)
-        {
-            <MudPaper Outlined="true" Class="pa-3 mt-3">
-                <MudText Typo="Typo.h6">Estado de cuenta · @e.Cliente.Nombre</MudText>
-                <MudText Typo="Typo.body2" Class="mb-2">
-                    Por vencer: @e.Antiguedad.PorVencer.ToString("N2") · 1-30: @e.Antiguedad.De1a30.ToString("N2") · 31-60: @e.Antiguedad.De31a60.ToString("N2")
-                    · 61-90: @e.Antiguedad.De61a90.ToString("N2") · +90: @e.Antiguedad.MasDe90.ToString("N2") · <b>Total: @e.Antiguedad.Total.ToString("N2")</b>
-                    @if (e.Cliente.SaldoAFavor > 0)
-                    {
-                        <span> · Saldo a favor: @e.Cliente.SaldoAFavor.ToString("N2")</span>
-                    }
-                </MudText>
-                <MudSimpleTable Dense="true">
-                    <thead><tr><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th>Atraso</th></tr></thead>
-                    <tbody>
-                        @foreach (var c in e.Pendientes)
-                        {
-                            <tr>
-                                <td>@c.NumeroVenta</td>
-                                <td style="font-family: monospace;">@c.ENcf</td>
-                                <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                                <td>@c.Vencimiento.ToString("dd/MM/yyyy")</td>
-                                <td style="text-align:right">@c.Monto.ToString("N2")</td>
-                                <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
-                                <td style="color:@(c.DiasVencida > 0 ? "#B91C1C" : "inherit")">@(c.DiasVencida > 0 ? $"{c.DiasVencida} días" : "—")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-                @if (e.Abonos.Count > 0)
-                {
-                    <MudText Typo="Typo.subtitle2" Class="mt-3">Abonos recientes</MudText>
-                    <MudSimpleTable Dense="true">
-                        <thead><tr><th>Recibo</th><th>Fecha</th><th>Forma</th><th style="text-align:right">Monto</th><th>Cajero</th></tr></thead>
-                        <tbody>
-                            @foreach (var a in e.Abonos)
-                            {
-                                <tr><td>@a.Numero</td><td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@a.Metodo</td><td style="text-align:right">@a.Monto.ToString("N2")</td><td>@a.Usuario</td></tr>
-                            }
-                        </tbody>
-                    </MudSimpleTable>
-                }
-            </MudPaper>
         }
-    </MudItem>
+    </MudPaper>
+}
 
-    <MudItem xs="12" lg="5">
-        <MudPaper Outlined="true" Class="pa-4">
-            <MudText Typo="Typo.h6" Class="mb-3">@(_editandoId is null ? "Nuevo cliente" : "Editar cliente")</MudText>
-            @if (_error is not null)
-            {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
-            }
-            <MudStack Spacing="2">
-                <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
-                <MudSelect T="TipoComprobanteFiscal" @bind-Value="_f.Tipo" Label="Comprobante que se le emite" Variant="Variant.Outlined">
-                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Consumo">E32 · Consumo</MudSelectItem>
-                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.CreditoFiscal">E31 · Crédito fiscal</MudSelectItem>
-                    <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Gubernamental">E45 · Gubernamental</MudSelectItem>
-                </MudSelect>
-                <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
-                <MudSelect T="Guid?" @bind-Value="_f.ListaPrecioId" Label="Lista de precios" Variant="Variant.Outlined" Clearable="true">
-                    @foreach (var l in _listas)
-                    {
-                        <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudSwitch T="bool" @bind-Value="_f.Activo" Color="Color.Primary" Label="Activo" />
-                <MudDivider />
-                <MudSwitch T="bool" @bind-Value="_f.Credito" Color="Color.Primary" Label="Crédito habilitado" />
-                @if (_f.Credito)
+<MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">@(_editandoId is null ? "Nuevo cliente" : "Editar cliente")</MudText></TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_error</MudAlert>
+        }
+        <MudStack Spacing="2" Class="pb-2">
+            <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" AutoFocus="true" />
+            <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
+            <MudSelect T="TipoComprobanteFiscal" @bind-Value="_f.Tipo" Label="Comprobante que se le emite" Variant="Variant.Outlined">
+                <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Consumo">E32 · Consumo</MudSelectItem>
+                <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.CreditoFiscal">E31 · Crédito fiscal</MudSelectItem>
+                <MudSelectItem T="TipoComprobanteFiscal" Value="TipoComprobanteFiscal.Gubernamental">E45 · Gubernamental</MudSelectItem>
+            </MudSelect>
+            <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
+            <MudSelect T="Guid?" @bind-Value="_f.ListaPrecioId" Label="Lista de precios" Variant="Variant.Outlined" Clearable="true">
+                @foreach (var l in _listas)
                 {
-                    <MudNumericField T="decimal" @bind-Value="_f.Limite" Label="Límite de crédito" Variant="Variant.Outlined" Format="N2" Min="0" />
-                    <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo (días)" Variant="Variant.Outlined" Min="0" Max="365" />
+                    <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
                 }
-                <MudStack Row="true" Spacing="2">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">Guardar</MudButton>
-                    @if (_editandoId is not null)
-                    {
-                        <MudButton OnClick="Nuevo">Cancelar</MudButton>
-                    }
-                </MudStack>
-            </MudStack>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+            </MudSelect>
+            <MudDivider />
+            <MudSwitch T="bool" @bind-Value="_f.Credito" Color="Color.Primary" Label="Crédito habilitado" />
+            @if (_f.Credito)
+            {
+                <MudNumericField T="decimal" @bind-Value="_f.Limite" Label="Límite de crédito" Variant="Variant.Outlined" Format="N2" Min="0" />
+                <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo (días)" Variant="Variant.Outlined" Min="0" Max="365" />
+            }
+            @if (_editandoId is not null)
+            {
+                <MudText Typo="Typo.caption">El estado se cambia con el interruptor de la lista. Los cambios llegan a las cajas en la próxima sincronización.</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(_editandoId is null ? "Crear" : "Guardar cambios")</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     private sealed class Formulario
@@ -150,23 +154,68 @@
         public int Dias { get; set; } = 30;
     }
 
+    /// <summary>Lo más que devuelve el servicio de una vez.</summary>
+    private const int Maximo = 1000;
+
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+
     private IReadOnlyList<ClienteDto> _clientes = [];
     private IReadOnlyList<ListaPrecioDto> _listas = [];
     private EstadoCuentaDto? _estado;
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
+    private bool _dialogoVisible;
+
+    /// <summary>Si la primera carga llegó al máximo, hay más clientes de los que se tienen en memoria y la búsqueda va al servidor.</summary>
+    private bool _hayMas;
 
     protected override async Task OnInitializedAsync()
     {
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
-        await BuscarAsync(null);
+        await CargarAsync();
+        _hayMas = _clientes.Count >= Maximo;
     }
+
+    private async Task CargarAsync() =>
+        _clientes = await Servicio.ListarAsync(_hayMas ? _busqueda : null, Maximo, CancellationToken.None);
 
     private async Task BuscarAsync(string? texto)
     {
         _busqueda = texto;
-        _clientes = await Servicio.ListarAsync(texto, 300, CancellationToken.None);
+        if (_hayMas)
+        {
+            await CargarAsync();
+        }
+    }
+
+    /// <summary>Por nombre o documento, sin distinguir mayúsculas ni tildes; en el documento se ignoran guiones y espacios.</summary>
+    private bool Coincide(ClienteDto c)
+    {
+        var texto = _busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        if (comparador.IndexOf(c.Nombre, texto, opciones) >= 0 || (c.Documento is { } d && d.Contains(texto, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var digitos = new string(texto.Where(char.IsAsciiDigit).ToArray());
+        return digitos.Length > 0 && c.Documento is { } doc && new string(doc.Where(char.IsAsciiDigit).ToArray()).Contains(digitos);
+    }
+
+    private void Nuevo()
+    {
+        _editandoId = null;
+        _f = new Formulario();
+        _error = null;
+        _dialogoVisible = true;
     }
 
     private void Editar(ClienteDto c)
@@ -178,13 +227,7 @@
             Nombre = c.Nombre, Documento = c.Documento, Tipo = c.TipoComprobante, Telefono = c.Telefono, Correo = c.Correo, Direccion = c.Direccion,
             ListaPrecioId = c.ListaPrecioId, Activo = c.Activo, Credito = c.CreditoHabilitado, Limite = c.LimiteCredito, Dias = c.DiasCredito,
         };
-    }
-
-    private void Nuevo()
-    {
-        _editandoId = null;
-        _f = new Formulario();
-        _error = null;
+        _dialogoVisible = true;
     }
 
     private async Task EstadoCuentaAsync(Guid id) => _estado = await Servicio.ObtenerEstadoCuentaAsync(id, CancellationToken.None);
@@ -205,12 +248,35 @@
                 await Servicio.CrearAsync(dto, CancellationToken.None);
             }
 
-            Nuevo();
-            await BuscarAsync(_busqueda);
+            Avisos.Add($"{dto.Nombre.Trim()} {(_editandoId is null ? "creado" : "guardado")}. Las cajas lo reciben al sincronizar.", Severity.Success);
+            _dialogoVisible = false;
+            await CargarAsync();
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _error = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
         }
         catch (DominioException ex)
         {
             _error = ex.Message;
         }
+    }
+
+    /// <summary>El servicio no tiene un método solo para el estado: se guarda el cliente completo con el estado invertido.</summary>
+    private async Task CambiarEstadoAsync(ClienteDto c)
+    {
+        var activar = !c.Activo;
+        try
+        {
+            await Servicio.ActualizarAsync(c.Id, new GuardarClienteDto(c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, c.TipoComprobante,
+                c.ListaPrecioId, activar, c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito), CancellationToken.None);
+            Avisos.Add($"{c.Nombre} quedó {(activar ? "activo" : "inactivo")}. Las cajas lo reciben al sincronizar.", activar ? Severity.Success : Severity.Warning);
+        }
+        catch (Exception ex) when (ex is DominioException or FluentValidation.ValidationException)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
     }
 }

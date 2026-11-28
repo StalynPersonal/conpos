@@ -3,6 +3,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IInventarioService ServicioInventario
 @inject ITerminalService Terminales
+@inject ISnackbar Avisos
 
 <PageTitle>Inventario · ConPOS</PageTitle>
 
@@ -34,82 +35,79 @@
 <MudTabs Outlined="true" Rounded="true" Class="pa-2">
     <MudTabPanel Text="Existencias">
         <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="my-3">
-            <MudTextField @bind-Value="_texto" Label="Producto" Variant="Variant.Outlined" Style="min-width: 260px;" OnKeyUp="AlPresionarTecla" Immediate="true" />
-            <MudSelect T="Guid?" @bind-Value="_almacenId" Label="Almacén" Variant="Variant.Outlined" Clearable="true" Style="min-width: 200px;">
+            <MudTextField T="string" Value="_texto" ValueChanged="CambiarTextoAsync" Immediate="true" DebounceInterval="300" Clearable="true"
+                          Placeholder="Buscar por nombre o código del producto" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="min-width: 320px;" />
+            <MudSelect T="Guid?" Value="_almacenId" ValueChanged="CambiarAlmacenAsync" Label="Almacén" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Clearable="true" Style="min-width: 200px; max-width: 260px;">
                 @foreach (var al in _almacenes)
                 {
                     <MudSelectItem T="Guid?" Value="@al.Id">@al.Nombre</MudSelectItem>
                 }
             </MudSelect>
-            <MudCheckBox T="bool" @bind-Value="_soloBajoMinimo" Label="Bajo mínimo" />
-            <MudCheckBox T="bool" @bind-Value="_soloNegativas" Label="Negativas" />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => BuscarAsync(1)">Buscar</MudButton>
+            <MudCheckBox T="bool" Value="_soloBajoMinimo" ValueChanged="CambiarBajoMinimoAsync" Label="Bajo mínimo" Dense="true" />
+            <MudCheckBox T="bool" Value="_soloNegativas" ValueChanged="CambiarNegativasAsync" Label="Negativas" Dense="true" />
         </MudStack>
 
-        <MudSimpleTable Hover="true" Dense="true">
-            <thead>
-                <tr><th>Producto</th><th>Almacén</th><th style="text-align:right">Existencia</th><th style="text-align:right">Mínimo</th><th style="text-align:right">Costo prom.</th><th style="text-align:right">Valor</th><th>Estado</th><th></th></tr>
-            </thead>
-            <tbody>
-                @if (_pagina is { Total: 0 })
-                {
-                    <tr><td colspan="8">Sin existencias que coincidan. Los productos aparecen aquí con su primer movimiento.</td></tr>
-                }
-                @foreach (var e in _pagina?.Elementos ?? [])
-                {
-                    <tr style="@(e.ProductoId == _kardexProducto?.ProductoId && e.AlmacenId == _kardexProducto?.AlmacenId ? "background: #E8EEF9;" : "")">
-                        <td><b>@e.Producto</b><br /><span style="font-family: monospace; font-size: 12px; color: #4B5563;">@e.Codigo · @e.Unidad</span></td>
-                        <td>@e.Almacen</td>
-                        <td style="text-align:right; font-weight: 500; color: @(e.Negativa ? "#B91C1C" : "inherit");">@e.Cantidad.ToString("#,0.####")</td>
-                        <td style="text-align:right">@e.StockMinimo.ToString("#,0.####")</td>
-                        <td style="text-align:right">@e.CostoPromedio.ToString("N2")</td>
-                        <td style="text-align:right">@e.Valor.ToString("N2")</td>
-                        <td>
-                            @if (e.Negativa)
-                            {
-                                <MudChip T="string" Size="Size.Small" Color="Color.Error">Negativa</MudChip>
-                            }
-                            else if (e.BajoMinimo)
-                            {
-                                <MudChip T="string" Size="Size.Small" Color="Color.Warning">Bajo mínimo</MudChip>
-                            }
-                            else
-                            {
-                                <MudChip T="string" Size="Size.Small" Color="Color.Success">Normal</MudChip>
-                            }
-                        </td>
-                        <td><MudButton Size="Size.Small" OnClick="() => VerKardexAsync(e)">Kárdex</MudButton></td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-        @if (_pagina is { TotalPaginas: > 1 })
-        {
-            <MudPagination Class="mt-3" Count="_pagina.TotalPaginas" Selected="_pagina.Pagina" SelectedChanged="BuscarAsync" />
-        }
+        <MudTable T="ExistenciaDto" @ref="_tabla" ServerData="CargarExistenciasAsync" Dense="true" Hover="true" Outlined="true" RowsPerPage="25"
+                  RowStyleFunc="EstiloFila">
+            <HeaderContent>
+                <MudTh>Producto</MudTh><MudTh>Almacén</MudTh><MudTh Style="text-align: right;">Existencia</MudTh><MudTh Style="text-align: right;">Mínimo</MudTh>
+                <MudTh Style="text-align: right;">Costo prom.</MudTh><MudTh Style="text-align: right;">Valor</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Producto</b><br /><span style="font-family: monospace; font-size: 12px; color: #4B5563;">@context.Codigo · @context.Unidad</span></MudTd>
+                <MudTd>@context.Almacen</MudTd>
+                <MudTd Style="@($"text-align: right; font-weight: 500; color: {(context.Negativa ? "#B91C1C" : "inherit")};")">@context.Cantidad.ToString("#,0.####")</MudTd>
+                <MudTd Style="text-align: right;">@context.StockMinimo.ToString("#,0.####")</MudTd>
+                <MudTd Style="text-align: right;">@context.CostoPromedio.ToString("N2")</MudTd>
+                <MudTd Style="text-align: right;">@context.Valor.ToString("N2")</MudTd>
+                <MudTd>
+                    @if (context.Negativa)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">Negativa</MudChip>
+                    }
+                    else if (context.BajoMinimo)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Bajo mínimo</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success">Normal</MudChip>
+                    }
+                </MudTd>
+                <MudTd><MudButton Size="Size.Small" OnClick="() => VerKardexAsync(context)">Kárdex</MudButton></MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">Sin existencias que coincidan. Los productos aparecen aquí con su primer movimiento.</MudText>
+            </NoRecordsContent>
+            <LoadingContent><MudText Typo="Typo.body2">Buscando...</MudText></LoadingContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
 
         @if (_kardexProducto is not null)
         {
             <MudPaper Outlined="true" Class="pa-4 mt-4">
                 <MudText Typo="Typo.h6">Kárdex · @_kardexProducto.Producto (@_kardexProducto.Almacen)</MudText>
                 <MudText Typo="Typo.body2" Class="mb-3">Cada movimiento suma o resta; el saldo nunca se sobrescribe. Más reciente primero.</MudText>
-                <MudSimpleTable Dense="true">
-                    <thead><tr><th>Fecha</th><th>Tipo</th><th>Referencia</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Costo</th><th style="text-align:right">Saldo</th><th>Usuario</th></tr></thead>
-                    <tbody>
-                        @foreach (var m in _kardex)
-                        {
-                            <tr>
-                                <td>@m.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                <td>@m.TipoNombre</td>
-                                <td>@m.Referencia@(m.Motivo is null ? "" : $" · {m.Motivo}")</td>
-                                <td style="text-align:right; color: @(m.CantidadConSigno < 0 ? "#B91C1C" : "#15803D");">@m.CantidadConSigno.ToString("+#,0.####;-#,0.####")</td>
-                                <td style="text-align:right">@m.CostoUnitario.ToString("N2")</td>
-                                <td style="text-align:right; font-weight: 500;">@m.SaldoDespues.ToString("#,0.####")</td>
-                                <td>@m.Usuario</td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
+                @* @key: al ver el kárdex de otro producto la tabla vuelve a la primera página. *@
+                <MudTable T="MovimientoDto" @key="_kardexProducto" Items="_kardex" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+                    <HeaderContent>
+                        <MudTh>Fecha</MudTh><MudTh>Tipo</MudTh><MudTh>Referencia</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
+                        <MudTh Style="text-align: right;">Costo</MudTh><MudTh Style="text-align: right;">Saldo</MudTh><MudTh>Usuario</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd>@context.TipoNombre</MudTd>
+                        <MudTd>@context.Referencia@(context.Motivo is null ? "" : $" · {context.Motivo}")</MudTd>
+                        <MudTd Style="@($"text-align: right; color: {(context.CantidadConSigno < 0 ? "#B91C1C" : "#15803D")};")">@context.CantidadConSigno.ToString("+#,0.####;-#,0.####")</MudTd>
+                        <MudTd Style="text-align: right;">@context.CostoUnitario.ToString("N2")</MudTd>
+                        <MudTd Style="text-align: right; font-weight: 500;">@context.SaldoDespues.ToString("#,0.####")</MudTd>
+                        <MudTd>@context.Usuario</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent><MudText Typo="Typo.body2">Sin movimientos.</MudText></NoRecordsContent>
+                    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+                </MudTable>
             </MudPaper>
         }
     </MudTabPanel>
@@ -144,33 +142,56 @@
     </MudTabPanel>
 
     <MudTabPanel Text="Almacenes">
-        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3" Wrap="Wrap.Wrap">
-            <MudSelect T="Guid" @bind-Value="_nuevoAlmacenSucursal" Label="Sucursal" Variant="Variant.Outlined" Style="min-width: 200px;">
+        @* Pocos por naturaleza (unos cuantos por sucursal): basta la paginación, sin buscador. *@
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudText Typo="Typo.body2">El almacén principal de cada sucursal es el que vende la caja; los secundarios (patio, depósito) reciben transferencias.</MudText>
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoAlmacen">Nuevo almacén</MudButton>
+        </MudStack>
+        <MudTable T="AlmacenDto" Items="_almacenes" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent><MudTh>Almacén</MudTh><MudTh>Sucursal</MudTh><MudTh>Tipo</MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Nombre</MudTd>
+                <MudTd>@context.Sucursal</MudTd>
+                <MudTd>@(context.EsPrincipal ? "Principal (vende la caja)" : "Secundario")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">No hay almacenes.</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
+    </MudTabPanel>
+</MudTabs>
+
+<MudDialog @bind-Visible="_dialogoAlmacen" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Nuevo almacén</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorAlmacen is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorAlmacen</MudAlert>
+        }
+        <MudStack Spacing="3" Class="pb-2">
+            <MudSelect T="Guid" @bind-Value="_nuevoAlmacenSucursal" Label="Sucursal" Variant="Variant.Outlined">
                 @foreach (var s in _sucursales)
                 {
                     <MudSelectItem T="Guid" Value="@s.Id">@s.Nombre</MudSelectItem>
                 }
             </MudSelect>
-            <MudTextField @bind-Value="_nuevoAlmacenNombre" Label="Nombre del almacén (ej. Patio)" Variant="Variant.Outlined" />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAlmacenAsync">Agregar</MudButton>
+            <MudTextField @bind-Value="_nuevoAlmacenNombre" Label="Nombre del almacén (ej. Patio)" Variant="Variant.Outlined" AutoFocus="true" />
         </MudStack>
-        <MudSimpleTable Dense="true">
-            <thead><tr><th>Almacén</th><th>Sucursal</th><th>Tipo</th></tr></thead>
-            <tbody>
-                @foreach (var al in _almacenes)
-                {
-                    <tr><td>@al.Nombre</td><td>@al.Sucursal</td><td>@(al.EsPrincipal ? "Principal (vende la caja)" : "Secundario")</td></tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-    </MudTabPanel>
-</MudTabs>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoAlmacen = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAlmacenAsync">Crear</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
+
+    private MudTable<ExistenciaDto>? _tabla;
     private AlertasInventarioDto? _alertas;
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
-    private PaginaDto<ExistenciaDto>? _pagina;
     private string? _texto, _error, _ok;
     private Guid? _almacenId;
     private bool _soloBajoMinimo, _soloNegativas;
@@ -185,8 +206,10 @@
     private decimal? _ajusteCosto;
     private string _ajusteMotivo = "";
 
+    private bool _dialogoAlmacen;
     private Guid _nuevoAlmacenSucursal;
     private string _nuevoAlmacenNombre = "";
+    private string? _errorAlmacen;
 
     protected override async Task OnInitializedAsync()
     {
@@ -195,6 +218,10 @@
         await CargarAsync();
     }
 
+    /// <summary>
+    /// Almacenes y alertas. La tabla de existencias se pide sola a la base cuando su pestaña se vuelve a mostrar
+    /// (las pestañas inactivas no se renderizan), así que después de un ajuste ya sale con el saldo nuevo.
+    /// </summary>
     private async Task CargarAsync()
     {
         _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
@@ -204,20 +231,54 @@
         }
 
         _alertas = await ServicioInventario.ObtenerAlertasAsync(CancellationToken.None);
-        await BuscarAsync(_pagina?.Pagina ?? 1);
     }
 
-    private async Task AlPresionarTecla(KeyboardEventArgs e)
+    /// <summary>Paginado en el servidor: solo viaja la página que se ve.</summary>
+    private async Task<TableData<ExistenciaDto>> CargarExistenciasAsync(TableState estado, CancellationToken cancellationToken)
     {
-        if (e.Key == "Enter")
-        {
-            await BuscarAsync(1);
-        }
+        var pagina = await ServicioInventario.BuscarExistenciasAsync(
+            new FiltroExistenciasDto(_texto, _almacenId, _soloBajoMinimo, _soloNegativas, estado.Page + 1, estado.PageSize), cancellationToken);
+        return new TableData<ExistenciaDto> { Items = pagina.Elementos, TotalItems = pagina.Total };
     }
 
-    private async Task BuscarAsync(int pagina) =>
-        _pagina = await ServicioInventario.BuscarExistenciasAsync(
-            new FiltroExistenciasDto(_texto, _almacenId, _soloBajoMinimo, _soloNegativas, pagina, 25), CancellationToken.None);
+    private string EstiloFila(ExistenciaDto e, int _) =>
+        e.ProductoId == _kardexProducto?.ProductoId && e.AlmacenId == _kardexProducto?.AlmacenId ? "background: #E8EEF9;" : "";
+
+    private Task CambiarTextoAsync(string? texto)
+    {
+        _texto = texto;
+        return VolverAlInicioAsync();
+    }
+
+    private Task CambiarAlmacenAsync(Guid? almacenId)
+    {
+        _almacenId = almacenId;
+        return VolverAlInicioAsync();
+    }
+
+    private Task CambiarBajoMinimoAsync(bool valor)
+    {
+        _soloBajoMinimo = valor;
+        return VolverAlInicioAsync();
+    }
+
+    private Task CambiarNegativasAsync(bool valor)
+    {
+        _soloNegativas = valor;
+        return VolverAlInicioAsync();
+    }
+
+    /// <summary>Un filtro nuevo empieza en la primera página (si no, la página 5 de la búsqueda anterior podría quedar vacía).</summary>
+    private async Task VolverAlInicioAsync()
+    {
+        if (_tabla is null)
+        {
+            return;
+        }
+
+        _tabla.NavigateTo(Page.First);
+        await _tabla.ReloadServerData();
+    }
 
     private async Task VerKardexAsync(ExistenciaDto existencia)
     {
@@ -246,18 +307,30 @@
         }
     }
 
+    private void NuevoAlmacen()
+    {
+        _nuevoAlmacenNombre = "";
+        _errorAlmacen = null;
+        _dialogoAlmacen = true;
+    }
+
     private async Task CrearAlmacenAsync()
     {
-        _error = _ok = null;
+        _errorAlmacen = null;
         try
         {
-            await ServicioInventario.CrearAlmacenAsync(_nuevoAlmacenSucursal, _nuevoAlmacenNombre, CancellationToken.None);
-            _nuevoAlmacenNombre = "";
+            var almacen = await ServicioInventario.CrearAlmacenAsync(_nuevoAlmacenSucursal, _nuevoAlmacenNombre, CancellationToken.None);
+            Avisos.Add($"Almacén {almacen.Nombre} creado en {almacen.Sucursal}.", Severity.Success);
+            _dialogoAlmacen = false;
             await CargarAsync();
         }
         catch (DominioException ex)
         {
-            _error = ex.Message;
+            _errorAlmacen = ex.Message;
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _errorAlmacen = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
         }
     }
 }
