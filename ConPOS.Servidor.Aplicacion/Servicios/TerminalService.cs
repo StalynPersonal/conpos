@@ -82,6 +82,12 @@ public sealed class TerminalService(
             throw new DominioException("La licencia está vencida.");
         }
 
+        // Una licencia copiada de otro negocio (otro RNC) no registra cajas.
+        if (await empresas.ObtenerAsync(cancellationToken) is { } empresaLicencia && !licencia.EsDelRnc(empresaLicencia.Rnc))
+        {
+            throw new DominioException($"La licencia es del RNC {licencia.Rnc} y esta empresa tiene el RNC {empresaLicencia.Rnc}: cargue la licencia de este negocio.");
+        }
+
         var enUso = await terminales.ContarActivasAsync(cancellationToken);
         if (enUso >= licencia.Cajas)
         {

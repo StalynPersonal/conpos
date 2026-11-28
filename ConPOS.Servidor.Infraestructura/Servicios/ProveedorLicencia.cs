@@ -42,6 +42,8 @@ internal sealed class ProveedorLicencia(IOptions<OpcionesLicencia> opciones, ILo
         }
     }
 
+    public DatosLicencia Verificar(string contenido) => ArchivoLicencia.Verificar(contenido, opciones.Value.ClavePublica);
+
     public async Task<DatosLicencia> GuardarAsync(string contenido, CancellationToken cancellationToken)
     {
         var datos = ArchivoLicencia.Verificar(contenido, opciones.Value.ClavePublica);

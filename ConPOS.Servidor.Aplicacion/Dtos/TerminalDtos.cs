@@ -60,4 +60,5 @@ public sealed record LicenciaDto(
     int Cajas,
     int CajasEnUso,
     DateOnly? VenceEn,
-    bool Vigente);
+    bool Vigente,
+    bool RncCoincide = true);

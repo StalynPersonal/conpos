@@ -128,6 +128,12 @@
                 <tr><td>Estado</td><td>@(_licencia.Vigente ? "Vigente" : "Vencida")</td></tr>
             </tbody>
         </MudSimpleTable>
+        @if (!_licencia.RncCoincide)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">
+                La licencia es del RNC @_licencia.Rnc, que no es el de esta empresa. No se pueden registrar cajas: cargue la licencia de este negocio.
+            </MudAlert>
+        }
     }
     else
     {

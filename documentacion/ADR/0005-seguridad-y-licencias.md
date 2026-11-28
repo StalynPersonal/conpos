@@ -34,6 +34,13 @@
   cajas y vencimiento opcional.
 - El servidor solo tiene la clave pública, así que valida la licencia sin internet pero no puede crear licencias.
 - Cada caja activa ocupa un puesto. Dar de baja una caja libera su puesto (sus secuencias e-NCF se concilian en la fase 8).
+- **RNC (27/11/2026):** la licencia solo vale para la empresa de su RNC (se comparan los dígitos). Así una licencia no
+  se usa en otro negocio:
+  - no se carga si el RNC no coincide (la anterior queda igual);
+  - con una de otro RNC puesta a mano en el archivo, no se registran cajas;
+  - el RNC de la empresa no se cambia en el panel a uno distinto del de la licencia.
+- **Vencimiento:** solo impide registrar cajas nuevas. La venta, la sincronización y el envío a la DGII siguen. Falta
+  decidir el modelo comercial (perpetua, suscripción, o "actualizaciones hasta").
 
 ## Pendiente (fase 15)
 - Dos registros de caja simultáneos podrían superar el límite de la licencia por un puesto.

@@ -90,9 +90,9 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
     public CertificadosPrueba CertificadoServidor { get; } = new("Servidor ConPOS Pruebas");
 
     /// <summary>Licencia firmada con la clave de pruebas (el servidor de pruebas confía en ella).</summary>
-    public string EmitirLicencia(int cajas, DateOnly? venceEn = null) =>
+    public string EmitirLicencia(int cajas, DateOnly? venceEn = null, string rnc = "101000000", string cliente = "Ferretería de Pruebas") =>
         ArchivoLicencia.Firmar(
-            new DatosLicencia(Guid.NewGuid().ToString(), "Ferretería de Pruebas", "101000000", cajas, DateOnly.FromDateTime(DateTime.Today), venceEn),
+            new DatosLicencia(Guid.NewGuid().ToString(), cliente, rnc, cajas, DateOnly.FromDateTime(DateTime.Today), venceEn),
             _clavePrivada);
 
     public async Task ConfigurarAsync()

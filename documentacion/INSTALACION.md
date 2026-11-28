@@ -67,7 +67,8 @@ base, la clave y la configuración, y la base se actualiza sola al arrancar.
 Abra `http://<IP-del-servidor>:5080/admin` desde el servidor o desde cualquier PC de la red.
 
 1. **Configuración inicial:** empresa, RNC, sucursal principal y usuario administrador.
-2. **Configuración → Licencia:** cargue el archivo `.conpos`.
+2. **Configuración → Licencia:** cargue el archivo `.conpos`. Debe ser del RNC de la empresa del paso 1: si no, no se
+   carga.
 3. **Certificado de firma del servidor:**
    1. Haga doble clic en el `.p12` / `.pfx`.
    2. Elija **Equipo local** y escriba la clave. Deje la clave privada **no exportable**.
@@ -173,6 +174,7 @@ Un respaldo de caja solo se restaura en la misma PC: el secreto de la caja va ci
 | La caja dice "Sin conexión" | Que el servicio **ConPOS.Servidor** esté en ejecución (`services.msc`), la IP del servidor, y el firewall (puerto 5080, red privada). |
 | "Esta caja debe actualizarse" | La caja es más vieja que `VersionMinimaCaja`: déjela conectada; se actualiza sola. Si no está instalada con el `Setup.exe` (copia manual), reinstálela. |
 | "Licencia agotada" | Dé de baja las cajas que ya no se usan, o pida al proveedor una licencia con más cajas. |
+| "La licencia es del RNC ... no corresponde a este negocio" | La licencia se emitió para otro RNC: pida al proveedor la del RNC de esta empresa. |
 | "No hay e-NCF disponibles" | Registre en el panel un rango nuevo autorizado por la DGII y sincronice la caja. |
 | "Esta caja se restauró desde un respaldo" | Sincronice con el servidor: después vuelve a emitir. |
 | El respaldo del servidor falla con "No se encontró pg_dump" | Instale las herramientas de línea de comandos de PostgreSQL o indique la ruta en `Respaldos:RutaPgDump` (appsettings.json). |

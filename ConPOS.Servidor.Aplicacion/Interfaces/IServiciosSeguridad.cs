@@ -16,6 +16,9 @@ public interface IProveedorLicencia
 {
     DatosLicencia? ObtenerActual();
 
+    /// <summary>Valida la firma sin guardar nada. Lanza DominioException si no es válida.</summary>
+    DatosLicencia Verificar(string contenido);
+
     /// <summary>Valida la firma y guarda la licencia. Lanza DominioException si no es válida.</summary>
     Task<DatosLicencia> GuardarAsync(string contenido, CancellationToken cancellationToken);
 }

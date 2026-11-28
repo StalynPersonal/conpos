@@ -10,4 +10,9 @@ public sealed record DatosLicencia(
     DateOnly? VenceEn)
 {
     public bool EstaVigente(DateOnly hoy) => VenceEn is null || hoy <= VenceEn;
+
+    /// <summary>La licencia es de la empresa con ese RNC (se comparan solo los dígitos: "101-00000-0" = "101000000").</summary>
+    public bool EsDelRnc(string? rnc) => Digitos(Rnc) is { Length: > 0 } propio && propio == Digitos(rnc);
+
+    private static string Digitos(string? texto) => new((texto ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
 }

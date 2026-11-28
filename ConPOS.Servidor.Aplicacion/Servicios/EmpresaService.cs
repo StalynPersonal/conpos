@@ -11,6 +11,7 @@ public sealed class EmpresaService(
     ISucursalRepository sucursales,
     IAlmacenRepository almacenes,
     ITerminalRepository terminales,
+    IProveedorLicencia licencias,
     IUnidadDeTrabajo unidadDeTrabajo) : IEmpresaService
 {
     public async Task<DatosEmpresaDto> ObtenerAsync(CancellationToken cancellationToken) =>
@@ -19,6 +20,13 @@ public sealed class EmpresaService(
     public async Task<DatosEmpresaDto> ActualizarAsync(EmpresaDto datos, CancellationToken cancellationToken)
     {
         var empresa = await EmpresaAsync(cancellationToken);
+
+        // El RNC es el de la licencia: cambiarlo dejaría la licencia sin validez (no se podrían registrar cajas).
+        if (licencias.ObtenerActual() is { } licencia && !licencia.EsDelRnc(datos.Rnc))
+        {
+            throw new DominioException($"El RNC debe ser el de la licencia ({licencia.Rnc}). Para cambiarlo, pida al proveedor una licencia con el RNC nuevo.");
+        }
+
         empresa.Actualizar(datos.Nombre, datos.Rnc, datos.NombreComercial, datos.Direccion, datos.Telefono);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return Mapear(empresa);

@@ -59,6 +59,15 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Licencia por RNC (27/11/2026)
+- La licencia solo vale para la empresa de su RNC:
+  - no se carga una de otro RNC;
+  - con una de otro RNC copiada a mano no se registran cajas;
+  - no se cambia el RNC de la empresa a uno distinto del de la licencia.
+- El panel avisa si la licencia no corresponde. ADR 0005.
+- El manual usa ahora el RNC 101000000 para la empresa, el de la licencia de desarrollo.
+- `dotnet test ConPOS.slnx`: **407 pruebas en verde** (`LicenciaRncTests`).
+
 ## Robustez — qué quedó hecho (27/11/2026)
 - **Error técnico al sincronizar:**
   - Una operación que falla en el servidor por algo que no es una regla de negocio (un fallo del programa o un dato
