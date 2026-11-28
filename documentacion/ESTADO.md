@@ -1126,7 +1126,8 @@ para administradores y el servicio. README actualizado con PostgreSQL, primer us
 
 ## Datos del entorno de desarrollo (fuera del repositorio)
 
-- Cadena de conexión de desarrollo y de pruebas: **user-secrets** de `ConPOS.Servidor.WebApi`,
-  `ConPOS.Pruebas.Servidor` y `ConPOS.Pruebas.Integracion`.
+- Cadena de conexión de desarrollo: `ConPOS.Servidor.WebApi/appsettings.json`, con un PostgreSQL de pruebas local. No
+  se usan user-secrets. Las pruebas automáticas toman esa misma cadena con una base temporal propia, y sus respaldos y
+  registros van a una carpeta temporal.
 - Claves del proveedor y licencia de desarrollo (5 cajas): `%PROGRAMDATA%\ConPOS\Proveedor\`.
   **La clave privada hay que respaldarla**: si se pierde, no se pueden emitir más licencias válidas.

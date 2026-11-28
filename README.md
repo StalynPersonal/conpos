@@ -69,12 +69,10 @@ caja replica el mismo patrón sobre SQLite. El dominio, los contratos y la parte
 
 ## Puesta en marcha
 
-1. **Cadena de conexión del servidor:** va en user-secrets, nunca en el repositorio.
-
-   ```powershell
-   dotnet user-secrets set "ConnectionStrings:ConPOS" "Host=localhost;Port=5432;Database=conpos;Username=postgres;Password=..." `
-     --project ConPOS.Servidor.WebApi
-   ```
+1. **Cadena de conexión del servidor:** en `ConPOS.Servidor.WebApi/appsettings.json` (`ConnectionStrings:ConPOS`). La
+   del repositorio es de un PostgreSQL de pruebas local. En el servidor del cliente, el instalador escribe la suya en
+   el `appsettings.json` de la carpeta instalada, que nunca pasa por el repositorio. No se usan user-secrets: en
+   desarrollo pisarían la cadena del `appsettings.json`.
 
 2. **Servidor:** al arrancar aplica las migraciones y abre el panel en `http://localhost:5080/admin`. La primera vez
    pide los datos de la empresa y el usuario administrador.
@@ -104,14 +102,12 @@ El recorrido completo, con datos de ejemplo y lo que debería verse en cada paso
 ## Pruebas
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:PostgresPruebas" "Host=localhost;Port=5432;Username=postgres;Password=..." `
-  --project Pruebas/ConPOS.Pruebas.Servidor
-dotnet user-secrets set "ConnectionStrings:PostgresPruebas" "Host=localhost;Port=5432;Username=postgres;Password=..." `
-  --project Pruebas/ConPOS.Pruebas.Integracion
 dotnet test ConPOS.slnx
 ```
 
-Las pruebas de servidor e integración crean una base `conpos_prueba_*` por clase y la borran al terminar. Usan
+Las pruebas de servidor e integración usan el PostgreSQL de la cadena de `appsettings.json` (o el de la variable de
+entorno `ConnectionStrings__PostgresPruebas`). Crean una base `conpos_prueba_*` por clase y la borran al terminar. Sus
+respaldos y registros van a una carpeta temporal, no a `C:\ProgramData\ConPOS`. Usan
 certificados autofirmados, una DGII simulada y un correo simulado: no se envía nada real.
 
 Incluyen pruebas de concurrencia (varias cajas sin conexión vendiendo el mismo producto) y de carga:
@@ -153,7 +149,7 @@ Varios puntos fiscales están marcados para confirmar con la DGII, como los form
 ## Seguridad
 
 Nunca se suben al repositorio:
-- las cadenas de conexión (user-secrets);
+- las cadenas de conexión de los clientes (quedan en el `appsettings.json` de cada servidor instalado);
 - los certificados digitales (`documentacion/certificados/` está ignorada);
 - la clave privada de licencias.
 

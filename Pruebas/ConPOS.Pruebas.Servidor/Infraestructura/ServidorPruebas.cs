@@ -15,8 +15,8 @@ namespace ConPOS.Pruebas.Infraestructura;
 
 /// <summary>
 /// Servidor ConPOS real en memoria contra una base PostgreSQL temporal (se crea con las migraciones
-/// y se borra al terminar). La cadena base se toma de user-secrets o de la variable
-/// de entorno ConnectionStrings__PostgresPruebas.
+/// y se borra al terminar). El servidor y el usuario se toman de la cadena del appsettings.json del servidor (o de la
+/// variable de entorno ConnectionStrings__PostgresPruebas); el nombre de la base lo pone cada prueba.
 /// </summary>
 public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -31,14 +31,17 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
 
     public ServidorPruebas()
     {
+        // La misma cadena del appsettings.json del servidor (se copia junto a las pruebas); cada clase usa su propia base
+        // temporal. Otra se puede indicar con la variable de entorno ConnectionStrings__PostgresPruebas.
         var configuracion = new ConfigurationBuilder()
-            .AddUserSecrets(typeof(ServidorPruebas).Assembly, optional: true)
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true)
             .AddEnvironmentVariables()
             .Build();
 
-        _cadenaBase = configuracion.GetConnectionString("PostgresPruebas")
+        _cadenaBase = new[] { configuracion.GetConnectionString("PostgresPruebas"), configuracion.GetConnectionString("ConPOS") }
+            .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))
             ?? throw new InvalidOperationException(
-                "Configure ConnectionStrings:PostgresPruebas (user-secrets del proyecto de pruebas) con un PostgreSQL de pruebas.");
+                "Configure ConnectionStrings:ConPOS en el appsettings.json de ConPOS.Servidor.WebApi con un PostgreSQL de pruebas.");
 
         (_clavePrivada, _clavePublica) = ArchivoLicencia.GenerarClaves();
         Directory.CreateDirectory(_carpetaTemporal);
@@ -59,6 +62,8 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
             // El envío a la DGII lo ejecutan las pruebas a mano (y contra la DGII falsa).
             ["Fiscal:EnvioAutomatico"] = "false",
             ["Respaldos:Automatico"] = "false",
+            // Nada de las pruebas va a C:\ProgramData\ConPOS: los registros quedan en la carpeta temporal de esta prueba.
+            ["Serilog:WriteTo:1:Args:path"] = Path.Combine(_carpetaTemporal, "logs", "servidor-.log"),
         }));
         builder.ConfigureTestServices(servicios =>
         {
@@ -119,6 +124,10 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
         if (!await EjecutarAsync<IConfiguracionInicialService, bool>(s => s.EstaConfiguradoAsync(CancellationToken.None)))
         {
             await ConfigurarAsync();
+
+            // Los respaldos (también los que suben las cajas) van a la carpeta temporal, no a C:\ProgramData\ConPOS.
+            await EjecutarAsync<IRespaldoService>(s => s.GuardarConfiguracionAsync(
+                new GuardarConfiguracionRespaldoDto(true, new TimeOnly(23, 0), Path.Combine(_carpetaTemporal, "respaldos"), null, 30), CancellationToken.None));
         }
     }
 

@@ -59,19 +59,24 @@ pruebas anteriores que harían que los números no cuadren.
     (ConPOS.Servidor.WebApi) si están abiertos.
 
 0.3 Conexión del servidor a PostgreSQL
-    El servidor lee la cadena de conexión de los user-secrets (nunca va en el
-    código). Vea si ya está:
+    La cadena de conexión está en ConPOS.Servidor.WebApi\appsettings.json:
 
+      "ConnectionStrings": {
+        "ConPOS": "Host=localhost;Port=5432;Database=conpos_dev;Username=postgres;Password=SU_CLAVE"
+      }
+
+    Revise que la clave de postgres sea la suya. Anote el nombre de la base
+    (Database=...): se borra en el paso 0.4 y el servidor la crea al arrancar.
+    Las pruebas automáticas (dotnet test) usan esta misma cadena, pero con una
+    base temporal propia.
+
+    No use user-secrets: si la misma cadena estuviera también ahí, en
+    desarrollo ganaría esa y el servidor usaría otra base. Para ver que no
+    haya nada:
       dotnet user-secrets list --project ConPOS.Servidor.WebApi
-
-    Si no aparece "ConnectionStrings:ConPOS", créela con su clave de postgres
-    y el nombre de base "conpos":
-
-      dotnet user-secrets set "ConnectionStrings:ConPOS" `
-        "Host=localhost;Port=5432;Database=conpos;Username=postgres;Password=SU_CLAVE" `
-        --project ConPOS.Servidor.WebApi
-
-    Anote el nombre de la base (Database=...): se borra en el paso 0.4.
+    Debería ver: "No secrets configured for this application." Si aparece
+    algo, quítelo con:
+      dotnet user-secrets clear --project ConPOS.Servidor.WebApi
 
 0.4 Borrar los datos de pruebas anteriores
     ATENCIÓN: esto borra TODOS los datos de ConPOS de este equipo.
@@ -122,10 +127,12 @@ pruebas anteriores que harían que los números no cuadren.
          nuevas ahora? (S/N)". Responda S.
          Debería ver: "Clave privada: ... (GUÁRDELA y haga dos respaldos...)"
          y "Clave pública: ...". Cierre con N y Enter. Después dígale al
-         servidor cuál es la clave pública nueva:
-           dotnet user-secrets set "Licencia:ClavePublica" `
-             (Get-Content "$env:ProgramData\ConPOS\Proveedor\conpos-clave-publica.pem" -Raw) `
-             --project ConPOS.Servidor.WebApi
+         servidor cuál es la clave pública nueva: en appsettings.json agregue
+         la sección "Licencia" con el contenido de conpos-clave-publica.pem en
+         una sola línea, con \n donde terminan las líneas:
+           "Licencia": {
+             "ClavePublica": "-----BEGIN PUBLIC KEY-----\nMFkw...\n-----END PUBLIC KEY-----"
+           }
     La licencia se genera más adelante, en el paso 2.2.
 
 0.6 Para tener en cuenta
