@@ -146,15 +146,17 @@ pruebas anteriores que harían que los números no cuadren.
     pasos (E41 a informales, nota de débito E33) dan un aviso: el manual dice
     cuál es el esperado.
 
-    Impresora: en la caja se usa el formato "No imprimir (PDF)" para no gastar
+    Impresora: en la caja se usa el formato "No imprimir (guardar PDF)" para no gastar
     papel. Para probar la impresora térmica, vea el paso 10.1.
 
     Para repetir toda la prueba más adelante, vuelva al paso 0.2.
 
     Cómo funcionan las pantallas del panel (todas iguales):
-      - Las listas tienen un buscador arriba que filtra mientras escribe (sin
-        botón Buscar; no importan mayúsculas ni tildes; la X lo borra) y, abajo,
-        "Filas por página" (10/25/50/100) con las flechas para pasar de página.
+      - Las listas tienen, abajo, "Filas por página" (10/25/50/100) con las
+        flechas para pasar de página y, casi todas, un buscador arriba que
+        filtra mientras escribe (sin botón Buscar; no importan mayúsculas ni
+        tildes; la X lo borra). Las listas cortas (Almacenes, Rangos
+        autorizados, Sucursales) no tienen buscador.
       - Crear y editar se hace en una ventana: botón "Nuevo ..." o "Registrar
         ..." arriba de la lista, o el lápiz al final de cada fila. Los errores
         salen dentro de la ventana; "Cancelar" la cierra sin guardar.
@@ -162,7 +164,9 @@ pruebas anteriores que harían que los números no cuadren.
         "Activo", rojo "Inactivo".
       - Excepciones: la ficha de un producto, las órdenes de compra, la
         recepción de mercancía, las transferencias y la hoja de un conteo son
-        páginas o formularios completos (tienen líneas).
+        páginas o formularios completos (tienen líneas). En Usuarios, el
+        formulario "Nuevo usuario" está fijo a la derecha y el lápiz abre el
+        recuadro "Editar usuario" encima de él.
 
 
 --------------------------------------------------------------------------------
@@ -193,15 +197,17 @@ Debería ver:
 
 2.1 En http://localhost:5080/admin complete:
 
-      Empresa ..................... Ferretería Demo SRL
+      Razón social ................ Ferretería Demo SRL
       RNC ......................... 101000000
       Nombre comercial ............ Ferretería Demo
-      Dirección ................... Av. Duarte 100, Santo Domingo
       Teléfono .................... 809-555-0100
-      Sucursal principal .......... Principal
-      Nombre del administrador .... Administrador Demo
-      Usuario ..................... admin
-      Contraseña .................. Admin12345
+      Dirección ................... Av. Duarte 100, Santo Domingo
+      Sucursal principal:
+        Nombre de la sucursal ..... Principal
+      Administrador:
+        Nombre completo ........... Administrador Demo
+        Usuario ................... admin
+        Contraseña (mínimo 8) ..... Admin12345
 
     Debería ver: la pantalla de inicio de sesión. Entre con admin / Admin12345.
 
@@ -369,10 +375,13 @@ se hacen en una ventana (modal).
  5. PRODUCTOS
 --------------------------------------------------------------------------------
 
-Menú Productos y precios > Nuevo producto. Arriba van Código y Unidad, y
-debajo el Nombre. Los precios van CON ITBIS (18 %) y por unidad base. En
-"Precios", ponga el precio de la lista Detalle y, si la tabla lo indica, una
-segunda línea para la lista Mayorista. El código de barras se agrega abajo,
+Menú Productos y precios > Nuevo producto. Arriba van Código y Unidad base,
+y debajo el Nombre. Los precios van CON ITBIS (18 %) y por unidad base. En
+"Precios" ya viene la línea de la lista Detalle (desde cantidad 0): ponga su
+precio. Si la tabla indica precio Mayorista, pulse "Agregar escalón", cambie
+la Lista a Mayorista y ponga "Desde cantidad" 0 (el botón la crea en Detalle
+desde 10: si no la cambia, el precio mayorista solo aplica desde 10
+unidades). El código de barras se agrega abajo,
 en el recuadro "Códigos de barras": escríbalo (o escanéelo) y pulse Enter o
 "Agregar"; queda en el listado como "Principal".
 
@@ -535,8 +544,9 @@ y 50 de E34.
     "Generar código de registro". Copie el código (vale 24 horas).
 
 9.2 En la caja, pantalla "Registrar esta caja":
-      Servidor: http://localhost:5080
-      Código:   (el copiado)
+      Dirección del servidor: http://localhost:5080
+      Código de registro:     (el copiado)
+    > "Registrar caja".
 
     Debería ver: la pantalla de inicio de sesión de la caja.
 
@@ -549,13 +559,14 @@ y 50 de E34.
     arriba muestra la caja, el turno, los pendientes, el servidor y el
     usuario.
     Vaya a Configuración:
-      - Formato predeterminado: "No imprimir (PDF)".
+      - Formato predeterminado: "No imprimir (guardar PDF)".
       - Guarde.
 
 9.4 Pulse el botón de sincronizar (arriba a la derecha, "Pendientes: 0").
 
     Debería ver:
-      - Que dice "Sincronizada".
+      - Al pasar el ratón por "Pendientes: 0" (o en Estado > "Sincronización
+        con el servidor"): "Sincronizada.".
       - En la pantalla Estado, los e-NCF disponibles: E32 500, E31 100, E34 50.
 
 9.5 Salga (botón Salir) y entre con cajero1 / Cajero123.
@@ -566,44 +577,56 @@ y 50 de E34.
 --------------------------------------------------------------------------------
 
 Atajos del punto de venta:
-  F2 buscar · F3 cliente · F4 descuento · F6 cotizar · F7 movimiento de caja
-  F8 cargar cotización · F9 ventas del turno · F10 cerrar turno · F12 cobrar
+  F2 buscar · F3 cliente · F4 descuento · F5 suspender · F6 cotizar
+  F7 movimiento de caja · F8 cargar cotización · F9 ventas del turno
+  F10 cerrar turno · F11 suspendidas · F12 cobrar
+
+Cómo se agrega un producto a la venta:
+  - Escriba (o escanee) el código o el código de barras y pulse Enter: la
+    línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no
+    lo cambia). Para otra cantidad, escriba antes la cantidad y un asterisco:
+    2*MAR-16 y Enter agrega 2 martillos; 3.5*CLV-3 agrega 3.5 libras.
+  - Si escribe parte del nombre ("cable") y Enter, salen los productos que
+    coinciden, con su precio y existencia ("Exist."): elija uno y agréguelo.
+  En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
+  Para quitar una línea, use su papelera.
 
 10.1 (Opcional) Impresora térmica
      Requiere entrar como super1 en Configuración: elija la impresora, ponga
      42 caracteres por línea y pulse "Imprimir prueba". Para el resto del
-     manual, deje "No imprimir (PDF)".
+     manual, deje "No imprimir (guardar PDF)".
 
 10.2 APERTURA
      Fondo inicial: 2,000.00
      Debería ver: el punto de venta con "Turno abierto" arriba.
 
 10.3 VENTA 1 - Contado, consumidor final, con fracciones
-     - Escriba 7460000000018 en el buscador (un alterno de MAR-16, 5.1).
-       Debería ver: Martillo de uña 16 oz, el mismo producto. Bórrelo sin
-       agregarlo.
-     - Busque MAR-16 (o escanee/escriba 7460000000016), cantidad 2 > Agregar.
-     - Busque CLV-3, cantidad 3.5, unidad LB > Agregar.
+     - Escriba 7460000000018 y Enter (un código de MAR-16, paso 5.1).
+       Debería ver: se agrega una línea de Martillo de uña 16 oz, el mismo
+       producto. Quítela con su papelera.
+     - 2*MAR-16 y Enter (o 2*7460000000016).
+     - 3.5*CLV-3 y Enter (unidad LB).
      - F12 Cobrar > Efectivo, recibido 1,500.00.
      Debería ver:
        Total 1,197.50 (2 x 450 + 3.5 x 85) y cambio 302.50.
        La venta queda como C1-000001 con un e-NCF E32 (E320000000001).
 
 10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
-     - F3 > busque "Constructora" > Aceptar. Debe salir comprobante E31.
-     - CEM-425, cantidad 12 > Agregar.
+     - F3 > busque "Constructora" > clic en el resultado > Aceptar. Debe
+       salir comprobante E31. (Así se elige siempre un cliente con F3.)
+     - 12*CEM-425 y Enter.
      - F12 > Tarjeta 5,000.00 (referencia 123456) + Transferencia 2,320.00
        (referencia TR-001).
      Debería ver: precio 610.00 (lista Mayorista) y total 7,320.00. e-NCF E31.
 
 10.5 VENTA 3 - A crédito con conduce de despacho
      - F3 > Constructora del Este.
-     - VAR-38, cantidad 20 > Agregar (total 20 x 350 = 7,000.00).
+     - 20*VAR-38 y Enter (total 20 x 350 = 7,000.00).
      - F12 > "+ Crédito" por 7,000.00. Debe mostrar el crédito disponible
        (50,000.00).
-     - Marque "El cliente no se lleva todo: generar conduce". Se lleva 5;
-       quedan 15 por entregar. Destino: Obra, dirección "Calle 5, Los Mina",
-       contacto "Maestro Ramón".
+     - Marque "El cliente no se lleva todo: generar conduce de despacho".
+       En "Pendiente de entregar" ponga 15 (se lleva 5). Destino: Obra,
+       dirección "Calle 5, Los Mina", contacto "Maestro Ramón".
      Debería ver: la venta a crédito y el conduce generados.
 
 10.6 VENTA 4 - Descuento que necesita supervisor
@@ -619,7 +642,8 @@ Atajos del punto de venta:
      - F6 Cotizar.
      Debería ver: una cotización por 900.00 (550 + 350) con su número y
      vigencia de 15 días.
-     - F8 Cargar cotización > elija la recién hecha.
+     - F8 Cargar cotización > escriba su número (o solo el número final,
+       por ejemplo 1) > Buscar > "Cargar en la venta".
      - F12 > Efectivo, recibido 1,000.00.
      Debería ver: cambio 100.00. En el menú Cotizaciones aparece "Facturada".
 
@@ -639,9 +663,11 @@ Atajos del punto de venta:
 
 10.10 MOVIMIENTOS DE EFECTIVO
      F7 (o menú Movimientos de efectivo):
-       - Salida 500.00, motivo "Botellones de agua" (pide PIN 1234).
-       - Retiro 2,000.00, motivo "Retiro de mediodía" (pide PIN 1234).
-     La salida llegará al panel como un gasto "por clasificar" (paso 12.4).
+       - "Salida (gasto)" 500.00, motivo "Botellones de agua" > "Registrar e
+         imprimir comprobante" (pide PIN 1234).
+       - "Retiro a bóveda" 2,000.00, motivo "Retiro de mediodía" > "Registrar
+         e imprimir comprobante" (pide PIN 1234).
+     La salida llegará al panel como un gasto "por clasificar" (paso 12.5).
 
 10.11 SIN CONEXIÓN
      - Detenga el servidor (cierre la ventana 1 o pare ConPOS.Servidor.WebApi
@@ -653,11 +679,14 @@ Atajos del punto de venta:
      Debería ver: "Pendientes: 0".
 
 10.12 REPORTES DE LA CAJA
-     Menú Reportes > Hoy:
+     Con cajero1, menú Reportes dice "Su usuario no tiene permiso para ver
+     reportes." (el rol Cajero no lo tiene). Salga, entre con super1 /
+     Super123 > Reportes > Hoy:
        - Ventas por día: 6 ventas.
        - Ventas por forma de pago: el efectivo sin contar el cambio dado.
      Debería ver: el aviso "Solo esta caja". Pruebe "Excel" y "PDF": se
      guardan en Documentos\ConPOS\Reportes; "Abrir" los muestra.
+     Al terminar, salga y vuelva a entrar con cajero1.
 
 10.13 CIERRE DE TURNO
      F10. Si hizo exactamente los pasos anteriores, el efectivo esperado debe
@@ -723,7 +752,8 @@ Atajos del punto de venta:
 
 11.6 Cajas y sincronización
      Debería ver: la Caja 1 con su última sincronización y 0 pendientes.
-     Secuencias e-NCF > Asignaciones: los números usados por la caja.
+     Secuencias e-NCF > pestaña "Asignaciones a cajas": los números usados
+     por la caja.
 
 
 --------------------------------------------------------------------------------
@@ -731,7 +761,7 @@ Atajos del punto de venta:
 --------------------------------------------------------------------------------
 
 12.1 Orden de compra
-     Compras > pestaña Órdenes de compra > Nueva orden:
+     Compras > pestaña Órdenes de compra > recuadro "Nueva orden de compra":
        Suplidor Distribuidora Central SRL
        Agregue CEM-425, cantidad 50, costo esperado 520.00
        Crear orden
@@ -740,8 +770,9 @@ Atajos del punto de venta:
 12.2 Recepción con diferencia (debe rechazarla)
      Pestaña Recibir mercancía:
        Suplidor Distribuidora Central SRL - Orden OC-000001 (se cargan las líneas)
-       Comprobante "NCF del suplidor": B0100000001
-       Condición: Crédito
+       Comprobante "NCF / e-NCF del suplidor" - NCF o e-NCF de la factura:
+       B0100000001
+       Condición: "Crédito (cuenta por pagar)"
        Cambie la cantidad a 55 > Registrar recepción
      Debería ver: un error que dice que difiere de la orden y pide autorización.
 
@@ -814,12 +845,16 @@ su lista y la oferta).
 
      a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (3x2)" - Lleve 3,
         Pague 2 - Desde hoy - "Agregar producto": BOM-01.
-        Antes de crearla, en el Simulador de la misma ventana: producto
-        BOM-01, cantidad 3 > Simular.
+        Antes de crearla, en el Simulador de la misma ventana: ponga
+        primero Cantidad 3 y luego elija el producto BOM-01 (queda "Bombillo
+        LED 9W × 3": la cantidad se toma al elegir el producto) > Simular.
         Debería ver: importe 285.00, descuento 95.00, total 190.00.
         Pulse "Crear".
-        Debería ver: el aviso "3x2 Bombillos creada..." y la promoción con
-        "Vigente ahora" y el interruptor verde "Activa" en la lista.
+        Debería ver: el aviso "3x2 Bombillos creada..." y otro amarillo:
+        "Bombillo LED 9W quedaría a 53.67 sin ITBIS, por debajo de su costo
+        promedio de 55.00." (con el 3x2 cada bombillo sale a 63.33). Se
+        guarda igual. En la lista, la promoción con "Vigente ahora" y el
+        interruptor verde "Activa".
 
      b) Nombre "Martillo especial" - Tipo "Precio especial" - producto
         MAR-16 con precio 250.00 > Crear.
@@ -863,12 +898,13 @@ su lista y la oferta).
 
 14.3 En la caja (cajero1)
      - Sincronice. Abra turno con fondo 1,000.00.
-     - Busque "Kit de plom".
-       Debería ver: "Kit de plomería · KIT" con existencia 23.
+     - Escriba "kit" y Enter.
+       Debería ver: KIT-PLOM y KIT-MAESTRO; en la fila "Kit de plomería ·
+       KIT", "Exist.: 23". No agregue nada.
 
      VENTA A - 3x2
-       BOM-01 cantidad 3 > Agregar.
-       Debería ver: en la línea, "Oferta: 3x2 Bombillos (-95.00)". En los
+       3*BOM-01 y Enter.
+       Debería ver: en la línea, "Oferta: 3x2 Bombillos (−95.00)". En los
        totales, "Usted ahorra RD$ 95.00" y total 190.00.
        - Seleccione la línea y pulse F4, 10 %.
          Debería ver: que pide el PIN del supervisor porque el artículo ya
@@ -878,12 +914,12 @@ su lista y la oferta).
        "Usted ahorró RD$ 95.00".
 
      VENTA B - Kit y precio especial
-       KIT-PLOM cantidad 1 y MAR-16 cantidad 1.
-       Debería ver: el martillo con "Oferta: Martillo especial (-30.00)" y
+       KIT-PLOM y Enter, MAR-16 y Enter.
+       Debería ver: el martillo con "Oferta: Martillo especial (−30.00)" y
        el total 1,020.00 (600 + 420). F12 > Efectivo, "Exacto".
 
      VENTA C - Por monto de factura
-       CEM-425 cantidad 8 (8 x 650 = 5,200.00).
+       8*CEM-425 y Enter (8 x 650 = 5,200.00).
        Debería ver: "Oferta en la factura: 5% desde RD$5,000" y el total
        4,940.00 (5,200 - 260). F12 > Efectivo, "Exacto".
 
@@ -907,7 +943,8 @@ su lista y la oferta).
        al total, porque su valor ya está en los componentes.
      - Productos > BOM-01: en "Promociones activas" salen "3x2 Bombillos" y
        "5% desde RD$5,000" (la de factura alcanza a todos los productos).
-     - En la caja: Reportes > Promociones > Hoy muestra las mismas tres
+     - En la caja (con super1; cajero1 no ve Reportes): Reportes >
+       Promociones > Hoy muestra las mismas tres
        promociones, con el descuento cedido y lo cobrado. Es solo esta caja y
        no lleva costo.
      - El servidor recalcula cada oferta que recibe con el mismo cálculo de la
@@ -936,7 +973,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
        Debería ver:
          - el servidor disponible, la versión de la caja y la del servidor y el
            desfase del reloj;
-         - "Pendientes: 0";
+         - "Operaciones pendientes de enviar: 0";
          - los e-NCF disponibles de cada tipo, con el próximo número;
          - los comprobantes electrónicos de la caja.
        Sin una caja instalada, Actualizaciones dice "Modo desarrollo".
@@ -946,7 +983,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
 
 15.3 Crédito por encima del límite
      - F3 > Constructora del Este.
-     - VAR-38 cantidad 140 > Agregar.
+     - 140*VAR-38 y Enter.
        Debería ver: el total 49,000.00 (140 x 350, lista Mayorista). El 5 % del
        paso 14 no aplica: es solo para la lista Detalle.
      - F12 > "+ Crédito" por 49,000.00.
@@ -965,7 +1002,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
        Debería ver:
          - el conteo aplicado;
          - en Existencias, CIN-MT en 21 (había 22);
-         - en sus Movimientos, un "Ajuste (-)" de 1;
+         - en sus Movimientos, un "Ajuste (−)" de 1;
          - MAR-16 sin cambios.
        La ficha de KIT-PLOM ahora dice que alcanza para 21 kits.
 
@@ -973,7 +1010,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
      - Pestaña Almacenes > botón "Nuevo almacén" (ventana): sucursal
        Principal, nombre "Depósito" > "Crear".
        Debería ver: el aviso "Almacén Depósito creado en Principal." 
-     - Botón Transferencias > Nueva transferencia:
+     - Botón Transferencias > recuadro "Nueva transferencia":
          Desde el almacén principal, hacia Depósito.
          VAR-38 cantidad 20 > Agregar > Enviar transferencia.
        Debería ver: la transferencia enviada, pendiente de recibir.
@@ -982,8 +1019,8 @@ Siga con el turno abierto en el paso 14 (cajero1).
          - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
            Depósito;
          - en Movimientos, "Transferencia enviada" y "Transferencia recibida".
-     - La caja vende del almacén principal: en la búsqueda, VAR-38 muestra 160
-       después de sincronizar.
+     - La caja vende del almacén principal: después de sincronizar, escriba
+       "corr" y Enter: en la fila de VAR-38 se ve "Exist.: 160".
 
 15.6 Facturación electrónica y secuencias (solo revisar)
      - Facturación electrónica > Configuración fiscal.
@@ -1043,7 +1080,7 @@ con fondo 500.00.
        Debería ver: en "Límites de operación" el aviso de que estos valores
        se configuran en el panel, y el descuento máximo (5 %) y la tolerancia
        (50.00) bloqueados. Salga y entre de nuevo con cajero1.
-     - Agregue BOM-01 cantidad 1 > F12.
+     - BOM-01 y Enter > F12.
        Debería ver: "No hay existencia suficiente (no se permite vender en
        negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.
      - En el panel, vuelva a encender "Permitir vender con existencia
@@ -1070,7 +1107,7 @@ con fondo 500.00.
      - En KIT-PLOM, el costo es la suma de sus componentes (400.00).
 
 16.5 Suspender y recuperar una venta (caja, cajero1)
-     - Agregue MAR-16 cantidad 1 y CLV-3 cantidad 2 (LB).
+     - MAR-16 y Enter, 2*CLV-3 y Enter (LB).
        Debería ver: total 590.00 (420.00 del "Martillo especial" + 170.00).
      - F5 (Suspender).
        Debería ver: "Venta suspendida", la venta vacía y el botón
@@ -1087,7 +1124,7 @@ con fondo 500.00.
      - F3 > RNC 101010101, nombre "Ferretería Los Primos", comprobante
        E31, marque "Registrar como cliente nuevo", teléfono 809-555-0300 >
        Aceptar.
-     - Agregue CAB-12 cantidad 10 > F12 > efectivo exacto (350.00).
+     - 10*CAB-12 y Enter > F12 > efectivo exacto (350.00).
        Debería ver: la venta con e-NCF E31 a nombre de Ferretería Los Primos.
      - F3 > cédula 00112345678, nombre "Juan P.", marque "Registrar como
        cliente nuevo" > Aceptar.
@@ -1100,7 +1137,7 @@ con fondo 500.00.
        del cliente que ya existía.
 
 16.7 Abono a una factura elegida (caja)
-     - F3 > Constructora del Este. VAR-38 cantidad 2 > F12 > "+ Crédito"
+     - F3 > Constructora del Este. 2*VAR-38 y Enter > F12 > "+ Crédito"
        por 700.00 (2 x 350, lista Mayorista).
      - Menú Cobros > Constructora.
        Debería ver: dos facturas, la del paso 10 con saldo 4,000.00 y la de
@@ -1112,7 +1149,7 @@ con fondo 500.00.
        igual. Sin marcar, el abono habría ido a la más antigua.
 
 16.8 Anular una cotización (caja)
-     - Agregue PIN-BL cantidad 1 > F6 Cotizar.
+     - PIN-BL y Enter > F6 Cotizar.
        Debería ver: una cotización por 1,250.00.
      - Menú Cotizaciones > "Anular" en esa cotización > motivo "El cliente
        desistió" > Anular.
@@ -1123,8 +1160,9 @@ con fondo 500.00.
        anular.
 
 16.9 Pago a suplidor desde la caja
-     - F7 Movimientos > "Pago a suplidor" > suplidor Distribuidora Central
-       SRL > monto 1,000.00 > Registrar (PIN 1234).
+     - F7 (Movimientos de efectivo) > "Pago a suplidor" > suplidor
+       Distribuidora Central SRL > monto 1,000.00 > "Registrar e imprimir
+       comprobante" (PIN 1234).
        Debería ver: el comprobante del movimiento. El efectivo esperado baja
        1,000.00.
      - Sincronice. Panel > Finanzas > Cuentas por pagar.
@@ -1227,10 +1265,11 @@ con fondo 500.00.
          - 1 nuevo, 1 a actualizar y 1 con error.
          - El aviso "Se crearán las categorías: Tornillería".
          - En CLV-X: "La unidad "BARRIL" no existe".
-     - Pulse "Importar 2 producto(s)".
+     - Pulse "Importar 2 producto(s) (las filas con error se saltan)".
        Debería ver:
          - TOR-01 en la lista, en la categoría nueva Tornillería. En su
-           ficha, los alternos 7460000000771 y 7460000000772.
+           ficha, en "Códigos de barras": 7460000000771 (Principal) y
+           7460000000772.
          - PIN-BL con precio Detalle 1,300.00. El resto de sus datos y sus
            otras listas no cambian (solo cambian las columnas con valor).
      - Vuelva PIN-BL a 1,250.00 desde su ficha, para que los pasos
@@ -1286,9 +1325,10 @@ con fondo 500.00.
         vendiendo y sincronizando sin hacer nada.
      b) Licencia vencida. El asistente no acepta un vencimiento ya pasado,
         así que esta prueba se hace con la línea de comandos (en PowerShell,
-        en la carpeta del proyecto, con la fecha de ayer en --vence):
+        en la carpeta del proyecto; cambie AAAA-MM-DD por la fecha de ayer,
+        por ejemplo 2026-11-27 si hoy es 28/11/2026):
           .\instaladores\salida\licencias\ConPOS-Licencias.exe emitir `
-            --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 --vence 2026-11-26 `
+            --cliente "Ferretería Demo SRL" --rnc 101000000 --cajas 6 --vence AAAA-MM-DD `
             --clave "$env:ProgramData\ConPOS\Proveedor\conpos-clave-privada.pem" `
             --salida "$env:ProgramData\ConPOS\Proveedor\licencias\licencia-vencida.conpos"
         Cárguela.
@@ -1307,10 +1347,11 @@ con fondo 500.00.
 --------------------------------------------------------------------------------
 
 17.1 Panel > Respaldos:
-     - Carpeta secundaria: por ejemplo C:\Temp\RespaldosConPOS > Guardar.
+     - "Copia en otro disco o en la red": por ejemplo C:\Temp\RespaldosConPOS
+       > Guardar.
      - "Respaldar ahora".
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
-     copia en la carpeta secundaria.
+     copia en esa carpeta.
 
 17.2 En la caja (como super1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
