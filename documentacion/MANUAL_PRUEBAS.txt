@@ -540,7 +540,15 @@ y 50 de E34.
 
     Debería ver: la pantalla de inicio de sesión de la caja.
 
-9.3 Entre con super1 / Super123 (supervisor). Vaya a Configuración:
+9.3 Entre con super1 / Super123 (supervisor).
+    El menú de la caja está a la izquierda, solo con íconos: al pasar el
+    ratón por encima (o con el botón ☰ de arriba) muestra los nombres:
+    Vender, Ventas del turno, Cobros, Devoluciones, Cotizaciones, Movimientos
+    de efectivo, Cierre y, debajo de la línea, Reportes, Estado y
+    Configuración. La opción en la que está queda resaltada. La barra de
+    arriba muestra la caja, el turno, los pendientes, el servidor y el
+    usuario.
+    Vaya a Configuración:
       - Formato predeterminado: "No imprimir (PDF)".
       - Guarde.
 
@@ -630,7 +638,7 @@ Atajos del punto de venta:
      Debería ver: recibo de ingreso (no es comprobante fiscal) y saldo 4,000.00.
 
 10.10 MOVIMIENTOS DE EFECTIVO
-     F7 (o menú Movimientos):
+     F7 (o menú Movimientos de efectivo):
        - Salida 500.00, motivo "Botellones de agua" (pide PIN 1234).
        - Retiro 2,000.00, motivo "Retiro de mediodía" (pide PIN 1234).
      La salida llegará al panel como un gasto "por clasificar" (paso 12.4).

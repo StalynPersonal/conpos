@@ -19,19 +19,10 @@
 {
     <MudLayout>
         <MudAppBar Elevation="1" Color="Color.Primary" Dense="true">
-            <MudText Typo="Typo.h6"><b>ConPOS</b></MudText>
-            <MudText Typo="Typo.body2" Class="ml-3 mr-4">@_caja</MudText>
-
-            <MudButton Href="/pos" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.PointOfSale">Vender</MudButton>
-            <MudButton Href="/ventas" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ReceiptLong">Ventas del turno</MudButton>
-            <MudButton Href="/cobros" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Payments">Cobros</MudButton>
-            <MudButton Href="/devoluciones" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AssignmentReturn">Devoluciones</MudButton>
-            <MudButton Href="/cotizaciones" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.RequestQuote">Cotizaciones</MudButton>
-            <MudButton Href="/movimientos" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.SwapVert">Movimientos</MudButton>
-            <MudButton Href="/cierre" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.LockClock">Cierre</MudButton>
-            <MudButton Href="/reportes" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.BarChart">Reportes</MudButton>
-            <MudButton Href="/estado" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Info">Estado</MudButton>
-            <MudButton Href="/configuracion" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Settings">Configuración</MudButton>
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@(() => _menuAbierto = !_menuAbierto)"
+                           title="Mostrar u ocultar los nombres del menú" aria-label="Mostrar u ocultar los nombres del menú" />
+            <MudText Typo="Typo.h6" Class="ml-2"><b>ConPOS</b></MudText>
+            <MudText Typo="Typo.body2" Class="ml-3 mr-4" Style="white-space: nowrap;">@_caja</MudText>
 
             <MudSpacer />
             @if (Actualizaciones.VersionLista is { } versionLista)
@@ -63,6 +54,25 @@
             <MudButton Variant="Variant.Outlined" Color="Color.Inherit" Size="Size.Small" OnClick="SalirAsync">Salir</MudButton>
         </MudAppBar>
 
+        @* Menú lateral angosto: solo íconos para dejar el ancho a la venta; al pasar el ratón (o con ☰) muestra los nombres.
+           Antes las 10 opciones iban en la barra de arriba y no cabían (textos cortados). *@
+        <MudDrawer @bind-Open="_menuAbierto" Variant="DrawerVariant.Mini" OpenMiniOnHover="true" ClipMode="DrawerClipMode.Always"
+                   Breakpoint="Breakpoint.Xs" Elevation="1">
+            <MudNavMenu>
+                <MudNavLink Href="/pos" Icon="@Icons.Material.Filled.PointOfSale">Vender</MudNavLink>
+                <MudNavLink Href="/ventas" Icon="@Icons.Material.Filled.ReceiptLong">Ventas del turno</MudNavLink>
+                <MudNavLink Href="/cobros" Icon="@Icons.Material.Filled.Payments">Cobros</MudNavLink>
+                <MudNavLink Href="/devoluciones" Icon="@Icons.Material.Filled.AssignmentReturn">Devoluciones</MudNavLink>
+                <MudNavLink Href="/cotizaciones" Icon="@Icons.Material.Filled.RequestQuote">Cotizaciones</MudNavLink>
+                <MudNavLink Href="/movimientos" Icon="@Icons.Material.Filled.SwapVert">Movimientos de efectivo</MudNavLink>
+                <MudNavLink Href="/cierre" Icon="@Icons.Material.Filled.LockClock">Cierre</MudNavLink>
+                <MudDivider Class="my-2" />
+                <MudNavLink Href="/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
+                <MudNavLink Href="/estado" Icon="@Icons.Material.Filled.Info">Estado</MudNavLink>
+                <MudNavLink Href="/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+            </MudNavMenu>
+        </MudDrawer>
+
         <MudMainContent>
             <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-4">
                 @if (_restaurada)
@@ -85,6 +95,7 @@
     private int _pendientes;
     private string _caja = "";
     private bool _listo, _restaurada;
+    private bool _menuAbierto;   // cerrado = solo íconos
 
     protected override async Task OnInitializedAsync()
     {
