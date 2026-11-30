@@ -167,7 +167,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             y = Cliente(g, area, y);
         }
 
-        var columnas = Columnas(area);
+        var columnas = Columnas(area, venta.PrecioIncluyeItbis);
         y = EncabezadoTabla(g, area, columnas, y);
 
         var altoFila = _normal.GetHeight(g) + 5;
@@ -175,7 +175,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         var dibujadas = 0;
         while (_siguiente < venta.Lineas.Count && y + altoFila <= limite)
         {
-            Fila(g, columnas, venta.Lineas[_siguiente], y, altoFila);
+            Fila(g, columnas, venta.Lineas[_siguiente], y, altoFila, venta.PrecioIncluyeItbis);
             y += altoFila;
             _siguiente++;
             dibujadas++;
@@ -265,13 +265,20 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         return y + 8;
     }
 
-    private static (float X, float Ancho, bool Derecha, string Titulo)[] Columnas(Rectangle area)
+    private static (float X, float Ancho, bool Derecha, string Titulo)[] Columnas(Rectangle area, bool incluyeItbis)
     {
-        float[] fijos = [90, 0, 60, 50, 80, 70, 90];
+        // Modo "por fuera": una columna ITBIS a la derecha; Precio y Total se muestran sin ITBIS.
+        float[] fijos = incluyeItbis
+            ? new float[] { 90, 0, 60, 50, 80, 70, 90 }
+            : new float[] { 85, 0, 50, 42, 72, 58, 78, 72 };
         var descripcion = area.Width - fijos.Sum();
         var anchos = fijos.Select((a, i) => i == 1 ? descripcion : a).ToArray();
-        string[] titulos = ["Código", "Descripción", "Cant.", "Und", "Precio", "Desc.", "Total"];
-        bool[] derecha = [false, false, true, false, true, true, true];
+        string[] titulos = incluyeItbis
+            ? new[] { "Código", "Descripción", "Cant.", "Und", "Precio", "Desc.", "Total" }
+            : new[] { "Código", "Descripción", "Cant.", "Und", "Precio", "Desc.", "Total", "ITBIS" };
+        bool[] derecha = incluyeItbis
+            ? new[] { false, false, true, false, true, true, true }
+            : new[] { false, false, true, false, true, true, true, true };
 
         var resultado = new (float, float, bool, string)[anchos.Length];
         var x = (float)area.Left;
@@ -296,19 +303,33 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         return y + alto + 2;
     }
 
-    private void Fila(Graphics g, (float X, float Ancho, bool Derecha, string Titulo)[] columnas, LineaDocumentoDto linea, float y, float alto)
+    private void Fila(Graphics g, (float X, float Ancho, bool Derecha, string Titulo)[] columnas, LineaDocumentoDto linea, float y, float alto, bool incluyeItbis)
     {
-        string[] valores =
-        [
-            linea.Codigo,
-            (linea.TasaItbis == TasaItbis.Exento ? $"{linea.Descripcion} (E)" : linea.Descripcion)
-                + (linea.DescuentoPromocion > 0 ? $" · Oferta: {linea.Promocion} (−{linea.DescuentoPromocion.ToString("N2", Cultura)})" : ""),
-            linea.Cantidad.ToString("0.####", Cultura),
-            linea.Unidad,
-            linea.Precio.ToString("N2", Cultura),
-            linea.Manual > 0 ? $"{linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%" : "",
-            linea.Total.ToString("N2", Cultura),
-        ];
+        var descripcion = (linea.TasaItbis == TasaItbis.Exento ? $"{linea.Descripcion} (E)" : linea.Descripcion)
+            + (linea.DescuentoPromocion > 0 ? $" · Oferta: {linea.Promocion} (−{linea.DescuentoPromocion.ToString("N2", Cultura)})" : "");
+        var desc = linea.Manual > 0 ? $"{linea.DescuentoPorcentaje.ToString("0.##", Cultura)}%" : "";
+
+        string[] valores;
+        if (incluyeItbis)
+        {
+            valores =
+            [
+                linea.Codigo, descripcion, linea.Cantidad.ToString("0.####", Cultura), linea.Unidad,
+                linea.Precio.ToString("N2", Cultura), desc, linea.Total.ToString("N2", Cultura),
+            ];
+        }
+        else
+        {
+            // Precio y Total sin ITBIS; el ITBIS de la línea aparte, como en la factura DGII.
+            var precioBase = Itbis.Desglosar(linea.Precio, linea.TasaItbis).BaseImponible;
+            var totalBase = Itbis.Desglosar(linea.Total, linea.TasaItbis).BaseImponible;
+            valores =
+            [
+                linea.Codigo, descripcion, linea.Cantidad.ToString("0.####", Cultura), linea.Unidad,
+                precioBase.ToString("N2", Cultura), desc, totalBase.ToString("N2", Cultura),
+                (linea.Total - totalBase).ToString("N2", Cultura),
+            ];
+        }
 
         for (var i = 0; i < columnas.Length; i++)
         {
@@ -405,9 +426,10 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
 
     private void Pie(Graphics g, Rectangle area)
     {
+        var baseTexto = venta.PrecioIncluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (ITBIS sumado aparte)";
         var texto = venta.Lineas.Any(l => l.TasaItbis == TasaItbis.Exento)
-            ? "Precios incluyen ITBIS · (E) exento de ITBIS"
-            : "Precios incluyen ITBIS";
+            ? $"{baseTexto} · (E) exento de ITBIS"
+            : baseTexto;
         g.DrawLine(_linea, area.Left, area.Bottom - 18, area.Right, area.Bottom - 18);
         g.DrawString(texto, _normal, Brushes.DimGray, area.Left, area.Bottom - 15);
         g.DrawString($"Página {_pagina}", _normal, Brushes.DimGray, new RectangleF(area.Left, area.Bottom - 15, area.Width, 18), _derecha);

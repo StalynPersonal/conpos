@@ -49,7 +49,7 @@ public sealed class ServicioImpresion(
 
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, fiscal);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal);
         var nombre = esCopia ? $"Venta {venta.NumeroTexto} (copia)" : $"Venta {venta.NumeroTexto}";
 
         var resultado = await EjecutarAsync(nombre, async () =>
@@ -97,7 +97,8 @@ public sealed class ServicioImpresion(
         }
 
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, fiscal);
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal);
         var carpeta = Path.Combine(Path.GetTempPath(), "ConPOS", "correo");
         Directory.CreateDirectory(carpeta);
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
@@ -288,7 +289,8 @@ public sealed class ServicioImpresion(
             : new EncabezadoDocumento(c.EmpresaNombre, c.EmpresaRnc, c.SucursalDireccion ?? c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalNombre, c.NumeroCaja);
     }
 
-    public static DocumentoVentaDto CrearDocumento(Venta venta, EncabezadoDocumento encabezado, bool esCopia, DatosFiscalesImpresionDto? fiscal = null)
+    public static DocumentoVentaDto CrearDocumento(
+        Venta venta, EncabezadoDocumento encabezado, bool esCopia, bool precioIncluyeItbis, DatosFiscalesImpresionDto? fiscal = null)
     {
         var lineas = venta.Lineas.OrderBy(l => l.Orden).ToList();
         return new DocumentoVentaDto(
@@ -316,7 +318,8 @@ public sealed class ServicioImpresion(
             fiscal?.UrlQr,
             venta.AhorroPromociones,
             venta.PromocionFacturaNombre,
-            lineas.Sum(l => l.DescuentoFactura));
+            lineas.Sum(l => l.DescuentoFactura),
+            precioIncluyeItbis);
     }
 
     private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;

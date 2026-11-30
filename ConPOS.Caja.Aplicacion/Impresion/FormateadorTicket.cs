@@ -51,7 +51,10 @@ public static partial class FormateadorTicket
         foreach (var linea in venta.Lineas)
         {
             t.Texto($"{linea.Descripcion}{(linea.TasaItbis == TasaItbis.Exento ? " (E)" : string.Empty)}");
-            t.Fila($"  {Cantidad(linea.Cantidad)} {linea.Unidad} x {Monto(linea.Precio)}", Monto(linea.Total + linea.Descuento));
+            var importeLinea = linea.Total + linea.Descuento;
+            var precioUnit = venta.PrecioIncluyeItbis ? linea.Precio : Itbis.Desglosar(linea.Precio, linea.TasaItbis).BaseImponible;
+            var montoLinea = venta.PrecioIncluyeItbis ? importeLinea : Itbis.Desglosar(importeLinea, linea.TasaItbis).BaseImponible;
+            t.Fila($"  {Cantidad(linea.Cantidad)} {linea.Unidad} x {Monto(precioUnit)}", Monto(montoLinea));
             if (linea.DescuentoPromocion > 0)
             {
                 t.Fila($"  Oferta: {linea.Promocion}", "-" + Monto(linea.DescuentoPromocion));
@@ -104,7 +107,7 @@ public static partial class FormateadorTicket
             t.Texto("(E) = exento de ITBIS");
         }
 
-        t.Centro("Precios incluyen ITBIS");
+        t.Centro(venta.PrecioIncluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (ITBIS aparte)");
 
         // Representación impresa del e-CF: código de seguridad, fecha de firma y QR de consulta en la DGII.
         t.Separador();

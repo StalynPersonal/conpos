@@ -76,7 +76,7 @@ else if (_listo)
             <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-2">
                     <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
-                    <MudText Typo="Typo.caption">Precios incluyen ITBIS</MudText>
+                    <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
                 </MudStack>
 
                 @if (Venta.EstaVacia)
@@ -94,6 +94,10 @@ else if (_listo)
                                 <th>Und</th>
                                 <th style="text-align:right">Precio</th>
                                 <th style="text-align:right">Total</th>
+                                @if (!_incluyeItbis)
+                                {
+                                    <th style="text-align:right">ITBIS</th>
+                                }
                                 <th></th>
                             </tr>
                         </thead>
@@ -127,8 +131,12 @@ else if (_listo)
                                                          Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" HideSpinButtons="false" />
                                     </td>
                                     <td>@linea.Unidad.Codigo</td>
-                                    <td style="text-align:right">@linea.Precio.PrecioUnidadVendida.ToString("N2")</td>
-                                    <td style="text-align:right"><b>@linea.Total.ToString("N2")</b></td>
+                                    <td style="text-align:right">@PrecioUnitarioMostrado(linea).ToString("N2")</td>
+                                    <td style="text-align:right"><b>@TotalLineaMostrado(linea).ToString("N2")</b></td>
+                                    @if (!_incluyeItbis)
+                                    {
+                                        <td style="text-align:right">@DesgloseLinea(linea).Itbis.ToString("N2")</td>
+                                    }
                                     <td>
                                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
                                                        OnClick="() => Venta.Quitar(linea.Id)" />
@@ -240,6 +248,22 @@ else if (_listo)
     private Guid? _lineaSeleccionada;
     private string? _bloqueo;
     private bool _listo, _dialogoAbierto;
+    private bool _incluyeItbis = true;
+
+    /// <summary>Base e ITBIS de la línea (ya con el descuento), para el modo "precios sin ITBIS".</summary>
+    private static (decimal Base, decimal Itbis) DesgloseLinea(LineaEnCurso l)
+    {
+        var (b, i) = ConPOS.Comun.Dominio.Catalogo.Itbis.Desglosar(l.Total, l.Producto.TasaItbis);
+        return (b, i);
+    }
+
+    /// <summary>Precio unitario que se muestra: con ITBIS en modo "incluido", la base (sin ITBIS) en modo "por fuera".</summary>
+    private decimal PrecioUnitarioMostrado(LineaEnCurso l) => _incluyeItbis || l.Cantidad == 0
+        ? l.Precio.PrecioUnidadVendida
+        : ConPOS.Comun.Dominio.Catalogo.Montos.Redondear(l.Precio.BaseImponible / l.Cantidad);
+
+    /// <summary>Total de la línea que se muestra: con ITBIS en modo "incluido", la base (sin ITBIS) en modo "por fuera".</summary>
+    private decimal TotalLineaMostrado(LineaEnCurso l) => _incluyeItbis ? l.Total : DesgloseLinea(l).Base;
 
     protected override async Task OnInitializedAsync()
     {
@@ -264,6 +288,7 @@ else if (_listo)
 
         Venta.Cambio += AlCambiarVenta;
         _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
+        _incluyeItbis = (await Parametros.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
         _listo = true;
     }
 
