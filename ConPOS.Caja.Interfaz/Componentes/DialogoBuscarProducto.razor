@@ -1,0 +1,141 @@
+@inject ICatalogoLocal Catalogo
+@inject IJSRuntime JS
+
+@* Ventana de F2: buscar por código o descripción sin salir del teclado.
+   ↑/↓ mueven la fila marcada, Enter la elige, Esc cierra; con el ratón, clic marca y doble clic elige.
+   Devuelve el código del producto elegido. *@
+<MudDialog>
+    <TitleContent>Buscar producto</TitleContent>
+    <DialogContent>
+        <MudTextField T="string" Value="_texto" ValueChanged="BuscarAsync" Label="Código o descripción (puede escribir varias palabras: cable 12)"
+                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" OnKeyDown="AlBajarTecla" OnKeyUp="AlSoltarTecla"
+                      UserAttributes="@(new Dictionary<string, object> { ["autocomplete"] = "off" })" />
+
+        <div style="height: 420px; overflow-y: auto;" class="mt-3">
+            @if (string.IsNullOrWhiteSpace(_texto))
+            {
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">Escriba el código o parte de la descripción del producto.</MudText>
+            }
+            else if (_resultados.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">No hay productos que coincidan con "@_texto".</MudText>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Código</th>
+                            <th>Descripción</th>
+                            <th style="width: 70px;">Unidad</th>
+                            <th style="width: 110px; text-align: right;">Precio</th>
+                            <th style="width: 80px; text-align: right;">Exist.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < _resultados.Count; i++)
+                        {
+                            var indice = i;
+                            var p = _resultados[i];
+                            <tr id="@($"buscar-producto-{indice}")" class="@(indice == _marcado ? "pos-fila-seleccionada" : "")" style="cursor: pointer;"
+                                @onclick="() => _marcado = indice" @ondblclick="() => Elegir(indice)">
+                                <td>@p.Codigo</td>
+                                <td>@p.Nombre@(p.EsKit ? " · KIT" : "")</td>
+                                <td>@p.UnidadBase</td>
+                                <td style="text-align: right;">@(p.PrecioDetalle is { } precio ? precio.ToString("N2") : "—")</td>
+                                <td style="text-align: right; color: @(p.ExistenciaEstimada is <= 0 ? "#B91C1C" : "inherit");">
+                                    @(p.ExistenciaEstimada?.ToString("0.##") ?? "—")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </div>
+        @if (_resultados.Count >= Maximo)
+        {
+            <MudText Typo="Typo.caption" Class="mt-1">Se muestran los primeros @Maximo. Escriba más palabras para afinar la búsqueda.</MudText>
+        }
+        <MudText Typo="Typo.caption" Class="mt-1" Style="display: block;">↑ ↓ para moverse · Enter para elegir · Esc para cerrar</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_resultados.Count == 0" OnClick="() => Elegir(_marcado)">Elegir</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int Maximo = 100;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private string? _texto;
+    private IReadOnlyList<ProductoEncontradoDto> _resultados = [];
+    private int _marcado;
+    private int _consulta;
+    private bool _desplazar;
+
+    private async Task BuscarAsync(string? texto)
+    {
+        _texto = texto;
+        var numero = ++_consulta;
+        var resultados = string.IsNullOrWhiteSpace(texto) ? [] : await Catalogo.BuscarAsync(texto, Maximo, CancellationToken.None);
+
+        // Si el cajero siguió escribiendo, esta respuesta ya es vieja: se descarta.
+        if (numero == _consulta)
+        {
+            _resultados = resultados;
+            _marcado = 0;
+            _desplazar = true;
+        }
+    }
+
+    private void AlBajarTecla(KeyboardEventArgs e)
+    {
+        if (_resultados.Count == 0)
+        {
+            return;
+        }
+
+        var anterior = _marcado;
+        _marcado = e.Key switch
+        {
+            "ArrowDown" => Math.Min(_marcado + 1, _resultados.Count - 1),
+            "ArrowUp" => Math.Max(_marcado - 1, 0),
+            "PageDown" => Math.Min(_marcado + 10, _resultados.Count - 1),
+            "PageUp" => Math.Max(_marcado - 10, 0),
+            _ => _marcado,
+        };
+        _desplazar = _marcado != anterior;
+    }
+
+    /// <summary>
+    /// Enter se atiende al SOLTAR la tecla: así la ventana ya está cerrada cuando termina la pulsación y ese mismo Enter
+    /// no llega al campo Cantidad de la venta (que agregaría el producto sin dejar elegir cantidad ni unidad).
+    /// </summary>
+    private void AlSoltarTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Elegir(_marcado);
+        }
+    }
+
+    private void Elegir(int indice)
+    {
+        if (indice >= 0 && indice < _resultados.Count)
+        {
+            MudDialog.Close(DialogResult.Ok(_resultados[indice].Codigo));
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_desplazar && _resultados.Count > 0)
+        {
+            _desplazar = false;
+            await JS.InvokeVoidAsync("conposCaja.mostrarElemento", $"buscar-producto-{_marcado}");
+        }
+    }
+}

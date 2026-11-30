@@ -35,7 +35,10 @@ public sealed record PromocionesCajaDto(IReadOnlyList<Promocion> Promociones, Gu
 /// <summary>Catálogo de la caja (copia local en SQLite): funciona sin conexión.</summary>
 public interface ICatalogoLocal
 {
-    /// <summary>Busca productos activos por nombre o código (parcial) o por código de barras (exacto).</summary>
+    /// <summary>
+    /// Busca productos activos por código de barras (exacto) o, si no hay, por palabras: cada una debe estar en el nombre
+    /// (sin tildes) o en el código, en cualquier orden.
+    /// </summary>
     Task<IReadOnlyList<ProductoEncontradoDto>> BuscarAsync(string texto, int maximo, CancellationToken cancellationToken);
 
     /// <summary>Lo que escanea o escribe el cajero: código del producto, su código de barras o el de una presentación.</summary>

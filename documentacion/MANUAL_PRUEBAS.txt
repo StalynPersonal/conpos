@@ -644,12 +644,27 @@ Cómo se agrega un producto a la venta:
     línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no
     lo cambia). Para otra cantidad, escriba antes la cantidad y un asterisco:
     2*MAR-16 y Enter agrega 2 martillos; 3.5*CLV-3 agrega 3.5 libras.
-  - Si escribe parte del nombre ("cable") y Enter, salen los productos que
-    coinciden, con su precio y existencia ("Exist."): elija uno y agréguelo.
+  - Ese campo ("Código o código de barras") SOLO acepta códigos exactos. Si
+    escribe una descripción ("cable") y Enter, avisa "No existe un producto
+    con el código "cable". Para buscar por descripción pulse F2."
+  - Para buscar por descripción, F2 (o "F2 Buscar" en la barra de abajo)
+    abre la ventana "Buscar producto": escriba el código o palabras de la
+    descripción, en cualquier orden ("cable 12" encuentra "Cable THHN #12").
+    La lista (Código, Descripción, Unidad, Precio, Exist.) se filtra
+    mientras escribe. ↑ y ↓ mueven la fila marcada, Enter (o doble clic)
+    la elige y Esc cierra sin elegir. Muestra hasta 100; si hay más, pide
+    escribir más palabras.
+  - El producto elegido en la ventana queda "Seleccionado" con el cursor en
+    Cantidad: ponga la cantidad, la unidad si aplica, y Enter (o Agregar).
+    Para quitarlo sin agregarlo, pulse la X junto a "Seleccionado" o Esc.
   - El campo "Unidad" (junto a Cantidad) solo es un selector cuando el
     producto tiene varias presentaciones (CAB-12: M y ROLLO; CLV-3: LB y
     CAJA). Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). El
     código escrito ya elige la unidad: CAB-12 entra en M y CAB-12R en ROLLO.
+  - En la venta, la columna "Und" de una línea con varias presentaciones
+    también es un selector: si escaneó CAB-12 (1 M) y el cliente quería un
+    rollo, cámbiela ahí a ROLLO y el precio se recalcula. Si ya había una
+    línea de ese producto en ROLLO, se juntan en una.
   En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
   Para quitar una línea, use su papelera.
 
@@ -669,13 +684,26 @@ Cómo se agrega un producto a la venta:
      - Escriba CAB-12R y Enter (el código de la presentación ROLLO, paso 5).
        Debería ver: una línea de Cable THHN #12 con Und "ROLLO", precio
        3,500.00 (100 m x 35.00). Quítela con su papelera.
-     - Escriba "martillo" y Enter: queda seleccionado (abajo dice
-       "Seleccionado: MAR-16 ...") y el campo Unidad muestra "UND" fijo, sin
-       flecha para desplegar.
-       Escriba "cable" y Enter: queda seleccionado CAB-12 y Unidad ahora es
-       un selector con "M" y "ROLLO (100)". No pulse Agregar.
-     - Los campos Buscar, Cantidad, Unidad y el botón Agregar van juntos en
-       una fila; solo el buscador es ancho.
+     - Escriba CAB-12 y Enter: entra 1 M a 35.00. En esa línea cambie la
+       columna Und a ROLLO.
+       Debería ver: la misma línea pasa a 1 ROLLO, precio 3,500.00. Quítela
+       con su papelera.
+     - Escriba "cable" y Enter en el campo del código.
+       Debería ver: el aviso "No existe un producto con el código "cable".
+       Para buscar por descripción pulse F2." y no se agrega nada.
+     - Pulse F2. En la ventana "Buscar producto" escriba "martillo": queda
+       MAR-16 con su precio 450.00. Pulse Enter.
+       Debería ver: se cierra la ventana, abajo dice "Seleccionado: MAR-16 ·
+       Martillo de uña 16 oz" con una X, el cursor está en Cantidad y el
+       campo Unidad muestra "UND" fijo, sin flecha para desplegar.
+       Pulse Esc: desaparece "Seleccionado" sin agregar nada.
+     - Pulse "F2 Buscar" en la barra de abajo (con el ratón) y escriba
+       "12 cable" (palabras en otro orden): queda CAB-12. Con ↓ y ↑ la fila
+       marcada se mueve; doble clic en CAB-12.
+       Debería ver: queda seleccionado CAB-12 y Unidad ahora es un selector
+       con "M" y "ROLLO (100)". Pulse la X junto a "Seleccionado": se quita.
+     - Los campos Código, Cantidad, Unidad y el botón Agregar van juntos en
+       una fila; solo el campo del código es ancho.
      - 2*MAR-16 y Enter (o 2*7460000000016).
      - 3.5*CLV-3 y Enter (unidad LB).
      - F12 Cobrar > Efectivo, recibido 1,500.00.
@@ -970,9 +998,9 @@ su lista y la oferta).
 
 14.3 En la caja (cajero1)
      - Sincronice. Abra turno con fondo 1,000.00.
-     - Escriba "kit" y Enter.
+     - F2 y escriba "kit".
        Debería ver: KIT-PLOM y KIT-MAESTRO; en la fila "Kit de plomería ·
-       KIT", "Exist.: 23". No agregue nada.
+       KIT", Exist. 23. Cierre la ventana con Esc sin elegir.
 
      VENTA A - 3x2
        3*BOM-01 y Enter.
@@ -1159,12 +1187,13 @@ con fondo 500.00.
        negativa" > Guardar parámetros, y sincronice la caja.
 
 16.3 Búsqueda sin tildes (en la caja)
-     - Busque "metrica" (sin tilde).
+     En la ventana de F2:
+     - Escriba "metrica" (sin tilde).
        Debería ver: CIN-MT "Cinta métrica 5 m".
-     - Busque "una 16".
+     - Escriba "una 16".
        Debería ver: MAR-16 "Martillo de uña 16 oz". La ñ se busca como n, y
        las mayúsculas con tilde también coinciden ("ACRÍLICA" encuentra
-       PIN-BL).
+       PIN-BL). Cierre con Esc.
      - Venda 1 CIN-MT en efectivo exacto (275.00) > "PDF" en las ventas del
        turno (F9).
        Debería ver: el teléfono 809-555-0111 en el encabezado.

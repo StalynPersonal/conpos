@@ -22,5 +22,9 @@ window.conposCaja = (() => {
         desactivarAtajos() {
             destino = null;
         },
+        // Desplaza la lista lo justo para que se vea la fila marcada (ventana de búsqueda con ↑/↓).
+        mostrarElemento(id) {
+            document.getElementById(id)?.scrollIntoView({ block: 'nearest' });
+        },
     };
 })();
