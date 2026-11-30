@@ -35,7 +35,7 @@ public sealed class AlmacenCertificadosWindows : IProveedorCertificados
                 {
                     using (certificado)
                     {
-                        if (certificado.HasPrivateKey && certificado.NotAfter > DateTime.Now.AddYears(-1))
+                        if (certificado.HasPrivateKey && certificado.NotAfter > DateTime.Now.AddYears(-2))
                         {
                             lista.Add(new CertificadoInfo(certificado.Thumbprint, certificado.GetNameInfo(X509NameType.SimpleName, false),
                                 certificado.GetNameInfo(X509NameType.SimpleName, true), certificado.NotAfter, true,
