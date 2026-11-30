@@ -33,9 +33,11 @@
             }
             @if (_turno is not null)
             {
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit" Icon="@Icons.Material.Filled.Schedule">
-                    Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("HH:mm")
-                </MudChip>
+                @* Texto blanco sobre la barra azul (el chip "Text" se veía oscuro sobre azul y no se leía). *@
+                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mx-2" Style="color: #FFFFFF; white-space: nowrap;">
+                    <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" />
+                    <MudText Typo="Typo.body2">Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("HH:mm")</MudText>
+                </MudStack>
             }
             <MudTooltip Text="@TextoSincronizacion">
                 <MudButton Size="Size.Small" Color="Color.Inherit" Variant="Variant.Text" OnClick="SincronizarAsync" Disabled="Sincronizacion.EnCurso"
@@ -45,10 +47,10 @@
             </MudTooltip>
             @if (_estado is not null)
             {
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Inherit"
-                         Icon="@(_estado.ServidorDisponible ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)">
-                    @(_estado.ServidorDisponible ? "Servidor en línea" : "Sin conexión")
-                </MudChip>
+                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mx-2" Style="color: #FFFFFF; white-space: nowrap;">
+                    <MudIcon Icon="@(_estado.ServidorDisponible ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)" Size="Size.Small" />
+                    <MudText Typo="Typo.body2">@(_estado.ServidorDisponible ? "Servidor en línea" : "Sin conexión")</MudText>
+                </MudStack>
             }
             <MudText Typo="Typo.body2" Class="ml-3 mr-3">@Sesion.Actual?.NombreCompleto</MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Inherit" Size="Size.Small" OnClick="SalirAsync">Salir</MudButton>

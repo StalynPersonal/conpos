@@ -33,15 +33,20 @@ else if (_listo)
                                   HelperText="Puede escribir 3*código para 3 unidades." />
                     <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
                                      Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" Style="width: 120px;" />
-                    <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined" Disabled="_seleccionado is null" Style="width: 170px;">
-                        @if (_seleccionado is not null)
-                        {
-                            @foreach (var u in _seleccionado.Unidades)
+                    @if (_seleccionado is { } seleccionado)
+                    {
+                        <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined" Style="width: 170px;">
+                            @foreach (var u in seleccionado.Unidades)
                             {
                                 <MudSelectItem Value="u.UnidadId">@(u.Factor == 1 ? u.Codigo : $"{u.Codigo} ({u.Factor:0.####})")</MudSelectItem>
                             }
-                        }
-                    </MudSelect>
+                        </MudSelect>
+                    }
+                    else
+                    {
+                        @* Sin producto no hay unidad: un selector con el Id vacío mostraba "00000000-0000-…". *@
+                        <MudTextField T="string" Value="@null" Label="Unidad" Variant="Variant.Outlined" Disabled="true" Style="width: 170px;" />
+                    }
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
                                Disabled="_seleccionado is null" Style="height: 56px;">Agregar</MudButton>
                 </MudStack>
