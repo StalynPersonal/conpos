@@ -451,7 +451,11 @@ Además:
   - CEM-425: en la lista Detalle, "Agregar escalón": desde 10 unidades,
     precio 620.00, etiqueta "Por volumen".
   - CLV-3: "Agregar presentación": unidad CAJA, cantidad 50 (1 caja = 50 lb).
-  - CAB-12: "Agregar presentación": unidad ROLLO, cantidad 100 (1 rollo = 100 m).
+  - CAB-12: "Agregar presentación": unidad ROLLO, cantidad 100 (1 rollo = 100 m),
+    y en su columna "Código de barras" escriba CAB-12R. El código de una
+    presentación puede ser un código de barras real o uno corto inventado:
+    en la caja, CAB-12 vende metros y CAB-12R vende rollos, con un solo
+    inventario en metros (no cree un producto aparte para el rollo).
 
 Debería ver:
   - Al pulsar Guardar en un producto nuevo: "Producto creado." y la página
@@ -642,6 +646,10 @@ Cómo se agrega un producto a la venta:
     2*MAR-16 y Enter agrega 2 martillos; 3.5*CLV-3 agrega 3.5 libras.
   - Si escribe parte del nombre ("cable") y Enter, salen los productos que
     coinciden, con su precio y existencia ("Exist."): elija uno y agréguelo.
+  - El campo "Unidad" (junto a Cantidad) solo es un selector cuando el
+    producto tiene varias presentaciones (CAB-12: M y ROLLO; CLV-3: LB y
+    CAJA). Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). El
+    código escrito ya elige la unidad: CAB-12 entra en M y CAB-12R en ROLLO.
   En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
   Para quitar una línea, use su papelera.
 
@@ -658,6 +666,16 @@ Cómo se agrega un producto a la venta:
      - Escriba 7460000000018 y Enter (un código de MAR-16, paso 5.1).
        Debería ver: se agrega una línea de Martillo de uña 16 oz, el mismo
        producto. Quítela con su papelera.
+     - Escriba CAB-12R y Enter (el código de la presentación ROLLO, paso 5).
+       Debería ver: una línea de Cable THHN #12 con Und "ROLLO", precio
+       3,500.00 (100 m x 35.00). Quítela con su papelera.
+     - Escriba "martillo" y Enter: queda seleccionado (abajo dice
+       "Seleccionado: MAR-16 ...") y el campo Unidad muestra "UND" fijo, sin
+       flecha para desplegar.
+       Escriba "cable" y Enter: queda seleccionado CAB-12 y Unidad ahora es
+       un selector con "M" y "ROLLO (100)". No pulse Agregar.
+     - Los campos Buscar, Cantidad, Unidad y el botón Agregar van juntos en
+       una fila; solo el buscador es ancho.
      - 2*MAR-16 y Enter (o 2*7460000000016).
      - 3.5*CLV-3 y Enter (unidad LB).
      - F12 Cobrar > Efectivo, recibido 1,500.00.

@@ -26,30 +26,40 @@ else if (_listo)
     <MudGrid Spacing="3">
         <MudItem xs="12" md="8">
             <MudPaper Class="pa-3 mb-3" Elevation="1">
-                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
-                    <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Buscar producto (código, código de barras o nombre) · F2"
-                                  Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda"
-                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" Style="flex: 1;"
-                                  HelperText="Puede escribir 3*código para 3 unidades." />
-                    <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
-                                     Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" Style="width: 120px;" />
-                    @if (_seleccionado is { } seleccionado)
-                    {
-                        <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined" Style="width: 170px;">
-                            @foreach (var u in seleccionado.Unidades)
-                            {
-                                <MudSelectItem Value="u.UnidadId">@(u.Factor == 1 ? u.Codigo : $"{u.Codigo} ({u.Factor:0.####})")</MudSelectItem>
-                            }
-                        </MudSelect>
-                    }
-                    else
-                    {
-                        @* Sin producto no hay unidad: un selector con el Id vacío mostraba "00000000-0000-…". *@
-                        <MudTextField T="string" Value="@null" Label="Unidad" Variant="Variant.Outlined" Disabled="true" Style="width: 170px;" />
-                    }
+                @* Solo el buscador crece; Cantidad, Unidad y Agregar tienen ancho fijo y quedan juntos a la derecha
+                   (antes cada campo se estiraba y quedaban huecos grandes entre ellos). *@
+                <div style="display: flex; gap: 8px; align-items: flex-start;">
+                    <div style="flex: 1 1 auto; min-width: 0;">
+                        <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Buscar producto (código, código de barras o nombre) · F2"
+                                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda"
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner"
+                                      HelperText="Puede escribir 3*código para 3 unidades." />
+                    </div>
+                    <div style="flex: 0 0 120px;">
+                        <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
+                                         Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" />
+                    </div>
+                    <div style="flex: 0 0 150px;">
+                        @if (_seleccionado is { Unidades.Count: > 1 } seleccionado)
+                        {
+                            @* Solo si el producto tiene varias presentaciones (ej. M y ROLLO) hay algo que elegir. *@
+                            <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined">
+                                @foreach (var u in seleccionado.Unidades)
+                                {
+                                    <MudSelectItem Value="u.UnidadId">@(u.Factor == 1 ? u.Codigo : $"{u.Codigo} ({u.Factor:0.####})")</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else
+                        {
+                            @* Una sola unidad: se muestra fija. Sin producto queda vacío (un selector con el Id vacío mostraba "00000000-0000-…"). *@
+                            <MudTextField T="string" Value="@(_seleccionado?.Unidades.FirstOrDefault()?.Codigo)" Label="Unidad"
+                                          Variant="Variant.Outlined" ReadOnly="true" Disabled="_seleccionado is null" />
+                        }
+                    </div>
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
-                               Disabled="_seleccionado is null" Style="height: 56px;">Agregar</MudButton>
-                </MudStack>
+                               Disabled="_seleccionado is null" Style="height: 56px; flex: 0 0 auto;">Agregar</MudButton>
+                </div>
 
                 @if (_seleccionado is not null)
                 {
