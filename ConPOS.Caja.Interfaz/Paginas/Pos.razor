@@ -126,23 +126,7 @@ else if (_listo)
                                         <MudNumericField T="decimal" Value="linea.Cantidad" ValueChanged="v => CambiarCantidadAsync(linea.Id, v)"
                                                          Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" HideSpinButtons="false" />
                                     </td>
-                                    <td>
-                                        @if (linea.Producto.Unidades.Count > 1 && !linea.PrecioCotizado)
-                                        {
-                                            @* Varias presentaciones: se cambia aquí aunque el producto haya entrado escaneado (ej. 1 M → 1 ROLLO). *@
-                                            <MudSelect T="Guid" Value="linea.Unidad.UnidadId" ValueChanged="v => CambiarUnidadAsync(linea.Id, v)"
-                                                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 110px;">
-                                                @foreach (var u in linea.Producto.Unidades)
-                                                {
-                                                    <MudSelectItem Value="u.UnidadId">@u.Codigo</MudSelectItem>
-                                                }
-                                            </MudSelect>
-                                        }
-                                        else
-                                        {
-                                            @linea.Unidad.Codigo
-                                        }
-                                    </td>
+                                    <td>@linea.Unidad.Codigo</td>
                                     <td style="text-align:right">@linea.Precio.PrecioUnidadVendida.ToString("N2")</td>
                                     <td style="text-align:right"><b>@linea.Total.ToString("N2")</b></td>
                                     <td>
@@ -402,20 +386,6 @@ else if (_listo)
         _texto = null;
         _cantidad = 1;
         await EnfocarBusquedaAsync();
-    }
-
-    private async Task CambiarUnidadAsync(Guid lineaId, Guid unidadId)
-    {
-        var resultado = await Venta.CambiarUnidadAsync(lineaId, unidadId, CancellationToken.None);
-        if (!resultado.Exitoso)
-        {
-            Avisos.Add(resultado.Error!, Severity.Error);
-        }
-        else if (Venta.Lineas.All(l => l.Id != lineaId))
-        {
-            // Se juntó con la línea que ya tenía esa unidad: queda marcada esa.
-            _lineaSeleccionada = Venta.Lineas.FirstOrDefault(l => l.Unidad.UnidadId == unidadId)?.Id;
-        }
     }
 
     private async Task AlTeclearCantidad(KeyboardEventArgs e)

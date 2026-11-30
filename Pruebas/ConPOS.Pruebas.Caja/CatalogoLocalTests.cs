@@ -90,34 +90,6 @@ public sealed class CatalogoLocalTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Cambiar_la_unidad_de_una_linea_recalcula_el_precio_y_junta_lineas_iguales()
-    {
-        var venta = _caja.Obtener<IVentaEnCurso>();
-        var clavo = (await Catalogo.ObtenerParaVentaAsync("CLV-3", CancellationToken.None))!;
-
-        // Escaneado por libra (UND) y luego cambiado a CAJA en la misma línea: 1 caja = 50 a precio Mayorista (8.50).
-        Assert.True((await venta.AgregarAsync(clavo, 1, _und.Id, CancellationToken.None)).Exitoso);
-        var linea = venta.Lineas.Single();
-        Assert.True((await venta.CambiarUnidadAsync(linea.Id, _caja50.Id, CancellationToken.None)).Exitoso);
-        var enCaja = venta.Lineas.Single();
-        Assert.Equal(linea.Id, enCaja.Id);
-        Assert.Equal("CAJA", enCaja.Unidad.Codigo);
-        Assert.Equal(1m, enCaja.Cantidad);
-        Assert.Equal(425m, enCaja.Total);
-
-        // Otra línea en UND cambiada a CAJA se junta con la que ya estaba en CAJA.
-        Assert.True((await venta.AgregarAsync(clavo, 1, _und.Id, CancellationToken.None)).Exitoso);
-        var otra = venta.Lineas.Single(l => l.Unidad.UnidadId == _und.Id);
-        Assert.True((await venta.CambiarUnidadAsync(otra.Id, _caja50.Id, CancellationToken.None)).Exitoso);
-        var juntas = venta.Lineas.Single();
-        Assert.Equal(2m, juntas.Cantidad);
-        Assert.Equal(850m, juntas.Total);
-
-        Assert.False((await venta.CambiarUnidadAsync(juntas.Id, _metro.Id, CancellationToken.None)).Exitoso);
-        venta.Limpiar();
-    }
-
-    [Fact]
     public async Task El_codigo_de_barras_de_la_caja_sugiere_vender_por_caja()
     {
         var porProducto = await Catalogo.ObtenerParaVentaAsync("7460000000011", CancellationToken.None);

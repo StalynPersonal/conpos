@@ -662,10 +662,9 @@ Cómo se agrega un producto a la venta:
     producto tiene varias presentaciones (CAB-12: M y ROLLO; CLV-3: LB y
     CAJA). Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). El
     código escrito ya elige la unidad: CAB-12 entra en M y CAB-12R en ROLLO.
-  - En la venta, la columna "Und" de una línea con varias presentaciones
-    también es un selector: si escaneó CAB-12 (1 M) y el cliente quería un
-    rollo, cámbiela ahí a ROLLO y el precio se recalcula. Si ya había una
-    línea de ese producto en ROLLO, se juntan en una.
+  - Para vender otra presentación (ej. un rollo de CAB-12), escanee su
+    código (CAB-12R) o búsquela con F2, elíjala en "Unidad" y agréguela. La
+    unidad de una línea ya agregada no se cambia: quítela y agréguela de nuevo.
   En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
   Para quitar una línea, use su papelera.
 
@@ -685,10 +684,6 @@ Cómo se agrega un producto a la venta:
      - Escriba CAB-12R y Enter (el código de la presentación ROLLO, paso 5).
        Debería ver: una línea de Cable THHN #12 con Und "ROLLO", precio
        3,500.00 (100 m x 35.00). Quítela con su papelera.
-     - Escriba CAB-12 y Enter: entra 1 M a 35.00. En esa línea cambie la
-       columna Und a ROLLO.
-       Debería ver: la misma línea pasa a 1 ROLLO, precio 3,500.00. Quítela
-       con su papelera.
      - Escriba "cable" y Enter en el campo del código.
        Debería ver: el aviso "No existe un producto con el código "cable".
        Para buscar por descripción pulse F2." y no se agrega nada.
@@ -705,6 +700,11 @@ Cómo se agrega un producto a la venta:
        marcada se mueve; doble clic en CAB-12.
        Debería ver: queda seleccionado CAB-12 y Unidad ahora es un selector
        con "M" y "ROLLO (100)". Pulse la X junto a "Seleccionado": se quita.
+     - Rollo desde la búsqueda: F2 > "cable" > Enter en CAB-12 > en Unidad
+       elija "ROLLO (100)" > en Cantidad deje 1 y pulse Enter (o Agregar).
+       Debería ver: una línea de Cable THHN #12 con Und "ROLLO", precio
+       3,500.00; en la venta la columna Und es texto, no un selector.
+       Quítela con su papelera.
      - Los campos Código, Cantidad, Unidad y el botón Agregar van juntos en
        una fila; solo el campo del código es ancho.
      - 2*MAR-16 y Enter (o 2*7460000000016).

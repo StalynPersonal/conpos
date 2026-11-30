@@ -185,13 +185,6 @@ public interface IVentaEnCurso
     Task<ResultadoOperacion> AgregarAsync(ProductoVentaDto producto, decimal cantidad, Guid unidadId, CancellationToken cancellationToken);
 
     Task<ResultadoOperacion> CambiarCantidadAsync(Guid lineaId, decimal cantidad, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Cambia la presentación de una línea (ej. 1 M → 1 ROLLO) y recalcula su precio. Si ya hay otra línea del mismo producto
-    /// en esa unidad, se juntan en ella. Las líneas con precio cotizado no se cambian.
-    /// </summary>
-    Task<ResultadoOperacion> CambiarUnidadAsync(Guid lineaId, Guid unidadId, CancellationToken cancellationToken);
-
     void Quitar(Guid lineaId);
 
     /// <summary>Aplica el descuento a una línea, o a todas si <paramref name="lineaId"/> es null. Lo valida IPuntoVentaService.</summary>

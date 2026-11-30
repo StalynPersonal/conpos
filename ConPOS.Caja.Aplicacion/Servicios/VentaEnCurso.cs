@@ -121,59 +121,6 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
         return ResultadoOperacion.Ok();
     }
 
-    public async Task<ResultadoOperacion> CambiarUnidadAsync(Guid lineaId, Guid unidadId, CancellationToken cancellationToken)
-    {
-        var indice = _lineas.FindIndex(l => l.Id == lineaId);
-        if (indice < 0)
-        {
-            return ResultadoOperacion.Falla("La línea ya no está en la venta.");
-        }
-
-        var linea = _lineas[indice];
-        if (linea.Unidad.UnidadId == unidadId)
-        {
-            return ResultadoOperacion.Ok();
-        }
-
-        if (linea.PrecioCotizado)
-        {
-            return ResultadoOperacion.Falla("Esta línea conserva el precio de la cotización: no se puede cambiar su unidad. Quítela y agréguela de nuevo.");
-        }
-
-        var unidad = linea.Producto.Unidades.FirstOrDefault(u => u.UnidadId == unidadId);
-        if (unidad is null)
-        {
-            return ResultadoOperacion.Falla("La unidad no corresponde al producto.");
-        }
-
-        await LeerPromocionesAsync(false, cancellationToken);
-
-        // Si el producto ya está en esa unidad, se suma a esa línea (igual que al agregarlo de nuevo).
-        var destino = _lineas.FindIndex(l => l.Id != lineaId && l.Producto.Id == linea.Producto.Id && l.Unidad.UnidadId == unidadId && !l.PrecioCotizado);
-        var cantidad = destino >= 0 ? _lineas[destino].Cantidad + linea.Cantidad : linea.Cantidad;
-
-        var precio = await CalcularAsync(linea.Producto.Id, cantidad, unidadId, cancellationToken);
-        if (precio.Valor is null)
-        {
-            return ResultadoOperacion.Falla(precio.Error!);
-        }
-
-        var detalle = await ImporteDetalleAsync(linea.Producto.Id, cantidad, unidadId, precio.Valor, cancellationToken);
-        if (destino >= 0)
-        {
-            _lineas[destino] = _lineas[destino] with { Cantidad = cantidad, Precio = precio.Valor, ImporteDetalle = detalle };
-            _lineas.RemoveAt(indice);
-        }
-        else
-        {
-            _lineas[indice] = linea with { Unidad = unidad, Precio = precio.Valor, ImporteDetalle = detalle };
-        }
-
-        AplicarPromociones();
-        Cambio?.Invoke();
-        return ResultadoOperacion.Ok();
-    }
-
     public void Quitar(Guid lineaId)
     {
         if (_lineas.RemoveAll(l => l.Id == lineaId) > 0)
