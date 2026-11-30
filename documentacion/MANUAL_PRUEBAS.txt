@@ -1188,6 +1188,17 @@ con fondo 500.00.
        negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.
      - En el panel, vuelva a encender "Permitir vender con existencia
        negativa" > Guardar parámetros, y sincronice la caja.
+     - En el mismo panel está "Los precios de los productos ya incluyen el
+       ITBIS":
+         * Encendido (predeterminado): el precio cargado en cada producto ya
+           trae el ITBIS adentro.
+         * Apagado ("por fuera"): el precio es la base (sin ITBIS) y el ITBIS
+           se suma encima al vender. Al apagarlo y sincronizar la caja, el
+           total de una venta sube un 18 % respecto al mismo precio en modo
+           "incluido" (ej. un producto de 100.00 pasa a cobrarse 118.00).
+         Nota: en esta etapa el total ya queda correcto; la columna de ITBIS
+         por línea y el precio sin ITBIS en pantalla y en la factura impresa
+         llegan en la siguiente entrega (Paso 2).
 
 16.3 Búsqueda sin tildes (en la caja)
      En la ventana de F2:
