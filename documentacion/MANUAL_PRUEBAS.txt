@@ -1206,6 +1206,13 @@ con fondo 500.00.
            crédito fiscal de la DGII; al pie "Precios sin ITBIS".
          - En "Térmica" el precio y el monto de cada línea salen sin ITBIS y el
            desglose de totales separa el ITBIS.
+         - El e-CF que firma la caja también cambia: en modo "por fuera" los
+           ítems del XML van sin ITBIS y lleva IndicadorMontoGravado = 0 (como
+           la factura de la DGII); en modo "incluido" van con ITBIS
+           (Indicador = 1). Los totales (base, ITBIS y total) son iguales en
+           ambos casos. Para verlo, abra el XML del comprobante en
+           C:\ProgramData\ConPOS\Caja (o consúltelo por el panel) y revise el
+           campo IndicadorMontoGravado y los MontoItem.
        Vuelva a encender el interruptor y sincronice si quiere seguir el resto
        del manual en modo "incluido".
 
