@@ -30,9 +30,10 @@
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.h6" Class="mb-3">Parámetros de las cajas</MudText>
-                <MudNumericField T="decimal" @bind-Value="_empresa.DescuentoMaximo" Label="Descuento máximo sin PIN de supervisor" Variant="Variant.Outlined"
-                                 Margin="Margin.Dense" Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" Class="mb-2"
-                                 HelperText="Para cajeros con permiso de descuento. Los demás siempre necesitan PIN." />
+                <MudText Typo="Typo.caption" Class="d-block mb-2">
+                    Todo descuento necesita PIN de supervisor. Un supervisor puede descontar hasta su tope sin PIN; su tope se
+                    fija por usuario en Usuarios.
+                </MudText>
                 <MudNumericField T="decimal" @bind-Value="_empresa.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Format="N2" Min="0" Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-2"
                                  HelperText="Diferencia de efectivo aceptada al cerrar sin autorización." />
@@ -239,7 +240,7 @@
     private Task GuardarParametrosAsync() => EjecutarAsync(async () =>
     {
         _empresa = EmpresaEditable.Desde(await Empresas.ActualizarParametrosAsync(
-            new ParametrosCajasDto(_empresa!.DescuentoMaximo, _empresa.Tolerancia, _empresa.PermitirNegativa, _empresa.PrecioIncluyeItbis), CancellationToken.None));
+            new ParametrosCajasDto(_empresa!.Tolerancia, _empresa.PermitirNegativa, _empresa.PrecioIncluyeItbis), CancellationToken.None));
         Avisos.Add("Parámetros guardados. Las cajas los reciben al sincronizar.", Severity.Success);
     });
 
@@ -303,7 +304,6 @@
         public string? NombreComercial { get; set; }
         public string? Direccion { get; set; }
         public string? Telefono { get; set; }
-        public decimal DescuentoMaximo { get; set; }
         public decimal Tolerancia { get; set; }
         public bool PermitirNegativa { get; set; }
         public bool PrecioIncluyeItbis { get; set; } = true;
@@ -311,7 +311,7 @@
         public static EmpresaEditable Desde(DatosEmpresaDto d) => new()
         {
             Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono,
-            DescuentoMaximo = d.DescuentoMaximoSinAutorizacion, Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
+            Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
             PrecioIncluyeItbis = d.PrecioIncluyeItbis,
         };
     }

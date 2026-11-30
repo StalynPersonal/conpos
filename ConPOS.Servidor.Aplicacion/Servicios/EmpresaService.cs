@@ -35,8 +35,7 @@ public sealed class EmpresaService(
     public async Task<DatosEmpresaDto> ActualizarParametrosAsync(ParametrosCajasDto parametros, CancellationToken cancellationToken)
     {
         var empresa = await EmpresaAsync(cancellationToken);
-        empresa.ActualizarParametrosCaja(
-            parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa, parametros.PrecioIncluyeItbis);
+        empresa.ActualizarParametrosCaja(parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa, parametros.PrecioIncluyeItbis);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return Mapear(empresa);
     }
@@ -86,6 +85,5 @@ public sealed class EmpresaService(
         await empresas.ObtenerAsync(cancellationToken) ?? throw new DominioException("El servidor no tiene la empresa configurada.");
 
     private static DatosEmpresaDto Mapear(Empresa e) => new(
-        e.Nombre, e.Rnc, e.NombreComercial, e.Direccion, e.Telefono, e.DescuentoMaximoSinAutorizacion, e.ToleranciaCierre,
-        e.PermitirExistenciaNegativa, e.PrecioIncluyeItbis);
+        e.Nombre, e.Rnc, e.NombreComercial, e.Direccion, e.Telefono, e.ToleranciaCierre, e.PermitirExistenciaNegativa, e.PrecioIncluyeItbis);
 }

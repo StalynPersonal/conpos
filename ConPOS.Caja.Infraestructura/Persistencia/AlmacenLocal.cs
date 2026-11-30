@@ -57,7 +57,7 @@ internal sealed class AlmacenLocal(
         if (configuracion.Parametros is { } parametros)
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(
-                db, parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
+                db, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
                 parametros.PrecioIncluyeItbis, reloj.GetUtcNow(), cancellationToken);
         }
 
@@ -85,7 +85,7 @@ internal sealed class AlmacenLocal(
         if (configuracion.Parametros is { } parametros)
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(
-                db, parametros.DescuentoMaximoSinAutorizacion, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
+                db, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
                 parametros.PrecioIncluyeItbis, reloj.GetUtcNow(), cancellationToken);
         }
 

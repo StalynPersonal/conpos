@@ -35,11 +35,11 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
         Assert.True(sucursal.Cajas >= 1);
 
         var empresa = await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ObtenerAsync(CancellationToken.None));
-        Assert.Equal((10m, 50m, true), (empresa.DescuentoMaximoSinAutorizacion, empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa));
+        Assert.Equal((50m, true), (empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa));
         await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarAsync(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, "Ferretería Renovada", "Av. Nueva 1", "809-555-0101"), CancellationToken.None));
         await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.ActualizarSucursalAsync(sucursal.Id, "Principal Centro", "Calle 2", CancellationToken.None));
-        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(5m, 20m, true), CancellationToken.None));
+        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(20m, true), CancellationToken.None));
 
         var sincronizacion = await caja.SincronizarAsync();
         Assert.True(sincronizacion.Exitosa, sincronizacion.Mensaje);
@@ -50,23 +50,19 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
 
         var parametros = caja.Obtener<IParametrosLocales>();
         var locales = await parametros.ObtenerAsync(CancellationToken.None);
-        Assert.Equal((5m, 20m, true), (locales.DescuentoMaximoSinAutorizacion, locales.ToleranciaCierre, locales.DelServidor));
+        Assert.Equal((20m, true), (locales.ToleranciaCierre, locales.DelServidor));
 
-        // Desde la caja ya no se cambian: los fija el servidor. El resto de la configuración sí.
-        await parametros.GuardarAsync(locales with { DescuentoMaximoSinAutorizacion = 50m, ToleranciaCierre = 999m, FondoSugerido = 500m }, CancellationToken.None);
+        // La tolerancia la fija el servidor y desde la caja ya no se cambia; el resto de la configuración sí.
+        await parametros.GuardarAsync(locales with { ToleranciaCierre = 999m, FondoSugerido = 500m }, CancellationToken.None);
         locales = await parametros.ObtenerAsync(CancellationToken.None);
-        Assert.Equal((5m, 20m, 500m), (locales.DescuentoMaximoSinAutorizacion, locales.ToleranciaCierre, locales.FondoSugerido));
-
-        // Con el 5 % del servidor, un descuento de 8 % ya pide PIN de supervisor.
-        Assert.True(await caja.Obtener<IPuntoVentaService>().DescuentoRequiereAutorizacionAsync(8m, CancellationToken.None));
-        Assert.False(await caja.Obtener<IPuntoVentaService>().DescuentoRequiereAutorizacionAsync(5m, CancellationToken.None));
+        Assert.Equal((20m, 500m), (locales.ToleranciaCierre, locales.FondoSugerido));
     }
 
     [Fact]
     public async Task Sin_existencia_negativa_la_caja_no_cobra_lo_que_no_tiene()
     {
         var (producto, _) = await Entorno.ProductoAsync("NEG-01", precio: 100m, cantidad: 3);
-        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(10m, 50m, false), CancellationToken.None));
+        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(50m, false), CancellationToken.None));
         await using var caja = await Entorno.CajaListaParaVenderAsync();
 
         var venta = caja.Obtener<IVentaEnCurso>();
@@ -91,7 +87,7 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
         Assert.NotNull(await punto.MotivoSinExistenciaAsync(CancellationToken.None));
         venta.Limpiar();
 
-        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(10m, 50m, true), CancellationToken.None));
+        await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(50m, true), CancellationToken.None));
     }
 
     [Fact]

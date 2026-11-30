@@ -91,7 +91,7 @@ public interface IParametrosLocales
 
     /// <summary>Aplica los parámetros que fija el servidor (en cada sincronización).</summary>
     Task AplicarDelServidorAsync(
-        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken);
+        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken);
 }
 
 /// <summary>Autorización de operaciones sensibles con el PIN de un supervisor (funciona sin conexión).</summary>

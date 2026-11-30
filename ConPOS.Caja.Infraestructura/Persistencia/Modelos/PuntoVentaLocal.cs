@@ -67,7 +67,6 @@ public sealed class ParametrosLocales
     public int ColumnasTicket { get; set; }
     public bool AbrirGaveta { get; set; }
     public string? CarpetaPdf { get; set; }
-    public decimal DescuentoMaximoSinAutorizacion { get; set; }
     public decimal ToleranciaCierre { get; set; }
     public decimal FondoSugerido { get; set; }
 

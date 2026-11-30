@@ -177,7 +177,7 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
         await AgregarAsync("BOM-9W", 3);
         var linea = Venta.Lineas[0];
 
-        // D3: aunque el cajero puede dar 5% sin autorización, sobre una oferta necesita el PIN.
+        // D3: un descuento sobre una oferta siempre necesita el PIN, aunque el porcentaje sea bajo.
         Assert.True(PuntoVenta.DescuentoSobrePromocion(linea.Id));
         Assert.False((await PuntoVenta.AplicarDescuentoAsync(linea.Id, 5, null, CancellationToken.None)).Exitoso);
         Assert.True((await PuntoVenta.AplicarDescuentoAsync(linea.Id, 5, PinSupervisor, CancellationToken.None)).Exitoso);

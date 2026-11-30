@@ -2296,11 +2296,6 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("creado_por");
 
-                    b.Property<decimal>("DescuentoMaximoSinAutorizacion")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)")
-                        .HasColumnName("descuento_maximo_sin_autorizacion");
-
                     b.Property<string>("Direccion")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")

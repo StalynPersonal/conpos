@@ -68,14 +68,14 @@ else if (_p is not null)
                 @if (_original?.DelServidor == true)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
-                        El descuento máximo, la tolerancia del cierre y la venta con existencia negativa se configuran en el panel del servidor
+                        La tolerancia del cierre y la venta con existencia negativa se configuran en el panel del servidor
                         (Configuración) y llegan a todas las cajas al sincronizar.
                         @(_original.PermitirExistenciaNegativa ? "Se permite vender con existencia negativa." : "No se permite vender con existencia negativa.")
                     </MudAlert>
                 }
-                <MudNumericField T="decimal" @bind-Value="_p.DescuentoMaximo" Label="Descuento máximo sin PIN de supervisor" Variant="Variant.Outlined"
-                                 Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" Class="mb-3" Disabled="@(_original?.DelServidor == true)"
-                                 HelperText="Aplica a usuarios con permiso de descuento. Los demás siempre necesitan PIN." />
+                <MudText Typo="Typo.caption" Class="d-block mb-3">
+                    Todo descuento necesita PIN de supervisor. Un supervisor descuenta hasta su tope sin PIN (se fija por usuario en el servidor).
+                </MudText>
                 <MudNumericField T="decimal" @bind-Value="_p.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Format="N2" Min="0"
                                  Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-3" Disabled="@(_original?.DelServidor == true)"
                                  HelperText="Diferencia de efectivo aceptada sin autorización." />
@@ -167,7 +167,6 @@ else if (_p is not null)
             Columnas = p.ColumnasTicket,
             AbrirGaveta = p.AbrirGaveta,
             CarpetaPdf = p.CarpetaPdf,
-            DescuentoMaximo = p.DescuentoMaximoSinAutorizacion,
             Tolerancia = p.ToleranciaCierre,
             FondoSugerido = p.FondoSugerido,
             CertificadoHuella = p.CertificadoHuella,
@@ -241,7 +240,6 @@ else if (_p is not null)
         ColumnasTicket = _p.Columnas,
         AbrirGaveta = _p.AbrirGaveta,
         CarpetaPdf = _p.CarpetaPdf,
-        DescuentoMaximoSinAutorizacion = _p.DescuentoMaximo,
         ToleranciaCierre = _p.Tolerancia,
         FondoSugerido = _p.FondoSugerido,
         CertificadoHuella = _p.CertificadoHuella,
@@ -285,7 +283,6 @@ else if (_p is not null)
         public int Columnas { get; set; }
         public bool AbrirGaveta { get; set; }
         public string? CarpetaPdf { get; set; }
-        public decimal DescuentoMaximo { get; set; }
         public decimal Tolerancia { get; set; }
         public decimal FondoSugerido { get; set; }
         public string? CertificadoHuella { get; set; }

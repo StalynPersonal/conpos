@@ -24,14 +24,14 @@ public sealed class PuntoVentaService(
     TimeProvider reloj) : IPuntoVentaService
 {
     /// <summary>
-    /// Sin PIN, cada usuario con permiso de descuento llega hasta su tope; sin tope propio (vacío o 0), hasta el general de la empresa.
+    /// Todo descuento necesita PIN de supervisor, salvo que quien vende sea supervisor (permiso Autorizar):
+    /// entonces descuenta hasta su propio tope sin PIN (vacío o 0 = sin límite, igual que lo que autoriza con su PIN).
     /// </summary>
-    public async Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
-        porcentaje > 0
-        && (!sesion.TienePermiso(Permisos.AplicarDescuento)
-            || porcentaje > (sesion.Actual?.DescuentoMaximo is > 0 and var propio
-                ? propio
-                : (await parametros.ObtenerAsync(cancellationToken)).DescuentoMaximoSinAutorizacion));
+    public Task<bool> DescuentoRequiereAutorizacionAsync(decimal porcentaje, CancellationToken cancellationToken) =>
+        Task.FromResult(
+            porcentaje > 0
+            && (!sesion.TienePermiso(Permisos.Autorizar)
+                || (sesion.Actual?.DescuentoMaximo is > 0 and var tope && porcentaje > tope)));
 
     /// <summary>D3: un descuento manual sobre una línea que ya tiene promoción siempre requiere supervisor.</summary>
     public bool DescuentoSobrePromocion(Guid? lineaId) =>

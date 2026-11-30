@@ -16,7 +16,6 @@ public sealed record Resultado<T>(T? Valor, string? Error)
 
 /// <summary>Configuración propia de esta caja (impresión y límites de operación).</summary>
 /// <param name="ColumnasTicket">Caracteres por línea de la impresora térmica (42 en 77-80 mm con letra normal).</param>
-/// <param name="DescuentoMaximoSinAutorizacion">Porcentaje que puede dar un usuario con permiso de descuento sin PIN de supervisor.</param>
 /// <param name="ToleranciaCierre">Diferencia de efectivo aceptada al cerrar sin autorización.</param>
 public sealed record ParametrosCajaDto(
     FormatoImpresion FormatoPredeterminado,
@@ -25,7 +24,6 @@ public sealed record ParametrosCajaDto(
     int ColumnasTicket,
     bool AbrirGaveta,
     string? CarpetaPdf,
-    decimal DescuentoMaximoSinAutorizacion,
     decimal ToleranciaCierre,
     decimal FondoSugerido,
     string? CertificadoHuella = null,
@@ -37,11 +35,11 @@ public sealed record ParametrosCajaDto(
     DateTimeOffset? DesfaseMedidoEn = null,
     bool PrecioIncluyeItbis = true)
 {
-    /// <summary>El descuento máximo, la tolerancia y la existencia negativa vienen del servidor (panel > Configuración).</summary>
+    /// <summary>La tolerancia del cierre y la existencia negativa vienen del servidor (panel > Configuración).</summary>
     public bool DelServidor => ParametrosServidorEn is not null;
 
     public static ParametrosCajaDto Predeterminados { get; } = new(
-        FormatoImpresion.NoImprimir, null, null, 42, true, null, 10m, 50m, 0m);
+        FormatoImpresion.NoImprimir, null, null, 42, true, null, 50m, 0m);
 }
 
 public sealed record MovimientoCajaDto(

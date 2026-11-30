@@ -17,7 +17,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         return p is null
             ? ParametrosCajaDto.Predeterminados
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
-                p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
+                p.CarpetaPdf, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
                 p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn,
                 p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn, p.PrecioIncluyeItbis);
     }
@@ -42,7 +42,6 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.CarpetaPdf = Limpiar(parametros.CarpetaPdf);
         if (p.ParametrosServidorEn is null)
         {
-            p.DescuentoMaximoSinAutorizacion = parametros.DescuentoMaximoSinAutorizacion;
             p.ToleranciaCierre = parametros.ToleranciaCierre;
             p.PermitirExistenciaNegativa = parametros.PermitirExistenciaNegativa;
         }
@@ -71,16 +70,16 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
     }
 
     public async Task AplicarDelServidorAsync(
-        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken)
+        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
-        await AplicarDelServidorAsync(db, descuentoMaximo, toleranciaCierre, permitirExistenciaNegativa, precioIncluyeItbis, DateTimeOffset.UtcNow, cancellationToken);
+        await AplicarDelServidorAsync(db, toleranciaCierre, permitirExistenciaNegativa, precioIncluyeItbis, DateTimeOffset.UtcNow, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Sin guardar: lo usa también el registro de la caja, dentro de su transacción.</summary>
     internal static async Task AplicarDelServidorAsync(
-        CajaDbContext db, decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis,
+        CajaDbContext db, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis,
         DateTimeOffset ahora, CancellationToken cancellationToken)
     {
         var p = await db.Parametros.FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
@@ -97,13 +96,12 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             db.Parametros.Add(p);
         }
 
-        if (p.ParametrosServidorEn is not null && p.DescuentoMaximoSinAutorizacion == descuentoMaximo && p.ToleranciaCierre == toleranciaCierre
+        if (p.ParametrosServidorEn is not null && p.ToleranciaCierre == toleranciaCierre
             && p.PermitirExistenciaNegativa == permitirExistenciaNegativa && p.PrecioIncluyeItbis == precioIncluyeItbis)
         {
             return;
         }
 
-        p.DescuentoMaximoSinAutorizacion = Math.Clamp(descuentoMaximo, 0, 100);
         p.ToleranciaCierre = Math.Max(0, toleranciaCierre);
         p.PermitirExistenciaNegativa = permitirExistenciaNegativa;
         p.PrecioIncluyeItbis = precioIncluyeItbis;
@@ -125,11 +123,6 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         if (p.FormatoPredeterminado == FormatoImpresion.Termica77 && string.IsNullOrWhiteSpace(p.ImpresoraTermica))
         {
             throw new DominioException("Seleccione la impresora térmica.");
-        }
-
-        if (p.DescuentoMaximoSinAutorizacion is < 0 or > 100)
-        {
-            throw new DominioException("El descuento máximo debe estar entre 0% y 100%.");
         }
 
         if (p.VigenciaCotizacionDias is < 1 or > ConPOS.Comun.Dominio.Ventas.Cotizacion.VigenciaMaximaDias)

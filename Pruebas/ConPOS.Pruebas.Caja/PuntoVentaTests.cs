@@ -213,9 +213,9 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Cada_supervisor_autoriza_hasta_su_tope_y_sin_tope_propio_rige_el_general()
+    public async Task Cada_supervisor_autoriza_y_descuenta_hasta_su_tope_y_sin_tope_sin_limite()
     {
-        // El cajero no tiene permiso de descuento: siempre pide PIN. El supervisor con tope 5 % no aprueba 7 %.
+        // El cajero siempre pide PIN. El supervisor con tope 5 % no aprueba 7 %.
         await EntrarAsync();
         await AbrirTurnoAsync();
         await AgregarAsync("MAN-01", 2);   // 500.00
@@ -235,7 +235,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
             Assert.Contains("AutorizacionRechazada", await db.RegistrosAuditoria.Select(r => r.Operacion).ToListAsync());
         }
 
-        // Sin PIN: el supervisor con tope llega hasta 5 %; el que no tiene tope, hasta el general (10 % por defecto).
+        // Sin PIN, solo el supervisor que vende: con tope llega hasta 5 %; el que no tiene tope, sin límite.
         await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
         await EntrarAsync("super5");
         Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(5, CancellationToken.None));
@@ -243,9 +243,9 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await _caja.Obtener<IAutenticacionLocalService>().CerrarSesionAsync(CancellationToken.None);
         await EntrarAsync("supervisor");
         Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(7, CancellationToken.None));
-        Assert.True(await PuntoVenta.DescuentoRequiereAutorizacionAsync(12, CancellationToken.None));
+        Assert.False(await PuntoVenta.DescuentoRequiereAutorizacionAsync(12, CancellationToken.None));
 
-        // Un tope 0 que ya estuviera guardado vale como "sin tope propio": rige el general y autoriza sin límite.
+        // Un tope 0 guardado vale como "sin tope": el supervisor descuenta sin límite y sin PIN.
         await using (var db = await DbAsync())
         {
             await db.Usuarios.Where(u => u.NombreUsuario == "super5").ExecuteUpdateAsync(s => s.SetProperty(u => u.DescuentoMaximo, 0m));
