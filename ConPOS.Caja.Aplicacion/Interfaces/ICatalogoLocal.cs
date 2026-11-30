@@ -35,9 +35,13 @@ public sealed record PromocionesCajaDto(IReadOnlyList<Promocion> Promociones, Gu
 /// <summary>Catálogo de la caja (copia local en SQLite): funciona sin conexión.</summary>
 public interface ICatalogoLocal
 {
+    /// <summary>Por debajo de esta cantidad de caracteres (sin espacios) solo se busca el código exacto, no la descripción.</summary>
+    const int MinimoCaracteresDescripcion = 3;
+
     /// <summary>
     /// Busca productos activos por código de barras (exacto) o, si no hay, por palabras: cada una debe estar en el nombre
-    /// (sin tildes) o en el código, en cualquier orden.
+    /// (sin tildes) o en el código, en cualquier orden. Con menos de <see cref="MinimoCaracteresDescripcion"/> caracteres
+    /// solo devuelve el producto con ese código exacto.
     /// </summary>
     Task<IReadOnlyList<ProductoEncontradoDto>> BuscarAsync(string texto, int maximo, CancellationToken cancellationToken);
 

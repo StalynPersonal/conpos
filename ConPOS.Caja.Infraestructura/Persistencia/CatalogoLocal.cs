@@ -22,16 +22,21 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         var listaDetalle = await ListaPredeterminadaAsync(db, cancellationToken);
         var activos = db.Productos.AsNoTracking().Where(p => p.Activo && !p.Eliminado);
 
-        // CÃ³digo de barras exacto (lo que manda el lector), por Ã­ndice: si existe, es la respuesta.
-        // AsÃ­ un escaneo no recorre los 50,000 productos (requisito: bÃºsqueda < 200 ms).
+        // Código de barras exacto (lo que manda el lector), por índice: si existe, es la respuesta.
+        // Así un escaneo no recorre los 50,000 productos (requisito: búsqueda < 200 ms).
         var porConversion = db.ConversionesUnidad.Where(c => c.CodigoBarras == limpio && !c.Eliminado).Select(c => c.ProductoId);
         var porAlterno = db.CodigosBarrasAlternos.Where(c => c.Codigo == limpio && !c.Eliminado).Select(c => c.ProductoId);
         var exactos = activos.Where(p => p.CodigoBarras == limpio || porConversion.Contains(p.Id) || porAlterno.Contains(p.Id));
-        var consulta = await exactos.AnyAsync(cancellationToken) ? exactos : PorPalabras(activos, limpio);
+        // Con menos de 3 caracteres no se busca por descripción (traería casi todo): solo el código exacto (ej. "M1").
+        var corto = limpio.Replace(" ", "").Length < ICatalogoLocal.MinimoCaracteresDescripcion;
+        var codigo = limpio.ToUpperInvariant();
+        var consulta = await exactos.AnyAsync(cancellationToken) ? exactos
+            : corto ? activos.Where(p => p.Codigo == codigo)
+            : PorPalabras(activos, limpio);
 
-        // Se ordena por una expresiÃ³n (Nombre || '') a propÃ³sito: con "ORDER BY Nombre ... LIMIT" SQLite recorre el Ã­ndice de
-        // Nombre y va a la tabla fila por fila para evaluar el LIKE (â‰ˆ90 ms con 50,000 productos). AsÃ­ recorre la tabla una
-        // vez y ordena solo lo que coincide (â‰ˆ10 ms).
+        // Se ordena por una expresión (Nombre || '') a propósito: con "ORDER BY Nombre ... LIMIT" SQLite recorre el índice de
+        // Nombre y va a la tabla fila por fila para evaluar el LIKE (≈90 ms con 50,000 productos). Así recorre la tabla una
+        // vez y ordena solo lo que coincide (≈10 ms).
         var productos = await consulta
             .Include(p => p.Precios.Where(x => !x.Eliminado && x.ListaPrecioId == listaDetalle && x.CantidadMinima == 0))
             .OrderBy(p => p.Nombre + "")
@@ -40,20 +45,20 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
 
         var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Codigo, cancellationToken);
 
-        // Existencia estimada (solo si la caja ya estÃ¡ registrada y sabe de quÃ© almacÃ©n vende).
+        // Existencia estimada (solo si la caja ya está registrada y sabe de qué almacén vende).
         var almacenId = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken);
         var existencias = almacenId is { } almacen
             ? await InventarioLocal.CalcularAsync(db, almacen, productos.Select(p => p.Id).ToList(), cancellationToken)
             : [];
 
         return productos.Select(p => new ProductoEncontradoDto(
-            p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId, "â€”"),
+            p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId, "—"),
             p.Precios.FirstOrDefault()?.Precio,
             existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null, p.EsKit)).ToList();
     }
 
     /// <summary>
-    /// Cada palabra debe aparecer en el nombre (sin acentos) o en el cÃ³digo, en cualquier orden:
+    /// Cada palabra debe aparecer en el nombre (sin acentos) o en el código, en cualquier orden:
     /// "cable 12" encuentra "Cable THHN #12" aunque las palabras no vayan juntas.
     /// </summary>
     private static IQueryable<Producto> PorPalabras(IQueryable<Producto> productos, string texto)
@@ -85,7 +90,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
 
         if (producto is null)
         {
-            // CÃ³digo alterno: la misma unidad base del producto.
+            // Código alterno: la misma unidad base del producto.
             var alterno = await db.CodigosBarrasAlternos.AsNoTracking()
                 .Where(c => c.Codigo == limpio && !c.Eliminado).Select(c => (Guid?)c.ProductoId).FirstOrDefaultAsync(cancellationToken);
             if (alterno is { } productoAlterno)

@@ -17,6 +17,12 @@
             {
                 <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">Escriba el código o parte de la descripción del producto.</MudText>
             }
+            else if (_resultados.Count == 0 && Corto)
+            {
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">
+                    Escriba al menos @ICatalogoLocal.MinimoCaracteresDescripcion caracteres para buscar por descripción.
+                </MudText>
+            }
             else if (_resultados.Count == 0)
             {
                 <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">No hay productos que coincidan con "@_texto".</MudText>
@@ -75,6 +81,9 @@
     private int _marcado;
     private int _consulta;
     private bool _desplazar;
+
+    /// <summary>Texto demasiado corto para buscar por descripción (solo encuentra un código exacto).</summary>
+    private bool Corto => (_texto ?? "").Replace(" ", "").Length < ICatalogoLocal.MinimoCaracteresDescripcion;
 
     private async Task BuscarAsync(string? texto)
     {

@@ -72,6 +72,24 @@ public sealed class CatalogoLocalTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Con_menos_de_3_caracteres_solo_encuentra_el_codigo_exacto()
+    {
+        await using (var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync())
+        {
+            var corto = new Producto("M1", null, "Masilla 1 kg", null, _clavo.CategoriaId, null, _und.Id, TasaItbis.General, 0);
+            corto.ReemplazarPrecios([new DatosPrecio(_detalle.Id, 0, 120m, null)], _detalle.Id);
+            db.Add(corto);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Empty(await Catalogo.BuscarAsync("c", 20, CancellationToken.None));
+        Assert.Empty(await Catalogo.BuscarAsync("ca", 20, CancellationToken.None));
+        Assert.Empty(await Catalogo.BuscarAsync("c a", 20, CancellationToken.None));
+        Assert.Equal("M1", Assert.Single(await Catalogo.BuscarAsync("m1", 20, CancellationToken.None)).Codigo);
+        Assert.Equal("CAB-12N", Assert.Single(await Catalogo.BuscarAsync("cab", 20, CancellationToken.None)).Codigo);
+    }
+
+    [Fact]
     public async Task Cambiar_la_unidad_de_una_linea_recalcula_el_precio_y_junta_lineas_iguales()
     {
         var venta = _caja.Obtener<IVentaEnCurso>();

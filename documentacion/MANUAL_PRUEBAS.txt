@@ -653,7 +653,8 @@ Cómo se agrega un producto a la venta:
     La lista (Código, Descripción, Unidad, Precio, Exist.) se filtra
     mientras escribe. ↑ y ↓ mueven la fila marcada, Enter (o doble clic)
     la elige y Esc cierra sin elegir. Muestra hasta 100; si hay más, pide
-    escribir más palabras.
+    escribir más palabras. Por descripción busca desde 3 caracteres (sin
+    contar espacios); con 1 o 2 solo encuentra un código exacto (ej. "M1").
   - El producto elegido en la ventana queda "Seleccionado" con el cursor en
     Cantidad: ponga la cantidad, la unidad si aplica, y Enter (o Agregar).
     Para quitarlo sin agregarlo, pulse la X junto a "Seleccionado" o Esc.
@@ -697,8 +698,10 @@ Cómo se agrega un producto a la venta:
        Martillo de uña 16 oz" con una X, el cursor está en Cantidad y el
        campo Unidad muestra "UND" fijo, sin flecha para desplegar.
        Pulse Esc: desaparece "Seleccionado" sin agregar nada.
-     - Pulse "F2 Buscar" en la barra de abajo (con el ratón) y escriba
-       "12 cable" (palabras en otro orden): queda CAB-12. Con ↓ y ↑ la fila
+     - Pulse "F2 Buscar" en la barra de abajo (con el ratón) y escriba "ca".
+       Debería ver: "Escriba al menos 3 caracteres para buscar por
+       descripción." y ningún producto. Añada una b ("cab"): queda CAB-12.
+       Borre y escriba "12 cable" (palabras en otro orden): queda CAB-12. Con ↓ y ↑ la fila
        marcada se mueve; doble clic en CAB-12.
        Debería ver: queda seleccionado CAB-12 y Unidad ahora es un selector
        con "M" y "ROLLO (100)". Pulse la X junto a "Seleccionado": se quita.
