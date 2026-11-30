@@ -31,10 +31,11 @@ public sealed record ComprobanteEmitido(
 /// </summary>
 public static class EmisionComprobante
 {
-    public static ComprobanteEmitido Emitir(Venta venta, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    public static ComprobanteEmitido Emitir(
+        Venta venta, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma, bool precioIncluyeItbis = true)
     {
         var tipo = venta.TipoComprobante;
-        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.Crear(venta, emisor, fechaFirma), certificado);
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.Crear(venta, emisor, fechaFirma, precioIncluyeItbis), certificado);
         Validar(xml, ValidadorEsquemas.EsquemaEcf((int)tipo));
         var codigo = FirmadorXml.CodigoSeguridad(valorFirma);
 
@@ -50,9 +51,10 @@ public static class EmisionComprobante
     }
 
     /// <summary>Nota de crédito (E34) de una devolución, firmada y validada contra su XSD.</summary>
-    public static ComprobanteEmitido EmitirNotaCredito(Devolucion devolucion, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma)
+    public static ComprobanteEmitido EmitirNotaCredito(
+        Devolucion devolucion, EmisorFiscal emisor, X509Certificate2 certificado, DateTimeOffset fechaFirma, bool precioIncluyeItbis = true)
     {
-        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearNotaCredito(devolucion, emisor, fechaFirma), certificado);
+        var (xml, valorFirma) = FirmadorXml.Firmar(GeneradorEcf.CrearNotaCredito(devolucion, emisor, fechaFirma, precioIncluyeItbis), certificado);
         Validar(xml, ValidadorEsquemas.EsquemaEcf(34));
         return new ComprobanteEmitido(devolucion.ENcf!, TipoComprobanteFiscal.NotaCredito, xml, FirmadorXml.CodigoSeguridad(valorFirma), fechaFirma, false, null);
     }

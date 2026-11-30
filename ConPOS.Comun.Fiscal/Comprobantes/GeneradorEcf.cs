@@ -18,8 +18,9 @@ public sealed record EmisorFiscal(
 
 /// <summary>
 /// Arma el XML del e-CF (formato DGII v1.0) de una venta de la caja: E31, E32 y E45. Los elementos van
-/// en el orden exacto del XSD. Los montos de las líneas incluyen ITBIS (IndicadorMontoGravado = 1) y los
-/// totales por tasa salen de <see cref="Venta.DesgloseItbis"/>, igual que en el ticket.
+/// en el orden exacto del XSD. Según la empresa, los montos de las líneas incluyen ITBIS
+/// (IndicadorMontoGravado = 1) o van sin ITBIS (= 0, como la factura DGII estándar); los totales por tasa
+/// salen de <see cref="Venta.DesgloseItbis"/>, igual que en el ticket.
 /// </summary>
 public static partial class GeneradorEcf
 {
@@ -29,8 +30,12 @@ public static partial class GeneradorEcf
     public static bool VaConResumen(Venta venta) =>
         venta.TipoComprobante == TipoComprobanteFiscal.Consumo && venta.Total < UmbralResumenConsumo;
 
-    /// <summary>e-CF sin firmar. <paramref name="fechaFirma"/> se incluye porque es parte de lo firmado.</summary>
-    public static string Crear(Venta venta, EmisorFiscal emisor, DateTimeOffset fechaFirma)
+    /// <summary>
+    /// e-CF sin firmar. <paramref name="fechaFirma"/> se incluye porque es parte de lo firmado.
+    /// Con <paramref name="precioIncluyeItbis"/> en falso, los ítems van sin ITBIS (IndicadorMontoGravado = 0),
+    /// como la factura de crédito fiscal de la DGII; los totales no cambian.
+    /// </summary>
+    public static string Crear(Venta venta, EmisorFiscal emisor, DateTimeOffset fechaFirma, bool precioIncluyeItbis = true)
     {
         if (venta.ENcf is null)
         {
@@ -45,7 +50,7 @@ public static partial class GeneradorEcf
             new XElement("TipoeCF", (int)tipo),
             new XElement("eNCF", venta.ENcf),
             TiposComprobante.LlevaVencimiento(tipo) && venta.ENcfVence is { } vence ? new XElement("FechaVencimientoSecuencia", FormatoFiscal.Fecha(vence)) : null,
-            hayGravados ? new XElement("IndicadorMontoGravado", 1) : null,
+            hayGravados ? new XElement("IndicadorMontoGravado", precioIncluyeItbis ? 1 : 0) : null,
             new XElement("TipoIngresos", "01"),
             new XElement("TipoPago", venta.EsCredito ? 2 : 1),
             venta.EsCredito && venta.FechaLimitePago is { } limite ? new XElement("FechaLimitePago", FormatoFiscal.Fecha(limite)) : null,
@@ -59,7 +64,7 @@ public static partial class GeneradorEcf
                 Comprador(venta.ClienteNombre, venta.ClienteDocumento),
                 Totales(desglose, venta.Total)),
             new XElement("DetallesItems", venta.Lineas.OrderBy(l => l.Orden).Select(l =>
-                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, SubDescuentos(l)))),
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis, SubDescuentos(l)))),
             new XElement("FechaHoraFirma", FormatoFiscal.FechaHora(fechaFirma)));
 
         return raiz.ToString(SaveOptions.DisableFormatting);
@@ -95,7 +100,7 @@ public static partial class GeneradorEcf
     /// Nota de crédito (E34) de una devolución: referencia el e-NCF de la venta (InformacionReferencia),
     /// indica si se emite a más de 30 días y el código de modificación (1 anula, 3 corrige montos).
     /// </summary>
-    public static string CrearNotaCredito(Devolucion devolucion, EmisorFiscal emisor, DateTimeOffset fechaFirma)
+    public static string CrearNotaCredito(Devolucion devolucion, EmisorFiscal emisor, DateTimeOffset fechaFirma, bool precioIncluyeItbis = true)
     {
         if (devolucion.ENcf is null)
         {
@@ -113,14 +118,14 @@ public static partial class GeneradorEcf
                     new XElement("TipoeCF", 34),
                     new XElement("eNCF", devolucion.ENcf),
                     new XElement("IndicadorNotaCredito", devolucion.MasDe30Dias ? 1 : 0),
-                    hayGravados ? new XElement("IndicadorMontoGravado", 1) : null,
+                    hayGravados ? new XElement("IndicadorMontoGravado", precioIncluyeItbis ? 1 : 0) : null,
                     new XElement("TipoIngresos", "01"),
                     new XElement("TipoPago", 1)),
                 Emisor(devolucion.NumeroTexto, devolucion.Fecha, emisor),
                 comprador,
                 Totales(desglose, devolucion.Total)),
             new XElement("DetallesItems", devolucion.Lineas.OrderBy(l => l.Orden).Select(l =>
-                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total))),
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis))),
             new XElement("InformacionReferencia",
                 new XElement("NCFModificado", devolucion.ENcfOriginal),
                 new XElement("FechaNCFModificado", FormatoFiscal.Fecha(HoraDominicana.Fecha(devolucion.FechaVenta))),
@@ -246,9 +251,14 @@ public static partial class GeneradorEcf
 
     private static XElement Item(
         int orden, string codigo, string descripcion, TasaItbis tasa, decimal cantidadOriginal, decimal precioUnitario, decimal importe,
-        decimal descuento, decimal total, IReadOnlyList<SubDescuento>? subdescuentos = null)
+        decimal descuento, decimal total, bool incluyeItbis, IReadOnlyList<SubDescuento>? subdescuentos = null)
     {
         subdescuentos ??= [new SubDescuento("$", null, descuento)];
+
+        // En modo "por fuera" (IndicadorMontoGravado = 0) los montos del ítem van sin ITBIS: el precio, el
+        // importe, el descuento y el monto del ítem se desglosan a su base imponible (el ITBIS solo va en Totales).
+        decimal SinItbis(decimal monto) => incluyeItbis ? monto : Itbis.Desglosar(monto, tasa).BaseImponible;
+
         // El formato admite 2 decimales en la cantidad. Si se usó más (fracciones), se informa la cantidad
         // redondeada y el precio que da el mismo importe.
         var cantidad = decimal.Round(cantidadOriginal, 2, MidpointRounding.AwayFromZero);
@@ -257,7 +267,8 @@ public static partial class GeneradorEcf
             cantidad = 0.01m;
         }
 
-        var precio = cantidad == cantidadOriginal ? precioUnitario : importe / cantidad;
+        var importeItem = SinItbis(importe);
+        var precio = cantidad == cantidadOriginal ? SinItbis(precioUnitario) : importeItem / cantidad;
 
         return new XElement("Item",
             new XElement("NumeroLinea", orden),
@@ -268,13 +279,13 @@ public static partial class GeneradorEcf
             new XElement("IndicadorBienoServicio", 1),
             new XElement("CantidadItem", FormatoFiscal.Monto(cantidad)),
             new XElement("PrecioUnitarioItem", FormatoFiscal.Precio(precio)),
-            descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(descuento)) : null,
+            descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(SinItbis(descuento))) : null,
             descuento > 0
                 ? new XElement("TablaSubDescuento", subdescuentos.Where(s => s.Monto > 0).Select(s => new XElement("SubDescuento",
                     new XElement("TipoSubDescuento", s.Tipo),
                     s.Porcentaje is { } porcentaje ? new XElement("SubDescuentoPorcentaje", FormatoFiscal.Monto(porcentaje)) : null,
-                    new XElement("MontoSubDescuento", FormatoFiscal.Monto(s.Monto)))))
+                    new XElement("MontoSubDescuento", FormatoFiscal.Monto(SinItbis(s.Monto))))))
                 : null,
-            new XElement("MontoItem", FormatoFiscal.Monto(total)));
+            new XElement("MontoItem", FormatoFiscal.Monto(SinItbis(total))));
     }
 }

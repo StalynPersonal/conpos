@@ -71,10 +71,12 @@ internal sealed class ComprobantesFiscalesLocal(
             try
             {
                 var configuracion = await db.Configuracion.AsNoTracking().FirstAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken);
+                var incluyeItbis = await db.Parametros.AsNoTracking()
+                    .Where(p => p.Id == ParametrosLocales.IdUnico).Select(p => (bool?)p.PrecioIncluyeItbis).FirstOrDefaultAsync(cancellationToken) ?? true;
                 using var certificado = await CertificadoAsync(db, cancellationToken);
                 var emitido = venta is not null
-                    ? EmisionComprobante.Emitir(venta, Emisor(configuracion), certificado, reloj.GetUtcNow())
-                    : EmisionComprobante.EmitirNotaCredito(devolucion!, Emisor(configuracion), certificado, reloj.GetUtcNow());
+                    ? EmisionComprobante.Emitir(venta, Emisor(configuracion), certificado, reloj.GetUtcNow(), incluyeItbis)
+                    : EmisionComprobante.EmitirNotaCredito(devolucion!, Emisor(configuracion), certificado, reloj.GetUtcNow(), incluyeItbis);
 
                 comprobante.Xml = emitido.Xml;
                 comprobante.XmlResumen = emitido.XmlResumen;

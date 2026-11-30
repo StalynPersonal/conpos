@@ -33,7 +33,7 @@ public static partial class GeneradorEcf
                 Comprador(nota.ClienteNombre, nota.ClienteDocumento),
                 Totales(desglose, nota.Total)),
             new XElement("DetallesItems",
-                Item(1, nota.NumeroTexto, nota.Concepto, nota.TasaItbis, 1, nota.Total, nota.Total, 0, nota.Total)),
+                Item(1, nota.NumeroTexto, nota.Concepto, nota.TasaItbis, 1, nota.Total, nota.Total, 0, nota.Total, incluyeItbis: true)),
             new XElement("InformacionReferencia",
                 new XElement("NCFModificado", nota.ENcfOriginal),
                 new XElement("FechaNCFModificado", FormatoFiscal.Fecha(HoraDominicana.Fecha(nota.FechaVenta))),

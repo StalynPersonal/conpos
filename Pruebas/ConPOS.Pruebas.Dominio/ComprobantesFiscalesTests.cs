@@ -97,6 +97,32 @@ public sealed class ComprobantesFiscalesTests
     }
 
     [Fact]
+    public void En_modo_por_fuera_los_items_van_sin_itbis_con_indicador_cero()
+    {
+        var invariante = System.Globalization.CultureInfo.InvariantCulture;
+        using var certificado = CertificadoPrueba();
+        // 118 con ITBIS = 100 de base + 18% de ITBIS.
+        var venta = Venta(TipoComprobanteFiscal.CreditoFiscal, new ClienteVenta("Constructora Díaz SRL", "131-92205-8"), 8,
+            Linea("CLV-3", 6, 118m, TasaItbis.General));
+
+        var emitido = EmisionComprobante.Emitir(venta, Emisor, certificado, Ahora, precioIncluyeItbis: false);
+
+        Assert.Empty(ValidadorEsquemas.Validar(emitido.Xml, ValidadorEsquemas.EsquemaEcf((int)TipoComprobanteFiscal.CreditoFiscal)));
+        var ecf = XElement.Parse(emitido.Xml);
+        Assert.Equal("0", ecf.Element("Encabezado")!.Element("IdDoc")!.Element("IndicadorMontoGravado")!.Value);
+
+        var item = ecf.Element("DetallesItems")!.Element("Item")!;
+        Assert.Equal(100m, decimal.Parse(item.Element("PrecioUnitarioItem")!.Value, invariante)); // 118 / 1.18
+        Assert.Equal(600m, decimal.Parse(item.Element("MontoItem")!.Value, invariante));          // 6 × 100 base
+
+        // Los totales no cambian: la base y el ITBIS siguen igual y el gran total es con ITBIS.
+        var totales = ecf.Element("Encabezado")!.Element("Totales")!;
+        Assert.Equal(600m, decimal.Parse(totales.Element("MontoGravadoTotal")!.Value, invariante));
+        Assert.Equal(108m, decimal.Parse(totales.Element("TotalITBIS")!.Value, invariante));
+        Assert.Equal(venta.Total, decimal.Parse(totales.Element("MontoTotal")!.Value, invariante)); // 708.00
+    }
+
+    [Fact]
     public void Consumo_de_250_mil_o_mas_va_completo_sin_resumen()
     {
         using var certificado = CertificadoPrueba();
