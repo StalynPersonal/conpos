@@ -2330,6 +2330,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("permitir_existencia_negativa");
 
+                    b.Property<bool>("PrecioIncluyeItbis")
+                        .HasColumnType("boolean")
+                        .HasColumnName("precio_incluye_itbis");
+
                     b.Property<string>("Rnc")
                         .IsRequired()
                         .HasMaxLength(11)

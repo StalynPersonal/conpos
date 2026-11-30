@@ -331,6 +331,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("PermitirExistenciaNegativa")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("PrecioIncluyeItbis")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ToleranciaCierre")
                         .HasColumnType("INTEGER");
 

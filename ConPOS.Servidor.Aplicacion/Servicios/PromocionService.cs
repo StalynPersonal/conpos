@@ -17,6 +17,7 @@ public sealed class PromocionService(
     IListaPrecioRepository listas,
     IUnidadRepository unidades,
     IInventarioRepository inventario,
+    IEmpresaRepository empresas,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IPromocionService
 {
@@ -101,14 +102,15 @@ public sealed class PromocionService(
             aplicar = await promociones.ListarAsync(false, cancellationToken);
         }
 
+        var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken))?.PrecioIncluyeItbis ?? true;
         var calculadas = new List<(LineaPromocionable Linea, Producto Producto, decimal Cantidad)>();
         foreach (var l in lineas.Where(l => l.Cantidad > 0))
         {
             var producto = await productos.ObtenerPorIdAsync(l.ProductoId, cancellationToken) ?? throw new DominioException("Un producto de la simulación no existe.");
             var permiteDecimales = (await unidades.ObtenerPorIdAsync(producto.UnidadBaseId, cancellationToken))?.PermiteDecimales ?? false;
-            var precio = CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada, listaClienteId);
+            var precio = CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada, listaClienteId, incluyeItbis);
             decimal? detalle = precio.ListaPrecioId != predeterminada
-                ? CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada).Total
+                ? CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada, null, incluyeItbis).Total
                 : null;
             calculadas.Add((new LineaPromocionable(Guid.NewGuid(), producto.Id, producto.CategoriaId, producto.MarcaId, precio.CantidadBase, precio.Total,
                 precio.ListaPrecioId, detalle), producto, l.Cantidad));

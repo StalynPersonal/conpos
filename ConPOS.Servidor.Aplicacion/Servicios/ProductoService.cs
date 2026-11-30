@@ -14,6 +14,7 @@ public sealed class ProductoService(
     IMarcaRepository marcas,
     IListaPrecioRepository listas,
     IInventarioRepository inventario,
+    IEmpresaRepository empresas,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<GuardarProductoDto> validador) : IProductoService
 {
@@ -144,7 +145,8 @@ public sealed class ProductoService(
         var todas = await listas.ListarAsync(false, cancellationToken);
         var predeterminada = todas.Single(l => l.EsPredeterminada);
 
-        var r = CalculadoraPrecio.Calcular(producto, dto.Cantidad, unidad.Id, unidad.PermiteDecimales, predeterminada.Id, dto.ListaClienteId);
+        var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken))?.PrecioIncluyeItbis ?? true;
+        var r = CalculadoraPrecio.Calcular(producto, dto.Cantidad, unidad.Id, unidad.PermiteDecimales, predeterminada.Id, dto.ListaClienteId, incluyeItbis);
         return new ResultadoPrecioDto(r.Cantidad, r.CantidadBase, r.PrecioUnidadVendida, r.Total, r.BaseImponible, r.Itbis,
             todas.FirstOrDefault(l => l.Id == r.ListaPrecioId)?.Nombre ?? "—", r.CantidadMinimaAplicada, r.Etiqueta);
     }

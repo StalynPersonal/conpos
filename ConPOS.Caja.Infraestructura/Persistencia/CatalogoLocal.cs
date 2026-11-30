@@ -143,8 +143,11 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         var unidad = await db.Unidades.AsNoTracking().FirstOrDefaultAsync(u => u.Id == unidadId, cancellationToken)
             ?? throw new DominioException("La unidad no existe en esta caja.");
 
+        var incluyeItbis = await db.Parametros.AsNoTracking()
+            .Where(x => x.Id == ParametrosLocales.IdUnico).Select(x => (bool?)x.PrecioIncluyeItbis).FirstOrDefaultAsync(cancellationToken) ?? true;
+
         return CalculadoraPrecio.Calcular(
-            producto, cantidad, unidad.Id, unidad.PermiteDecimales, await ListaPredeterminadaAsync(db, cancellationToken), listaClienteId);
+            producto, cantidad, unidad.Id, unidad.PermiteDecimales, await ListaPredeterminadaAsync(db, cancellationToken), listaClienteId, incluyeItbis);
     }
 
     public async Task<PromocionesCajaDto> ObtenerPromocionesAsync(CancellationToken cancellationToken)

@@ -41,6 +41,28 @@ public sealed class CatalogoTests
     }
 
     [Fact]
+    public void Precio_por_fuera_suma_el_itbis_sobre_la_base()
+    {
+        // Empresa con "precio sin ITBIS": 10.00 es la base; el ITBIS (18%) se suma encima.
+        var r = CalculadoraPrecio.Calcular(Clavo(), 3, Und, false, Detalle, precioIncluyeItbis: false);
+
+        Assert.Equal(11.80m, r.PrecioUnidadVendida); // 10.00 + 18%
+        Assert.Equal(35.40m, r.Total);               // 3 × 11.80
+        Assert.Equal(30.00m, r.BaseImponible);       // 3 × 10.00 base
+        Assert.Equal(5.40m, r.Itbis);                // 18% de 30.00
+    }
+
+    [Fact]
+    public void Precio_por_fuera_de_un_producto_exento_no_agrega_itbis()
+    {
+        var r = CalculadoraPrecio.Calcular(Clavo(TasaItbis.Exento), 3, Und, false, Detalle, precioIncluyeItbis: false);
+
+        Assert.Equal(10.00m, r.PrecioUnidadVendida);
+        Assert.Equal(30.00m, r.Total);
+        Assert.Equal(0m, r.Itbis);
+    }
+
+    [Fact]
     public void Desde_la_cantidad_minima_aplica_el_precio_por_volumen()
     {
         var r = CalculadoraPrecio.Calcular(Clavo(), 60, Und, false, Detalle);

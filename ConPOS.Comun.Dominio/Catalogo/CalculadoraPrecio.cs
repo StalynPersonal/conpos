@@ -36,7 +36,8 @@ public static class CalculadoraPrecio
         Guid unidadId,
         bool unidadPermiteDecimales,
         Guid listaPredeterminadaId,
-        Guid? listaClienteId = null)
+        Guid? listaClienteId = null,
+        bool precioIncluyeItbis = true)
     {
         if (cantidad <= 0)
         {
@@ -55,12 +56,18 @@ public static class CalculadoraPrecio
             ?? EscalonAplicable(producto, listaPredeterminadaId, cantidadBase)
             ?? throw new DominioException($"El producto {producto.Codigo} no tiene precio en la lista predeterminada.");
 
-        var precioUnidadVendida = Montos.Redondear(escalon.Precio * factor);
+        // Modo "por fuera": el precio cargado es la base (sin ITBIS); se sube por la tasa para que
+        // todos los montos del sistema (y el e-CF) sigan siendo con ITBIS, igual que en el modo "incluido".
+        var precioEscalon = precioIncluyeItbis
+            ? escalon.Precio
+            : escalon.Precio * (1 + Itbis.Porcentaje(producto.TasaItbis) / 100m);
+
+        var precioUnidadVendida = Montos.Redondear(precioEscalon * factor);
         var total = Montos.Redondear(precioUnidadVendida * cantidad);
         var (baseImponible, itbis) = Itbis.Desglosar(total, producto.TasaItbis);
 
         return new ResultadoPrecio(
-            cantidad, cantidadBase, escalon.Precio, precioUnidadVendida, total, baseImponible, itbis,
+            cantidad, cantidadBase, precioEscalon, precioUnidadVendida, total, baseImponible, itbis,
             escalon.ListaPrecioId, escalon.CantidadMinima, escalon.Etiqueta);
     }
 

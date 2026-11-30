@@ -41,6 +41,11 @@
                     Si se apaga, la caja no cobra una venta que deja un producto sin existencia según lo que ella conoce. Una caja sin
                     conexión puede no saber lo que vendieron las demás, así que el inventario puede quedar en negativo igual.
                 </MudText>
+                <MudSwitch T="bool" @bind-Value="_empresa.PrecioIncluyeItbis" Color="Color.Primary" Label="Los precios de los productos ya incluyen el ITBIS" />
+                <MudText Typo="Typo.caption" Class="d-block mb-2">
+                    Si se enciende, el precio que carga en cada producto ya trae el ITBIS adentro. Si se apaga, el precio es la base (sin ITBIS)
+                    y el ITBIS se suma encima al vender. Aplica a todas las cajas.
+                </MudText>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarParametrosAsync">Guardar parámetros</MudButton>
             </MudPaper>
         </MudItem>
@@ -234,7 +239,7 @@
     private Task GuardarParametrosAsync() => EjecutarAsync(async () =>
     {
         _empresa = EmpresaEditable.Desde(await Empresas.ActualizarParametrosAsync(
-            new ParametrosCajasDto(_empresa!.DescuentoMaximo, _empresa.Tolerancia, _empresa.PermitirNegativa), CancellationToken.None));
+            new ParametrosCajasDto(_empresa!.DescuentoMaximo, _empresa.Tolerancia, _empresa.PermitirNegativa, _empresa.PrecioIncluyeItbis), CancellationToken.None));
         Avisos.Add("Parámetros guardados. Las cajas los reciben al sincronizar.", Severity.Success);
     });
 
@@ -301,11 +306,13 @@
         public decimal DescuentoMaximo { get; set; }
         public decimal Tolerancia { get; set; }
         public bool PermitirNegativa { get; set; }
+        public bool PrecioIncluyeItbis { get; set; } = true;
 
         public static EmpresaEditable Desde(DatosEmpresaDto d) => new()
         {
             Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono,
             DescuentoMaximo = d.DescuentoMaximoSinAutorizacion, Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
+            PrecioIncluyeItbis = d.PrecioIncluyeItbis,
         };
     }
 

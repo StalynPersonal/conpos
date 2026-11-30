@@ -19,7 +19,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
                 p.CarpetaPdf, p.DescuentoMaximoSinAutorizacion, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
                 p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn,
-                p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn);
+                p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn, p.PrecioIncluyeItbis);
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -71,17 +71,17 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
     }
 
     public async Task AplicarDelServidorAsync(
-        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken)
+        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
-        await AplicarDelServidorAsync(db, descuentoMaximo, toleranciaCierre, permitirExistenciaNegativa, DateTimeOffset.UtcNow, cancellationToken);
+        await AplicarDelServidorAsync(db, descuentoMaximo, toleranciaCierre, permitirExistenciaNegativa, precioIncluyeItbis, DateTimeOffset.UtcNow, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Sin guardar: lo usa también el registro de la caja, dentro de su transacción.</summary>
     internal static async Task AplicarDelServidorAsync(
-        CajaDbContext db, decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, DateTimeOffset ahora,
-        CancellationToken cancellationToken)
+        CajaDbContext db, decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis,
+        DateTimeOffset ahora, CancellationToken cancellationToken)
     {
         var p = await db.Parametros.FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
         if (p is null)
@@ -98,7 +98,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         }
 
         if (p.ParametrosServidorEn is not null && p.DescuentoMaximoSinAutorizacion == descuentoMaximo && p.ToleranciaCierre == toleranciaCierre
-            && p.PermitirExistenciaNegativa == permitirExistenciaNegativa)
+            && p.PermitirExistenciaNegativa == permitirExistenciaNegativa && p.PrecioIncluyeItbis == precioIncluyeItbis)
         {
             return;
         }
@@ -106,6 +106,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         p.DescuentoMaximoSinAutorizacion = Math.Clamp(descuentoMaximo, 0, 100);
         p.ToleranciaCierre = Math.Max(0, toleranciaCierre);
         p.PermitirExistenciaNegativa = permitirExistenciaNegativa;
+        p.PrecioIncluyeItbis = precioIncluyeItbis;
         p.ParametrosServidorEn = ahora;
     }
 

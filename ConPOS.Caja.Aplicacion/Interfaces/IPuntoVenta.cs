@@ -90,7 +90,8 @@ public interface IParametrosLocales
     Task RegistrarDesfaseAsync(TimeSpan desfase, DateTimeOffset medidoEn, CancellationToken cancellationToken);
 
     /// <summary>Aplica los parámetros que fija el servidor (en cada sincronización).</summary>
-    Task AplicarDelServidorAsync(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, CancellationToken cancellationToken);
+    Task AplicarDelServidorAsync(
+        decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken);
 }
 
 /// <summary>Autorización de operaciones sensibles con el PIN de un supervisor (funciona sin conexión).</summary>

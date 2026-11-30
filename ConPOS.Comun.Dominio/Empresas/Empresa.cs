@@ -30,7 +30,13 @@ public sealed class Empresa : EntidadAuditable
     /// <summary>Si es falso, la caja no cobra una venta que deja un producto con existencia negativa.</summary>
     public bool PermitirExistenciaNegativa { get; private set; } = true;
 
-    public void ActualizarParametrosCaja(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa)
+    /// <summary>
+    /// Si es verdadero, el precio cargado en cada producto YA incluye el ITBIS (se desglosa hacia adentro).
+    /// Si es falso, el precio es la base (sin ITBIS) y el ITBIS se suma encima al vender. Afecta a todas las cajas.
+    /// </summary>
+    public bool PrecioIncluyeItbis { get; private set; } = true;
+
+    public void ActualizarParametrosCaja(decimal descuentoMaximo, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis)
     {
         if (descuentoMaximo is < 0 or > 100)
         {
@@ -45,6 +51,7 @@ public sealed class Empresa : EntidadAuditable
         DescuentoMaximoSinAutorizacion = Math.Round(descuentoMaximo, 2);
         ToleranciaCierre = Math.Round(toleranciaCierre, 2);
         PermitirExistenciaNegativa = permitirExistenciaNegativa;
+        PrecioIncluyeItbis = precioIncluyeItbis;
     }
 
     public void Actualizar(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono)

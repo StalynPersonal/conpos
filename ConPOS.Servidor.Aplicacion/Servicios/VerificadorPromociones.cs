@@ -16,7 +16,8 @@ namespace ConPOS.Servidor.Aplicacion.Servicios;
 /// - Si la promoción cambió después de la venta (se editó o desactivó), se acepta lo que la caja tenía vigente: pudo vender
 ///   sin conexión con la versión anterior (D9). Los montos igual los acota el dominio (no superan el importe).
 /// </summary>
-public sealed class VerificadorPromociones(IPromocionRepository promociones, IProductoRepository productos, IListaPrecioRepository listas)
+public sealed class VerificadorPromociones(
+    IPromocionRepository promociones, IProductoRepository productos, IListaPrecioRepository listas, IEmpresaRepository empresas)
 {
     /// <summary>Tolerancia por redondeo (un centavo por línea).</summary>
     private const decimal Centavo = 0.01m;
@@ -61,6 +62,7 @@ public sealed class VerificadorPromociones(IPromocionRepository promociones, IPr
         }
 
         var predeterminada = (await listas.ObtenerPredeterminadaAsync(cancellationToken))?.Id ?? Guid.Empty;
+        var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken))?.PrecioIncluyeItbis ?? true;
         var contexto = new ContextoPromociones(venta.Fecha, predeterminada, sucursalId);
         foreach (var p in verificables.Where(p => !p.EstaVigente(venta.Fecha, sucursalId)))
         {
@@ -79,7 +81,7 @@ public sealed class VerificadorPromociones(IPromocionRepository promociones, IPr
             {
                 try
                 {
-                    detalle = CalculadoraPrecio.Calcular(producto, l.Cantidad, l.UnidadId, true, predeterminada).Total;
+                    detalle = CalculadoraPrecio.Calcular(producto, l.Cantidad, l.UnidadId, true, predeterminada, null, incluyeItbis).Total;
                 }
                 catch (DominioException)
                 {
