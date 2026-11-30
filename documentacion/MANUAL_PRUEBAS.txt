@@ -277,8 +277,8 @@ Debería ver:
 
 Menú Usuarios y permisos. La pantalla tiene dos pestañas: Usuarios y Roles.
 En la pestaña Usuarios > botón "Nuevo usuario" (abre una ventana) > datos >
-"Crear usuario". Deje "Descuento máximo %" en 0 (= sin tope propio; se
-prueba en el paso 16.19). El navegador no debe rellenar la ventana con su
+"Crear usuario". Deje "Descuento máximo %" en 0 (es el tope del supervisor;
+se prueba en el paso 16.19). El navegador no debe rellenar la ventana con su
 usuario y contraseña de admin: si lo hace, bórrelos.
 
   Usuario    Nombre completo     Contraseña   Rol          PIN de supervisor
@@ -333,12 +333,13 @@ En la fila de admin, pulse el interruptor.
 Debería ver: "No puede desactivar su propio usuario." y sigue activo. Tampoco
 se puede desactivar al único administrador activo.
 
-El cajero no puede aplicar descuentos, mover efectivo ni hacer devoluciones
-sin autorización. En esos casos la caja pide el PIN 1234 del supervisor.
+Todo descuento necesita el PIN de un supervisor, salvo que quien venda sea
+supervisor (descuenta hasta su tope). El cajero tampoco puede mover efectivo
+ni hacer devoluciones sin autorización. En esos casos la caja pide el PIN 1234
+del supervisor.
 
-La columna "Desc. máx." dice "0 %" en todos: 0 = sin tope propio, así que
-usan el descuento máximo general de Configuración (paso 16.2) y, al
-autorizar con su PIN, no tienen límite.
+La columna "Desc. máx." dice "0 %" en todos: 0 = sin tope propio, así que un
+supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
 
 3.1 Roles (pestaña Roles)
     Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
@@ -735,8 +736,8 @@ Cómo se agrega un producto a la venta:
 10.6 VENTA 4 - Descuento que necesita supervisor
      - F3 > Juan Pérez.
      - PIN-BL, cantidad 1.
-     - F4 Descuento 15 %. El cajero no tiene permiso: pide el PIN.
-       Escriba 1234.
+     - F4 Descuento 15 %. El cajero no es supervisor: todo descuento pide el
+       PIN. Escriba 1234.
      - F12 > Efectivo, use "Exacto".
      Debería ver: total 1,062.50 (1,250 - 15 %).
 
@@ -1177,12 +1178,12 @@ con fondo 500.00.
        empresa solo llegaban al registrar la caja.
 
 16.2 Parámetros de las cajas (panel > Configuración)
-     - Descuento máximo 5 %, tolerancia 50.00, y apague "Permitir vender
-       con existencia negativa" > Guardar parámetros.
+     - Tolerancia 50.00 y apague "Permitir vender con existencia negativa" >
+       Guardar parámetros.
      - En la caja, sincronice. Salga y entre con soporte1 > Configuración.
        Debería ver: en "Límites de operación" el aviso de que estos valores
-       se configuran en el panel, y el descuento máximo (5 %) y la tolerancia
-       (50.00) bloqueados. Salga y entre de nuevo con cajero1.
+       se configuran en el panel, y la tolerancia (50.00) bloqueada. Salga y
+       entre de nuevo con cajero1.
      - BOM-01 y Enter > F12.
        Debería ver: "No hay existencia suficiente (no se permite vender en
        negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.
@@ -1473,12 +1474,12 @@ con fondo 500.00.
         cambia. Para cambiar el RNC hay que pedir una licencia con el RNC
         nuevo.
 
-16.19 Descuento máximo por usuario (panel y caja)
-     Cada usuario puede tener su propio tope de descuento ("Descuento
-     máximo %"): sin PIN da hasta ese tope, y al autorizar con su PIN
-     aprueba hasta ese tope. 0 = sin tope propio: sin PIN usa el general de
-     Configuración (5 % desde el paso 16.2) y, al autorizar, no tiene
-     límite.
+16.19 Tope de descuento del supervisor (panel y caja)
+     Todo descuento necesita PIN de supervisor. Un supervisor descuenta hasta
+     su propio tope ("Descuento máximo %") sin PIN, y con su PIN autoriza
+     hasta ese mismo tope. 0 = sin tope propio: sin límite (descuenta y
+     autoriza cualquier porcentaje). Un cajero, aunque sea un descuento
+     pequeño, siempre pide PIN.
      - Panel > Usuarios y permisos > lápiz de super1 > Descuento máximo % 10
        > Guardar cambios.
        Debería ver: en la columna "Desc. máx.", super1 con "10 %"; los demás
@@ -1486,8 +1487,7 @@ con fondo 500.00.
      - En la caja, sincronice. Salga y entre con super1. Abra turno con fondo
        0.00. PIN-BL y Enter.
      - F4 Descuento 8 %.
-       Debería ver: no pide PIN (super1 llega hasta su 10 %, aunque el
-       general sea 5 %). Aplíquelo.
+       Debería ver: no pide PIN (super1 descuenta hasta su 10 %). Aplíquelo.
      - F4 Descuento 12 %.
        Debería ver: "Este descuento requiere la autorización de un
        supervisor." Escriba el PIN 1234 (el de super1).
@@ -1495,9 +1495,13 @@ con fondo 500.00.
        10 %. Pida el PIN de otro supervisor." y no se aplica.
      - Panel: lápiz de super1 > Descuento máximo % 0 > Guardar
        cambios. En la caja, sincronice, salga y vuelva a entrar con super1.
-     - F4 Descuento 12 % > PIN 1234.
-       Debería ver: se aplica (sin tope propio, super1 autoriza cualquier
-       porcentaje). F4 Descuento 7 %: pide PIN (pasa del general de 5 %).
+     - F4 Descuento 12 %.
+       Debería ver: se aplica sin PIN (sin tope propio, super1 descuenta sin
+       límite).
+     - Quite la línea. Salga y entre con cajero1. PIN-BL y Enter.
+     - F4 Descuento 1 %.
+       Debería ver: pide PIN aunque sea pequeño (el cajero no es supervisor).
+       Cancele.
      - Quite la línea con su papelera (esta venta NO se hace) y cierre el
        turno con F10 (efectivo 0.00).
 
