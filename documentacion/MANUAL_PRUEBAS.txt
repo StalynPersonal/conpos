@@ -202,6 +202,9 @@ Debería ver:
       Dirección ................... Av. Duarte 100, Santo Domingo
       Sucursal principal:
         Nombre de la sucursal ..... Principal
+        (La sucursal principal queda con código 01. El código encabeza el
+         número de factura: 0101-000001. Se cambia en panel > Configuración >
+         Sucursales, y una sucursal nueva lleva su propio código, ej. 02.)
       Administrador:
         Nombre completo ........... Administrador Demo
         Usuario ................... admin
@@ -714,7 +717,9 @@ Cómo se agrega un producto a la venta:
        "+ Efectivo" (se propone el total) y ponga Recibido 1,500.00.
      Debería ver:
        Total 1,197.50 (2 x 450 + 3.5 x 85) y cambio 302.50.
-       La venta queda como C1-000001 con un e-NCF E32 (E320000000001).
+       La venta queda como 0101-000001 (código de sucursal 01 + caja 1 +
+       consecutivo) con un e-NCF E32 (E320000000001). El número interno y el
+       e-NCF fiscal son distintos.
 
 10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
      - F3 > busque "Constructora" > clic en el resultado > Aceptar. Debe
