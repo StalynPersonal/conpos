@@ -25,15 +25,17 @@ public sealed class ImpresionTests
         70m, copia);
 
     [Fact]
-    public void El_ticket_lleva_el_e_ncf_y_el_vencimiento_solo_si_el_tipo_lo_tiene()
+    public void El_ticket_lleva_el_e_ncf_pero_no_el_vencimiento_de_la_secuencia()
     {
         var consumo = FormateadorTicket.Venta(Documento(), 42).ComoTexto();
         Assert.Contains("E320000000045", consumo);
         Assert.DoesNotContain("Válido hasta", consumo);
 
+        // El vencimiento de la secuencia va en el XML del e-CF, pero no se imprime en el ticket.
         var creditoFiscal = FormateadorTicket.Venta(Documento(vence: new DateOnly(2027, 12, 31)), 42).ComoTexto();
         Assert.Contains("E310000000007", creditoFiscal);
-        Assert.Contains("31/12/2027", creditoFiscal);
+        Assert.DoesNotContain("Válido hasta", creditoFiscal);
+        Assert.DoesNotContain("31/12/2027", creditoFiscal);
     }
 
     [Theory]

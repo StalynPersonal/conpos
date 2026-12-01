@@ -226,10 +226,6 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             ("Venta:", venta.Numero),
             ("Fecha:", venta.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Cultura)),
         };
-        if (venta.ENcfVence is { } vence)
-        {
-            datos.Insert(1, ("Válido hasta:", vence.ToString("dd/MM/yyyy", Cultura)));
-        }
 
         var ancho = 270;
         var caja = new RectangleF(area.Right - ancho, area.Top, ancho, 35 + 19 * datos.Count);

@@ -327,8 +327,8 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         Assert.Equal("E320000000003", disponibles.Single(d => d.Tipo == TipoComprobanteFiscal.Consumo).ProximoENcf);
         Assert.Equal(99, disponibles.Single(d => d.Tipo == TipoComprobanteFiscal.CreditoFiscal).Restantes);
 
-        // El crédito fiscal imprime el vencimiento de la secuencia; el consumo no lo lleva.
-        Assert.Contains("Válido hasta", _termica.Tickets[1].Documento.ComoTexto());
+        // El vencimiento de la secuencia va en el XML del e-CF, pero ya no se imprime en el ticket.
+        Assert.DoesNotContain("Válido hasta", _termica.Tickets[1].Documento.ComoTexto());
         Assert.DoesNotContain("Válido hasta", _termica.Tickets[0].Documento.ComoTexto());
     }
 
