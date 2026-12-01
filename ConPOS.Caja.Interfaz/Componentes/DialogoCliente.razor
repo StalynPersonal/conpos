@@ -11,7 +11,7 @@
             <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
         }
         <MudStack Spacing="3" Style="min-width: 460px;">
-            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar cliente registrado (nombre o RNC/cédula)"
+            <MudTextField T="string" @ref="_campoBusqueda" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar cliente registrado (nombre o RNC/cédula)"
                           Variant="Variant.Outlined" Immediate="true" DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" />
             @if (_encontrados.Count > 0)
@@ -108,6 +108,7 @@
         (TipoComprobanteFiscal.Gubernamental, "E45 · Gubernamental"),
     ];
 
+    private MudTextField<string> _campoBusqueda = default!;
     private TipoComprobanteFiscal _tipo;
     private string? _documento, _nombre, _error, _busqueda;
     private IReadOnlyList<SecuenciaDisponibleDto>? _disponibles;
@@ -123,6 +124,15 @@
         _documento = Venta.Cliente.Documento;
         _nombre = Venta.Cliente.Nombre == ClienteVenta.ConsumidorFinal ? null : Venta.Cliente.Nombre;
         _disponibles = await Secuencias.ResumirAsync(CancellationToken.None);
+    }
+
+    /// <summary>El AutoFocus dentro de un MudDialog no siempre prende; se fuerza el foco al primer campo tras el primer dibujo.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _campoBusqueda.FocusAsync();
+        }
     }
 
     private long Restantes(TipoComprobanteFiscal tipo) => _disponibles?.FirstOrDefault(d => d.Tipo == tipo)?.Restantes ?? 0;
