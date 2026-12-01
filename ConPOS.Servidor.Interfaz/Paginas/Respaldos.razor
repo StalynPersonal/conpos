@@ -97,6 +97,22 @@
                 </MudTable>
             </MudPaper>
         </MudItem>
+        <MudItem xs="12">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-1">Archivo de e-CF (conservación)</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">
+                    Los XML firmados se copian solos a la subcarpeta <code>archivo-ecf</code> (junto a los respaldos) y a la copia
+                    secundaria si la configuró. Aquí puede descargar un .zip con los e-CF aceptados de un rango de fechas, organizados
+                    por año\mes y con un índice por mes. Guarde estas copias fuera del sitio durante el plazo de conservación.
+                </MudText>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Style="max-width: 180px;" />
+                    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Style="max-width: 180px;" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
+                               Href="@DescargaEcf()" Target="_blank" Disabled="@(_desde is null || _hasta is null)">Descargar .zip</MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
     </MudGrid>
 }
 
@@ -115,6 +131,11 @@
     private Formulario _f = new();
     private bool _trabajando;
     private string? _mensaje, _error, _busquedaCaja;
+    private DateTime? _desde = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime? _hasta = DateTime.Today;
+
+    private string DescargaEcf() =>
+        _desde is { } d && _hasta is { } h ? $"/archivo-ecf/descargar?desde={d:yyyy-MM-dd}&hasta={h:yyyy-MM-dd}" : string.Empty;
 
     protected override Task OnInitializedAsync() => CargarAsync();
 

@@ -45,4 +45,10 @@ public interface IAlmacenRespaldos
 
     /// <summary>Guarda la base de una caja en &lt;carpeta&gt;\cajas\caja-N y deja solo las <paramref name="conservar"/> más nuevas.</summary>
     Task<ArchivoRespaldoDto> GuardarCajaAsync(string carpeta, int numeroCaja, DateTimeOffset fecha, Stream contenido, int conservar, CancellationToken cancellationToken);
+
+    /// <summary>Escribe (o reemplaza) un archivo de texto UTF-8, creando las carpetas que falten.</summary>
+    void GuardarTexto(string ruta, string contenido);
+
+    /// <summary>Agrega una línea a un archivo de texto; si no existe, primero escribe el encabezado.</summary>
+    void AgregarLinea(string ruta, string encabezado, string linea);
 }

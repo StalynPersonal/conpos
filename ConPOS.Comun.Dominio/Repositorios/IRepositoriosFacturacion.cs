@@ -21,6 +21,12 @@ public interface IFacturacionRepository
 
     Task<IReadOnlyList<ComprobanteFiscal>> ListarAsync(EstadoFiscal? estado, int maximo, CancellationToken cancellationToken);
 
+    /// <summary>Aceptados que aún no se copiaron al archivo de e-CF en disco (con seguimiento, para marcarlos).</summary>
+    Task<IReadOnlyList<ComprobanteFiscal>> ListarParaArchivarAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Aceptados firmados dentro del rango (por fecha de firma), para exportarlos a un .zip (solo lectura).</summary>
+    Task<IReadOnlyList<ComprobanteFiscal>> ListarAceptadosPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
+
     Task<IReadOnlyDictionary<EstadoFiscal, int>> ContarPorEstadoAsync(CancellationToken cancellationToken);
 
     /// <summary>Fecha de recepción del comprobante más antiguo que aún no tiene respuesta definitiva.</summary>

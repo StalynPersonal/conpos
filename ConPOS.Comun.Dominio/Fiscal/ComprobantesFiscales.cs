@@ -75,7 +75,13 @@ public sealed class ComprobanteFiscal : BaseEntity, INoAuditable
     public DateTimeOffset? EnviadoEn { get; private set; }
     public DateTimeOffset? ResueltoEn { get; private set; }
 
+    /// <summary>Cuándo se copió al archivo de e-CF en disco (conservación a largo plazo); null = aún no archivado.</summary>
+    public DateTimeOffset? ExportadoEn { get; private set; }
+
     public bool EsFinal => EstadosFiscales.EsFinal(Estado);
+
+    /// <summary>Queda marcado como ya guardado en el archivo de e-CF en disco, para no volver a escribirlo.</summary>
+    public void MarcarExportado(DateTimeOffset ahora) => ExportadoEn = ahora;
 
     /// <summary>La DGII lo recibió y devolvió el TrackId: queda en proceso de validación.</summary>
     public void RegistrarRecepcion(string trackId, DateTimeOffset ahora)

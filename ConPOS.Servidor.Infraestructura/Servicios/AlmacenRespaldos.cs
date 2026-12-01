@@ -18,6 +18,24 @@ internal sealed class AlmacenRespaldos(ConPOSDbContext db, IConfiguration config
 {
     private const string PatronServidor = "conpos-*.dump";
     private static readonly TimeSpan TiempoMaximo = TimeSpan.FromMinutes(30);
+    private static readonly System.Text.UTF8Encoding Utf8SinBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    public void GuardarTexto(string ruta, string contenido)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
+        File.WriteAllText(ruta, contenido, Utf8SinBom);
+    }
+
+    public void AgregarLinea(string ruta, string encabezado, string linea)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
+        if (!File.Exists(ruta))
+        {
+            File.AppendAllText(ruta, encabezado + Environment.NewLine, Utf8SinBom);
+        }
+
+        File.AppendAllText(ruta, linea + Environment.NewLine, Utf8SinBom);
+    }
 
     public string CarpetaPredeterminada { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ConPOS", "Servidor", "respaldos");

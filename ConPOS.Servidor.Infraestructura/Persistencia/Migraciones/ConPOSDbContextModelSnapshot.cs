@@ -2647,6 +2647,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado");
 
+                    b.Property<DateTimeOffset?>("ExportadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("exportado_en");
+
                     b.Property<DateTimeOffset>("FechaFirma")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_firma");
@@ -2717,6 +2721,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("TerminalId")
                         .HasDatabaseName("ix_comprobantes_fiscales_terminal_id");
+
+                    b.HasIndex("Estado", "ExportadoEn")
+                        .HasDatabaseName("ix_comprobantes_fiscales_estado_exportado_en");
 
                     b.HasIndex("Estado", "ProximoIntento")
                         .HasDatabaseName("ix_comprobantes_fiscales_estado_proximo_intento");

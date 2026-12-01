@@ -8,6 +8,7 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
 internal sealed class FacturacionRepository(ConPOSDbContext db) : IFacturacionRepository
 {
     private static readonly EstadoFiscal[] Finales = [EstadoFiscal.Aceptado, EstadoFiscal.AceptadoCondicional, EstadoFiscal.Rechazado];
+    private static readonly EstadoFiscal[] Aceptados = [EstadoFiscal.Aceptado, EstadoFiscal.AceptadoCondicional];
 
     public Task<ComprobanteFiscal?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken) =>
         db.ComprobantesFiscales.AsNoTracking().FirstOrDefaultAsync(c => c.ENcf == encf, cancellationToken);
@@ -41,6 +42,19 @@ internal sealed class FacturacionRepository(ConPOSDbContext db) : IFacturacionRe
             .Where(c => estado == null || c.Estado == estado)
             .OrderByDescending(c => c.FechaFirma)
             .Take(maximo)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ComprobanteFiscal>> ListarParaArchivarAsync(int maximo, CancellationToken cancellationToken) =>
+        await db.ComprobantesFiscales
+            .Where(c => Aceptados.Contains(c.Estado) && c.ExportadoEn == null)
+            .OrderBy(c => c.FechaFirma)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ComprobanteFiscal>> ListarAceptadosPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>
+        await db.ComprobantesFiscales.AsNoTracking()
+            .Where(c => Aceptados.Contains(c.Estado) && c.FechaFirma >= desde && c.FechaFirma <= hasta)
+            .OrderBy(c => c.FechaFirma)
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<EstadoFiscal, int>> ContarPorEstadoAsync(CancellationToken cancellationToken) =>

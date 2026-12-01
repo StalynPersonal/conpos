@@ -25,6 +25,7 @@ internal sealed class ComprobanteFiscalConfiguracion : IEntityTypeConfiguration<
 
         builder.HasIndex(e => e.ENcf).IsUnique();
         builder.HasIndex(e => new { e.Estado, e.ProximoIntento });
+        builder.HasIndex(e => new { e.Estado, e.ExportadoEn });   // pendientes de archivar a disco
         builder.HasIndex(e => e.TerminalId);
         builder.HasOne<Terminal>().WithMany().HasForeignKey(e => e.TerminalId).OnDelete(DeleteBehavior.Restrict);
     }
