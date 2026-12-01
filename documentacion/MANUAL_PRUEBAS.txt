@@ -1516,6 +1516,19 @@ con fondo 500.00.
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en esa carpeta.
 
+17.1b Archivo de e-CF (conservación a largo plazo), en Panel > Respaldos:
+     El XML firmado es el documento con valor legal; conviene guardarlo como
+     archivo, aparte de la base. El servidor ya lo hace de dos formas:
+     - Automático: cada pocos minutos copia a disco los e-CF ya ACEPTADOS a la
+       subcarpeta "archivo-ecf" (dentro de la carpeta de respaldos y de la
+       copia secundaria si la configuró), en carpetas Año\Mes, con un índice
+       CSV por mes. Tras aceptar alguna factura (paso 10.3 con firma), revise
+       esa carpeta: debe aparecer {e-NCF}.xml y _indice-AAAA-MM.csv.
+     - Manual: en "Archivo de e-CF (conservación)", elija Desde y Hasta y pulse
+       "Descargar .zip". Debería bajar un ecf-....zip con los e-CF aceptados del
+       rango (por Año\Mes, con RFCE cuando aplica y el índice CSV).
+     Guarde estas copias FUERA del sitio durante el plazo de conservación.
+
 17.2 En la caja (como soporte1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
