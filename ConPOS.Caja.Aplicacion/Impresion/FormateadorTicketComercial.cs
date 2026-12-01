@@ -161,9 +161,8 @@ public static partial class FormateadorTicket
         t.Texto($"Cliente: {conduce.ClienteNombre}");
         t.Fila("Destino:", conduce.Destino switch
         {
-            DestinoConduce.Almacen => "Retira en almacén",
-            DestinoConduce.Domicilio => "Domicilio",
-            _ => "Obra",
+            DestinoConduce.Almacen => "Retirar en almacén",
+            _ => "Enviar mercancía",
         });
         if (conduce.Direccion is { } direccion)
         {

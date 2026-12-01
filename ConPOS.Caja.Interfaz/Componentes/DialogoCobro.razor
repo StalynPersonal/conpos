@@ -67,10 +67,9 @@
         {
             <MudPaper Outlined="true" Class="pa-3">
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudSelect T="DestinoConduce" @bind-Value="_destino" Label="Destino" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 160px;">
-                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Almacen">Retira en almacén</MudSelectItem>
-                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Domicilio">Domicilio</MudSelectItem>
-                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Obra">Obra</MudSelectItem>
+                    <MudSelect T="DestinoConduce" @bind-Value="_destino" Label="Destino" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 180px;">
+                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Almacen">Retirar en almacén</MudSelectItem>
+                        <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Domicilio">Enviar mercancía</MudSelectItem>
                     </MudSelect>
                     <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" />
                     <MudTextField @bind-Value="_contacto" Label="Contacto" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -138,8 +137,8 @@
 
     protected override void OnInitialized()
     {
+        // Sin forma de pago predeterminada: el cajero agrega la que use (+ Efectivo, + Tarjeta...).
         _formato = FormatoPredeterminado;
-        _pagos.Add(new PagoEditable(MetodoPago.Efectivo));
     }
 
     private static string FormateadorCantidad(decimal valor) => valor.ToString("0.##");
