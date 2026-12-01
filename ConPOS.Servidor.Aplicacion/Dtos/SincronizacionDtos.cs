@@ -42,7 +42,8 @@ public sealed record VentaEntranteDto(
     int DiasCredito = 0,
     Guid? CotizacionId = null,
     Guid? PromocionFacturaId = null,
-    string? PromocionFacturaNombre = null);
+    string? PromocionFacturaNombre = null,
+    string? CodigoCaja = null);
 
 public sealed record TurnoEntranteDto(
     Guid Id,

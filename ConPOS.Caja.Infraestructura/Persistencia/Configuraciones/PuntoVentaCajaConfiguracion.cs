@@ -57,6 +57,7 @@ internal sealed class VentaCajaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.ToTable("ventas");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Property(e => e.Usuario).HasMaxLength(50);
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);

@@ -40,8 +40,19 @@ public sealed class VentasYTurnosTests
         Assert.Equal(713.90m, venta.Itbis);
         Assert.Equal(venta.Total, venta.Subtotal + venta.Itbis);
         Assert.Equal(130m, venta.Cambio);
-        Assert.Equal("C2-000045", venta.NumeroTexto);
+        Assert.Equal("C2-000045", venta.NumeroTexto);   // sin prefijo de sucursal: formato anterior
         Assert.Equal([1, 2], venta.Lineas.Select(l => l.Orden));
+    }
+
+    [Fact]
+    public void El_numero_lleva_el_prefijo_de_sucursal_y_caja_cuando_lo_tiene()
+    {
+        var venta = Venta.Registrar(Guid.CreateVersion7(), Terminal, 2, TurnoId, 45, DateTimeOffset.UtcNow, Usuario, "cajero",
+            ClienteVenta.Consumidor, TipoComprobanteFiscal.Consumo, [Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],
+            codigoCaja: "0203");
+
+        Assert.Equal("0203", venta.CodigoCaja);
+        Assert.Equal("0203-000045", venta.NumeroTexto);
     }
 
     [Fact]

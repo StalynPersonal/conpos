@@ -16,6 +16,7 @@ internal sealed class ConfiguracionLocalConfiguracion : IEntityTypeConfiguration
         builder.Property(e => e.EmpresaNombre).HasMaxLength(200);
         builder.Property(e => e.EmpresaRnc).HasMaxLength(11);
         builder.Property(e => e.SucursalNombre).HasMaxLength(150);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Property(e => e.UrlServidor).HasMaxLength(300);
     }
 }

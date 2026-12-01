@@ -4677,6 +4677,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(150)")
                         .HasColumnName("cliente_nombre");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("codigo_caja");
+
                     b.Property<Guid?>("CotizacionId")
                         .HasColumnType("uuid")
                         .HasColumnName("cotizacion_id");

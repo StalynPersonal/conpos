@@ -348,7 +348,8 @@ public sealed class SincronizacionService(
 
         // Se reconstruye con las mismas reglas que usó la caja; el total debe coincidir.
         var venta = Venta.Registrar(v.Id, terminal.Id, terminal.Numero, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
-            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos, v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
+            v.Cliente, v.TipoComprobante, v.Lineas, v.Pagos, v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre,
+            v.CodigoCaja);
         if (venta.Total != v.Total)
         {
             throw new DominioException($"El total de la venta {venta.NumeroTexto} no coincide: la caja envió {v.Total:N2} y el servidor calculó {venta.Total:N2}.");

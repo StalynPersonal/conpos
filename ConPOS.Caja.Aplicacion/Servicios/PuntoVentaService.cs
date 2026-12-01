@@ -195,7 +195,8 @@ public sealed class PuntoVentaService(
                 numero => Venta.Registrar(
                     Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
                     usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
-                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre),
+                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre,
+                    configuracion.CodigoCaja),
                 datosConduce is null
                     ? null
                     : v => Conduce.Crear(Guid.CreateVersion7(), v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,

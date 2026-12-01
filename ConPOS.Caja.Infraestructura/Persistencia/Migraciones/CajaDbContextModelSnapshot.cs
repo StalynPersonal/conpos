@@ -90,6 +90,11 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("AmbienteDgii")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("CodigoCaja")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("EmpresaDireccion")
                         .HasColumnType("TEXT");
 
@@ -1998,6 +2003,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("ClienteNombre")
                         .IsRequired()
                         .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(4)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("CotizacionId")

@@ -309,7 +309,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         v.FechaLimitePago is { } limite ? limite.DayNumber - HoraDominicana.Fecha(v.Fecha).DayNumber : 0,
         v.CotizacionId,
         v.PromocionFacturaId,
-        v.PromocionFacturaNombre);
+        v.PromocionFacturaNombre,
+        v.CodigoCaja);
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,

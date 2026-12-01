@@ -92,6 +92,10 @@ public sealed class Venta : BaseEntity, INoAuditable
 
     public Guid TerminalId { get; private set; }
     public int NumeroCaja { get; private set; }
+
+    /// <summary>Prefijo "{códigoSucursal}{nºcaja}" del número de factura (ej. 0101); vacío en ventas anteriores.</summary>
+    public string? CodigoCaja { get; private set; }
+
     public Guid TurnoId { get; private set; }
 
     /// <summary>Número consecutivo de la venta en esta caja (sin huecos).</summary>
@@ -143,7 +147,7 @@ public sealed class Venta : BaseEntity, INoAuditable
     public IReadOnlyCollection<LineaVenta> Lineas => _lineas;
     public IReadOnlyCollection<PagoVenta> Pagos => _pagos;
 
-    public string NumeroTexto => FormatearNumero(NumeroCaja, Numero);
+    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"{prefijo}-{Numero:D6}" : FormatearNumero(NumeroCaja, Numero);
 
     public decimal CantidadArticulos => _lineas.Sum(l => l.Cantidad);
 
@@ -171,7 +175,8 @@ public sealed class Venta : BaseEntity, INoAuditable
         int diasCredito = 0,
         Guid? cotizacionId = null,
         Guid? promocionFacturaId = null,
-        string? promocionFacturaNombre = null)
+        string? promocionFacturaNombre = null,
+        string? codigoCaja = null)
     {
         if (numero < 1)
         {
@@ -187,6 +192,7 @@ public sealed class Venta : BaseEntity, INoAuditable
         {
             TerminalId = Guardia.Id(terminalId, "La caja"),
             NumeroCaja = numeroCaja,
+            CodigoCaja = Guardia.TextoOpcional(codigoCaja, "El código de caja", 4),
             TurnoId = Guardia.Id(turnoId, "El turno"),
             Numero = numero,
             Fecha = fecha,

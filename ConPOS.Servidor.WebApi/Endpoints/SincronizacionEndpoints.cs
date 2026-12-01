@@ -137,7 +137,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 v.DiasCredito,
                 v.CotizacionId,
                 v.PromocionFacturaId,
-                v.PromocionFacturaNombre)
+                v.PromocionFacturaNombre,
+                v.CodigoCaja)
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(

@@ -59,7 +59,8 @@ public sealed record VentaSync(
     int DiasCredito = 0,
     Guid? CotizacionId = null,
     Guid? PromocionFacturaId = null,
-    string? PromocionFacturaNombre = null);
+    string? PromocionFacturaNombre = null,
+    string? CodigoCaja = null);
 
 public sealed record LineaVentaSync(
     Guid Id,

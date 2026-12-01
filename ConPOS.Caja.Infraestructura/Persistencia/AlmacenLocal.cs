@@ -22,7 +22,7 @@ internal sealed class AlmacenLocal(
         return c is null
             ? null
             : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId,
-                c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalDireccion, c.RestauradaEn);
+                c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalDireccion, c.RestauradaEn, c.CodigoCaja);
     }
 
     public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)
@@ -35,6 +35,7 @@ internal sealed class AlmacenLocal(
         {
             TerminalId = terminalId,
             NumeroCaja = respuesta.Numero,
+            CodigoCaja = configuracion.CodigoCaja,
             EmpresaNombre = configuracion.Empresa.NombreComercial ?? configuracion.Empresa.Nombre,
             EmpresaRnc = configuracion.Empresa.Rnc,
             SucursalId = configuracion.Sucursal.Id,
@@ -81,6 +82,7 @@ internal sealed class AlmacenLocal(
         c.SucursalId = configuracion.Sucursal.Id;
         c.SucursalNombre = configuracion.Sucursal.Nombre;
         c.SucursalDireccion = configuracion.Sucursal.Direccion;
+        c.CodigoCaja = configuracion.CodigoCaja;
         c.AlmacenId = configuracion.AlmacenId;
         if (configuracion.Parametros is { } parametros)
         {

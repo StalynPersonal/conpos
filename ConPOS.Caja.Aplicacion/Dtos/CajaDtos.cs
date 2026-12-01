@@ -13,7 +13,8 @@ public sealed record ConfiguracionCajaDto(
     string? EmpresaDireccion = null,
     string? EmpresaTelefono = null,
     string? SucursalDireccion = null,
-    DateTimeOffset? RestauradaEn = null);
+    DateTimeOffset? RestauradaEn = null,
+    string CodigoCaja = "");
 
 public sealed record UsuarioLocalDto(
     Guid Id,

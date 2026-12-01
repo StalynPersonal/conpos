@@ -8,6 +8,10 @@ public sealed class ConfiguracionLocal
     public int Id { get; set; } = IdUnico;
     public Guid TerminalId { get; set; }
     public int NumeroCaja { get; set; }
+
+    /// <summary>Prefijo del número de factura: código de sucursal + número de caja en la sucursal (ej. 0101).</summary>
+    public string CodigoCaja { get; set; } = string.Empty;
+
     public string EmpresaNombre { get; set; } = string.Empty;
     public string EmpresaRnc { get; set; } = string.Empty;
     public Guid SucursalId { get; set; }
