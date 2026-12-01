@@ -125,7 +125,7 @@ public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
 
 public sealed record CotizacionSync(
     Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, string ClienteNombre,
-    string? ClienteDocumento, int TipoComprobante, IReadOnlyList<LineaVentaSync> Lineas, decimal Total);
+    string? ClienteDocumento, int TipoComprobante, IReadOnlyList<LineaVentaSync> Lineas, decimal Total, string? CodigoCaja = null);
 
 /// <summary>Cliente dado de alta en la caja (también sin conexión). El servidor lo une con el existente si el documento ya está.</summary>
 public sealed record ClienteNuevoSync(
@@ -137,7 +137,7 @@ public sealed record AnulacionCotizacionSync(Guid CotizacionId, string Usuario, 
 /// <param name="Total">Total calculado por la caja: el servidor lo recalcula y debe coincidir.</param>
 public sealed record DevolucionSync(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
-    int FormaReembolso, string? ENcf, IReadOnlyList<LineaDevolucionSync> Lineas, decimal Total);
+    int FormaReembolso, string? ENcf, IReadOnlyList<LineaDevolucionSync> Lineas, decimal Total, string? CodigoCaja = null);
 
 public sealed record LineaDevolucionSync(Guid LineaVentaId, decimal Cantidad);
 

@@ -88,6 +88,7 @@ internal sealed class CotizacionCajaConfiguracion : IEntityTypeConfiguration<Cot
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.AnuladaPor).HasMaxLength(50);
         builder.Property(e => e.MotivoAnulacion).HasMaxLength(200);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Ignore(e => e.DesgloseItbis);
         builder.HasIndex(e => e.Numero).IsUnique();
         builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.CotizacionId);
@@ -124,6 +125,7 @@ internal sealed class DevolucionCajaConfiguracion : IEntityTypeConfiguration<Dev
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Ignore(e => e.DesgloseItbis);
         builder.Ignore(e => e.MasDe30Dias);
         builder.HasIndex(e => e.Numero).IsUnique();

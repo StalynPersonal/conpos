@@ -48,7 +48,10 @@ public sealed class Cotizacion : BaseEntity, INoAuditable
 
     public IReadOnlyCollection<LineaCotizacion> Lineas => _lineas;
 
-    public string NumeroTexto => FormatearNumero(NumeroCaja, Numero);
+    /// <summary>Prefijo "{códigoSucursal}{nºcaja}" del número (ej. 0101); vacío en cotizaciones anteriores.</summary>
+    public string? CodigoCaja { get; private set; }
+
+    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"COT-{prefijo}-{Numero:D6}" : FormatearNumero(NumeroCaja, Numero);
 
     public IReadOnlyList<DesgloseTasa> DesgloseItbis => Catalogo.Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.TasaItbis)));
 
@@ -58,7 +61,7 @@ public sealed class Cotizacion : BaseEntity, INoAuditable
 
     public static Cotizacion Registrar(
         Guid id, Guid terminalId, int numeroCaja, long numero, DateTimeOffset fecha, int vigenciaDias, string usuario,
-        ClienteVenta cliente, Guid? clienteId, TipoComprobanteFiscal tipo, IReadOnlyCollection<DatosLineaVenta> lineas)
+        ClienteVenta cliente, Guid? clienteId, TipoComprobanteFiscal tipo, IReadOnlyCollection<DatosLineaVenta> lineas, string? codigoCaja = null)
     {
         if (lineas.Count == 0)
         {
@@ -74,6 +77,7 @@ public sealed class Cotizacion : BaseEntity, INoAuditable
         {
             TerminalId = Guardia.Id(terminalId, "La caja"),
             NumeroCaja = numeroCaja,
+            CodigoCaja = Guardia.TextoOpcional(codigoCaja, "El código de caja", 4),
             Numero = numero >= 1 ? numero : throw new DominioException("El número de la cotización debe ser mayor que cero."),
             Fecha = fecha,
             VenceEn = HoraDominicana.Fecha(fecha).AddDays(vigenciaDias),

@@ -66,7 +66,10 @@ public sealed class Devolucion : BaseEntity, INoAuditable
 
     public IReadOnlyCollection<LineaDevolucion> Lineas => _lineas;
 
-    public string NumeroTexto => $"DEV-C{NumeroCaja}-{Numero:D6}";
+    /// <summary>Prefijo "{códigoSucursal}{nºcaja}" del número (ej. 0101); vacío en devoluciones anteriores.</summary>
+    public string? CodigoCaja { get; private set; }
+
+    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"DEV-{prefijo}-{Numero:D6}" : $"DEV-C{NumeroCaja}-{Numero:D6}";
 
     public IReadOnlyList<DesgloseTasa> DesgloseItbis => Catalogo.Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.TasaItbis)));
 
@@ -76,7 +79,7 @@ public sealed class Devolucion : BaseEntity, INoAuditable
     public static Devolucion Registrar(
         Guid id, Guid terminalId, int numeroCaja, Guid turnoId, long numero, DateTimeOffset fecha, string usuario, string autorizadoPor,
         string motivo, Venta venta, IReadOnlyDictionary<Guid, DevueltoLinea> yaDevuelto, IReadOnlyCollection<DatosLineaDevolucion> lineas,
-        FormaReembolso forma)
+        FormaReembolso forma, string? codigoCaja = null)
     {
         if (venta.ENcf is null)
         {
@@ -102,6 +105,7 @@ public sealed class Devolucion : BaseEntity, INoAuditable
         {
             TerminalId = Guardia.Id(terminalId, "La caja"),
             NumeroCaja = numeroCaja,
+            CodigoCaja = Guardia.TextoOpcional(codigoCaja, "El código de caja", 4),
             TurnoId = Guardia.Id(turnoId, "El turno"),
             Numero = numero >= 1 ? numero : throw new DominioException("El número de la devolución debe ser mayor que cero."),
             Fecha = fecha,

@@ -566,7 +566,7 @@ public sealed class SincronizacionService(
         }
 
         var cotizacion = Cotizacion.Registrar(c.Id, terminal.Id, terminal.Numero, c.Numero, c.Fecha, c.VigenciaDias, c.Usuario, c.Cliente,
-            c.ClienteId, c.TipoComprobante, c.Lineas);
+            c.ClienteId, c.TipoComprobante, c.Lineas, c.CodigoCaja);
         if (cotizacion.Total != c.Total)
         {
             throw new DominioException($"El total de la cotización {cotizacion.NumeroTexto} no coincide: la caja envió {c.Total:N2} y el servidor calculó {cotizacion.Total:N2}.");
@@ -595,7 +595,7 @@ public sealed class SincronizacionService(
             ?? throw new DominioException("La venta de la devolución no está en el servidor.");
 
         var devolucion = Devolucion.Registrar(d.Id, terminal.Id, terminal.Numero, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor,
-            d.Motivo, venta, await devoluciones.DevueltoPorVentaAsync(venta.Id, cancellationToken), d.Lineas, d.FormaReembolso);
+            d.Motivo, venta, await devoluciones.DevueltoPorVentaAsync(venta.Id, cancellationToken), d.Lineas, d.FormaReembolso, d.CodigoCaja);
         if (devolucion.Total != d.Total)
         {
             throw new DominioException($"El total de la devolución {devolucion.NumeroTexto} no coincide: la caja envió {d.Total:N2} y el servidor calculó {devolucion.Total:N2}.");

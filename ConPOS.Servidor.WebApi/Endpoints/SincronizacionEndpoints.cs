@@ -158,11 +158,11 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.Cotizacion is { } c
             ? new CotizacionEntranteDto(c.Id, c.Numero, c.Fecha.ToUniversalTime(), c.VigenciaDias, c.Usuario, c.ClienteId,
-                new ClienteVenta(c.ClienteNombre, c.ClienteDocumento), (TipoComprobanteFiscal)c.TipoComprobante, c.Lineas.Select(MapearLinea).ToList(), c.Total)
+                new ClienteVenta(c.ClienteNombre, c.ClienteDocumento), (TipoComprobanteFiscal)c.TipoComprobante, c.Lineas.Select(MapearLinea).ToList(), c.Total, c.CodigoCaja)
             : null,
         o.Devolucion is { } d
             ? new DevolucionEntranteDto(d.Id, d.TurnoId, d.Numero, d.Fecha.ToUniversalTime(), d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId,
-                (FormaReembolso)d.FormaReembolso, d.ENcf?.Trim(), d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), d.Total)
+                (FormaReembolso)d.FormaReembolso, d.ENcf?.Trim(), d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja)
             : null,
         o.Conduce is { } cd
             ? new ConduceEntranteDto(cd.Id, cd.VentaId, (DestinoConduce)cd.Destino, cd.Direccion, cd.Contacto, cd.Telefono,

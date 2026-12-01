@@ -88,11 +88,11 @@ public sealed record AbonoEntranteDto(
 
 public sealed record CotizacionEntranteDto(
     Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, ClienteVenta Cliente,
-    TipoComprobanteFiscal TipoComprobante, IReadOnlyList<DatosLineaVenta> Lineas, decimal Total);
+    TipoComprobanteFiscal TipoComprobante, IReadOnlyList<DatosLineaVenta> Lineas, decimal Total, string? CodigoCaja = null);
 
 public sealed record DevolucionEntranteDto(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
-    FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total);
+    FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total, string? CodigoCaja = null);
 
 public sealed record ConduceEntranteDto(
     Guid Id, Guid VentaId, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<DatosLineaConduce> Lineas);

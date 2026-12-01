@@ -750,20 +750,21 @@ Cómo se agrega un producto a la venta:
 10.7 COTIZACIÓN Y SU FACTURACIÓN
      - F3 > Juan Pérez. Agregue CIN-MT cantidad 2 y CAB-12 cantidad 10 (metros).
      - F6 Cotizar.
-     Debería ver: una cotización por 900.00 (550 + 350) con su número y
-     vigencia de 15 días.
+     Debería ver: una cotización por 900.00 (550 + 350) con número
+     COT-0101-000001 (lleva el mismo prefijo de sucursal+caja que la factura)
+     y vigencia de 15 días.
      - F8 Cargar cotización > escriba su número (o solo el número final,
        por ejemplo 1) > Buscar > "Cargar en la venta".
      - F12 > Efectivo, recibido 1,000.00.
      Debería ver: cambio 100.00. En el menú Cotizaciones aparece "Facturada".
 
 10.8 DEVOLUCIÓN (nota de crédito E34)
-     - Menú Devoluciones > busque C1-000001 (la venta 1).
+     - Menú Devoluciones > busque 0101-000001 (la venta 1).
      - Devuelva 1 martillo (MAR-16). Motivo "Mango defectuoso".
        Reembolso: Efectivo. PIN de supervisor: 1234.
-     Debería ver: la devolución por 450.00 con su e-NCF E34
-     (E340000000001), que referencia el e-NCF de la venta 1. No deja devolver
-     más de lo vendido.
+     Debería ver: la devolución por 450.00, con número DEV-0101-000001 (mismo
+     prefijo de sucursal+caja) y su e-NCF E34 (E340000000001), que referencia
+     el e-NCF de la venta 1. No deja devolver más de lo vendido.
 
 10.9 ABONO A CRÉDITO
      - Menú Cobros > busque "Constructora".

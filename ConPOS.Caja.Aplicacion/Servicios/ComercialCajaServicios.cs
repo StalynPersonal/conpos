@@ -310,7 +310,7 @@ public sealed class CotizacionService(
         {
             cotizacion = await pos.GuardarCotizacionAsync(numero => Cotizacion.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, numero, reloj.GetUtcNow(), vigencia, usuario.NombreUsuario,
-                venta.Cliente, venta.ClienteRegistrado?.Id, venta.TipoComprobante, lineas), cancellationToken);
+                venta.Cliente, venta.ClienteRegistrado?.Id, venta.TipoComprobante, lineas, configuracion.CodigoCaja), cancellationToken);
         }
         catch (DominioException ex)
         {
@@ -578,7 +578,7 @@ public sealed class DevolucionService(
         {
             devolucion = await pos.GuardarDevolucionAsync(numero => Devolucion.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
-                autorizado.Valor!, motivo, datos.Venta, datos.Devuelto, lineas, forma), cancellationToken);
+                autorizado.Valor!, motivo, datos.Venta, datos.Devuelto, lineas, forma, configuracion.CodigoCaja), cancellationToken);
         }
         catch (DominioException ex)
         {

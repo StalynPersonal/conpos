@@ -106,6 +106,7 @@ internal sealed class CotizacionConfiguracion : IEntityTypeConfiguration<Cotizac
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.AnuladaPor).HasMaxLength(50);
         builder.Property(e => e.MotivoAnulacion).HasMaxLength(200);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         foreach (var monto in new[] { nameof(Cotizacion.Subtotal), nameof(Cotizacion.Descuento), nameof(Cotizacion.Itbis), nameof(Cotizacion.Total) })
         {
             builder.Property(monto).HasPrecision(18, 2);
@@ -185,6 +186,7 @@ internal sealed class DevolucionConfiguracion : IEntityTypeConfiguration<Devoluc
         builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.ClienteDocumento).HasMaxLength(11);
         builder.Property(e => e.ENcf).HasMaxLength(13);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Property(e => e.FormaReembolso).HasConversion<string>().HasMaxLength(20);
         foreach (var monto in new[] { nameof(Devolucion.Subtotal), nameof(Devolucion.Itbis), nameof(Devolucion.Total) })
         {

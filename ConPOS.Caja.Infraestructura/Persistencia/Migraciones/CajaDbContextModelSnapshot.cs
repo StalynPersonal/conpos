@@ -1577,6 +1577,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Descuento")
                         .HasColumnType("INTEGER");
 
@@ -1650,6 +1654,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("ClienteNombre")
                         .IsRequired()
                         .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(4)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("CodigoModificacion")

@@ -185,6 +185,23 @@ public sealed class CreditoDevolucionesTests
     }
 
     [Fact]
+    public void La_cotizacion_y_la_devolucion_llevan_el_prefijo_de_sucursal_cuando_lo_tienen()
+    {
+        var cotizacion = Cotizacion.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 2, 3, Ahora, 15, "cajero", Constructora,
+            Guid.CreateVersion7(), TipoComprobanteFiscal.CreditoFiscal, [Linea(10, 520m, descuento: 5)], codigoCaja: "0203");
+        Assert.Equal("0203", cotizacion.CodigoCaja);
+        Assert.Equal("COT-0203-000003", cotizacion.NumeroTexto);
+
+        var venta = VentaCredito(Guid.CreateVersion7(), Linea(4, 59m));
+        venta.AsignarENcf("E310000000008", new DateOnly(2027, 12, 31));
+        var devolucion = Devolucion.Registrar(Guid.CreateVersion7(), venta.TerminalId, 2, Guid.CreateVersion7(), 7, Ahora.AddDays(1), "cajero", "supervisor",
+            "Producto defectuoso", venta, new Dictionary<Guid, DevueltoLinea>(), [new DatosLineaDevolucion(venta.Lineas.First().Id, 1)],
+            FormaReembolso.Efectivo, codigoCaja: "0203");
+        Assert.Equal("0203", devolucion.CodigoCaja);
+        Assert.Equal("DEV-0203-000007", devolucion.NumeroTexto);
+    }
+
+    [Fact]
     public void El_cliente_con_credito_necesita_limite_y_el_saldo_no_es_negativo()
     {
         var cliente = new Cliente("Constructora Díaz", "131-92205-8", TipoComprobanteFiscal.CreditoFiscal);
