@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace ConPOS.Comun.Fiscal.Firma;
@@ -62,18 +63,48 @@ public sealed class AlmacenCertificadosWindows : IProveedorCertificados
             {
                 using var almacen = new X509Store(StoreName.My, ubicacion);
                 almacen.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
-                var encontrados = almacen.Certificates.Find(X509FindType.FindByThumbprint, normalizada, validOnly: false);
-                var certificado = encontrados.OfType<X509Certificate2>().FirstOrDefault(c => c.HasPrivateKey);
-                if (certificado is not null)
+                // Puede haber más de una copia del mismo certificado (ej. una en Equipo y otra en Usuario). Se
+                // devuelve la primera cuya clave privada SÍ se puede usar para firmar; las demás se descartan.
+                foreach (var certificado in almacen.Certificates
+                    .Find(X509FindType.FindByThumbprint, normalizada, validOnly: false).OfType<X509Certificate2>())
                 {
-                    return certificado;
+                    if (certificado.HasPrivateKey && ClavePrivadaUsable(certificado))
+                    {
+                        return certificado;
+                    }
+
+                    certificado.Dispose();
                 }
             }
-            catch (System.Security.Cryptography.CryptographicException)
+            catch (CryptographicException)
             {
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// La clave privada del certificado se puede usar para firmar. No basta con <see cref="X509Certificate2.HasPrivateKey"/>:
+    /// una copia en el almacén del equipo puede tener la clave en un contenedor inaccesible para el usuario que corre la caja
+    /// ("el conjunto de claves no existe" / "tipo de proveedor no válido"). Se comprueba firmando un dato de prueba.
+    /// </summary>
+    public static bool ClavePrivadaUsable(X509Certificate2 certificado)
+    {
+        try
+        {
+            using var clave = certificado.GetRSAPrivateKey();
+            if (clave is null)
+            {
+                return false;
+            }
+
+            clave.SignData([1], HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
     }
 }
