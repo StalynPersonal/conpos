@@ -2365,6 +2365,12 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("bigint")
                         .HasColumnName("change_version");
 
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("codigo");
+
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -3708,6 +3714,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero");
+
+                    b.Property<int>("NumeroEnSucursal")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_en_sucursal");
 
                     b.Property<int>("OperacionesPendientes")
                         .HasColumnType("integer")

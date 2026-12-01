@@ -126,6 +126,7 @@ public sealed class RegistroYSesionTests
                 new EmpresaResponse("Ferretería X SRL", "101000000", "Ferretería X", null, null),
                 new SucursalResponse(Guid.CreateVersion7(), "Principal", null),
                 3,
+                "0103",
                 AlmacenPrincipal,
                 [new RolCajaResponse(RolCajero, Rol.Cajero, [Permisos.Vender, Permisos.AbrirCerrarTurno], 5, false)],
                 [

@@ -97,7 +97,8 @@ public sealed class TerminalService(
         codigo.Usar(dto.TerminalId, ahora);
         var secreto = Terminal.GenerarSecreto();
         var numero = await terminales.SiguienteNumeroAsync(cancellationToken);
-        var terminal = new Terminal(dto.TerminalId, numero, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
+        var numeroEnSucursal = await terminales.SiguienteNumeroEnSucursalAsync(codigo.SucursalId, cancellationToken);
+        var terminal = new Terminal(dto.TerminalId, numero, numeroEnSucursal, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
         terminales.Agregar(terminal);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
 
@@ -161,6 +162,7 @@ public sealed class TerminalService(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono),
             new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion),
             terminal.Numero,
+            $"{sucursal.Codigo}{terminal.NumeroEnSucursal:D2}",
             almacen.Id,
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
             listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,

@@ -128,7 +128,7 @@ public sealed class TerminalYCodigoTests
     public void El_secreto_de_la_terminal_se_guarda_como_hash_y_deja_de_servir_al_darla_de_baja()
     {
         var secreto = Terminal.GenerarSecreto();
-        var terminal = new Terminal(Guid.CreateVersion7(), 1, Guid.NewGuid(), "PC-1", "0.1.0", secreto, Ahora);
+        var terminal = new Terminal(Guid.CreateVersion7(), 1, 1, Guid.NewGuid(), "PC-1", "0.1.0", secreto, Ahora);
 
         Assert.DoesNotContain(secreto, terminal.HashSecreto);
         Assert.True(terminal.VerificarSecreto(secreto));

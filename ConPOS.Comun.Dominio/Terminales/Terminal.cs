@@ -16,15 +16,16 @@ public sealed class Terminal : EntidadAuditable
 {
     private Terminal() { }
 
-    public Terminal(Guid id, int numero, Guid sucursalId, string nombreEquipo, string versionApp, string secreto, DateTimeOffset ahora)
+    public Terminal(Guid id, int numero, int numeroEnSucursal, Guid sucursalId, string nombreEquipo, string versionApp, string secreto, DateTimeOffset ahora)
         : base(id)
     {
-        if (numero < 1)
+        if (numero < 1 || numeroEnSucursal < 1)
         {
             throw new DominioException("El número de caja debe ser mayor que cero.");
         }
 
         Numero = numero;
+        NumeroEnSucursal = numeroEnSucursal;
         SucursalId = Guardia.Id(sucursalId, "La sucursal");
         NombreEquipo = Guardia.Texto(nombreEquipo, "El nombre del equipo", 100);
         VersionApp = Guardia.Texto(versionApp, "La versión", 30);
@@ -34,7 +35,12 @@ public sealed class Terminal : EntidadAuditable
         UltimaConexion = ahora;
     }
 
+    /// <summary>Número único de la caja en toda la empresa (identidad interna: respaldos, reportes).</summary>
     public int Numero { get; private set; }
+
+    /// <summary>Número de la caja dentro de su sucursal (cada sucursal tiene su Caja 1). Encabeza el número de factura.</summary>
+    public int NumeroEnSucursal { get; private set; }
+
     public Guid SucursalId { get; private set; }
     public string NombreEquipo { get; private set; } = string.Empty;
     public string VersionApp { get; private set; } = string.Empty;

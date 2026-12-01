@@ -25,6 +25,7 @@ internal sealed class SucursalConfiguracion : IEntityTypeConfiguration<Sucursal>
     {
         builder.ToTable("sucursales");
         builder.ConfigurarSincronizable();
+        builder.Property(e => e.Codigo).HasMaxLength(2).IsRequired();
         builder.Property(e => e.Nombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.Direccion).HasMaxLength(300);
     }

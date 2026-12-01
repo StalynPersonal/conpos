@@ -83,7 +83,9 @@
                 <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorSucursal</MudAlert>
             }
             <MudStack Spacing="3" Class="pb-2">
-                <MudTextField @bind-Value="_sucursal.Nombre" Label="Nombre" Variant="Variant.Outlined" AutoFocus="true" />
+                <MudTextField @bind-Value="_sucursal.Codigo" Label="Código (2 dígitos)" Variant="Variant.Outlined" AutoFocus="true" Style="max-width: 160px;"
+                              HelperText="Encabeza el número de factura: 01 → 0101-000001" />
+                <MudTextField @bind-Value="_sucursal.Nombre" Label="Nombre" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_sucursal.Direccion" Label="Dirección" Variant="Variant.Outlined" />
                 @if (_sucursal.Id == Guid.Empty)
                 {
@@ -246,7 +248,7 @@
 
     private void NuevaSucursal() => AbrirSucursal(new SucursalEditable());
 
-    private void Editar(SucursalDetalleDto s) => AbrirSucursal(new SucursalEditable { Id = s.Id, Nombre = s.Nombre, Direccion = s.Direccion });
+    private void Editar(SucursalDetalleDto s) => AbrirSucursal(new SucursalEditable { Id = s.Id, Codigo = s.Codigo, Nombre = s.Nombre, Direccion = s.Direccion });
 
     private void AbrirSucursal(SucursalEditable sucursal)
     {
@@ -263,12 +265,12 @@
         {
             if (_sucursal.Id == Guid.Empty)
             {
-                await Empresas.CrearSucursalAsync(_sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
+                await Empresas.CrearSucursalAsync(_sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
                 Avisos.Add("Sucursal creada con su almacén principal.", Severity.Success);
             }
             else
             {
-                await Empresas.ActualizarSucursalAsync(_sucursal.Id, _sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
+                await Empresas.ActualizarSucursalAsync(_sucursal.Id, _sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
                 Avisos.Add("Sucursal guardada.", Severity.Success);
             }
 
@@ -319,6 +321,7 @@
     private sealed class SucursalEditable
     {
         public Guid Id { get; set; }
+        public string Codigo { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public string? Direccion { get; set; }
     }

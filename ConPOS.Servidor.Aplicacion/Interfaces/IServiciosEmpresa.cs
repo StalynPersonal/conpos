@@ -15,7 +15,7 @@ public interface IEmpresaService
     Task<IReadOnlyList<SucursalDetalleDto>> ListarSucursalesAsync(CancellationToken cancellationToken);
 
     /// <summary>Crea la sucursal con su almacén principal.</summary>
-    Task<SucursalDetalleDto> CrearSucursalAsync(string nombre, string? direccion, CancellationToken cancellationToken);
+    Task<SucursalDetalleDto> CrearSucursalAsync(string codigo, string nombre, string? direccion, CancellationToken cancellationToken);
 
-    Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string nombre, string? direccion, CancellationToken cancellationToken);
+    Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string codigo, string nombre, string? direccion, CancellationToken cancellationToken);
 }

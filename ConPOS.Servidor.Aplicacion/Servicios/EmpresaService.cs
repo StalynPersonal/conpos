@@ -44,26 +44,28 @@ public sealed class EmpresaService(
     {
         var cajas = await CajasPorSucursalAsync(cancellationToken);
         return (await sucursales.ListarAsync(cancellationToken))
-            .Select(s => new SucursalDetalleDto(s.Id, s.Nombre, s.Direccion, s.Activa, cajas.GetValueOrDefault(s.Id)))
+            .Select(s => new SucursalDetalleDto(s.Id, s.Codigo, s.Nombre, s.Direccion, s.Activa, cajas.GetValueOrDefault(s.Id)))
             .ToList();
     }
 
-    public async Task<SucursalDetalleDto> CrearSucursalAsync(string nombre, string? direccion, CancellationToken cancellationToken)
+    public async Task<SucursalDetalleDto> CrearSucursalAsync(string codigo, string nombre, string? direccion, CancellationToken cancellationToken)
     {
         var nombreLimpio = await NombreLibreAsync(nombre, null, cancellationToken);
-        var sucursal = new Sucursal(nombreLimpio, direccion);
+        await ValidarCodigoLibreAsync(codigo, null, cancellationToken);
+        var sucursal = new Sucursal(codigo, nombreLimpio, direccion);
         sucursales.Agregar(sucursal);
         almacenes.Agregar(new Almacen(sucursal.Id, "Principal", esPrincipal: true));
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return new SucursalDetalleDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Activa, 0);
+        return new SucursalDetalleDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre, sucursal.Direccion, sucursal.Activa, 0);
     }
 
-    public async Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string nombre, string? direccion, CancellationToken cancellationToken)
+    public async Task<SucursalDetalleDto> ActualizarSucursalAsync(Guid id, string codigo, string nombre, string? direccion, CancellationToken cancellationToken)
     {
         var sucursal = await sucursales.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("La sucursal no existe.");
-        sucursal.Actualizar(await NombreLibreAsync(nombre, id, cancellationToken), direccion);
+        await ValidarCodigoLibreAsync(codigo, id, cancellationToken);
+        sucursal.Actualizar(codigo, await NombreLibreAsync(nombre, id, cancellationToken), direccion);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return new SucursalDetalleDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Activa,
+        return new SucursalDetalleDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre, sucursal.Direccion, sucursal.Activa,
             (await CajasPorSucursalAsync(cancellationToken)).GetValueOrDefault(id));
     }
 
@@ -76,6 +78,15 @@ public sealed class EmpresaService(
         }
 
         return limpio;
+    }
+
+    private async Task ValidarCodigoLibreAsync(string codigo, Guid? excepto, CancellationToken cancellationToken)
+    {
+        var normalizado = Sucursal.NormalizarCodigo(codigo);
+        if ((await sucursales.ListarAsync(cancellationToken)).Any(s => s.Id != excepto && s.Codigo == normalizado))
+        {
+            throw new DominioException($"Ya hay una sucursal con el código {normalizado}.");
+        }
     }
 
     private async Task<Dictionary<Guid, int>> CajasPorSucursalAsync(CancellationToken cancellationToken) =>

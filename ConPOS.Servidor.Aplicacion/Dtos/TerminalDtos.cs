@@ -35,6 +35,7 @@ public sealed record ConfiguracionTerminalDto(
     EmpresaDto Empresa,
     SucursalDto Sucursal,
     int NumeroCaja,
+    string CodigoCaja,
     Guid AlmacenId,
     IReadOnlyList<RolReplicaDto> Roles,
     IReadOnlyList<UsuarioReplicaDto> Usuarios,

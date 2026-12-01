@@ -52,6 +52,9 @@ public interface ITerminalRepository
     Task<IReadOnlyList<Terminal>> ListarAsync(CancellationToken cancellationToken);
     Task<int> ContarActivasAsync(CancellationToken cancellationToken);
     Task<int> SiguienteNumeroAsync(CancellationToken cancellationToken);
+
+    /// <summary>Siguiente número de caja dentro de la sucursal (cada sucursal numera sus cajas desde 1).</summary>
+    Task<int> SiguienteNumeroEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken);
     void Agregar(Terminal terminal);
 }
 

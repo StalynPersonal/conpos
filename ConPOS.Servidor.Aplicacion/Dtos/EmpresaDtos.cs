@@ -8,4 +8,4 @@ public sealed record DatosEmpresaDto(
 public sealed record ParametrosCajasDto(
     decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true);
 
-public sealed record SucursalDetalleDto(Guid Id, string Nombre, string? Direccion, bool Activa, int Cajas);
+public sealed record SucursalDetalleDto(Guid Id, string Codigo, string Nombre, string? Direccion, bool Activa, int Cajas);

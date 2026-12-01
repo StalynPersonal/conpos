@@ -33,7 +33,7 @@ public sealed class ConfiguracionInicialService(
 
         empresas.Agregar(new Empresa(dto.EmpresaNombre, dto.Rnc, dto.NombreComercial, dto.Direccion, dto.Telefono));
 
-        var sucursal = new Sucursal(dto.SucursalNombre, dto.Direccion);
+        var sucursal = new Sucursal("01", dto.SucursalNombre, dto.Direccion);
         sucursales.Agregar(sucursal);
         almacenes.Agregar(new Almacen(sucursal.Id, "Principal", esPrincipal: true));
 

@@ -27,7 +27,7 @@ public sealed class SucursalesReportesTests(ServidorPruebas servidor) : IClassFi
     {
         await Entorno.ProductoAsync("SUC-01", precio: 100m, cantidad: 50);
         var principal = (await servidor.EjecutarAsync<IEmpresaService, IReadOnlyList<SucursalDetalleDto>>(s => s.ListarSucursalesAsync(CancellationToken.None))).First();
-        var norte = await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("Zz Norte", null, CancellationToken.None));
+        var norte = await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("02", "Zz Norte", null, CancellationToken.None));
 
         // Caja 1 en la principal (vende 300) y caja 2 en la del norte (vende 100).
         await using var cajaPrincipal = await Entorno.CajaListaParaVenderAsync();
