@@ -77,6 +77,8 @@ public sealed class ImpresionTests
 
         Assert.Equal(new byte[] { 0x1B, (byte)'@', 0x1B, (byte)'t', 2 }, bytes[..5]);
         Assert.Equal(CodificadorEscPos.PulsoGaveta, bytes[5..10]);
+        Assert.Equal(new byte[] { 0x1D, (byte)'L' }, bytes[10..12]); // margen izquierdo (GS L) tras la gaveta
+        Assert.True(bytes[12] > 0, "el margen izquierdo debe ser mayor que cero");
         Assert.Equal(new byte[] { 0x1D, (byte)'V', 66, 0 }, bytes[^4..]);
         Assert.Contains((byte)0xA1, bytes); // "í" de "Ferretería" en PC850 (en UTF-8 serían dos bytes)
         var texto = CodificadorEscPos.Codificacion.GetString(bytes);
@@ -87,6 +89,42 @@ public sealed class ImpresionTests
 
         var sinGaveta = CodificadorEscPos.Codificar(ticket, abrirGaveta: false);
         Assert.NotEqual(CodificadorEscPos.PulsoGaveta, sinGaveta[5..10]);
+    }
+
+    [Fact]
+    public void El_qr_del_ticket_usa_un_modulo_mas_pequeno_que_el_anterior()
+    {
+        using var ms = new System.IO.MemoryStream();
+        CodificadorEscPos.EscribirQr(ms, "https://ecf.dgii.gov.do/certecf/ConsultaTimbre?RncEmisor=101000001&ENCF=E310000000007&MontoTotal=4930.00&CodigoSeguridad=AbCdEf");
+        var bytes = ms.ToArray();
+
+        // GS ( k 3 0 49 67 <modulo>: el byte siguiente es el tamaño del módulo del QR (antes 5, ahora más chico).
+        var i = Indice(bytes, [0x1D, (byte)'(', (byte)'k', 3, 0, 49, 67]);
+        Assert.True(i >= 0, "no se encontró el comando de tamaño de módulo del QR");
+        Assert.InRange(bytes[i + 7], (byte)1, (byte)4);
+    }
+
+    private static int Indice(byte[] fuente, byte[] patron)
+    {
+        for (var i = 0; i + patron.Length <= fuente.Length; i++)
+        {
+            var coincide = true;
+            for (var j = 0; j < patron.Length; j++)
+            {
+                if (fuente[i + j] != patron[j])
+                {
+                    coincide = false;
+                    break;
+                }
+            }
+
+            if (coincide)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     [Fact]

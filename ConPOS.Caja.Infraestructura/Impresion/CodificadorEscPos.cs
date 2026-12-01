@@ -12,6 +12,12 @@ public static class CodificadorEscPos
     private const byte Esc = 0x1B;
     private const byte Gs = 0x1D;
 
+    /// <summary>Margen izquierdo del ticket en puntos (GS L): separa el texto del borde del papel.</summary>
+    private const int MargenIzquierdo = 24;
+
+    /// <summary>Tamaño del módulo del QR nativo, en puntos (más chico = QR más pequeño). Antes era 5.</summary>
+    private const byte ModuloQr = 4;
+
     /// <summary>ESC p 0 25 250: pulso al pin 2 del conector de la gaveta.</summary>
     public static readonly byte[] PulsoGaveta = [Esc, (byte)'p', 0, 25, 250];
 
@@ -27,6 +33,8 @@ public static class CodificadorEscPos
         {
             salida.Write(PulsoGaveta);
         }
+
+        Escribir(salida, Gs, (byte)'L', (byte)(MargenIzquierdo % 256), (byte)(MargenIzquierdo / 256));   // Margen izquierdo
 
         foreach (var linea in documento.Lineas)
         {
@@ -55,7 +63,7 @@ public static class CodificadorEscPos
         var largo = datos.Length + 3;
         Escribir(salida, Esc, (byte)'a', 1);                                           // Centrar
         Escribir(salida, Gs, (byte)'(', (byte)'k', 4, 0, 49, 65, 50, 0);               // Modelo 2
-        Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 67, 5);                   // Tamaño del módulo
+        Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 67, ModuloQr);            // Tamaño del módulo
         Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 69, 49);                  // Corrección de errores M
         Escribir(salida, Gs, (byte)'(', (byte)'k', (byte)(largo % 256), (byte)(largo / 256), 49, 80, 48);
         salida.Write(datos);                                                          // Datos del QR
