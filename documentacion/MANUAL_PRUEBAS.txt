@@ -701,7 +701,8 @@ Cómo se agrega un producto a la venta:
 
 10.2 APERTURA
      Fondo inicial: 2,000.00
-     Debería ver: el punto de venta con "Turno abierto" arriba.
+     Debería ver: el punto de venta con "Turno abierto" arriba, seguido de la
+     fecha y la hora de apertura (p. ej. "Turno abierto 02/12/2026 16:11").
 
 10.3 VENTA 1 - Contado, consumidor final, con fracciones
      - Escriba 7460000000018 y Enter (un código de MAR-16, paso 5.1).
