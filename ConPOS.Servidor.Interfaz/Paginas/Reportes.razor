@@ -62,8 +62,8 @@
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                 @if (_definicion.UsaPeriodo)
                 {
-                    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
-                    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:170px" />
+                    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
                         <MudButton OnClick="() => Rango(0)">Hoy</MudButton>
                         <MudButton OnClick="() => Rango(1)">Este mes</MudButton>
