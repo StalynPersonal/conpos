@@ -48,6 +48,9 @@ internal sealed class TurnoRepository(ConPOSDbContext db) : ITurnoRepository
     public Task<Turno?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
         db.Turnos.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
+    public Task<Turno?> ObtenerConCuadreAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Turnos.Include(t => t.CuadreMetodos).FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
     public void Agregar(Turno turno) => db.Turnos.Add(turno);
 }
 

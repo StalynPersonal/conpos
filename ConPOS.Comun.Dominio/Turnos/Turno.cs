@@ -7,7 +7,12 @@ namespace ConPOS.Comun.Dominio.Turnos;
 public enum EstadoTurno
 {
     Abierto = 1,
+
+    /// <summary>El cajero cerró con conteo ciego; queda pendiente de cuadre en el servidor.</summary>
     Cerrado = 2,
+
+    /// <summary>Una persona autorizada concilió el efectivo y los demás métodos en el servidor.</summary>
+    Cuadrado = 3,
 }
 
 public enum TipoMovimientoCaja
@@ -51,6 +56,9 @@ public sealed record ConteoDenominacion(decimal Valor, int Cantidad)
     public decimal Total => Valor * Cantidad;
 }
 
+/// <summary>Lo que el cajero declara por forma de pago al cerrar (ciego): lo que el sistema esperaba y lo que contó.</summary>
+public sealed record DeclaracionCuadre(MetodoPago Metodo, decimal Esperado, decimal Declarado);
+
 /// <summary>
 /// Turno de un cajero en una caja: desde la apertura con el fondo inicial hasta el cierre con el cuadre.
 /// Una caja tiene a lo sumo un turno abierto.
@@ -58,6 +66,7 @@ public sealed record ConteoDenominacion(decimal Valor, int Cantidad)
 public sealed class Turno : BaseEntity, INoAuditable
 {
     private readonly List<DenominacionContada> _denominaciones = [];
+    private readonly List<CuadreMetodo> _cuadreMetodos = [];
 
     private Turno() { }
 
@@ -103,55 +112,61 @@ public sealed class Turno : BaseEntity, INoAuditable
     public DateTimeOffset? CerradoEn { get; private set; }
     public string? CerradoPor { get; private set; }
     public decimal? EfectivoEsperado { get; private set; }
+
+    /// <summary>Efectivo que contó la persona autorizada al cuadrar en el servidor (no el cajero).</summary>
     public decimal? EfectivoContado { get; private set; }
 
-    /// <summary>Contado − esperado: negativo es faltante, positivo es sobrante.</summary>
+    /// <summary>Diferencia de efectivo al cuadrar: contado − esperado (negativo es faltante). Se fija en el servidor.</summary>
     public decimal? Diferencia { get; private set; }
 
     public string? MotivoDiferencia { get; private set; }
+
+    /// <summary>Compatibilidad: autorización del supervisor del flujo anterior (hoy el cuadre se hace por permiso en el servidor).</summary>
     public string? AutorizadoPor { get; private set; }
     public decimal? TotalVendido { get; private set; }
 
+    /// <summary>Persona autorizada que cuadró el turno en el servidor.</summary>
+    public string? CuadradoPor { get; private set; }
+    public DateTimeOffset? CuadradoEn { get; private set; }
+
     public IReadOnlyCollection<DenominacionContada> Denominaciones => _denominaciones;
+
+    /// <summary>Cuadre por forma de pago (efectivo, tarjeta, transferencia, cheque). El crédito no se cuadra.</summary>
+    public IReadOnlyCollection<CuadreMetodo> CuadreMetodos => _cuadreMetodos;
 
     public bool EstaAbierto => Estado == EstadoTurno.Abierto;
 
+    /// <summary>Cerrado por el cajero pero todavía sin cuadrar en el servidor.</summary>
+    public bool PendienteDeCuadre => Estado == EstadoTurno.Cerrado;
+
     /// <summary>
-    /// El servidor registra el cierre tal como lo hizo la caja: la caja ya validó la tolerancia y la
-    /// autorización del supervisor, y el cierre es un hecho consumado que no se puede rechazar.
+    /// El servidor registra el cierre ciego tal como lo mandó la caja (conteo del cajero por denominación y lo
+    /// declarado por cada forma de pago). El turno queda <see cref="EstadoTurno.Cerrado"/> (pendiente de cuadre).
     /// </summary>
     public void RegistrarCierreRecibido(
-        decimal efectivoEsperado, decimal efectivoContado, decimal totalVendido, string? motivo, string? autorizadoPor,
-        string cerradoPor, DateTimeOffset cerradoEn, IReadOnlyCollection<ConteoDenominacion> conteo)
+        decimal efectivoEsperado, decimal totalVendido, string cerradoPor, DateTimeOffset cerradoEn,
+        IReadOnlyCollection<ConteoDenominacion> conteo, IReadOnlyCollection<DeclaracionCuadre> metodos)
     {
         if (!EstaAbierto)
         {
             return;
         }
 
-        EfectivoEsperado = efectivoEsperado;
-        EfectivoContado = efectivoContado;
-        Diferencia = efectivoContado - efectivoEsperado;
-        TotalVendido = totalVendido;
-        MotivoDiferencia = Guardia.TextoOpcional(motivo, "El motivo", 300);
-        AutorizadoPor = autorizadoPor;
-        CerradoPor = Guardia.Texto(cerradoPor, "Quién cierra", 50);
-        CerradoEn = cerradoEn;
-        Estado = EstadoTurno.Cerrado;
-        _denominaciones.AddRange(conteo.Where(c => c.Cantidad > 0).Select(c => new DenominacionContada(c.Valor, c.Cantidad)));
+        AplicarCierreCiego(efectivoEsperado, totalVendido, conteo, metodos, cerradoPor, cerradoEn);
     }
 
-    /// <param name="efectivoEsperado">Lo calculado por <see cref="CuadreTurno"/>.</param>
-    /// <param name="conteo">Conteo por denominación. Si viene vacío, se usa <paramref name="efectivoContadoSinDetalle"/>.</param>
-    /// <param name="autorizadoPor">Supervisor que autorizó una diferencia mayor que la tolerancia.</param>
+    /// <summary>
+    /// Cierre ciego en la caja: el cajero cuenta el efectivo por denominación y declara lo recibido por cada
+    /// forma de pago, SIN ver lo esperado ni la diferencia. No valida tolerancia ni pide autorización: eso se
+    /// hace al cuadrar en el servidor (<see cref="Cuadrar"/>).
+    /// </summary>
+    /// <param name="efectivoEsperado">Lo calculado por <see cref="CuadreTurno"/> (se guarda, no se muestra al cajero).</param>
+    /// <param name="metodos">Esperado y declarado por forma de pago (efectivo incluido).</param>
     public void Cerrar(
         decimal efectivoEsperado,
         decimal totalVendido,
         IReadOnlyCollection<ConteoDenominacion> conteo,
-        decimal? efectivoContadoSinDetalle,
-        decimal tolerancia,
-        string? motivo,
-        string? autorizadoPor,
+        IReadOnlyCollection<DeclaracionCuadre> metodos,
         string cerradoPor,
         DateTimeOffset cerradoEn)
     {
@@ -165,34 +180,115 @@ public sealed class Turno : BaseEntity, INoAuditable
             throw new DominioException("El conteo no puede tener cantidades negativas.");
         }
 
-        var detalle = conteo.Where(c => c.Cantidad > 0).ToList();
-        var contado = detalle.Count > 0
-            ? detalle.Sum(c => c.Total)
-            : efectivoContadoSinDetalle ?? throw new DominioException("Indique el efectivo contado.");
+        AplicarCierreCiego(efectivoEsperado, totalVendido, conteo, metodos, cerradoPor, cerradoEn);
+    }
 
-        if (contado < 0)
-        {
-            throw new DominioException("El efectivo contado no puede ser negativo.");
-        }
-
-        var diferencia = contado - efectivoEsperado;
-        var limpioMotivo = Guardia.TextoOpcional(motivo, "El motivo", 300);
-        if (Math.Abs(diferencia) > tolerancia && (limpioMotivo is null || string.IsNullOrWhiteSpace(autorizadoPor)))
-        {
-            throw new DominioException(
-                $"La diferencia (RD$ {diferencia:N2}) supera la tolerancia de RD$ {tolerancia:N2}: se requiere un motivo y la autorización de un supervisor.");
-        }
-
+    private void AplicarCierreCiego(
+        decimal efectivoEsperado, decimal totalVendido, IReadOnlyCollection<ConteoDenominacion> conteo,
+        IReadOnlyCollection<DeclaracionCuadre> metodos, string cerradoPor, DateTimeOffset cerradoEn)
+    {
         EfectivoEsperado = efectivoEsperado;
-        EfectivoContado = contado;
-        Diferencia = diferencia;
         TotalVendido = totalVendido;
-        MotivoDiferencia = limpioMotivo;
-        AutorizadoPor = Math.Abs(diferencia) > tolerancia ? autorizadoPor : null;
         CerradoPor = Guardia.Texto(cerradoPor, "Quién cierra", 50);
         CerradoEn = cerradoEn;
         Estado = EstadoTurno.Cerrado;
-        _denominaciones.AddRange(detalle.Select(c => new DenominacionContada(c.Valor, c.Cantidad)));
+        _denominaciones.AddRange(conteo.Where(c => c.Cantidad > 0).Select(c => new DenominacionContada(c.Valor, c.Cantidad)));
+        foreach (var m in metodos)
+        {
+            if (m.Esperado < 0 || m.Declarado < 0)
+            {
+                throw new DominioException("Los montos del cuadre no pueden ser negativos.");
+            }
+
+            _cuadreMetodos.Add(new CuadreMetodo(Id, m.Metodo, m.Esperado, m.Declarado));
+        }
+    }
+
+    /// <summary>
+    /// Cuadre en el servidor: una persona autorizada (por permiso) cuenta de verdad cada forma de pago. Fija
+    /// el contado y la diferencia por método; exige un motivo si alguna diferencia supera su tolerancia. El
+    /// turno pasa a <see cref="EstadoTurno.Cuadrado"/>.
+    /// </summary>
+    public void Cuadrar(
+        IReadOnlyCollection<(MetodoPago Metodo, decimal Contado)> conteos,
+        IReadOnlyDictionary<MetodoPago, decimal> tolerancias,
+        string? motivo,
+        string cuadradoPor,
+        DateTimeOffset cuadradoEn)
+    {
+        if (Estado != EstadoTurno.Cerrado)
+        {
+            throw new DominioException("El turno no está pendiente de cuadre.");
+        }
+
+        var limpioMotivo = Guardia.TextoOpcional(motivo, "El motivo", 300);
+        var hayDiferencia = false;
+        foreach (var cm in _cuadreMetodos)
+        {
+            var contado = conteos.Where(c => c.Metodo == cm.Metodo).Select(c => (decimal?)c.Contado).FirstOrDefault() ?? 0m;
+            if (contado < 0)
+            {
+                throw new DominioException("El monto contado no puede ser negativo.");
+            }
+
+            cm.Conciliar(contado);
+            var tolerancia = tolerancias.TryGetValue(cm.Metodo, out var t) ? t : 0m;
+            if (Math.Abs(cm.Diferencia!.Value) > tolerancia)
+            {
+                hayDiferencia = true;
+            }
+        }
+
+        if (hayDiferencia && string.IsNullOrWhiteSpace(limpioMotivo))
+        {
+            throw new DominioException("Hay diferencias que superan la tolerancia: escriba el motivo del cuadre.");
+        }
+
+        var efectivo = _cuadreMetodos.FirstOrDefault(c => c.Metodo == MetodoPago.Efectivo);
+        EfectivoContado = efectivo?.Contado;
+        Diferencia = efectivo?.Diferencia;
+        MotivoDiferencia = limpioMotivo;
+        CuadradoPor = Guardia.Texto(cuadradoPor, "Quién cuadra", 50);
+        CuadradoEn = cuadradoEn;
+        Estado = EstadoTurno.Cuadrado;
+    }
+}
+
+/// <summary>
+/// Cuadre de una forma de pago del turno: lo que el sistema esperaba, lo que declaró el cajero (ciego) y
+/// lo que contó la persona autorizada en el servidor. El crédito no se cuadra (es cuenta por cobrar).
+/// </summary>
+public sealed class CuadreMetodo : BaseEntity, INoAuditable
+{
+    private CuadreMetodo() { }
+
+    internal CuadreMetodo(Guid turnoId, MetodoPago metodo, decimal esperado, decimal declarado)
+    {
+        TurnoId = turnoId;
+        Metodo = metodo;
+        Esperado = Catalogo.Montos.Redondear(esperado);
+        Declarado = Catalogo.Montos.Redondear(declarado);
+    }
+
+    public Guid TurnoId { get; private set; }
+    public MetodoPago Metodo { get; private set; }
+
+    /// <summary>Lo que el sistema registró para ese método (ventas + abonos; en efectivo con fondo y movimientos).</summary>
+    public decimal Esperado { get; private set; }
+
+    /// <summary>Lo que el cajero declaró al cerrar (conteo ciego).</summary>
+    public decimal Declarado { get; private set; }
+
+    /// <summary>Lo que la persona autorizada contó al cuadrar en el servidor.</summary>
+    public decimal? Contado { get; private set; }
+
+    /// <summary>Contado − esperado (negativo = faltante). Se fija al cuadrar.</summary>
+    public decimal? Diferencia { get; private set; }
+
+    internal void Conciliar(decimal contado)
+    {
+        Contado = Catalogo.Montos.Redondear(contado);
+        Diferencia = Contado - Esperado;
     }
 }
 

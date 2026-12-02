@@ -78,7 +78,7 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     private static OperacionSyncRequest AbrirTurno(Guid turnoId, long secuencia) => new(
         Guid.CreateVersion7(), secuencia, TiposOperacion.TurnoAbierto, DateTimeOffset.UtcNow,
         Turno: new TurnoSync(turnoId, Guid.CreateVersion7(), "cajero", "Cajero", 0m, DateTimeOffset.UtcNow.AddHours(-1), false,
-            null, null, null, null, null, null, null, []));
+            null, null, null, null, [], []));
 
     private OperacionSyncRequest Vender(Guid turnoId, Guid productoId, long secuencia, long numero, string? encf, int tipo = 32, string? documento = null) => new(
         Guid.CreateVersion7(), secuencia, TiposOperacion.Venta, DateTimeOffset.UtcNow,

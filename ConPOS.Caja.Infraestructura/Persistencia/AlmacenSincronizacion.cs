@@ -340,11 +340,9 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         incluirCierre ? t.CerradoEn : null,
         incluirCierre ? t.CerradoPor : null,
         incluirCierre ? t.EfectivoEsperado : null,
-        incluirCierre ? t.EfectivoContado : null,
         incluirCierre ? t.TotalVendido : null,
-        incluirCierre ? t.MotivoDiferencia : null,
-        incluirCierre ? t.AutorizadoPor : null,
-        incluirCierre ? t.Denominaciones.Select(d => new DenominacionSync(d.Valor, d.Cantidad)).ToList() : []);
+        incluirCierre ? t.Denominaciones.Select(d => new DenominacionSync(d.Valor, d.Cantidad)).ToList() : [],
+        incluirCierre ? t.CuadreMetodos.Select(m => new CuadreMetodoSync((int)m.Metodo, m.Esperado, m.Declarado)).ToList() : []);
 
     private static MovimientoCajaSync Mapear(MovimientoCaja m) =>
         new(m.Id, m.TurnoId, (int)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha, m.SuplidorId);

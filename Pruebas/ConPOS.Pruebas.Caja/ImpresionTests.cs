@@ -137,7 +137,7 @@ public sealed class ImpresionTests
 
         var rayas = lineas.Single(l => l.StartsWith('_'));
         var nombres = lineas[lineas.IndexOf(rayas) + 1];
-        Assert.Equal(rayas.LastIndexOf(' ') + 1, nombres.IndexOf("Supervisor", StringComparison.Ordinal));
+        Assert.Equal(rayas.LastIndexOf(' ') + 1, nombres.IndexOf("Recibido por", StringComparison.Ordinal));
     }
 
     [Fact]

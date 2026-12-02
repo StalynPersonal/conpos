@@ -21,12 +21,14 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
         builder.Property(e => e.CerradoPor).HasMaxLength(50);
         builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
         builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+        builder.Property(e => e.CuadradoPor).HasMaxLength(50);
         foreach (var monto in new[] { nameof(Turno.FondoInicial), nameof(Turno.EfectivoEsperado), nameof(Turno.EfectivoContado), nameof(Turno.Diferencia), nameof(Turno.TotalVendido) })
         {
             builder.Property(monto).HasPrecision(18, 2);
         }
 
         builder.Ignore(e => e.EstaAbierto);
+        builder.Ignore(e => e.PendienteDeCuadre);
         builder.HasIndex(e => new { e.TerminalId, e.AbiertoEn });
         builder.HasOne<Terminal>().WithMany().HasForeignKey(e => e.TerminalId).OnDelete(DeleteBehavior.Restrict);
 
@@ -39,6 +41,20 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
             d.Property(x => x.Valor).HasPrecision(18, 2);
         });
         builder.Navigation(e => e.Denominaciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(e => e.CuadreMetodos, m =>
+        {
+            m.ToTable("turno_cuadre_metodos");
+            m.WithOwner().HasForeignKey(x => x.TurnoId);
+            m.HasKey(x => x.Id);
+            m.Property(x => x.Id).ValueGeneratedNever();
+            m.Property(x => x.Metodo).HasConversion<string>().HasMaxLength(20);
+            foreach (var monto in new[] { nameof(CuadreMetodo.Esperado), nameof(CuadreMetodo.Declarado), nameof(CuadreMetodo.Contado), nameof(CuadreMetodo.Diferencia) })
+            {
+                m.Property(monto).HasPrecision(18, 2);
+            }
+        });
+        builder.Navigation(e => e.CuadreMetodos).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

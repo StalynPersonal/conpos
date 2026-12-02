@@ -1,0 +1,226 @@
+@page "/admin/cuadres"
+@attribute [Authorize(Policy = Permisos.CuadrarCajas)]
+@using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Turnos
+@using ConPOS.Comun.Dominio.Ventas
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@inject ICuadreService Servicio
+@inject ITerminalService Terminales
+@inject ISnackbar Avisos
+
+<PageTitle>Cuadres de caja · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-1">Cuadres de caja</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    El cajero cierra con un conteo ciego (no ve lo esperado). Aquí una persona autorizada cuenta el efectivo y las demás formas de
+    pago y concilia el turno. Los que superan la tolerancia necesitan un motivo.
+</MudText>
+
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3">
+    <MudSelect T="EstadoTurno?" @bind-Value="_estado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:200px" Clearable="true">
+        <MudSelectItem T="EstadoTurno?" Value="@((EstadoTurno?)EstadoTurno.Cerrado)">Pendientes de cuadre</MudSelectItem>
+        <MudSelectItem T="EstadoTurno?" Value="@((EstadoTurno?)EstadoTurno.Cuadrado)">Cuadrados</MudSelectItem>
+    </MudSelect>
+    @if (_sucursales.Count > 1)
+    {
+        <MudSelect T="Guid?" @bind-Value="_sucursal" Label="Sucursal" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:200px" Clearable="true">
+            @foreach (var s in _sucursales)
+            {
+                <MudSelectItem T="Guid?" Value="@((Guid?)s.Id)">@s.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CargarAsync" StartIcon="@Icons.Material.Filled.Search">Buscar</MudButton>
+</MudStack>
+
+<MudTable T="CuadreResumenDto" Items="_lista" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+    <HeaderContent>
+        <MudTh>Caja</MudTh><MudTh>Sucursal</MudTh><MudTh>Cajero</MudTh><MudTh>Cierre</MudTh><MudTh>Estado</MudTh>
+        <MudTh Style="text-align:right">Vendido</MudTh><MudTh Style="text-align:right">Efectivo esperado</MudTh>
+        <MudTh Style="text-align:right">Diferencia</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>Caja @context.NumeroCaja</MudTd>
+        <MudTd>@context.Sucursal</MudTd>
+        <MudTd>@context.Cajero</MudTd>
+        <MudTd Style="white-space:nowrap">@(context.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")</MudTd>
+        <MudTd>
+            <MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTurno.Cuadrado ? Color.Success : Color.Warning)">
+                @(context.Estado == EstadoTurno.Cuadrado ? "Cuadrado" : "Pendiente")
+            </MudChip>
+        </MudTd>
+        <MudTd Style="text-align:right">@context.TotalVendido.ToString("N2")</MudTd>
+        <MudTd Style="text-align:right">@context.EfectivoEsperado.ToString("N2")</MudTd>
+        <MudTd Style="@EstiloDiferencia(context.Diferencia)">@(context.Diferencia?.ToString("N2") ?? "—")</MudTd>
+        <MudTd Style="text-align:right">
+            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" OnClick="() => AbrirAsync(context.TurnoId)">
+                @(context.Estado == EstadoTurno.Cuadrado ? "Ver" : "Cuadrar")
+            </MudButton>
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Typo="Typo.body2">No hay turnos en este filtro.</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+</MudTable>
+
+<MudDialog @bind-Visible="_dialogo" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">@(_detalle is { Estado: EstadoTurno.Cuadrado } ? "Cuadre del turno" : "Cuadrar turno")</MudText></TitleContent>
+    <DialogContent>
+        @if (_detalle is { } d)
+        {
+            var cuadrado = d.Estado == EstadoTurno.Cuadrado;
+            <MudText Typo="Typo.body2" Class="mb-2">
+                Caja @d.NumeroCaja · @d.Sucursal · Cajero @d.Cajero · Cierre @(d.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
+            </MudText>
+            @if (cuadrado)
+            {
+                <MudText Typo="Typo.body2" Class="mb-3">Cuadrado por <b>@d.CuadradoPor</b> el @(d.CuadradoEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")).</MudText>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">Cuente de verdad cada forma de pago (efectivo, tarjeta: cierre de lote, transferencia: banco) y escriba el monto en "Contado".</MudAlert>
+            }
+
+            <MudSimpleTable Dense="true" Elevation="0">
+                <thead>
+                    <tr>
+                        <th>Forma de pago</th>
+                        <th style="text-align:right">Esperado</th>
+                        <th style="text-align:right">Declaró el cajero</th>
+                        <th style="text-align:right; width:150px">Contado</th>
+                        <th style="text-align:right">Diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in d.Metodos)
+                    {
+                        var metodo = m.Metodo;
+                        var contado = cuadrado ? (m.Contado ?? 0) : _conteos.GetValueOrDefault(metodo);
+                        var dif = contado - m.Esperado;
+                        <tr>
+                            <td>@MetodosPago.Nombre(metodo)</td>
+                            <td style="text-align:right">@m.Esperado.ToString("N2")</td>
+                            <td style="text-align:right">@m.Declarado.ToString("N2")</td>
+                            <td style="text-align:right">
+                                @if (cuadrado)
+                                {
+                                    <span>@((m.Contado ?? 0).ToString("N2"))</span>
+                                }
+                                else
+                                {
+                                    <MudNumericField T="decimal" Value="_conteos.GetValueOrDefault(metodo)" ValueChanged="v => _conteos[metodo] = v"
+                                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" HideSpinButtons="true" />
+                                }
+                            </td>
+                            <td style="text-align:right; @(dif != 0 ? "color:#B91C1C" : "")">@dif.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            @if (cuadrado)
+            {
+                @if (d.MotivoDiferencia is { } motivo)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-3"><b>Motivo:</b> @motivo</MudText>
+                }
+            }
+            else
+            {
+                <MudTextField @bind-Value="_motivo" Label="Motivo (obligatorio si hay diferencias sobre la tolerancia)" Variant="Variant.Outlined" Lines="2" Class="mt-3" />
+                @if (_errorDialogo is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-3">@_errorDialogo</MudAlert>
+                }
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogo = false">Cerrar</MudButton>
+        @if (_detalle is { Estado: EstadoTurno.Cerrado })
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CuadrarAsync" Disabled="_guardando">Cuadrar turno</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? EstadoAutenticacion { get; set; }
+
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+
+    private IReadOnlyList<CuadreResumenDto> _lista = [];
+    private IReadOnlyList<SucursalDto> _sucursales = [];
+    private EstadoTurno? _estado = EstadoTurno.Cerrado;
+    private Guid? _sucursal;
+    private DateTime? _desde = DateTime.Today.AddDays(-7), _hasta = DateTime.Today;
+
+    private bool _dialogo, _guardando;
+    private CuadreDetalleDto? _detalle;
+    private readonly Dictionary<MetodoPago, decimal> _conteos = [];
+    private string? _motivo, _errorDialogo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        await CargarAsync();
+    }
+
+    private static string EstiloDiferencia(decimal? diferencia) =>
+        diferencia is { } d && d != 0 ? "text-align:right; color:#B91C1C" : "text-align:right";
+
+    private async Task CargarAsync() =>
+        _lista = await Servicio.ListarAsync(_estado, _sucursal,
+            DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), CancellationToken.None);
+
+    private async Task AbrirAsync(Guid turnoId)
+    {
+        _detalle = await Servicio.ObtenerAsync(turnoId, CancellationToken.None);
+        _conteos.Clear();
+        _motivo = null;
+        _errorDialogo = null;
+        _dialogo = _detalle is not null;
+    }
+
+    private async Task CuadrarAsync()
+    {
+        if (_detalle is null)
+        {
+            return;
+        }
+
+        _guardando = true;
+        _errorDialogo = null;
+        try
+        {
+            var usuario = await UsuarioActualAsync();
+            var conteos = _detalle.Metodos.Select(m => new ConteoCuadreDto(m.Metodo, _conteos.GetValueOrDefault(m.Metodo))).ToList();
+            await Servicio.CuadrarAsync(_detalle.TurnoId, conteos, _motivo, usuario, CancellationToken.None);
+            Avisos.Add("Turno cuadrado.", Severity.Success);
+            _dialogo = false;
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _errorDialogo = ex.Message;
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private async Task<string> UsuarioActualAsync()
+    {
+        if (EstadoAutenticacion is null)
+        {
+            return "panel";
+        }
+
+        var user = (await EstadoAutenticacion).User;
+        return user.FindFirst(ClaimTypes.GivenName)?.Value ?? user.Identity?.Name ?? "panel";
+    }
+}

@@ -79,7 +79,7 @@ public sealed class PromocionesServidorTests(ServidorPruebas servidor) : IClassF
         var turno = Guid.CreateVersion7();
         Assert.Equal(EstadosOperacionSync.Procesada, Assert.Single(await EnviarAsync(http, new OperacionSyncRequest(Guid.CreateVersion7(), 1, TiposOperacion.TurnoAbierto,
             DateTimeOffset.UtcNow, Turno: new TurnoSync(turno, Guid.CreateVersion7(), "cajera", "Cajera Promos", 0m, DateTimeOffset.UtcNow.AddHours(-1), false,
-                null, null, null, null, null, null, null, [])))).Estado);
+                null, null, null, null, [], [])))).Estado);
         return (http, turno, asignacion!.Asignacion!.Desde);
     }
 

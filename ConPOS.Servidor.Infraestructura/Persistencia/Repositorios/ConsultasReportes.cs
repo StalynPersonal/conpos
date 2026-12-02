@@ -116,7 +116,7 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
         await (from t in db.Turnos.AsNoTracking()
                where t.AbiertoEn >= desde && t.AbiertoEn < hasta
                join c in db.Terminales on t.TerminalId equals c.Id
-               select new CierreFila(c.Numero, t.NombreUsuario, t.AbiertoEn, t.Estado == EstadoTurno.Cerrado ? t.CerradoEn : null, t.FondoInicial,
+               select new CierreFila(c.Numero, t.NombreUsuario, t.AbiertoEn, t.Estado != EstadoTurno.Abierto ? t.CerradoEn : null, t.FondoInicial,
                    t.TotalVendido, t.EfectivoEsperado, t.EfectivoContado, t.Diferencia, t.MotivoDiferencia))
             .ToListAsync(cancellationToken);
 

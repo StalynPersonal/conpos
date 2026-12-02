@@ -28,6 +28,9 @@ public static class Permisos
     public const string AdminDespachos = "admin.despachos";
     public const string AdminFiscal = "admin.fiscal";
     public const string AdminCajas = "admin.cajas";
+
+    /// <summary>Cuadrar los cierres de caja en el servidor (contar el efectivo y las demás formas de pago).</summary>
+    public const string CuadrarCajas = "admin.cuadres";
     public const string AdminReportes = "admin.reportes";
     public const string AdminUsuarios = "admin.usuarios";
     public const string AdminConfiguracion = "admin.configuracion";
@@ -54,6 +57,7 @@ public static class Permisos
         [AdminDespachos] = "Despachos",
         [AdminFiscal] = "Secuencias e-NCF y facturación electrónica",
         [AdminCajas] = "Cajas y sincronización",
+        [CuadrarCajas] = "Cuadrar cierres de caja",
         [AdminReportes] = "Reportes",
         [AdminUsuarios] = "Usuarios y permisos",
         [AdminConfiguracion] = "Configuración",

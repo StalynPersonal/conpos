@@ -18,6 +18,7 @@ internal sealed class TurnoCajaConfiguracion : IEntityTypeConfiguration<Turno>
         builder.Property(e => e.CerradoPor).HasMaxLength(50);
         builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
         builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
+        builder.Property(e => e.CuadradoPor).HasMaxLength(50);
 
         // Una caja tiene a lo sumo un turno abierto (índice parcial de SQLite).
         builder.HasIndex(e => e.TerminalId).IsUnique().HasFilter("\"Estado\" = 1").HasDatabaseName("IX_turnos_abierto");
@@ -31,6 +32,15 @@ internal sealed class TurnoCajaConfiguracion : IEntityTypeConfiguration<Turno>
             d.Property(x => x.Id).ValueGeneratedNever();
         });
         builder.Navigation(e => e.Denominaciones).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(e => e.CuadreMetodos, m =>
+        {
+            m.ToTable("turno_cuadre_metodos");
+            m.WithOwner().HasForeignKey(x => x.TurnoId);
+            m.HasKey(x => x.Id);
+            m.Property(x => x.Id).ValueGeneratedNever();
+        });
+        builder.Navigation(e => e.CuadreMetodos).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

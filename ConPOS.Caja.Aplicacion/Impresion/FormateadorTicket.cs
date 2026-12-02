@@ -128,9 +128,10 @@ public static partial class FormateadorTicket
     public static DocumentoTexto Cierre(EncabezadoDocumento encabezado, Turno turno, CuadreTurno cuadre, IReadOnlyList<MovimientoCajaDto> movimientos, int columnas)
     {
         var t = new Constructor(columnas);
+        var cuadrado = turno.Estado == EstadoTurno.Cuadrado;
         Encabezado(t, encabezado);
         t.Separador();
-        t.Centro("CIERRE DE TURNO", negrita: true);
+        t.Centro(cuadrado ? "CUADRE DE TURNO" : "CIERRE DE TURNO (PRELIMINAR)", negrita: true);
         t.Fila("Cajero:", turno.Usuario);
         t.Fila("Apertura:", Fecha(turno.AbiertoEn));
         if (turno.CerradoEn is { } cerrado)
@@ -140,42 +141,30 @@ public static partial class FormateadorTicket
 
         t.Fila("Ventas:", cuadre.CantidadVentas.ToString(Cultura));
         t.Separador();
-        t.Texto("COBROS POR FORMA DE PAGO", negrita: true);
-        foreach (var cobro in cuadre.Cobros)
+
+        if (cuadrado)
         {
-            t.Fila($"{MetodosPago.Nombre(cobro.Metodo)} ({cobro.Transacciones})", Monto(cobro.Monto));
+            // Cuadre final (servidor): esperado, contado y diferencia por forma de pago.
+            t.Texto("CUADRE POR FORMA DE PAGO", negrita: true);
+            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo))
+            {
+                t.Texto(MetodosPago.Nombre(cm.Metodo), negrita: true);
+                t.Fila("  Esperado", Monto(cm.Esperado));
+                t.Fila("  Contado", Monto(cm.Contado ?? 0));
+                var dif = cm.Diferencia ?? 0;
+                t.Fila(dif < 0 ? "  Diferencia (faltante)" : dif > 0 ? "  Diferencia (sobrante)" : "  Diferencia", Monto(dif));
+            }
         }
-
-        t.Fila("Total vendido", Monto(cuadre.TotalVendido), negrita: true);
-        t.Separador();
-        t.Texto("EFECTIVO", negrita: true);
-        t.Fila("Fondo inicial", Monto(cuadre.FondoInicial));
-        t.Fila("+ Ventas en efectivo", Monto(cuadre.VentasEfectivo));
-        if (cuadre.CantidadAbonos > 0)
+        else
         {
-            t.Fila($"+ Abonos en efectivo ({cuadre.CantidadAbonos})", Monto(cuadre.AbonosEfectivo));
-        }
+            // Preliminar (cierre ciego): solo lo que el cajero contó/declaró, sin esperado ni diferencia.
+            t.Texto("CONTEO DECLARADO", negrita: true);
+            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo))
+            {
+                t.Fila(MetodosPago.Nombre(cm.Metodo), Monto(cm.Declarado));
+            }
 
-        t.Fila("+ Entradas", Monto(cuadre.Entradas));
-        t.Fila("- Salidas", Monto(cuadre.Salidas));
-        if (cuadre.PagosSuplidores > 0)
-        {
-            t.Fila("- Pagos a suplidores", Monto(cuadre.PagosSuplidores));
-        }
-
-        t.Fila($"- Retiros a bóveda ({cuadre.CantidadRetiros})", Monto(cuadre.Retiros));
-        if (cuadre.CantidadDevoluciones > 0)
-        {
-            t.Fila($"- Reembolsos de devoluciones ({cuadre.CantidadDevoluciones})", Monto(cuadre.Reembolsos));
-        }
-
-        t.Fila("Efectivo esperado", Monto(turno.EfectivoEsperado ?? cuadre.EfectivoEsperado), negrita: true);
-
-        if (turno.EfectivoContado is { } contado)
-        {
-            t.Fila("Efectivo contado", Monto(contado), negrita: true);
-            var diferencia = turno.Diferencia ?? 0;
-            t.Fila(diferencia < 0 ? "Diferencia (faltante)" : diferencia > 0 ? "Diferencia (sobrante)" : "Diferencia", Monto(diferencia), negrita: true);
+            t.Fila("Total contado", Monto(turno.CuadreMetodos.Sum(c => c.Declarado)), negrita: true);
         }
 
         if (turno.Denominaciones.Count > 0)
@@ -200,18 +189,26 @@ public static partial class FormateadorTicket
             }
         }
 
-        if (turno.MotivoDiferencia is { } motivo)
+        if (cuadrado)
+        {
+            if (turno.CuadradoPor is { } quien)
+            {
+                t.Separador();
+                t.Texto($"Cuadrado por: {quien}");
+            }
+
+            if (turno.MotivoDiferencia is { } motivo)
+            {
+                t.Texto($"Motivo: {motivo}");
+            }
+        }
+        else
         {
             t.Separador();
-            t.Texto($"Motivo de la diferencia: {motivo}");
+            t.Centro("Pendiente de cuadre en el servidor");
         }
 
-        if (turno.AutorizadoPor is { } autorizo)
-        {
-            t.Texto($"Autorizado por: {autorizo}");
-        }
-
-        Firmas(t, "Cajero", "Supervisor");
+        Firmas(t, "Cajero", cuadrado ? "Cuadró" : "Recibido por");
         return t.Crear($"Cierre de turno {turno.AbiertoEn.ToLocalTime().ToString("yyyy-MM-dd HHmm", Cultura)}");
     }
 

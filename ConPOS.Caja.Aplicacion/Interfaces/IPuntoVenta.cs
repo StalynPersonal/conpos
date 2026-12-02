@@ -121,9 +121,14 @@ public interface ITurnoService
 
     Task<ResumenTurnoDto?> ObtenerResumenAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Cierre ciego: el cajero manda el conteo de efectivo y lo declarado por cada forma de pago no-efectivo
+    /// (tarjeta, transferencia, cheque). No ve lo esperado ni la diferencia; el cuadre real se hace en el
+    /// servidor. El turno queda pendiente de cuadre.
+    /// </summary>
     Task<Resultado<Guid>> CerrarAsync(
-        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado, string? motivo, string? pinSupervisor,
-        CancellationToken cancellationToken);
+        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
+        IReadOnlyDictionary<MetodoPago, decimal> declaradoNoEfectivo, CancellationToken cancellationToken);
 }
 
 /// <summary>Línea de la venta que el cajero está armando.</summary>

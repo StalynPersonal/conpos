@@ -504,7 +504,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var ajeno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
         Assert.Contains("Juan Pérez", ajeno.Error);
 
-        var cierreAjeno = await Turnos.CerrarAsync([], 1000m, null, null, CancellationToken.None);
+        var cierreAjeno = await Turnos.CerrarAsync([], 1000m, new Dictionary<MetodoPago, decimal>(), CancellationToken.None);
         Assert.Contains("solo ese usuario o un supervisor", cierreAjeno.Error);
     }
 
@@ -538,7 +538,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task El_cierre_cuadra_el_efectivo_y_exige_autorizacion_si_supera_la_tolerancia()
+    public async Task El_cierre_es_ciego_guarda_lo_declarado_por_metodo_y_queda_pendiente_de_cuadre()
     {
         await EntrarAsync();
         await AbrirTurnoAsync(1000m);
@@ -547,34 +547,32 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await AgregarAsync("CAB-12N", 10);
         await CobrarAsync(new DatosPago(MetodoPago.Tarjeta, 380m, "APR-1"));
 
-        var resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
-        Assert.Equal(1500m, resumen!.Cuadre.EfectivoEsperado);
-        Assert.Equal(880m, resumen.Cuadre.TotalVendido);
-        Assert.Equal(500m, resumen.Cuadre.VentasEfectivo);
-
-        // Faltan 100 (tolerancia 50): sin motivo ni PIN no cierra.
+        // Cierre ciego: el cajero cuenta efectivo (1,400) y declara la tarjeta (380). No ve esperado ni diferencia.
         ConteoDenominacion[] conteo = [new(1000m, 1), new(200m, 2)];
-        var sinMotivo = await Turnos.CerrarAsync(conteo, null, null, null, CancellationToken.None);
-        Assert.Contains("escriba el motivo", sinMotivo.Error);
-        var sinPin = await Turnos.CerrarAsync(conteo, null, "Faltante", null, CancellationToken.None);
-        Assert.False(sinPin.Exitoso);
-
-        var cierre = await Turnos.CerrarAsync(conteo, null, "Faltante en cambio", PinSupervisor, CancellationToken.None);
+        var cierre = await Turnos.CerrarAsync(conteo, null, new Dictionary<MetodoPago, decimal> { [MetodoPago.Tarjeta] = 380m }, CancellationToken.None);
         Assert.True(cierre.Exitoso, cierre.Error);
 
         await using var db = await DbAsync();
-        var turno = await db.Turnos.SingleAsync();
+        var turno = await db.Turnos.Include(t => t.CuadreMetodos).Include(t => t.Denominaciones).SingleAsync();
         Assert.Equal(EstadoTurno.Cerrado, turno.Estado);
-        Assert.Equal(-100m, turno.Diferencia);
-        Assert.Equal("supervisor", turno.AutorizadoPor);
+        Assert.True(turno.PendienteDeCuadre);
+        Assert.Null(turno.EfectivoContado);          // el cuadre lo hace el servidor
+        Assert.Null(turno.Diferencia);
         Assert.Equal(2, turno.Denominaciones.Count);
+
+        var efectivo = turno.CuadreMetodos.Single(m => m.Metodo == MetodoPago.Efectivo);
+        Assert.Equal((1500m, 1400m), (efectivo.Esperado, efectivo.Declarado));   // esperado se guarda pero no se mostró al cajero
+        var tarjeta = turno.CuadreMetodos.Single(m => m.Metodo == MetodoPago.Tarjeta);
+        Assert.Equal((380m, 380m), (tarjeta.Esperado, tarjeta.Declarado));
         Assert.Equal(OperacionPendiente.TurnoCerrado, (await db.OperacionesPendientes.OrderBy(o => o.Secuencia).LastAsync()).Tipo);
 
         var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirCierreAsync(cierre.Valor, CancellationToken.None);
         Assert.True(impresion.Exitoso, impresion.Mensaje);
         var cuadre = _termica.Tickets.Last().Documento.ComoTexto();
-        Assert.Contains("CIERRE DE TURNO", cuadre);
-        Assert.Contains("Diferencia (faltante)", cuadre);
+        Assert.Contains("CIERRE DE TURNO (PRELIMINAR)", cuadre);
+        Assert.Contains("CONTEO DECLARADO", cuadre);
+        Assert.DoesNotContain("Esperado", cuadre);     // ciego: el comprobante no revela lo esperado
+        Assert.Contains("Pendiente de cuadre", cuadre);
         Assert.Contains("RD$ 1000 x 1", cuadre);
 
         // Se puede abrir el turno siguiente.

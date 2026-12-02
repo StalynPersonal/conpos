@@ -347,7 +347,7 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
 
 3.1 Roles (pestaña Roles)
     Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
-    "Del sistema", con cuántos permisos tienen ("22 de 23", "11 de 23"...) y
+    "Del sistema", con cuántos permisos tienen ("23 de 24", "11 de 24"...) y
     cuántos usuarios. Su papelera está deshabilitada (no se borran).
   a) "Nuevo rol" (abre una ventana): nombre "Encargado de tienda",
      descripción "Supervisa la tienda". En "Caja" pulse "Marcar todos" y
@@ -355,7 +355,7 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
      (panel)" marque Productos y precios, Inventario, Clientes, Despachos y
      Reportes. Arriba dice cuántos van marcados. > "Crear".
      Debería ver: "Rol Encargado de tienda creado..." y el rol "Creado" con
-     15 de 23 permisos y 0 usuarios.
+     15 de 24 permisos y 0 usuarios.
   b) "Nuevo rol" > nombre "encargado DE TIENDA", marque Vender > Crear.
      Debería ver en la ventana: "Ya existe el rol 'encargado DE TIENDA'."
      Cambie el nombre a "Prueba" y desmarque Vender (ningún permiso) > Crear.
@@ -837,30 +837,33 @@ Cómo se agrega un producto a la venta:
      guardan en Documentos\ConPOS\Reportes; "Abrir" los muestra.
      Al terminar, salga y vuelva a entrar con cajero1.
 
-10.13 CIERRE DE TURNO
-     F10. Si hizo exactamente los pasos anteriores, el efectivo esperado debe
-     ser 5,305.00:
+10.13 CIERRE DE TURNO (conteo ciego)
+     El cierre en la caja es un CONTEO CIEGO: el cajero cuenta el efectivo y
+     anota lo recibido por tarjeta, transferencia y cheque, pero la caja NO le
+     muestra lo esperado ni la diferencia (así no puede "ajustar" al monto
+     exacto y quedarse con lo que sobre). El cuadre real lo hace una persona
+     autorizada en el panel (paso 11.7).
+     F10. Debería ver: a la izquierda el conteo del efectivo por denominación
+     (o un total), al centro los campos Tarjeta / Transferencia / Cheque, y a
+     la derecha solo el Total contado. No hay "Esperado" ni "Diferencia" ni
+     PIN.
+     - Cuente el efectivo: para la prueba ponga 5,200.00 (por ejemplo
+       2 x 2,000 + 1 x 1,000 + 1 x 200).
+     - En este turno no hubo cobros con tarjeta/transferencia/cheque, deje
+       esos campos en 0.
+     - "Cerrar turno e imprimir conteo".
+     Debería ver: el turno se cierra y queda "pendiente de cuadre"; se imprime
+     (o guarda en PDF) un COMPROBANTE DE CONTEO PRELIMINAR con lo contado por
+     forma de pago y el detalle de denominaciones, SIN esperado ni diferencia,
+     y la nota "Pendiente de cuadre en el servidor".
+     Se puede abrir el siguiente turno sin esperar el cuadre.
 
-        Fondo inicial ........................  2,000.00
-      + Venta 1 (efectivo, sin el cambio) ....  1,197.50
-      + Venta 4 ..............................  1,062.50
-      + Cotización facturada .................    900.00
-      + Venta sin conexión ...................     95.00
-      + Abono ................................  3,000.00
-      - Reembolso de la devolución ...........    450.00
-      - Salida (agua) ........................    500.00
-      - Retiro ...............................  2,000.00
-        Esperado .............................  5,305.00
+     Al terminar, sincronice una vez más (el cierre sube al servidor).
 
-     Prueba de diferencia: cuente 5,200.00.
-     Debería ver: una diferencia de -105.00. Como supera la tolerancia
-     (50.00), pide motivo y PIN del supervisor.
-     Cierre el turno.
-
-     Si el esperado no da 5,305.00, anote la diferencia: puede ser un error,
-     o un paso que se hizo distinto.
-
-     Al terminar, sincronice una vez más.
+     (El efectivo esperado de este turno es 5,305.00 = fondo 2,000 + ventas en
+      efectivo 1,197.50 + venta 4 1,062.50 + cotización 900 + venta sin
+      conexión 95 + abono 3,000 − reembolso 450 − salida 500 − retiro 2,000.
+      Como se contó 5,200, el panel mostrará un faltante de 105.00 al cuadrar.)
 
 
 --------------------------------------------------------------------------------
@@ -903,6 +906,28 @@ Cómo se agrega un producto a la venta:
      Debería ver: la Caja 1 con su última sincronización y 0 pendientes.
      Secuencias e-NCF > pestaña "Asignaciones a cajas": los números usados
      por la caja.
+
+11.7 Cuadrar el cierre de caja (Cuadres de caja)
+     El cajero cerró a ciegas (paso 10.13); aquí una persona autorizada cuenta
+     de verdad el efectivo y las demás formas de pago y concilia. Lo hace quien
+     tenga el permiso "Cuadrar cierres de caja" (el administrador lo trae).
+     - Menú "Cuadres de caja". Con el filtro "Pendientes de cuadre" aparece el
+       turno de la Caja 1 (cajero Ana, cierre de hoy) con estado "Pendiente",
+       su total vendido y el efectivo esperado (5,305.00). La diferencia sale
+       en blanco hasta cuadrar.
+     - Botón "Cuadrar". En la ventana, por cada forma de pago ve: Esperado, lo
+       que Declaró el cajero y una casilla "Contado" para lo que usted cuenta.
+       Para el efectivo, escriba lo que cuente (ponga 5,200.00): la columna
+       Diferencia muestra −105.00 en rojo. Las demás formas de pago quedan en 0.
+     - Como la diferencia del efectivo (105.00) supera la tolerancia (50.00),
+       escriba un Motivo (ej. "Faltante en cambio") > "Cuadrar turno".
+       Debería ver: el turno pasa a estado "Cuadrado". Si lo vuelve a abrir,
+       muestra el cuadre (esperado, contado y diferencia por forma de pago) y
+       quién lo cuadró. Con el filtro "Cuadrados" aparece ahí.
+     - Si intenta cuadrar sin motivo cuando hay una diferencia sobre la
+       tolerancia, no deja: pide el motivo.
+     (El permiso "Cuadrar cierres de caja" se asigna a un rol en Usuarios y
+      permisos > Roles, como cualquier otro permiso del grupo Administración.)
 
 
 --------------------------------------------------------------------------------
@@ -1186,10 +1211,12 @@ Siga con el turno abierto en el paso 14 (cajero1).
        En "Rangos autorizados", el consumo de cada rango.
 
 15.7 Cierre del segundo turno
-     F10. El efectivo esperado es 7,150.00:
-       fondo 1,000.00 + venta A 190.00 + venta B 1,020.00 + venta C 4,940.00.
-     Cuente 7,150.00.
-     Debería ver: diferencia 0.00. Cierre y sincronice.
+     F10. Conteo ciego: cuente el efectivo (todo fue en efectivo, 7,150.00 =
+     fondo 1,000 + venta A 190 + venta B 1,020 + venta C 4,940) y deje
+     tarjeta/transferencia/cheque en 0. "Cerrar turno e imprimir conteo" y
+     sincronice. El turno queda pendiente de cuadre; para conciliarlo vaya al
+     panel > Cuadres de caja (como en 11.7): al contar 7,150.00 la diferencia
+     da 0.00.
 
 15.8 Usuario desactivado
      - Panel > Usuarios y permisos > pulse el interruptor de cajero1.
@@ -1230,8 +1257,9 @@ con fondo 500.00.
        Guardar parámetros.
      - En la caja, sincronice. Salga y entre con soporte1 > Configuración.
        Debería ver: en "Límites de operación" el aviso de que estos valores
-       se configuran en el panel, y la tolerancia (50.00) bloqueada. Salga y
-       entre de nuevo con cajero1.
+       se configuran en el panel, y la tolerancia (50.00) bloqueada. (La
+       tolerancia ya no se usa en la caja —el cierre es ciego—, sino al
+       cuadrar en el panel: paso 11.7.) Salga y entre de nuevo con cajero1.
      - BOM-01 y Enter > F12.
        Debería ver: "No hay existencia suficiente (no se permite vender en
        negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.
@@ -1369,11 +1397,12 @@ con fondo 500.00.
        panel. Sin conexión con el servidor no se puede enviar.
 
 16.11 Cierre del tercer turno
-     F10. Debería ver: efectivo esperado 1,605.00:
-       fondo 500.00 + CIN-MT 275.00 + TUB-12 190.00 + la venta recuperada
-       590.00 + CAB-12 350.00 + abono 700.00 - pago a suplidor 1,000.00.
-     El cuadre muestra la línea "Pagos a suplidores 1,000.00". Cuente
-     1,605.00, cierre y sincronice.
+     F10. Conteo ciego: cuente el efectivo 1,605.00 (= fondo 500 + CIN-MT 275
+     + TUB-12 190 + venta recuperada 590 + CAB-12 350 + abono 700 − pago a
+     suplidor 1,000) y deje las demás formas en 0. "Cerrar turno e imprimir
+     conteo" y sincronice. En el panel > Cuadres de caja, al cuadrar este turno
+     con 1,605.00 contado, la diferencia da 0.00 (el esperado ya descuenta el
+     pago a suplidor de 1,000.00).
 
 16.12 Nota de débito E33 (panel)
      - Secuencias e-NCF > botón "Registrar rango autorizado": E33 Nota de

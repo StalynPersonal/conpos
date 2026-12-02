@@ -77,7 +77,7 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         }
 
         Assert.All(await EnviarAsync(caja, new OperacionSyncRequest(Guid.CreateVersion7(), 0, TiposOperacion.TurnoAbierto, DateTimeOffset.UtcNow,
-            Turno: new TurnoSync(caja.Turno, Guid.CreateVersion7(), "cajero", "Cajero", 0m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, null, null, null, []))),
+            Turno: new TurnoSync(caja.Turno, Guid.CreateVersion7(), "cajero", "Cajero", 0m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, [], []))),
             r => Assert.Equal(EstadosOperacionSync.Procesada, r.Estado));
         return caja;
     }

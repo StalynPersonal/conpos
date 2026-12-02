@@ -128,36 +128,50 @@ public sealed class VentasYTurnosTests
         Assert.Equal(1, cuadre.CantidadRetiros);
     }
 
+    private static readonly Dictionary<MetodoPago, decimal> Tolerancias = new() { [MetodoPago.Efectivo] = 50m };
+
     [Fact]
-    public void El_cierre_con_diferencia_mayor_a_la_tolerancia_exige_motivo_y_supervisor()
+    public void El_cierre_es_ciego_y_el_cuadre_con_diferencia_mayor_a_la_tolerancia_exige_motivo()
     {
         var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 5000m, DateTimeOffset.UtcNow);
-        ConteoDenominacion[] conteo = [new(2000m, 12), new(500m, 2)]; // 25,000
+        ConteoDenominacion[] conteo = [new(2000m, 12), new(500m, 2)]; // 25,000 declarado
 
-        var sinAutorizacion = Assert.Throws<DominioException>(() =>
-            turno.Cerrar(25100m, 30000m, conteo, null, 50m, null, null, "cajero", DateTimeOffset.UtcNow));
-        Assert.Contains("supera la tolerancia", sinAutorizacion.Message);
-        Assert.True(turno.EstaAbierto);
-
-        turno.Cerrar(25100m, 30000m, conteo, null, 50m, "Faltante en cambio", "supervisor", "cajero", DateTimeOffset.UtcNow);
-
+        // Cierre ciego: no valida tolerancia ni pide autorización; queda pendiente de cuadre.
+        DeclaracionCuadre[] metodos = [new(MetodoPago.Efectivo, 25100m, 25000m), new(MetodoPago.Tarjeta, 5000m, 5000m)];
+        turno.Cerrar(25100m, 30000m, conteo, metodos, "cajero", DateTimeOffset.UtcNow);
+        Assert.True(turno.PendienteDeCuadre);
         Assert.False(turno.EstaAbierto);
+        Assert.Null(turno.EfectivoContado);          // todavía sin cuadrar
+        Assert.Equal(2, turno.Denominaciones.Count);
+        Assert.Throws<DominioException>(() => turno.Cerrar(0, 0, [], metodos, "cajero", DateTimeOffset.UtcNow));
+
+        // Cuadre: el autorizado cuenta 25,000 (faltan 100 vs 25,100) → supera la tolerancia → exige motivo.
+        var sinMotivo = Assert.Throws<DominioException>(() =>
+            turno.Cuadrar([(MetodoPago.Efectivo, 25000m), (MetodoPago.Tarjeta, 5000m)], Tolerancias, null, "encargado", DateTimeOffset.UtcNow));
+        Assert.Contains("motivo", sinMotivo.Message);
+        Assert.True(turno.PendienteDeCuadre);
+
+        turno.Cuadrar([(MetodoPago.Efectivo, 25000m), (MetodoPago.Tarjeta, 5000m)], Tolerancias, "Faltante en cambio", "encargado", DateTimeOffset.UtcNow);
+
+        Assert.Equal(EstadoTurno.Cuadrado, turno.Estado);
         Assert.Equal(25000m, turno.EfectivoContado);
         Assert.Equal(-100m, turno.Diferencia);
-        Assert.Equal("supervisor", turno.AutorizadoPor);
-        Assert.Equal(2, turno.Denominaciones.Count);
-        Assert.Throws<DominioException>(() => turno.Cerrar(0, 0, [], 0, 50m, null, null, "cajero", DateTimeOffset.UtcNow));
+        Assert.Equal("encargado", turno.CuadradoPor);
+        Assert.Equal(0m, turno.CuadreMetodos.Single(m => m.Metodo == MetodoPago.Tarjeta).Diferencia);  // la tarjeta cuadra exacta
+        // No se cuadra dos veces.
+        Assert.Throws<DominioException>(() => turno.Cuadrar([(MetodoPago.Efectivo, 25000m)], Tolerancias, null, "encargado", DateTimeOffset.UtcNow));
     }
 
     [Fact]
-    public void El_cierre_dentro_de_la_tolerancia_no_requiere_autorizacion()
+    public void El_cuadre_dentro_de_la_tolerancia_no_requiere_motivo()
     {
         var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 1000m, DateTimeOffset.UtcNow);
+        turno.Cerrar(1000m, 0m, [], [new DeclaracionCuadre(MetodoPago.Efectivo, 1000m, 980m)], "cajero", DateTimeOffset.UtcNow);
 
-        turno.Cerrar(1000m, 0m, [], 980m, 50m, null, "supervisor", "cajero", DateTimeOffset.UtcNow);
+        turno.Cuadrar([(MetodoPago.Efectivo, 980m)], Tolerancias, null, "encargado", DateTimeOffset.UtcNow);
 
+        Assert.Equal(EstadoTurno.Cuadrado, turno.Estado);
         Assert.Equal(-20m, turno.Diferencia);
-        Assert.Null(turno.AutorizadoPor);
         Assert.Empty(turno.Denominaciones);
     }
 

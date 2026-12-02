@@ -84,7 +84,7 @@ public sealed class ReportesServidorTests(ServidorPruebas servidor) : IClassFixt
             .Content.ReadFromJsonAsync<SolicitarSecuenciaResponse>();
         var turno = Guid.CreateVersion7();
         await EnviarAsync(http, new OperacionSyncRequest(Guid.CreateVersion7(), 1, TiposOperacion.TurnoAbierto, DateTimeOffset.UtcNow,
-            Turno: new TurnoSync(turno, Guid.CreateVersion7(), "cajera", "Cajera Reportes", 0m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, null, null, null, [])));
+            Turno: new TurnoSync(turno, Guid.CreateVersion7(), "cajera", "Cajera Reportes", 0m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, [], [])));
         return (http, registro.Numero, turno, asignacion!.Asignacion!.Desde);
     }
 

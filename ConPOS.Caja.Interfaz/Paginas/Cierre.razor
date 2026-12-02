@@ -1,6 +1,6 @@
 @page "/cierre"
+@using ConPOS.Comun.Dominio.Ventas
 @inject ITurnoService Turnos
-@inject IParametrosLocales Parametros
 @inject IServicioImpresion Impresion
 @inject IVentaEnCurso Venta
 @inject ISnackbar Avisos
@@ -20,10 +20,14 @@ else
     var t = _resumen.Turno;
 
     <MudText Typo="Typo.h5">Cierre de turno</MudText>
-    <MudText Typo="Typo.body2" Class="mb-4">
+    <MudText Typo="Typo.body2" Class="mb-2">
         Apertura: @t.AbiertoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · Cajero: @t.NombreUsuario · @c.CantidadVentas venta(s) ·
         Fondo inicial RD$ @c.FondoInicial.ToString("N2")
     </MudText>
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+        Cuente el efectivo y anote lo recibido por tarjeta, transferencia y cheque. El sistema no muestra lo esperado: el cuadre lo hace
+        una persona autorizada en el servidor. Al cerrar se imprime un comprobante de conteo preliminar.
+    </MudAlert>
 
     @if (!Venta.EstaVacia)
     {
@@ -31,51 +35,10 @@ else
     }
 
     <MudGrid>
-        <MudItem xs="12" md="4">
-            <MudPaper Class="pa-4 mb-3" Elevation="1">
-                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Cobros por forma de pago</b></MudText>
-                <MudSimpleTable Dense="true" Elevation="0">
-                    <tbody>
-                        @foreach (var cobro in c.Cobros)
-                        {
-                            <tr><td>@MetodosPago.Nombre(cobro.Metodo)</td><td>@cobro.Transacciones pago(s)</td><td style="text-align:right">@cobro.Monto.ToString("N2")</td></tr>
-                        }
-                        <tr><td colspan="2"><b>Total vendido</b></td><td style="text-align:right"><b>@c.TotalVendido.ToString("N2")</b></td></tr>
-                    </tbody>
-                </MudSimpleTable>
-            </MudPaper>
-
-            <MudPaper Class="pa-4" Elevation="1">
-                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Efectivo esperado en caja</b></MudText>
-                <MudSimpleTable Dense="true" Elevation="0">
-                    <tbody>
-                        <tr><td>Fondo inicial</td><td style="text-align:right">@c.FondoInicial.ToString("N2")</td></tr>
-                        <tr><td>+ Ventas en efectivo</td><td style="text-align:right">@c.VentasEfectivo.ToString("N2")</td></tr>
-                        @if (c.CantidadAbonos > 0)
-                        {
-                            <tr><td>+ Abonos en efectivo (@c.CantidadAbonos)</td><td style="text-align:right">@c.AbonosEfectivo.ToString("N2")</td></tr>
-                        }
-                        <tr><td>+ Entradas de efectivo</td><td style="text-align:right">@c.Entradas.ToString("N2")</td></tr>
-                        <tr><td>− Salidas</td><td style="text-align:right">@c.Salidas.ToString("N2")</td></tr>
-                        @if (c.PagosSuplidores > 0)
-                        {
-                            <tr><td>− Pagos a suplidores</td><td style="text-align:right">@c.PagosSuplidores.ToString("N2")</td></tr>
-                        }
-                        <tr><td>− Retiros a bóveda (@c.CantidadRetiros)</td><td style="text-align:right">@c.Retiros.ToString("N2")</td></tr>
-                        @if (c.CantidadDevoluciones > 0)
-                        {
-                            <tr><td>− Reembolsos de devoluciones (@c.CantidadDevoluciones)</td><td style="text-align:right">@c.Reembolsos.ToString("N2")</td></tr>
-                        }
-                        <tr><td><b>Efectivo esperado</b></td><td style="text-align:right"><b>@c.EfectivoEsperado.ToString("N2")</b></td></tr>
-                    </tbody>
-                </MudSimpleTable>
-            </MudPaper>
-        </MudItem>
-
         <MudItem xs="12" md="5">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
-                    <MudText Typo="Typo.subtitle1"><b>Conteo físico</b></MudText>
+                    <MudText Typo="Typo.subtitle1"><b>Conteo físico del efectivo</b></MudText>
                     <MudSwitch T="bool" @bind-Value="_porDenominacion" Color="Color.Primary" Label="Por denominación" />
                 </MudStack>
                 @if (_porDenominacion)
@@ -94,6 +57,7 @@ else
                                     <td style="text-align:right">@((v * _conteo[v]).ToString("N2"))</td>
                                 </tr>
                             }
+                            <tr><td colspan="2"><b>Total efectivo</b></td><td style="text-align:right"><b>@EfectivoContado.ToString("N2")</b></td></tr>
                         </tbody>
                     </MudSimpleTable>
                 }
@@ -105,27 +69,30 @@ else
             </MudPaper>
         </MudItem>
 
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Otras formas de pago</b></MudText>
+                <MudText Typo="Typo.caption" Class="mb-3" Style="display:block;">Lo recibido por cada una (ej. tarjeta: total del cierre de lote del datáfono).</MudText>
+                <MudNumericField T="decimal" @bind-Value="_tarjeta" Label="Tarjeta" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
+                <MudNumericField T="decimal" @bind-Value="_transferencia" Label="Transferencia" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
+                <MudNumericField T="decimal" @bind-Value="_cheque" Label="Cheque" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
+                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" />
+            </MudPaper>
+        </MudItem>
+
         <MudItem xs="12" md="3">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudSimpleTable Dense="true" Elevation="0">
                     <tbody>
-                        <tr><td>Esperado</td><td style="text-align:right">@c.EfectivoEsperado.ToString("N2")</td></tr>
-                        <tr><td>Contado</td><td style="text-align:right">@Contado.ToString("N2")</td></tr>
-                        <tr>
-                            <td><b>Diferencia @(Diferencia < 0 ? "(faltante)" : Diferencia > 0 ? "(sobrante)" : "")</b></td>
-                            <td style="text-align:right; color:@(Diferencia == 0 ? "inherit" : "#B91C1C")"><b>@Diferencia.ToString("N2")</b></td>
-                        </tr>
+                        <tr><td>Efectivo</td><td style="text-align:right">@EfectivoContado.ToString("N2")</td></tr>
+                        <tr><td>Tarjeta</td><td style="text-align:right">@_tarjeta.ToString("N2")</td></tr>
+                        <tr><td>Transferencia</td><td style="text-align:right">@_transferencia.ToString("N2")</td></tr>
+                        <tr><td>Cheque</td><td style="text-align:right">@_cheque.ToString("N2")</td></tr>
+                        <tr><td><b>Total contado</b></td><td style="text-align:right"><b>@TotalContado.ToString("N2")</b></td></tr>
                     </tbody>
                 </MudSimpleTable>
-
-                @if (Math.Abs(Diferencia) > _tolerancia)
-                {
-                    <MudAlert Severity="Severity.Warning" Class="mt-3" Dense="true">
-                        La diferencia supera la tolerancia (RD$ @_tolerancia.ToString("N2")): se requiere un motivo y el PIN de un supervisor.
-                    </MudAlert>
-                    <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Class="mt-3" Lines="2" />
-                    <MudTextField @bind-Value="_pin" Label="PIN del supervisor" Variant="Variant.Outlined" InputType="InputType.Password" Class="mt-3" />
-                }
 
                 @if (_error is not null)
                 {
@@ -134,7 +101,7 @@ else
 
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" OnClick="CerrarAsync"
                            Disabled="_cerrando || !Venta.EstaVacia">
-                    Cerrar turno e imprimir cuadre
+                    Cerrar turno e imprimir conteo
                 </MudButton>
                 <MudButton Variant="Variant.Text" FullWidth="true" Class="mt-2" Href="/pos">Volver al POS</MudButton>
             </MudPaper>
@@ -145,18 +112,14 @@ else
 @code {
     private readonly Dictionary<decimal, int> _conteo = Denominaciones.PesoDominicano.ToDictionary(d => d, _ => 0);
     private ResumenTurnoDto? _resumen;
-    private decimal _tolerancia, _contadoSinDetalle;
+    private decimal _contadoSinDetalle, _tarjeta, _transferencia, _cheque;
     private bool _porDenominacion = true, _cerrando;
-    private string? _motivo, _pin, _error;
+    private string? _error;
 
-    private decimal Contado => _porDenominacion ? _conteo.Sum(c => c.Key * c.Value) : _contadoSinDetalle;
-    private decimal Diferencia => Contado - (_resumen?.Cuadre.EfectivoEsperado ?? 0);
+    private decimal EfectivoContado => _porDenominacion ? _conteo.Sum(c => c.Key * c.Value) : _contadoSinDetalle;
+    private decimal TotalContado => EfectivoContado + _tarjeta + _transferencia + _cheque;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
-        _tolerancia = (await Parametros.ObtenerAsync(CancellationToken.None)).ToleranciaCierre;
-    }
+    protected override async Task OnInitializedAsync() => _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
 
     private async Task CerrarAsync()
     {
@@ -165,9 +128,14 @@ else
         var conteo = _porDenominacion
             ? _conteo.Select(c => new ConteoDenominacion(c.Key, c.Value)).ToList()
             : [];
-        var resultado = await Turnos.CerrarAsync(conteo, _porDenominacion ? null : _contadoSinDetalle, _motivo, _pin, CancellationToken.None);
+        var declarado = new Dictionary<MetodoPago, decimal>
+        {
+            [MetodoPago.Tarjeta] = _tarjeta,
+            [MetodoPago.Transferencia] = _transferencia,
+            [MetodoPago.Cheque] = _cheque,
+        };
+        var resultado = await Turnos.CerrarAsync(conteo, _porDenominacion ? null : _contadoSinDetalle, declarado, CancellationToken.None);
         _cerrando = false;
-        _pin = null;
 
         if (!resultado.Exitoso)
         {
@@ -176,14 +144,14 @@ else
         }
 
         var impresion = await Impresion.ImprimirCierreAsync(resultado.Valor, CancellationToken.None);
-        Avisos.Add("Turno cerrado.", Severity.Success);
+        Avisos.Add("Turno cerrado. Queda pendiente de cuadre en el servidor.", Severity.Success);
         if (!impresion.Exitoso)
         {
             Avisos.Add(impresion.Mensaje!, Severity.Warning);
         }
         else if (impresion.ArchivoPdf is { } pdf)
         {
-            Avisos.Add($"Cuadre guardado en {pdf}", Severity.Info);
+            Avisos.Add($"Conteo guardado en {pdf}", Severity.Info);
         }
 
         // Buen momento para actualizar: no hay turno abierto ni venta en curso.

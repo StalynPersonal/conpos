@@ -58,11 +58,9 @@ public sealed record CierreEntranteDto(
     DateTimeOffset CerradoEn,
     string CerradoPor,
     decimal EfectivoEsperado,
-    decimal EfectivoContado,
     decimal TotalVendido,
-    string? MotivoDiferencia,
-    string? AutorizadoPor,
-    IReadOnlyList<ConteoDenominacion> Conteo);
+    IReadOnlyList<ConteoDenominacion> Conteo,
+    IReadOnlyList<DeclaracionCuadre> Metodos);
 
 public sealed record MovimientoCajaEntranteDto(
     Guid Id, Guid TurnoId, TipoMovimientoCaja Tipo, decimal Monto, string Motivo, string Usuario, string? AutorizadoPor, DateTimeOffset Fecha,

@@ -27,6 +27,10 @@ public interface IVentaRepository
 public interface ITurnoRepository
 {
     Task<Turno?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>El turno con su cuadre por forma de pago cargado (para cuadrarlo en el servidor).</summary>
+    Task<Turno?> ObtenerConCuadreAsync(Guid id, CancellationToken cancellationToken);
+
     void Agregar(Turno turno);
 }
 

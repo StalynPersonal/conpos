@@ -147,8 +147,9 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 t.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn.ToUniversalTime(),
                 t.Cerrado
                     ? new CierreEntranteDto(
-                        (t.CerradoEn ?? o.Fecha).ToUniversalTime(), t.CerradoPor ?? t.Usuario, t.EfectivoEsperado ?? 0, t.EfectivoContado ?? 0, t.TotalVendido ?? 0,
-                        t.MotivoDiferencia, t.AutorizadoPor, t.Denominaciones.Select(d => new ConteoDenominacion(d.Valor, d.Cantidad)).ToList())
+                        (t.CerradoEn ?? o.Fecha).ToUniversalTime(), t.CerradoPor ?? t.Usuario, t.EfectivoEsperado ?? 0, t.TotalVendido ?? 0,
+                        t.Denominaciones.Select(d => new ConteoDenominacion(d.Valor, d.Cantidad)).ToList(),
+                        t.Metodos.Select(m => new DeclaracionCuadre((MetodoPago)m.Metodo, m.Esperado, m.Declarado)).ToList())
                     : null)
             : null,
         o.MovimientoCaja is { } m

@@ -3,6 +3,7 @@ using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Dominio.Ventas;
 
 namespace ConPOS.Caja.Aplicacion.Servicios;
 
@@ -10,7 +11,6 @@ namespace ConPOS.Caja.Aplicacion.Servicios;
 public sealed class TurnoService(
     IPosLocal pos,
     IAlmacenLocal almacenLocal,
-    IParametrosLocales parametros,
     IAutorizacionService autorizacion,
     ISesionCaja sesion,
     IRespaldosCaja respaldos,
@@ -127,8 +127,8 @@ public sealed class TurnoService(
     }
 
     public async Task<Resultado<Guid>> CerrarAsync(
-        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado, string? motivo, string? pinSupervisor,
-        CancellationToken cancellationToken)
+        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
+        IReadOnlyDictionary<MetodoPago, decimal> declaradoNoEfectivo, CancellationToken cancellationToken)
     {
         if (sesion.Actual is not { } usuario)
         {
@@ -150,36 +150,36 @@ public sealed class TurnoService(
         }
 
         var cuadre = await pos.CalcularCuadreAsync(turno, cancellationToken);
-        var tolerancia = (await parametros.ObtenerAsync(cancellationToken)).ToleranciaCierre;
-        var contado = conteo.Any(c => c.Cantidad > 0) ? conteo.Sum(c => c.Total) : efectivoContado ?? 0;
-        var diferencia = contado - cuadre.EfectivoEsperado;
 
-        string? autorizadoPor = null;
-        if (Math.Abs(diferencia) > tolerancia)
+        // Lo declarado por el cajero (ciego). El efectivo sale del conteo; los demás, de lo que tecleó.
+        var efectivoDeclarado = conteo.Any(c => c.Cantidad > 0) ? conteo.Sum(c => c.Total) : efectivoContado ?? 0;
+        if (efectivoDeclarado < 0)
         {
-            if (string.IsNullOrWhiteSpace(motivo))
-            {
-                return Resultado<Guid>.Falla($"La diferencia supera la tolerancia de RD$ {tolerancia:N2}: escriba el motivo.");
-            }
+            return Resultado<Guid>.Falla("El efectivo contado no puede ser negativo.");
+        }
 
-            var resultado = await autorizacion.AutorizarAsync(pinSupervisor, "CierreTurno", $"Diferencia {diferencia:N2}", cancellationToken);
-            if (!resultado.Exitoso)
-            {
-                return Resultado<Guid>.Falla(resultado.Error!);
-            }
+        decimal Esperado(MetodoPago metodo) => cuadre.Cobros.FirstOrDefault(c => c.Metodo == metodo)?.Monto ?? 0m;
+        decimal Declarado(MetodoPago metodo) => declaradoNoEfectivo.TryGetValue(metodo, out var m) ? m : 0m;
 
-            autorizadoPor = resultado.Valor;
+        var metodos = new List<DeclaracionCuadre> { new(MetodoPago.Efectivo, cuadre.EfectivoEsperado, efectivoDeclarado) };
+        foreach (var metodo in new[] { MetodoPago.Tarjeta, MetodoPago.Transferencia, MetodoPago.Cheque })
+        {
+            var esperado = Esperado(metodo);
+            var declarado = Declarado(metodo);
+            if (esperado > 0 || declarado > 0)
+            {
+                metodos.Add(new DeclaracionCuadre(metodo, esperado, declarado));
+            }
         }
 
         try
         {
             var cerrado = await pos.CerrarTurnoAsync(turno.Id, t => t.Cerrar(
-                cuadre.EfectivoEsperado, cuadre.TotalVendido, conteo, efectivoContado, tolerancia, motivo, autorizadoPor,
-                usuario.NombreUsuario, reloj.GetUtcNow()), cancellationToken);
+                cuadre.EfectivoEsperado, cuadre.TotalVendido, conteo, metodos, usuario.NombreUsuario, reloj.GetUtcNow()), cancellationToken);
 
             await almacenLocal.RegistrarAuditoriaAsync(
                 "CierreTurno", "Turno", cerrado.Id,
-                $"Esperado {cerrado.EfectivoEsperado:N2} · contado {cerrado.EfectivoContado:N2} · diferencia {cerrado.Diferencia:N2}",
+                $"Cierre ciego · efectivo declarado {efectivoDeclarado:N2} · pendiente de cuadre",
                 usuario.NombreUsuario, cancellationToken);
             await RespaldarAlCerrarAsync(cancellationToken);
             return Resultado<Guid>.Ok(cerrado.Id);

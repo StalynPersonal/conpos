@@ -241,7 +241,7 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
         OperacionSyncRequest[] operaciones =
         [
             new(Guid.CreateVersion7(), 1, TiposOperacion.TurnoAbierto, DateTimeOffset.UtcNow,
-                Turno: new TurnoSync(turno, Guid.CreateVersion7(), "cajero", "Cajero", 1000m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, null, null, null, [])),
+                Turno: new TurnoSync(turno, Guid.CreateVersion7(), "cajero", "Cajero", 1000m, DateTimeOffset.UtcNow.AddHours(-1), false, null, null, null, null, [], [])),
             new(Guid.CreateVersion7(), 2, TiposOperacion.MovimientoCaja, DateTimeOffset.UtcNow,
                 MovimientoCaja: new MovimientoCajaSync(movimiento, turno, (int)TipoMovimientoCaja.Salida, 236m, "Compra de botellones de agua", "cajero", null, DateTimeOffset.UtcNow)),
             new(Guid.CreateVersion7(), 3, TiposOperacion.MovimientoCaja, DateTimeOffset.UtcNow,

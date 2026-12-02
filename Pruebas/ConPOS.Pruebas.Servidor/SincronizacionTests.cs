@@ -82,8 +82,9 @@ public sealed class SincronizacionTests(ServidorPruebas servidor) : IClassFixtur
 
     private static TurnoSync Turno(Guid id, bool cerrado = false) => new(
         id, Guid.CreateVersion7(), "cajero", "Cajero Uno", 1000m, DateTimeOffset.UtcNow.AddHours(-2), cerrado,
-        cerrado ? DateTimeOffset.UtcNow : null, cerrado ? "cajero" : null, cerrado ? 1200m : null, cerrado ? 1200m : null, cerrado ? 300m : null,
-        null, null, cerrado ? [new DenominacionSync(1000m, 1), new DenominacionSync(100m, 2)] : []);
+        cerrado ? DateTimeOffset.UtcNow : null, cerrado ? "cajero" : null, cerrado ? 1200m : null, cerrado ? 300m : null,
+        cerrado ? [new DenominacionSync(1000m, 1), new DenominacionSync(100m, 2)] : [],
+        cerrado ? [new CuadreMetodoSync(1, 1200m, 1200m)] : []);   // 1 = Efectivo: esperado 1200, declarado 1200
 
     private VentaSync Venta(Guid turnoId, Guid productoId, long numero, decimal cantidad = 3, decimal? total = null) => new(
         Guid.CreateVersion7(), turnoId, numero, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajero", "Consumidor final", null, 32,

@@ -276,8 +276,7 @@ public sealed class SincronizacionService(
 
         ValidarCaja(turno.TerminalId, terminal);
         turno.RegistrarCierreRecibido(
-            cierre.EfectivoEsperado, cierre.EfectivoContado, cierre.TotalVendido, cierre.MotivoDiferencia, cierre.AutorizadoPor,
-            cierre.CerradoPor, cierre.CerradoEn, cierre.Conteo);
+            cierre.EfectivoEsperado, cierre.TotalVendido, cierre.CerradoPor, cierre.CerradoEn, cierre.Conteo, cierre.Metodos);
         return turno.Id;
     }
 

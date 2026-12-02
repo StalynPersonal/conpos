@@ -3904,6 +3904,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(50)")
                         .HasColumnName("cerrado_por");
 
+                    b.Property<DateTimeOffset?>("CuadradoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cuadrado_en");
+
+                    b.Property<string>("CuadradoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("cuadrado_por");
+
                     b.Property<decimal?>("Diferencia")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -5455,6 +5464,55 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .IsRequired()
                         .HasConstraintName("fk_turnos_terminales_terminal_id");
 
+                    b.OwnsMany("ConPOS.Comun.Dominio.Turnos.CuadreMetodo", "CuadreMetodos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<decimal?>("Contado")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("contado");
+
+                            b1.Property<decimal>("Declarado")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("declarado");
+
+                            b1.Property<decimal?>("Diferencia")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("diferencia");
+
+                            b1.Property<decimal>("Esperado")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("esperado");
+
+                            b1.Property<string>("Metodo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("metodo");
+
+                            b1.Property<Guid>("TurnoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("turno_id");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_turno_cuadre_metodos");
+
+                            b1.HasIndex("TurnoId")
+                                .HasDatabaseName("ix_turno_cuadre_metodos_turno_id");
+
+                            b1.ToTable("turno_cuadre_metodos", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TurnoId")
+                                .HasConstraintName("fk_turno_cuadre_metodos_turnos_turno_id");
+                        });
+
                     b.OwnsMany("ConPOS.Comun.Dominio.Turnos.DenominacionContada", "Denominaciones", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -5486,6 +5544,8 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                                 .HasForeignKey("TurnoId")
                                 .HasConstraintName("fk_turno_denominaciones_turnos_turno_id");
                         });
+
+                    b.Navigation("CuadreMetodos");
 
                     b.Navigation("Denominaciones");
                 });

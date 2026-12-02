@@ -85,7 +85,10 @@ public sealed record LineaVentaSync(
 
 public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia);
 
-/// <summary>El turno completo. En "TurnoCerrado" vienen además los datos del cierre.</summary>
+/// <summary>
+/// El turno completo. En "TurnoCerrado" vienen además los datos del cierre ciego: el conteo por
+/// denominación y lo esperado/declarado por cada forma de pago. El cuadre real lo hace el servidor.
+/// </summary>
 public sealed record TurnoSync(
     Guid Id,
     Guid UsuarioId,
@@ -97,13 +100,14 @@ public sealed record TurnoSync(
     DateTimeOffset? CerradoEn,
     string? CerradoPor,
     decimal? EfectivoEsperado,
-    decimal? EfectivoContado,
     decimal? TotalVendido,
-    string? MotivoDiferencia,
-    string? AutorizadoPor,
-    IReadOnlyList<DenominacionSync> Denominaciones);
+    IReadOnlyList<DenominacionSync> Denominaciones,
+    IReadOnlyList<CuadreMetodoSync> Metodos);
 
 public sealed record DenominacionSync(decimal Valor, int Cantidad);
+
+/// <summary>Lo esperado y lo declarado por el cajero (ciego) para una forma de pago, al cerrar.</summary>
+public sealed record CuadreMetodoSync(int Metodo, decimal Esperado, decimal Declarado);
 
 public sealed record MovimientoCajaSync(
     Guid Id,

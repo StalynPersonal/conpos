@@ -1542,6 +1542,13 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("CuadradoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CuadradoPor")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<long?>("Diferencia")
                         .HasColumnType("INTEGER");
 
@@ -2207,6 +2214,39 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Turnos.Turno", b =>
                 {
+                    b.OwnsMany("ConPOS.Comun.Dominio.Turnos.CuadreMetodo", "CuadreMetodos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<long?>("Contado")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<long>("Declarado")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<long?>("Diferencia")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<long>("Esperado")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("Metodo")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("TurnoId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("TurnoId");
+
+                            b1.ToTable("turno_cuadre_metodos", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TurnoId");
+                        });
+
                     b.OwnsMany("ConPOS.Comun.Dominio.Turnos.DenominacionContada", "Denominaciones", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -2230,6 +2270,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                             b1.WithOwner()
                                 .HasForeignKey("TurnoId");
                         });
+
+                    b.Navigation("CuadreMetodos");
 
                     b.Navigation("Denominaciones");
                 });
