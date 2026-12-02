@@ -85,6 +85,9 @@ public sealed class ParametrosLocales
     /// <summary>Lo fija el servidor: si es falso, el precio de los productos es la base (sin ITBIS) y el ITBIS se suma al vender.</summary>
     public bool PrecioIncluyeItbis { get; set; } = true;
 
+    /// <summary>Lo fija el servidor: si es verdadero, la pantalla de cierre muestra el efectivo esperado al cajero (cierre no ciego).</summary>
+    public bool MostrarEsperadoCierre { get; set; }
+
     /// <summary>
     /// Cuándo llegaron del servidor el descuento máximo, la tolerancia y la existencia negativa. Desde entonces esos
     /// tres valores solo los cambia el servidor.

@@ -33,7 +33,8 @@ public sealed record ParametrosCajaDto(
     DateTimeOffset? ParametrosServidorEn = null,
     TimeSpan? DesfaseReloj = null,
     DateTimeOffset? DesfaseMedidoEn = null,
-    bool PrecioIncluyeItbis = true)
+    bool PrecioIncluyeItbis = true,
+    bool MostrarEsperadoCierre = false)
 {
     /// <summary>La tolerancia del cierre y la existencia negativa vienen del servidor (panel > Configuración).</summary>
     public bool DelServidor => ParametrosServidorEn is not null;

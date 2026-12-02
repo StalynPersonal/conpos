@@ -2366,6 +2366,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("modificado_por");
 
+                    b.Property<bool>("MostrarEsperadoCierre")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mostrar_esperado_cierre");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)

@@ -47,6 +47,11 @@
                     Si se enciende, el precio que carga en cada producto ya trae el ITBIS adentro. Si se apaga, el precio es la base (sin ITBIS)
                     y el ITBIS se suma encima al vender. Aplica a todas las cajas.
                 </MudText>
+                <MudSwitch T="bool" @bind-Value="_empresa.MostrarEsperadoCierre" Color="Color.Primary" Label="Mostrar el efectivo esperado al cajero en el cierre" />
+                <MudText Typo="Typo.caption" Class="d-block mb-2">
+                    Si se apaga (recomendado), el cierre es ciego: el cajero cuenta sin ver lo esperado y el cuadre real lo hace una
+                    persona autorizada en el panel. Si se enciende, la pantalla de cierre le muestra el efectivo esperado mientras cuenta.
+                </MudText>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarParametrosAsync">Guardar parámetros</MudButton>
             </MudPaper>
         </MudItem>
@@ -242,7 +247,7 @@
     private Task GuardarParametrosAsync() => EjecutarAsync(async () =>
     {
         _empresa = EmpresaEditable.Desde(await Empresas.ActualizarParametrosAsync(
-            new ParametrosCajasDto(_empresa!.Tolerancia, _empresa.PermitirNegativa, _empresa.PrecioIncluyeItbis), CancellationToken.None));
+            new ParametrosCajasDto(_empresa!.Tolerancia, _empresa.PermitirNegativa, _empresa.PrecioIncluyeItbis, _empresa.MostrarEsperadoCierre), CancellationToken.None));
         Avisos.Add("Parámetros guardados. Las cajas los reciben al sincronizar.", Severity.Success);
     });
 
@@ -309,12 +314,13 @@
         public decimal Tolerancia { get; set; }
         public bool PermitirNegativa { get; set; }
         public bool PrecioIncluyeItbis { get; set; } = true;
+        public bool MostrarEsperadoCierre { get; set; }
 
         public static EmpresaEditable Desde(DatosEmpresaDto d) => new()
         {
             Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono,
             Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
-            PrecioIncluyeItbis = d.PrecioIncluyeItbis,
+            PrecioIncluyeItbis = d.PrecioIncluyeItbis, MostrarEsperadoCierre = d.MostrarEsperadoCierre,
         };
     }
 

@@ -33,7 +33,13 @@ public sealed class Empresa : EntidadAuditable
     /// </summary>
     public bool PrecioIncluyeItbis { get; private set; } = true;
 
-    public void ActualizarParametrosCaja(decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis)
+    /// <summary>
+    /// Si es verdadero, la pantalla de cierre de la caja muestra el efectivo esperado al cajero mientras cuenta.
+    /// Por defecto falso: el cierre es ciego (el cajero no ve lo esperado; el cuadre real lo hace el servidor).
+    /// </summary>
+    public bool MostrarEsperadoCierre { get; private set; }
+
+    public void ActualizarParametrosCaja(decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre)
     {
         if (toleranciaCierre is < 0 or > 1_000_000)
         {
@@ -43,6 +49,7 @@ public sealed class Empresa : EntidadAuditable
         ToleranciaCierre = Math.Round(toleranciaCierre, 2);
         PermitirExistenciaNegativa = permitirExistenciaNegativa;
         PrecioIncluyeItbis = precioIncluyeItbis;
+        MostrarEsperadoCierre = mostrarEsperadoCierre;
     }
 
     public void Actualizar(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono)

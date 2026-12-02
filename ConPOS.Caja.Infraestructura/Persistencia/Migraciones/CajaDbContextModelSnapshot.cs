@@ -327,6 +327,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("MostrarEsperadoCierre")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("ParametrosServidorEn")
                         .HasColumnType("INTEGER");
 

@@ -75,7 +75,7 @@ public sealed class EstadoConexionServiceTests
         public Task RegistrarDesfaseAsync(TimeSpan desfase, DateTimeOffset medidoEn, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task AplicarDelServidorAsync(
-            decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, CancellationToken cancellationToken) =>
+            decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre, CancellationToken cancellationToken) =>
             Task.CompletedTask;
     }
 

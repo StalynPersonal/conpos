@@ -71,6 +71,7 @@ else if (_p is not null)
                         La tolerancia del cierre y la venta con existencia negativa se configuran en el panel del servidor
                         (Configuración) y llegan a todas las cajas al sincronizar.
                         @(_original.PermitirExistenciaNegativa ? "Se permite vender con existencia negativa." : "No se permite vender con existencia negativa.")
+                        @(_original.MostrarEsperadoCierre ? "El cierre muestra el efectivo esperado al cajero." : "El cierre es ciego (no muestra lo esperado).")
                     </MudAlert>
                 }
                 <MudText Typo="Typo.caption" Class="d-block mb-3">

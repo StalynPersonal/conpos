@@ -844,7 +844,11 @@ Cómo se agrega un producto a la venta:
      anota lo recibido por tarjeta, transferencia y cheque, pero la caja NO le
      muestra lo esperado ni la diferencia (así no puede "ajustar" al monto
      exacto y quedarse con lo que sobre). El cuadre real lo hace una persona
-     autorizada en el panel (paso 11.7).
+     autorizada en el panel (paso 11.7). Esto se puede cambiar: en el panel >
+     Configuración, el interruptor "Mostrar el efectivo esperado al cajero en
+     el cierre" (apagado por defecto) hace que esta pantalla sí muestre el
+     efectivo esperado y la diferencia mientras se cuenta. Para el manual déjelo
+     apagado (cierre ciego).
      F10. Debería ver: a la izquierda el conteo del efectivo por denominación
      (o un total), al centro los campos Tarjeta / Transferencia / Cheque, y a
      la derecha solo el Total contado. No hay "Esperado" ni "Diferencia" ni
@@ -853,7 +857,8 @@ Cómo se agrega un producto a la venta:
        2 x 2,000 + 1 x 1,000 + 1 x 200).
      - En este turno no hubo cobros con tarjeta/transferencia/cheque, deje
        esos campos en 0.
-     - "Cerrar turno e imprimir conteo".
+     - "Cerrar turno e imprimir conteo". Pregunta "¿Está seguro?": pulse
+       "Sí, cerrar" (con "Cancelar" el turno sigue abierto y no imprime nada).
      Debería ver: el turno se cierra y queda "pendiente de cuadre"; se imprime
      (o guarda en PDF) un COMPROBANTE DE CONTEO PRELIMINAR con lo contado por
      forma de pago y el detalle de denominaciones, SIN esperado ni diferencia,
@@ -1256,12 +1261,18 @@ con fondo 500.00.
 
 16.2 Parámetros de las cajas (panel > Configuración)
      - Tolerancia 50.00 y apague "Permitir vender con existencia negativa" >
-       Guardar parámetros.
+       Guardar parámetros. Deje apagado "Mostrar el efectivo esperado al
+       cajero en el cierre" (cierre ciego).
      - En la caja, sincronice. Salga y entre con soporte1 > Configuración.
        Debería ver: en "Límites de operación" el aviso de que estos valores
        se configuran en el panel, y la tolerancia (50.00) bloqueada. (La
        tolerancia ya no se usa en la caja —el cierre es ciego—, sino al
        cuadrar en el panel: paso 11.7.) Salga y entre de nuevo con cajero1.
+     - Opcional (cierre NO ciego): encienda "Mostrar el efectivo esperado al
+       cajero en el cierre" > Guardar parámetros y sincronice la caja. Al
+       cerrar un turno (paso 10.13), la pantalla ahora muestra el efectivo
+       esperado y la diferencia mientras se cuenta. Vuelva a apagarlo para
+       seguir el resto del manual con el cierre ciego.
      - BOM-01 y Enter > F12.
        Debería ver: "No hay existencia suficiente (no se permite vender en
        negativo): BOM-01 pide 1 y hay 0." No se abre el cobro. Quite la línea.

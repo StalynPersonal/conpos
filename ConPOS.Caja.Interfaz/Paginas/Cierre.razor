@@ -7,6 +7,7 @@
 @inject NavigationManager Navegacion
 @inject IActualizacionesCaja Actualizaciones
 @inject IDialogService Dialogos
+@inject IParametrosLocales Parametros
 
 <PageTitle>Cierre de turno · ConPOS</PageTitle>
 
@@ -24,10 +25,19 @@ else
         Apertura: @t.AbiertoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · Cajero: @t.NombreUsuario · @c.CantidadVentas venta(s) ·
         Fondo inicial RD$ @c.FondoInicial.ToString("N2")
     </MudText>
-    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-        Cuente el efectivo y anote lo recibido por tarjeta, transferencia y cheque. El sistema no muestra lo esperado: el cuadre lo hace
-        una persona autorizada en el servidor. Al cerrar se imprime un comprobante de conteo preliminar.
-    </MudAlert>
+    @if (_mostrarEsperado)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+            Cuente el efectivo y anote lo recibido por tarjeta, transferencia y cheque. Al cerrar se imprime un comprobante de conteo.
+        </MudAlert>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+            Cuente el efectivo y anote lo recibido por tarjeta, transferencia y cheque. El sistema no muestra lo esperado: el cuadre lo hace
+            una persona autorizada en el servidor. Al cerrar se imprime un comprobante de conteo preliminar.
+        </MudAlert>
+    }
 
     @if (!Venta.EstaVacia)
     {
@@ -91,6 +101,17 @@ else
                         <tr><td>Transferencia</td><td style="text-align:right">@_transferencia.ToString("N2")</td></tr>
                         <tr><td>Cheque</td><td style="text-align:right">@_cheque.ToString("N2")</td></tr>
                         <tr><td><b>Total contado</b></td><td style="text-align:right"><b>@TotalContado.ToString("N2")</b></td></tr>
+                        @if (_mostrarEsperado)
+                        {
+                            <tr><td colspan="2"><hr style="margin:4px 0" /></td></tr>
+                            <tr><td>Efectivo esperado</td><td style="text-align:right">@c.EfectivoEsperado.ToString("N2")</td></tr>
+                            <tr>
+                                <td>Diferencia</td>
+                                <td style="text-align:right; @(EfectivoContado - c.EfectivoEsperado != 0 ? "color:#B91C1C" : "")">
+                                    @((EfectivoContado - c.EfectivoEsperado).ToString("N2"))
+                                </td>
+                            </tr>
+                        }
                     </tbody>
                 </MudSimpleTable>
 
@@ -113,16 +134,29 @@ else
     private readonly Dictionary<decimal, int> _conteo = Denominaciones.PesoDominicano.ToDictionary(d => d, _ => 0);
     private ResumenTurnoDto? _resumen;
     private decimal _contadoSinDetalle, _tarjeta, _transferencia, _cheque;
-    private bool _porDenominacion = true, _cerrando;
+    private bool _porDenominacion = true, _cerrando, _mostrarEsperado;
     private string? _error;
 
     private decimal EfectivoContado => _porDenominacion ? _conteo.Sum(c => c.Key * c.Value) : _contadoSinDetalle;
     private decimal TotalContado => EfectivoContado + _tarjeta + _transferencia + _cheque;
 
-    protected override async Task OnInitializedAsync() => _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+    protected override async Task OnInitializedAsync()
+    {
+        _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+        _mostrarEsperado = (await Parametros.ObtenerAsync(CancellationToken.None)).MostrarEsperadoCierre;
+    }
 
     private async Task CerrarAsync()
     {
+        var confirma = await Dialogos.ShowMessageBoxAsync(
+            "Cerrar turno",
+            "¿Está seguro? Se cerrará el turno y se imprimirá el conteo. No podrá seguir vendiendo hasta abrir uno nuevo.",
+            yesText: "Sí, cerrar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
         _cerrando = true;
         _error = null;
         var conteo = _porDenominacion

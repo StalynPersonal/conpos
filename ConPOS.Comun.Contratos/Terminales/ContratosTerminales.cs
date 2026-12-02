@@ -31,7 +31,7 @@ public sealed record ConfiguracionTerminalResponse(
     ParametrosCajaResponse? Parametros = null);
 
 /// <summary>Parámetros de operación que fija el servidor para todas las cajas (panel > Configuración).</summary>
-public sealed record ParametrosCajaResponse(decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true);
+public sealed record ParametrosCajaResponse(decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true, bool MostrarEsperadoCierre = false);
 
 public sealed record EmpresaResponse(
     string Nombre,
