@@ -104,10 +104,16 @@
                             Sincronice con el servidor para recibir más.
                         </MudAlert>
                     }
+                    @if (_tipo == TipoComprobanteFiscal.RegimenesEspeciales)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            El régimen especial (E44) es exento: la venta se cobra sin ITBIS (el total baja a la base). Úselo solo con compradores de régimen especial.
+                        </MudAlert>
+                    }
                     @if (_registrado is null)
                     {
                         <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined"
-                                      HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
+                                      HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31, E44 y E45")" />
                         <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
                         <MudCheckBox T="bool" @bind-Value="_registrar" Label="Registrar como cliente nuevo" Color="Color.Primary" Dense="true" />
                         @if (_registrar)
@@ -146,6 +152,7 @@
     [
         (TipoComprobanteFiscal.Consumo, "E32 · Consumo"),
         (TipoComprobanteFiscal.CreditoFiscal, "E31 · Crédito fiscal"),
+        (TipoComprobanteFiscal.RegimenesEspeciales, "E44 · Regímenes especiales"),
         (TipoComprobanteFiscal.Gubernamental, "E45 · Gubernamental"),
     ];
 

@@ -41,6 +41,21 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
     {
         get
         {
+            // Régimen especial (E44): la venta es exenta; cada línea se cobra por su base (ITBIS quitado),
+            // igual que en Venta. Así el total en pantalla coincide con el que se registra.
+            if (TipoComprobante == TipoComprobanteFiscal.RegimenesEspeciales)
+            {
+                decimal Base(decimal conItbis, TasaItbis tasa) => Itbis.Desglosar(conItbis, tasa).BaseImponible;
+                var subtotal = _lineas.Sum(l => Base(l.Total, l.Producto.TasaItbis));
+                return new TotalesVenta(
+                    subtotal,
+                    _lineas.Sum(l => Base(l.Importe, l.Producto.TasaItbis) - Base(l.Total, l.Producto.TasaItbis)),
+                    0m,
+                    subtotal,
+                    _lineas.Sum(l => l.Cantidad),
+                    _lineas.Sum(l => Base(l.Descuento - l.DescuentoManual, l.Producto.TasaItbis)));
+            }
+
             var desglose = Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.Producto.TasaItbis)));
             return new TotalesVenta(
                 desglose.Sum(d => d.BaseImponible),

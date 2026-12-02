@@ -74,6 +74,34 @@ public sealed class ComprobantesFiscalesTests
         Assert.Contains($"<CodigoSeguridadeCF>{emitido.CodigoSeguridad}</CodigoSeguridadeCF>", emitido.XmlResumen);
     }
 
+    [Fact]
+    public void El_regimen_especial_e44_es_exento_y_cumple_su_xsd()
+    {
+        var invariante = System.Globalization.CultureInfo.InvariantCulture;
+        using var certificado = CertificadoPrueba();
+        // Producto a 118.00 con ITBIS incluido (18%) = 100.00 de base. Al ser E44 (exento) se cobra la base.
+        var venta = Venta(TipoComprobanteFiscal.RegimenesEspeciales, new ClienteVenta("Zona Franca Las Américas", "131-92205-8"), 3,
+            Linea("CLV-3", 6, 118m, TasaItbis.General),
+            Linea("MAN-01", 1, 250m, TasaItbis.Exento));
+
+        // Se cobra la base (sin ITBIS): 6 x 100 + 250 = 850.00, sin ITBIS.
+        Assert.Equal(850m, venta.Total);
+        Assert.Equal(0m, venta.Itbis);
+        Assert.Equal(850m, venta.Subtotal);
+        Assert.All(venta.Lineas, l => Assert.Equal(TasaItbis.Exento, l.TasaItbis));
+
+        var emitido = EmisionComprobante.Emitir(venta, Emisor, certificado, Ahora);
+
+        Assert.Empty(ValidadorEsquemas.Validar(emitido.Xml, ValidadorEsquemas.EsquemaEcf((int)TipoComprobanteFiscal.RegimenesEspeciales)));
+        var encabezado = XElement.Parse(emitido.Xml).Element("Encabezado")!;
+        Assert.Null(encabezado.Element("IdDoc")!.Element("IndicadorMontoGravado"));   // exento: no hay monto gravado
+        var totales = encabezado.Element("Totales")!;
+        Assert.Null(totales.Element("MontoGravadoTotal"));
+        Assert.Null(totales.Element("TotalITBIS"));
+        Assert.Equal("850.00", totales.Element("MontoExento")!.Value);
+        Assert.Equal("850.00", totales.Element("MontoTotal")!.Value);
+    }
+
     [Theory]
     [InlineData(TipoComprobanteFiscal.CreditoFiscal)]
     [InlineData(TipoComprobanteFiscal.Gubernamental)]

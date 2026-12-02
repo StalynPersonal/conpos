@@ -206,10 +206,13 @@ public sealed class Venta : BaseEntity, INoAuditable
 
         venta.EstablecerCliente(cliente, tipoComprobante);
 
+        // El régimen especial (E44) es exento: no lleva ITBIS. Cada línea se cobra por su base (se le
+        // quita el ITBIS, que los precios de ConPOS incluyen) y se reporta exenta.
+        var exento = venta.TipoComprobante == TipoComprobanteFiscal.RegimenesEspeciales;
         var orden = 1;
         foreach (var datos in lineas)
         {
-            venta._lineas.Add(new LineaVenta(venta.Id, orden++, datos));
+            venta._lineas.Add(new LineaVenta(venta.Id, orden++, datos, exento));
         }
 
         venta.Descuento = venta._lineas.Sum(l => l.Descuento);
@@ -265,15 +268,16 @@ public sealed class Venta : BaseEntity, INoAuditable
 
     private void EstablecerCliente(ClienteVenta cliente, TipoComprobanteFiscal tipo)
     {
-        if (tipo is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.CreditoFiscal or TipoComprobanteFiscal.Gubernamental))
+        if (tipo is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.CreditoFiscal
+            or TipoComprobanteFiscal.RegimenesEspeciales or TipoComprobanteFiscal.Gubernamental))
         {
-            throw new DominioException("En la caja solo se emiten comprobantes de consumo (E32), crédito fiscal (E31) o gubernamental (E45).");
+            throw new DominioException("En la caja solo se emiten comprobantes de consumo (E32), crédito fiscal (E31), regímenes especiales (E44) o gubernamental (E45).");
         }
 
         var documento = NormalizarDocumento(cliente.Documento);
         if (tipo != TipoComprobanteFiscal.Consumo && documento is null)
         {
-            throw new DominioException("El comprobante de crédito fiscal o gubernamental requiere el RNC o la cédula del cliente.");
+            throw new DominioException("El comprobante de crédito fiscal, regímenes especiales o gubernamental requiere el RNC o la cédula del cliente.");
         }
 
         ClienteNombre = string.IsNullOrWhiteSpace(cliente.Nombre)
@@ -331,7 +335,7 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
 {
     private LineaVenta() { }
 
-    internal LineaVenta(Guid ventaId, int orden, DatosLineaVenta datos) : base(datos.Id)
+    internal LineaVenta(Guid ventaId, int orden, DatosLineaVenta datos, bool exento = false) : base(datos.Id)
     {
         if (datos.Cantidad <= 0 || datos.CantidadBase <= 0)
         {
@@ -362,18 +366,43 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
         Unidad = Guardia.Texto(datos.Unidad, "La unidad", 10);
         Cantidad = datos.Cantidad;
         CantidadBase = datos.CantidadBase;
-        PrecioUnitario = datos.PrecioUnitario;
-        Importe = datos.Importe;
         DescuentoPorcentaje = datos.DescuentoPorcentaje;
-        DescuentoPromocion = datos.DescuentoPromocion;
         PromocionId = datos.DescuentoPromocion > 0 ? datos.PromocionId : null;
         PromocionNombre = datos.DescuentoPromocion > 0 ? Guardia.TextoOpcional(datos.PromocionNombre, "La promoción", 60) : null;
-        DescuentoManual = Montos.Redondear((datos.Importe - datos.DescuentoPromocion) * datos.DescuentoPorcentaje / 100m);
-        DescuentoFactura = Math.Min(datos.DescuentoFactura, datos.Importe - datos.DescuentoPromocion - DescuentoManual);
-        Descuento = DescuentoPromocion + DescuentoManual + DescuentoFactura;
-        Total = Importe - Descuento;
-        TasaItbis = datos.TasaItbis;
-        (BaseImponible, Itbis) = Catalogo.Itbis.Desglosar(Total, datos.TasaItbis);
+
+        // Montos con ITBIS (los precios de ConPOS lo incluyen, ADR 0006).
+        var descuentoManualBruto = Montos.Redondear((datos.Importe - datos.DescuentoPromocion) * datos.DescuentoPorcentaje / 100m);
+        var descuentoFacturaBruto = Math.Min(datos.DescuentoFactura, datos.Importe - datos.DescuentoPromocion - descuentoManualBruto);
+        var totalBruto = datos.Importe - (datos.DescuentoPromocion + descuentoManualBruto + descuentoFacturaBruto);
+
+        if (exento)
+        {
+            // Régimen especial (E44): se cobra la base (ITBIS quitado) y la línea se reporta exenta.
+            decimal Base(decimal conItbis) => Catalogo.Itbis.Desglosar(conItbis, datos.TasaItbis).BaseImponible;
+            PrecioUnitario = Base(datos.PrecioUnitario);
+            Importe = Base(datos.Importe);
+            DescuentoPromocion = Base(datos.DescuentoPromocion);
+            DescuentoFactura = Base(descuentoFacturaBruto);
+            Total = Base(totalBruto);
+            Descuento = Importe - Total;
+            DescuentoManual = Math.Max(0, Descuento - DescuentoPromocion - DescuentoFactura);
+            TasaItbis = TasaItbis.Exento;
+            BaseImponible = Total;
+            Itbis = 0m;
+        }
+        else
+        {
+            PrecioUnitario = datos.PrecioUnitario;
+            Importe = datos.Importe;
+            DescuentoPromocion = datos.DescuentoPromocion;
+            DescuentoManual = descuentoManualBruto;
+            DescuentoFactura = descuentoFacturaBruto;
+            Descuento = DescuentoPromocion + DescuentoManual + DescuentoFactura;
+            Total = totalBruto;
+            TasaItbis = datos.TasaItbis;
+            (BaseImponible, Itbis) = Catalogo.Itbis.Desglosar(Total, datos.TasaItbis);
+        }
+
         Etiqueta = Guardia.TextoOpcional(datos.Etiqueta, "La etiqueta", 50);
         AutorizadoPor = datos.AutorizadoPor;
         ListaPrecioId = datos.ListaPrecioId;

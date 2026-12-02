@@ -1522,6 +1522,69 @@ con fondo 500.00.
      - Quite la línea con su papelera (esta venta NO se hace) y cierre el
        turno con F10 (efectivo 0.00).
 
+16.20 Venta E44 - Régimen especial (exento, en la caja)
+     El E44 (Regímenes especiales) es un comprobante EXENTO por norma de la
+     DGII: la venta NO lleva ITBIS. Como los precios de ConPOS lo incluyen, al
+     elegir E44 el total baja a la base (se le quita el ITBIS). Se usa con
+     compradores de régimen especial (p. ej. zonas francas).
+     a) Panel > Secuencias e-NCF > "Rangos autorizados" > "Registrar rango
+        autorizado": E44 Regímenes especiales, desde 1, hasta 1000, vence
+        31/12/2027 > "Registrar rango".
+     b) Panel > Secuencias e-NCF > "Parámetros de asignación": habilite E44
+        para la Caja 1 (cantidad 50, umbral 10) y guarde. Así la caja recibe
+        un bloque al sincronizar.
+     c) En la caja, abra turno y sincronice.
+        Debería ver: en Estado, E44 con sus e-NCF disponibles.
+     d) Agregue 1 CEM-425 (precio 610.00 con ITBIS incluido). Fíjese en el
+        total con ITBIS.
+     e) F3 > elija un cliente con RNC (p. ej. Constructora del Este) y, en el
+        comprobante, marque "E44 · Regímenes especiales". Sale un aviso de que
+        la venta es exenta. Aceptar.
+        Debería ver: el total BAJA a la base (610.00 / 1.18 = 516.95), el ITBIS
+        queda en 0.00 y el detalle muestra la línea exenta. (El mismo número
+        en pantalla que el que se cobra: no hay descuadre.)
+     f) F12 > Efectivo por el total exento. Cobre.
+        Debería ver: la factura con e-NCF E44 (E440000000001). En el e-CF el
+        monto va como exento (sin ITBIS). El comprobante lo firma la caja,
+        igual que E31/E32/E45.
+
+16.21 Compra con E41 - Suplidor informal (panel)
+     El E41 (Comprobante de compras) lo emite la EMPRESA cuando le compra a un
+     suplidor informal (persona sin comprobantes). Lo firma el servidor.
+     a) Panel > Secuencias e-NCF > "Registrar rango autorizado": E41
+        Comprobante de compras, desde 1, hasta 1000, vence 31/12/2027.
+     b) Panel > Suplidores > cree o edite un suplidor marcado "Informal" con su
+        cédula o RNC (sin cédula/RNC no se le puede emitir E41).
+     c) Panel > Compras > "Recibir mercancía": elija ese suplidor informal,
+        agregue líneas (producto, cantidad, costo sin ITBIS). En "Comprobante"
+        quedará "Emitir E41 (suplidor informal)". Indique el ISR a retener si
+        aplica > "Registrar recepción".
+        Debería ver, con el certificado del servidor configurado:
+          - La recepción con su e-NCF E41 en la cola fiscal (Facturación
+            electrónica > Comprobantes).
+          - El inventario sube y se recalcula el costo promedio.
+          - Al informal se le retiene el ITBIS completo y el ISR indicado.
+        Sin certificado, debería ver el aviso de configurar el certificado del
+        servidor y no se emite: es lo esperado en este equipo.
+
+16.22 Gasto menor con E43 (panel)
+     El E43 (Gastos menores) lo emite la EMPRESA para respaldar un gasto menor
+     sin comprobante del proveedor. No lleva ITBIS. Lo firma el servidor.
+     a) Panel > Secuencias e-NCF > "Registrar rango autorizado": E43 Gastos
+        menores, desde 1, hasta 1000, vence 31/12/2027.
+     b) Panel > Finanzas > pestaña Gastos > "Registrar gasto": categoría (p. ej.
+        Transporte), descripción "Combustible del mandado", en "Comprobante"
+        elija "Emitir E43 (gasto menor, sin ITBIS)", subtotal 1,200.00, forma
+        de pago Efectivo > Guardar.
+        Debería ver, con el certificado del servidor configurado:
+          - El gasto con su e-NCF E43, por 1,200.00 sin ITBIS.
+          - En Facturación electrónica > Comprobantes, el E43 pendiente de
+            envío.
+        Sin certificado, debería ver el aviso de configurar el certificado del
+        servidor: es lo esperado en este equipo.
+     (La nota de débito E33, que también emite la empresa, está en el
+      paso 16.12.)
+
 --------------------------------------------------------------------------------
  17. RESPALDOS
 --------------------------------------------------------------------------------
