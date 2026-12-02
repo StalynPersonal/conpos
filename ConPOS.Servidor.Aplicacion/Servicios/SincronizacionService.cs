@@ -484,7 +484,7 @@ public sealed class SincronizacionService(
             ?? throw new DominioException("El cliente del abono no existe en el servidor.");
 
         var abono = Abono.Registrar(a.Id, terminal.Id, terminal.Numero, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre,
-            a.Monto, a.Metodo, a.Referencia, a.Usuario, a.Aplicaciones);
+            a.Monto, a.Metodo, a.Referencia, a.Usuario, a.Aplicaciones, a.CodigoCaja);
 
         var pendientes = await cuentas.ListarPendientesAsync(cliente.Id, cancellationToken);
         var reales = new Dictionary<Guid, decimal>();

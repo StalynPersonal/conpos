@@ -255,7 +255,7 @@ public sealed class CobrosService(
         {
             abono = await pos.GuardarAbonoAsync(numero => Abono.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), cliente.Id, cliente.Nombre,
-                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones), cancellationToken);
+                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones, configuracion.CodigoCaja), cancellationToken);
         }
         catch (DominioException ex)
         {

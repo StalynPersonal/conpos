@@ -57,6 +57,7 @@ internal sealed class AbonoCajaConfiguracion : IEntityTypeConfiguration<Abono>
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.Referencia).HasMaxLength(60);
         builder.Property(e => e.Usuario).HasMaxLength(50);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.HasIndex(e => e.Numero).IsUnique();
         builder.HasIndex(e => e.TurnoId);
         builder.HasIndex(e => e.ClienteId);

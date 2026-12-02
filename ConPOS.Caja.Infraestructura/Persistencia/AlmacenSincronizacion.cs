@@ -314,7 +314,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
-        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList());
+        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja);
 
     private static CotizacionSync Mapear(Cotizacion c) => new(
         c.Id, c.Numero, c.Fecha, c.VenceEn.DayNumber - HoraDominicana.Fecha(c.Fecha).DayNumber, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento,

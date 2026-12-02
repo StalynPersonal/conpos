@@ -865,6 +865,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Fecha")
                         .HasColumnType("INTEGER");
 

@@ -40,7 +40,7 @@ public sealed class VentasYTurnosTests
         Assert.Equal(713.90m, venta.Itbis);
         Assert.Equal(venta.Total, venta.Subtotal + venta.Itbis);
         Assert.Equal(130m, venta.Cambio);
-        Assert.Equal("C2-000045", venta.NumeroTexto);   // sin prefijo de sucursal: formato anterior
+        Assert.Equal("FAC-C2-000045", venta.NumeroTexto);   // sin prefijo de sucursal: formato anterior
         Assert.Equal([1, 2], venta.Lineas.Select(l => l.Orden));
     }
 
@@ -52,7 +52,7 @@ public sealed class VentasYTurnosTests
             codigoCaja: "0203");
 
         Assert.Equal("0203", venta.CodigoCaja);
-        Assert.Equal("0203-000045", venta.NumeroTexto);
+        Assert.Equal("FAC-0203-000045", venta.NumeroTexto);
     }
 
     [Fact]

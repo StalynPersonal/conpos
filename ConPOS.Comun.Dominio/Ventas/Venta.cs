@@ -147,7 +147,7 @@ public sealed class Venta : BaseEntity, INoAuditable
     public IReadOnlyCollection<LineaVenta> Lineas => _lineas;
     public IReadOnlyCollection<PagoVenta> Pagos => _pagos;
 
-    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"{prefijo}-{Numero:D6}" : FormatearNumero(NumeroCaja, Numero);
+    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"FAC-{prefijo}-{Numero:D6}" : FormatearNumero(NumeroCaja, Numero);
 
     public decimal CantidadArticulos => _lineas.Sum(l => l.Cantidad);
 
@@ -156,7 +156,7 @@ public sealed class Venta : BaseEntity, INoAuditable
     /// <summary>Base e ITBIS por tasa del documento (los mismos montos del e-CF).</summary>
     public IReadOnlyList<DesgloseTasa> DesgloseItbis => Catalogo.Itbis.DesglosarDocumento(_lineas.Select(l => (l.Total, l.TasaItbis)));
 
-    public static string FormatearNumero(int numeroCaja, long numero) => $"C{numeroCaja}-{numero:D6}";
+    public static string FormatearNumero(int numeroCaja, long numero) => $"FAC-C{numeroCaja}-{numero:D6}";
 
     public static Venta Registrar(
         Guid id,

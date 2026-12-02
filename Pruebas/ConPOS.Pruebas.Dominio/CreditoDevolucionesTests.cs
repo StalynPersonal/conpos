@@ -146,6 +146,10 @@ public sealed class CreditoDevolucionesTests
         var abono = Abono.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 2, Guid.CreateVersion7(), 7, Ahora,
             Guid.CreateVersion7(), "Constructora", 500m, MetodoPago.Transferencia, "TRF-9", "cajero", [new DatosAplicacion(Guid.CreateVersion7(), 300m)]);
         Assert.Equal(("RI-C2-000007", 200m), (abono.NumeroTexto, abono.SinAplicar));
+
+        var conPrefijo = Abono.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 2, Guid.CreateVersion7(), 7, Ahora,
+            Guid.CreateVersion7(), "Constructora", 500m, MetodoPago.Efectivo, null, "cajero", [], codigoCaja: "0203");
+        Assert.Equal("RI-0203-000007", conPrefijo.NumeroTexto);
     }
 
     [Fact]

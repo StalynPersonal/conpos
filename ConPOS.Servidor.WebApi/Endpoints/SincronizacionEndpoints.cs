@@ -154,7 +154,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.Abono is { } a
             ? new AbonoEntranteDto(a.Id, a.TurnoId, a.Numero, a.Fecha.ToUniversalTime(), a.ClienteId, a.ClienteNombre, a.Monto, (MetodoPago)a.Metodo,
-                a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList())
+                a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja)
             : null,
         o.Cotizacion is { } c
             ? new CotizacionEntranteDto(c.Id, c.Numero, c.Fecha.ToUniversalTime(), c.VigenciaDias, c.Usuario, c.ClienteId,

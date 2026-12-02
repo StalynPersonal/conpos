@@ -69,6 +69,7 @@ internal sealed class AbonoConfiguracion : IEntityTypeConfiguration<Abono>
         builder.Property(e => e.Metodo).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Referencia).HasMaxLength(60);
         builder.Property(e => e.Usuario).HasMaxLength(50).IsRequired();
+        builder.Property(e => e.CodigoCaja).HasMaxLength(4);
         builder.Property(e => e.Monto).HasPrecision(18, 2);
         builder.Property(e => e.SinAplicar).HasPrecision(18, 2);
         builder.HasIndex(e => new { e.TerminalId, e.Numero }).IsUnique();

@@ -119,7 +119,7 @@ public sealed record MovimientoCajaSync(
 /// <summary>Abono a cuentas por cobrar. Las aplicaciones son la propuesta de la caja; el servidor aplica con los saldos reales.</summary>
 public sealed record AbonoSync(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, int Metodo,
-    string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones);
+    string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones, string? CodigoCaja = null);
 
 public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
 

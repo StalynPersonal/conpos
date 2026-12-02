@@ -135,7 +135,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
         var venta = await CobrarAsync(new DatosPago(MetodoPago.Tarjeta, 300m, "APR-77"), new DatosPago(MetodoPago.Efectivo, 400m, null));
 
-        Assert.Equal("C2-000001", venta.Numero);
+        Assert.Equal("FAC-C2-000001", venta.Numero);
         Assert.Equal(95m, venta.Cambio);
         Assert.True(venta.Impresion.Exitoso, venta.Impresion.Mensaje);
         Assert.True(Venta.EstaVacia);
@@ -166,7 +166,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         Assert.Equal(Termica, impresora);
         Assert.True(gaveta);
         var texto = ticket.ComoTexto();
-        Assert.Contains("C2-000001", texto);
+        Assert.Contains("FAC-C2-000001", texto);
         Assert.Contains("FACTURA DE CONSUMO (E32)", texto);
         Assert.Contains("E320000000001", texto);
         Assert.Contains("Tarjeta (APR-77)", texto);
@@ -187,7 +187,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
             numeros.Add((await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null))).Numero);
         }
 
-        Assert.Equal(["C2-000001", "C2-000002", "C2-000003"], numeros);
+        Assert.Equal(["FAC-C2-000001", "FAC-C2-000002", "FAC-C2-000003"], numeros);
         await using var db = await DbAsync();
         Assert.Equal([1L, 2L, 3L, 4L], await db.OperacionesPendientes.OrderBy(o => o.Secuencia).Select(o => o.Secuencia).ToListAsync());
         Assert.Equal(4, await _caja.Obtener<IPosLocal>().ContarOperacionesPendientesAsync(CancellationToken.None));
@@ -354,7 +354,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
         // Con E32 sí se cobra, y el número de venta sigue siendo el 1 (nada se consumió).
         Assert.True(Venta.EstablecerCliente(null, null, TipoComprobanteFiscal.Consumo).Exitoso);
-        Assert.Equal("C2-000001", (await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null))).Numero);
+        Assert.Equal("FAC-C2-000001", (await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null))).Numero);
     }
 
     [Fact]
@@ -626,7 +626,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var pagina = Assert.IsType<PaginaVenta>(Assert.Single(_paginas.Impresas).Contenido);
         Assert.True(pagina.Venta.EsCopia);
         Assert.Equal(TasaItbis.Exento, Assert.Single(pagina.Venta.ItbisPorTasa).Tasa);
-        Assert.Equal(Path.Combine(_carpetaPdf, "Venta C2-000001.pdf"), pdf.ArchivoPdf);
+        Assert.Equal(Path.Combine(_carpetaPdf, "Venta FAC-C2-000001.pdf"), pdf.ArchivoPdf);
         Assert.Equal(pdf.ArchivoPdf, Assert.Single(_paginas.Pdfs));
 
         await using var db = await DbAsync();

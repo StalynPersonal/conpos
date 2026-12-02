@@ -135,11 +135,14 @@ public sealed class Abono : BaseEntity, INoAuditable
 
     public IReadOnlyCollection<AplicacionAbono> Aplicaciones => _aplicaciones;
 
-    public string NumeroTexto => $"RI-C{NumeroCaja}-{Numero:D6}";
+    /// <summary>Prefijo "{códigoSucursal}{nºcaja}" del número (ej. 0101); vacío en recibos anteriores.</summary>
+    public string? CodigoCaja { get; private set; }
+
+    public string NumeroTexto => CodigoCaja is { Length: > 0 } prefijo ? $"RI-{prefijo}-{Numero:D6}" : $"RI-C{NumeroCaja}-{Numero:D6}";
 
     public static Abono Registrar(
         Guid id, Guid terminalId, int numeroCaja, Guid turnoId, long numero, DateTimeOffset fecha, Guid clienteId, string clienteNombre,
-        decimal monto, MetodoPago metodo, string? referencia, string usuario, IReadOnlyCollection<DatosAplicacion> aplicaciones)
+        decimal monto, MetodoPago metodo, string? referencia, string usuario, IReadOnlyCollection<DatosAplicacion> aplicaciones, string? codigoCaja = null)
     {
         if (monto <= 0)
         {
@@ -160,6 +163,7 @@ public sealed class Abono : BaseEntity, INoAuditable
         {
             TerminalId = Guardia.Id(terminalId, "La caja"),
             NumeroCaja = numeroCaja,
+            CodigoCaja = Guardia.TextoOpcional(codigoCaja, "El código de caja", 4),
             TurnoId = Guardia.Id(turnoId, "El turno"),
             Numero = numero,
             Fecha = fecha,

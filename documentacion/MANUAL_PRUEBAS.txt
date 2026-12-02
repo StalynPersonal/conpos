@@ -203,8 +203,9 @@ Debería ver:
       Sucursal principal:
         Nombre de la sucursal ..... Principal
         (La sucursal principal queda con código 01. El código encabeza el
-         número de factura: 0101-000001. Se cambia en panel > Configuración >
-         Sucursales, y una sucursal nueva lleva su propio código, ej. 02.)
+         número de factura: FAC-0101-000001. Se cambia en panel >
+         Configuración > Sucursales, y una sucursal nueva lleva su propio
+         código, ej. 02.)
       Administrador:
         Nombre completo ........... Administrador Demo
         Usuario ................... admin
@@ -717,9 +718,9 @@ Cómo se agrega un producto a la venta:
        "+ Efectivo" (se propone el total) y ponga Recibido 1,500.00.
      Debería ver:
        Total 1,197.50 (2 x 450 + 3.5 x 85) y cambio 302.50.
-       La venta queda como 0101-000001 (código de sucursal 01 + caja 1 +
-       consecutivo) con un e-NCF E32 (E320000000001). El número interno y el
-       e-NCF fiscal son distintos.
+       La venta queda como FAC-0101-000001 (FAC + código de sucursal 01 +
+       caja 1 + consecutivo) con un e-NCF E32 (E320000000001). El número
+       interno y el e-NCF fiscal son distintos.
 
 10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
      - F3 > busque "Constructora" > clic en el resultado > Aceptar. Debe
@@ -759,7 +760,8 @@ Cómo se agrega un producto a la venta:
      Debería ver: cambio 100.00. En el menú Cotizaciones aparece "Facturada".
 
 10.8 DEVOLUCIÓN (nota de crédito E34)
-     - Menú Devoluciones > busque 0101-000001 (la venta 1).
+     - Menú Devoluciones > busque FAC-0101-000001 (la venta 1). También
+       sirve el número solo (1) o 0101-000001.
      - Devuelva 1 martillo (MAR-16). Motivo "Mango defectuoso".
        Reembolso: Efectivo. PIN de supervisor: 1234.
      Debería ver: la devolución por 450.00, con número DEV-0101-000001 (mismo
@@ -770,7 +772,8 @@ Cómo se agrega un producto a la venta:
      - Menú Cobros > busque "Constructora".
      Debería ver: la factura de la venta 3 con saldo 7,000.00.
      - Monto del abono 3,000.00 > Efectivo > Registrar abono.
-     Debería ver: recibo de ingreso (no es comprobante fiscal) y saldo 4,000.00.
+     Debería ver: recibo de ingreso RI-0101-000001 (no es comprobante fiscal,
+     lleva el mismo prefijo de sucursal+caja) y saldo 4,000.00.
 
 10.10 MOVIMIENTOS DE EFECTIVO
      F7 (o menú Movimientos de efectivo):
