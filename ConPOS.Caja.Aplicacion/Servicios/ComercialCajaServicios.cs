@@ -558,11 +558,22 @@ public sealed class DevolucionService(
             }
         }
 
-        // Toda devolución necesita PIN de supervisor (queda auditado).
-        var autorizado = await autorizacion.AutorizarAsync(pinSupervisor, "Devolucion", $"{encontrada.Numero}: {motivo}", cancellationToken);
-        if (!autorizado.Exitoso)
+        // Quien tiene el permiso de devoluciones (o es supervisor) la registra directo; si no, necesita el PIN
+        // de un supervisor, que la autoriza y queda auditado.
+        string autorizadoPor;
+        if (sesion.TienePermiso(Permisos.Devoluciones) || sesion.TienePermiso(Permisos.Autorizar))
         {
-            return Resultado<DevolucionRegistradaDto>.Falla(autorizado.Error!);
+            autorizadoPor = usuario.NombreUsuario;
+        }
+        else
+        {
+            var autorizado = await autorizacion.AutorizarAsync(pinSupervisor, "Devolucion", $"{encontrada.Numero}: {motivo}", cancellationToken);
+            if (!autorizado.Exitoso)
+            {
+                return Resultado<DevolucionRegistradaDto>.Falla(autorizado.Error!);
+            }
+
+            autorizadoPor = autorizado.Valor!;
         }
 
         // Se vuelve a leer la venta (y lo ya devuelto) justo antes de registrar.
@@ -580,7 +591,7 @@ public sealed class DevolucionService(
         {
             devolucion = await pos.GuardarDevolucionAsync(numero => Devolucion.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
-                autorizado.Valor!, motivo, datos.Venta, datos.Devuelto, lineas, forma, configuracion.CodigoCaja), cancellationToken);
+                autorizadoPor, motivo, datos.Venta, datos.Devuelto, lineas, forma, configuracion.CodigoCaja), cancellationToken);
         }
         catch (DominioException ex)
         {

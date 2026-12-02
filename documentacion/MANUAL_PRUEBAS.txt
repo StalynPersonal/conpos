@@ -793,10 +793,15 @@ Cómo se agrega un producto a la venta:
      - Devuelva 1 martillo (MAR-16). En "Motivo" elija uno del desplegable
        (ej. "Producto defectuoso"); los motivos se administran en el panel
        (Catálogos > Motivos de devolución, paso 4.5).
-       Reembolso: Efectivo. PIN de supervisor: 1234.
+       Reembolso: Efectivo. Como cajero1 es rol Cajero (no tiene el permiso
+       "Hacer devoluciones"), pide el PIN de un supervisor: escriba 1234. Si
+       el rol del usuario tuviera el permiso "Hacer devoluciones" (como el
+       Supervisor), la caja NO pide PIN y no muestra ese campo.
      Debería ver: la devolución por 450.00, con número DEV-0101-000001 (mismo
      prefijo de sucursal+caja) y su e-NCF E34 (E340000000001), que referencia
-     el e-NCF de la venta 1. No deja devolver más de lo vendido.
+     el e-NCF de la venta 1. No deja devolver más de lo vendido. La nota de
+     crédito impresa (carta o PDF) lleva el código QR de la DGII, igual que la
+     factura.
 
 10.9 ABONO A CRÉDITO
      - Menú Cobros > busque "Constructora".

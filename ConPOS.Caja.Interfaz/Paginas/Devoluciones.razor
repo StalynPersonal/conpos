@@ -1,7 +1,9 @@
 @page "/devoluciones"
 @using ConPOS.Comun.Dominio.Ventas
+@using ConPOS.Comun.Dominio.Seguridad
 @inject IDevolucionService Servicio
 @inject ICatalogoLocal Catalogo
+@inject ISesionCaja Sesion
 @inject IParametrosLocales Parametros
 @inject ISnackbar Avisos
 
@@ -74,7 +76,10 @@
                         <MudSelectItem T="FormaReembolso" Value="FormaReembolso.RebajaCredito">Rebajar del crédito</MudSelectItem>
                     }
                 </MudSelect>
-                <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Class="mt-2" />
+                @if (_requierePin)
+                {
+                    <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Class="mt-2" />
+                }
                 <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth="true" Class="mt-4" OnClick="RegistrarAsync"
                            Disabled="_trabajando || _cantidades.Values.All(c => c <= 0) || string.IsNullOrWhiteSpace(_motivo)">
                     Registrar devolución
@@ -91,6 +96,9 @@
     private Dictionary<Guid, decimal> _cantidades = [];
     private FormaReembolso _forma = FormaReembolso.Efectivo;
     private IReadOnlyList<string> _motivos = [];
+
+    // Quien tiene el permiso de devoluciones (o es supervisor) no necesita PIN; si no, lo autoriza un supervisor.
+    private bool _requierePin => !(Sesion.TienePermiso(Permisos.Devoluciones) || Sesion.TienePermiso(Permisos.Autorizar));
 
     protected override async Task OnInitializedAsync() => _motivos = await Catalogo.ListarMotivosDevolucionAsync(CancellationToken.None);
 

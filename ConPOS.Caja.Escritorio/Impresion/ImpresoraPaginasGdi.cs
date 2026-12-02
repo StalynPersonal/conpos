@@ -119,7 +119,39 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
             _siguiente++;
         }
 
+        // Representación impresa del e-CF (ej. nota de crédito E34): el QR de consulta en la DGII, igual que
+        // la factura. El código de seguridad y la fecha de firma ya salen en el texto del documento.
+        if (documento.CodigoQr is { Length: > 0 } url)
+        {
+            var yQr = y + 8;
+            if (yQr + 110 > area.Bottom)
+            {
+                e.HasMorePages = true;
+                return;
+            }
+
+            DibujarQr(g, url, area.Left, yQr, 100f);
+        }
+
         e.HasMorePages = false;
+    }
+
+    private static void DibujarQr(Graphics g, string texto, float x, float y, float lado)
+    {
+        using var generador = new QRCoder.QRCodeGenerator();
+        using var datos = generador.CreateQrCode(texto, QRCoder.QRCodeGenerator.ECCLevel.M);
+        var matriz = datos.ModuleMatrix;
+        var modulo = lado / matriz.Count;
+        for (var fila = 0; fila < matriz.Count; fila++)
+        {
+            for (var columna = 0; columna < matriz[fila].Count; columna++)
+            {
+                if (matriz[fila][columna])
+                {
+                    g.FillRectangle(Brushes.Black, x + columna * modulo, y + fila * modulo, modulo, modulo);
+                }
+            }
+        }
     }
 
     public void Dispose()
