@@ -24,32 +24,38 @@ else if (_ventas.Count == 0)
 else
 {
     <MudPaper Elevation="1" Class="pa-2">
-        <MudSimpleTable Dense="true" Hover="true">
-            <thead>
-                <tr><th>Venta</th><th>Hora</th><th>Cliente</th><th>Comprobante</th><th>Forma de pago</th><th style="text-align:right">Total</th><th>Reimprimir</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach (var v in _ventas)
-                {
-                    <tr>
-                        <td><b>@v.Numero</b></td>
-                        <td>@v.Fecha.ToLocalTime().ToString("HH:mm")</td>
-                        <td>@v.Cliente</td>
-                        <td>@TiposComprobante.Codigo(v.TipoComprobante)</td>
-                        <td>@v.FormasPago</td>
-                        <td style="text-align:right">@v.Total.ToString("N2")</td>
-                        <td>
-                            <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.Termica77)">Térmica</MudButton>
-                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.Carta)">Carta</MudButton>
-                                <MudButton OnClick="() => ReimprimirAsync(v.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
-                            </MudButtonGroup>
-                        </td>
-                        <td><MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Email" OnClick="() => { _enviando = v; _correo = null; }">Correo</MudButton></td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
+        <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="250" Clearable="true" Class="mb-2" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Placeholder="Buscar por número, cliente, comprobante o forma de pago" />
+        <MudTable T="VentaResumenDto" Items="_ventas" Dense="true" Hover="true" RowsPerPage="10"
+                  Filter="v => Coincide(_busqueda, v.Numero, v.Cliente, TiposComprobante.Codigo(v.TipoComprobante), v.FormasPago)">
+            <HeaderContent>
+                <MudTh>Venta</MudTh><MudTh>Hora</MudTh><MudTh>Cliente</MudTh><MudTh>Comprobante</MudTh>
+                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh>Reimprimir</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Venta"><b>@context.Numero</b></MudTd>
+                <MudTd DataLabel="Hora">@context.Fecha.ToLocalTime().ToString("HH:mm")</MudTd>
+                <MudTd DataLabel="Cliente">@context.Cliente</MudTd>
+                <MudTd DataLabel="Comprobante">@TiposComprobante.Codigo(context.TipoComprobante)</MudTd>
+                <MudTd DataLabel="Forma de pago">@context.FormasPago</MudTd>
+                <MudTd DataLabel="Total" Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd DataLabel="Reimprimir">
+                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Termica77)">Térmica</MudButton>
+                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Carta)">Carta</MudButton>
+                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
+                    </MudButtonGroup>
+                </MudTd>
+                <MudTd>
+                    @{ var v = context; }
+                    <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Email" OnClick="() => { _enviando = v; _correo = null; }">Correo</MudButton>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "Todavía no hay ventas en este turno." : $"Ninguna venta coincide con \"{_busqueda.Trim()}\".")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
         <MudText Typo="Typo.body2" Class="pa-2">@_ventas.Count venta(s) · Total RD$ @_ventas.Sum(v => v.Total).ToString("N2")</MudText>
     </MudPaper>
 
@@ -67,11 +73,27 @@ else
 }
 
 @code {
+    private static readonly int[] Tamanos = [10, 25, 50, 100];
+
     private Turno? _turno;
     private IReadOnlyList<VentaResumenDto> _ventas = [];
     private VentaResumenDto? _enviando;
-    private string? _correo;
+    private string? _correo, _busqueda;
     private bool _ocupado;
+
+    /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
+    private static bool Coincide(string? busqueda, params string[] textos)
+    {
+        var texto = busqueda?.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return true;
+        }
+
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        return textos.Any(t => comparador.IndexOf(t, texto, opciones) >= 0);
+    }
 
     private async Task EnviarAsync()
     {
