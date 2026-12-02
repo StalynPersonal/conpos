@@ -69,6 +69,18 @@ public sealed class DatosBaseService(
             cambios = true;
         }
 
+        // El rol Administrador (del sistema) siempre tiene todos los permisos menos los de Soporte: si se
+        // agregó un permiso nuevo en una actualización, aquí se le concede sin que nadie tenga que editarlo.
+        if (existentes.FirstOrDefault(r => r is { EsSistema: true, Nombre: Rol.Administrador }) is { } admin)
+        {
+            var todos = Permisos.Todos.Where(p => p != Permisos.SoporteCaja).ToList();
+            if (todos.Any(p => !admin.TienePermiso(p)))
+            {
+                admin.AsignarPermisos(todos);
+                cambios = true;
+            }
+        }
+
         if (cambios)
         {
             await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);

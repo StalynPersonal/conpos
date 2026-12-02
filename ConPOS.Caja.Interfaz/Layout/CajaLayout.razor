@@ -36,7 +36,7 @@
                 @* Texto blanco sobre la barra azul (el chip "Text" se veía oscuro sobre azul y no se leía). *@
                 <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mx-2" Style="color: #FFFFFF; white-space: nowrap;">
                     <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" />
-                    <MudText Typo="Typo.body2">Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("HH:mm")</MudText>
+                    <MudText Typo="Typo.body2">Turno abierto @_turno.AbiertoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudText>
                 </MudStack>
             }
             <MudTooltip Text="@TextoSincronizacion">
