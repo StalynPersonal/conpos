@@ -29,7 +29,7 @@ public sealed class Cliente : EntidadSincronizable
     public string? Correo { get; private set; }
     public string? Direccion { get; private set; }
 
-    /// <summary>Comprobante que se propone al venderle (E31, E32 o E45).</summary>
+    /// <summary>Comprobante que se propone al venderle (E31, E32, E44 o E45).</summary>
     public TipoComprobanteFiscal TipoComprobante { get; private set; }
 
     /// <summary>Lista de precios propia del cliente (por ejemplo, mayorista). Null: la predeterminada.</summary>
@@ -55,15 +55,16 @@ public sealed class Cliente : EntidadSincronizable
         string nombre, string? documento, string? telefono, string? correo, string? direccion,
         TipoComprobanteFiscal tipoComprobante, Guid? listaPrecioId, bool activo)
     {
-        if (tipoComprobante is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.CreditoFiscal or TipoComprobanteFiscal.Gubernamental))
+        if (tipoComprobante is not (TipoComprobanteFiscal.Consumo or TipoComprobanteFiscal.CreditoFiscal
+            or TipoComprobanteFiscal.RegimenesEspeciales or TipoComprobanteFiscal.Gubernamental))
         {
-            throw new DominioException("El comprobante del cliente debe ser E31, E32 o E45.");
+            throw new DominioException("El comprobante del cliente debe ser E31, E32, E44 o E45.");
         }
 
         var normalizado = Venta.NormalizarDocumento(documento);
         if (tipoComprobante != TipoComprobanteFiscal.Consumo && normalizado is null)
         {
-            throw new DominioException("Para crédito fiscal o gubernamental el cliente necesita RNC o cédula.");
+            throw new DominioException("Para crédito fiscal, regímenes especiales o gubernamental el cliente necesita RNC o cédula.");
         }
 
         Nombre = Guardia.Texto(nombre, "El nombre del cliente", 150);

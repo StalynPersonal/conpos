@@ -1540,6 +1540,8 @@ con fondo 500.00.
      e) F3 > elija un cliente con RNC (p. ej. Constructora del Este) y, en el
         comprobante, marque "E44 · Regímenes especiales". Sale un aviso de que
         la venta es exenta. Aceptar.
+        (También puede dejar E44 como comprobante por defecto del cliente en
+        Panel > Clientes; así, al elegirlo en la caja, ya viene marcado.)
         Debería ver: el total BAJA a la base (610.00 / 1.18 = 516.95), el ITBIS
         queda en 0.00 y el detalle muestra la línea exenta. (El mismo número
         en pantalla que el que se cobra: no hay descuadre.)
