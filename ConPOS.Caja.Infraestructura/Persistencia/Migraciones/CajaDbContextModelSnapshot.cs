@@ -691,6 +691,41 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("marcas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.MotivoDevolucion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("motivos_devolucion", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Catalogo.PrecioProducto", b =>
                 {
                     b.Property<Guid>("Id")

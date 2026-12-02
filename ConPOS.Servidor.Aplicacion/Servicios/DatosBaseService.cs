@@ -9,6 +9,7 @@ public sealed class DatosBaseService(
     IUnidadRepository unidades,
     IListaPrecioRepository listas,
     ICategoriaRepository categorias,
+    IMotivoDevolucionRepository motivosDevolucion,
     IComprasRepository compras,
     IRolRepository roles,
     IUnidadDeTrabajo unidadDeTrabajo) : IDatosBaseService
@@ -37,6 +38,16 @@ public sealed class DatosBaseService(
         if ((await categorias.ListarAsync(soloActivas: false, cancellationToken)).Count == 0)
         {
             categorias.Agregar(new Categoria(Categoria.General));
+            cambios = true;
+        }
+
+        if ((await motivosDevolucion.ListarAsync(soloActivos: false, cancellationToken)).Count == 0)
+        {
+            foreach (var motivo in MotivoDevolucion.CrearIniciales())
+            {
+                motivosDevolucion.Agregar(motivo);
+            }
+
             cambios = true;
         }
 

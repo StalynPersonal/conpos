@@ -41,6 +41,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             c => new CategoriaSync(c.Id, c.Nombre, c.Activa, c.ChangeVersion, c.Eliminado));
         MapCambios<Marca, MarcaSync>(grupo, EntidadesSincronizadas.Marcas,
             m => new MarcaSync(m.Id, m.Nombre, m.Activa, m.ChangeVersion, m.Eliminado));
+        MapCambios<MotivoDevolucion, MotivoDevolucionSync>(grupo, EntidadesSincronizadas.MotivosDevolucion,
+            m => new MotivoDevolucionSync(m.Id, m.Nombre, m.Activo, m.ChangeVersion, m.Eliminado));
         MapCambios<ListaPrecio, ListaPrecioSync>(grupo, EntidadesSincronizadas.ListasPrecio,
             l => new ListaPrecioSync(l.Id, l.Nombre, l.EsPredeterminada, l.Activa, l.ChangeVersion, l.Eliminado));
         MapCambios<Producto, ProductoSync>(grupo, EntidadesSincronizadas.Productos,

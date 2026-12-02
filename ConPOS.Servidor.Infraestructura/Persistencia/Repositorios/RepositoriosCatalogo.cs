@@ -41,6 +41,17 @@ internal sealed class MarcaRepository(ConPOSDbContext db) : IMarcaRepository
     public void Agregar(Marca marca) => db.Marcas.Add(marca);
 }
 
+internal sealed class MotivoDevolucionRepository(ConPOSDbContext db) : IMotivoDevolucionRepository
+{
+    public async Task<IReadOnlyList<MotivoDevolucion>> ListarAsync(bool soloActivos, CancellationToken cancellationToken) =>
+        await db.MotivosDevolucion.Where(m => !m.Eliminado && (!soloActivos || m.Activo)).OrderBy(m => m.Nombre).ToListAsync(cancellationToken);
+
+    public Task<MotivoDevolucion?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.MotivosDevolucion.FirstOrDefaultAsync(m => m.Id == id && !m.Eliminado, cancellationToken);
+
+    public void Agregar(MotivoDevolucion motivo) => db.MotivosDevolucion.Add(motivo);
+}
+
 internal sealed class ListaPrecioRepository(ConPOSDbContext db) : IListaPrecioRepository
 {
     public async Task<IReadOnlyList<ListaPrecio>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>

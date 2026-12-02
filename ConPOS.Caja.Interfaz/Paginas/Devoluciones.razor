@@ -1,6 +1,7 @@
 @page "/devoluciones"
 @using ConPOS.Comun.Dominio.Ventas
 @inject IDevolucionService Servicio
+@inject ICatalogoLocal Catalogo
 @inject IParametrosLocales Parametros
 @inject ISnackbar Avisos
 
@@ -52,7 +53,19 @@
         </MudItem>
         <MudItem xs="12" md="4">
             <MudPaper Elevation="1" Class="pa-4">
-                <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Lines="2" />
+                @if (_motivos.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true">No hay motivos de devolución configurados. Agréguelos en el panel (Catálogos > Motivos de devolución) y sincronice.</MudAlert>
+                }
+                else
+                {
+                    <MudSelect T="string" @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined">
+                        @foreach (var motivo in _motivos)
+                        {
+                            <MudSelectItem T="string" Value="@motivo">@motivo</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
                 <MudSelect T="FormaReembolso" @bind-Value="_forma" Label="Reembolso" Variant="Variant.Outlined" Class="mt-2">
                     <MudSelectItem T="FormaReembolso" Value="FormaReembolso.Efectivo">Efectivo (sale de la caja)</MudSelectItem>
                     <MudSelectItem T="FormaReembolso" Value="FormaReembolso.MismoMedio">Mismo medio de pago (tarjeta/transferencia)</MudSelectItem>
@@ -63,7 +76,7 @@
                 </MudSelect>
                 <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Class="mt-2" />
                 <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth="true" Class="mt-4" OnClick="RegistrarAsync"
-                           Disabled="_trabajando || _cantidades.Values.All(c => c <= 0)">
+                           Disabled="_trabajando || _cantidades.Values.All(c => c <= 0) || string.IsNullOrWhiteSpace(_motivo)">
                     Registrar devolución
                 </MudButton>
             </MudPaper>
@@ -77,6 +90,9 @@
     private VentaParaDevolverDto? _venta;
     private Dictionary<Guid, decimal> _cantidades = [];
     private FormaReembolso _forma = FormaReembolso.Efectivo;
+    private IReadOnlyList<string> _motivos = [];
+
+    protected override async Task OnInitializedAsync() => _motivos = await Catalogo.ListarMotivosDevolucionAsync(CancellationToken.None);
 
     private async Task AlTeclearAsync(KeyboardEventArgs e)
     {

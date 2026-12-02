@@ -424,6 +424,20 @@ se hacen en una ventana (modal).
     - Lápiz de ROLLO: la ventana tiene Código, Nombre y "Se vende en
       fracciones". Cancelar sin cambiar nada.
 
+4.5 Pestaña Motivos de devolución
+    Son los motivos que el cajero elige al registrar una devolución (paso
+    10.8). El sistema ya trae varios ("Producto defectuoso", "Producto
+    equivocado", "Mercancía en mal estado", "El cliente desistió", "Error en
+    la factura").
+    - "Nuevo motivo" > nombre "Garantía del fabricante" > Crear.
+      Debería ver: el motivo en la lista, con el interruptor verde "Activo".
+    - "Nuevo motivo" con el nombre "GARANTÍA del fabricante" > Crear.
+      Debería ver en la ventana: "Ya existe el motivo de devolución ...".
+      Cancelar.
+    - Pulse el interruptor de un motivo que no use: pasa a rojo "Inactivo"
+      (ya no aparece en la caja). Los cambios llegan a las cajas al
+      sincronizar.
+
 
 --------------------------------------------------------------------------------
  5. PRODUCTOS
@@ -776,7 +790,9 @@ Cómo se agrega un producto a la venta:
 10.8 DEVOLUCIÓN (nota de crédito E34)
      - Menú Devoluciones > busque FAC-0101-000001 (la venta 1). También
        sirve el número solo (1) o 0101-000001.
-     - Devuelva 1 martillo (MAR-16). Motivo "Mango defectuoso".
+     - Devuelva 1 martillo (MAR-16). En "Motivo" elija uno del desplegable
+       (ej. "Producto defectuoso"); los motivos se administran en el panel
+       (Catálogos > Motivos de devolución, paso 4.5).
        Reembolso: Efectivo. PIN de supervisor: 1234.
      Debería ver: la devolución por 450.00, con número DEV-0101-000001 (mismo
      prefijo de sucursal+caja) y su e-NCF E34 (E340000000001), que referencia

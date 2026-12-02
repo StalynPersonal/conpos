@@ -88,6 +88,44 @@ public sealed class Categoria : EntidadSincronizable
     }
 }
 
+/// <summary>Motivo de una devolución (catálogo del panel, replicado a las cajas). El cajero elige uno de la lista.</summary>
+public sealed class MotivoDevolucion : EntidadSincronizable
+{
+    private MotivoDevolucion() { }
+
+    public MotivoDevolucion(string nombre)
+    {
+        Actualizar(nombre);
+        Activo = true;
+    }
+
+    public string Nombre { get; private set; } = string.Empty;
+    public bool Activo { get; private set; }
+
+    public void Actualizar(string nombre) => Nombre = Guardia.Texto(nombre, "El motivo de devolución", 100);
+
+    public void CambiarEstado(bool activo) => Activo = activo;
+
+    private MotivoDevolucion(Guid id) : base(id) { }
+
+    /// <summary>Copia recibida del servidor (caja).</summary>
+    public static MotivoDevolucion Replicar(Guid id, string nombre, bool activo, long version, bool eliminado)
+    {
+        var motivo = new MotivoDevolucion(id) { Nombre = nombre, Activo = activo };
+        motivo.EstablecerVersionReplicada(version, eliminado);
+        return motivo;
+    }
+
+    public static IReadOnlyList<MotivoDevolucion> CrearIniciales() =>
+    [
+        new("Producto defectuoso"),
+        new("Producto equivocado"),
+        new("Mercancía en mal estado"),
+        new("El cliente desistió"),
+        new("Error en la factura"),
+    ];
+}
+
 public sealed class Marca : EntidadSincronizable
 {
     private Marca() { }

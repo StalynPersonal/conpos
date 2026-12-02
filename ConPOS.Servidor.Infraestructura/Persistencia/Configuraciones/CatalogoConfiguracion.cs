@@ -36,6 +36,16 @@ internal sealed class MarcaConfiguracion : IEntityTypeConfiguration<Marca>
     }
 }
 
+internal sealed class MotivoDevolucionConfiguracion : IEntityTypeConfiguration<MotivoDevolucion>
+{
+    public void Configure(EntityTypeBuilder<MotivoDevolucion> builder)
+    {
+        builder.ToTable("motivos_devolucion");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Nombre).HasMaxLength(100).IsRequired();
+    }
+}
+
 internal sealed class ListaPrecioConfiguracion : IEntityTypeConfiguration<ListaPrecio>
 {
     public void Configure(EntityTypeBuilder<ListaPrecio> builder)

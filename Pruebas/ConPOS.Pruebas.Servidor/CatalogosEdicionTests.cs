@@ -47,4 +47,22 @@ public sealed class CatalogosEdicionTests(ServidorPruebas servidor) : IClassFixt
         Assert.Equal(("ROL", "Rollo de 100 m", true), (rolloEditado.Codigo, rolloEditado.Nombre, rolloEditado.PermiteDecimales));
         await Assert.ThrowsAsync<DominioException>(() => Catalogo(s => s.GuardarUnidadAsync(new UnidadDto(Guid.Empty, "rol", "Otro rollo", false, true), CancellationToken.None)));
     }
+
+    [Fact]
+    public async Task Los_motivos_de_devolucion_se_siembran_y_tienen_su_crud()
+    {
+        // La configuración inicial siembra al menos cuatro motivos.
+        var iniciales = await Catalogo(s => s.ListarMotivosDevolucionAsync(false, CancellationToken.None));
+        Assert.True(iniciales.Count >= 4, $"Se esperaban al menos 4 motivos sembrados, hay {iniciales.Count}.");
+
+        var motivo = await Catalogo(s => s.GuardarMotivoDevolucionAsync(new MotivoDevolucionDto(Guid.Empty, "Garantía del fabricante", true), CancellationToken.None));
+        // Repetido (sin importar mayúsculas ni espacios): rechazado.
+        var error = await Assert.ThrowsAsync<DominioException>(() => Catalogo(s => s.GuardarMotivoDevolucionAsync(new MotivoDevolucionDto(Guid.Empty, "  garantía DEL fabricante ", true), CancellationToken.None)));
+        Assert.Contains("Ya existe el motivo de devolución", error.Message);
+
+        // Editar conserva el Id; desactivar lo saca de la lista de activos.
+        var editado = await Catalogo(s => s.GuardarMotivoDevolucionAsync(motivo with { Nombre = "Garantía", Activo = false }, CancellationToken.None));
+        Assert.Equal((motivo.Id, "Garantía", false), (editado.Id, editado.Nombre, editado.Activo));
+        Assert.DoesNotContain(await Catalogo(s => s.ListarMotivosDevolucionAsync(true, CancellationToken.None)), m => m.Id == motivo.Id);
+    }
 }

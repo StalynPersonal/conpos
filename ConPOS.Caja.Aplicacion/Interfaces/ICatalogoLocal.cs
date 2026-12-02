@@ -53,4 +53,7 @@ public interface ICatalogoLocal
 
     /// <summary>Promociones activas (las vigentes las decide el motor según la hora de la venta).</summary>
     Task<PromocionesCajaDto> ObtenerPromocionesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Motivos de devolución activos (catálogo del panel), para el desplegable de Devoluciones.</summary>
+    Task<IReadOnlyList<string>> ListarMotivosDevolucionAsync(CancellationToken cancellationToken);
 }

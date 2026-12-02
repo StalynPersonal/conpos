@@ -20,6 +20,9 @@ public interface ICatalogoService
     Task<IReadOnlyList<MarcaDto>> ListarMarcasAsync(bool soloActivas, CancellationToken cancellationToken);
     Task<MarcaDto> GuardarMarcaAsync(MarcaDto dto, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<MotivoDevolucionDto>> ListarMotivosDevolucionAsync(bool soloActivos, CancellationToken cancellationToken);
+    Task<MotivoDevolucionDto> GuardarMotivoDevolucionAsync(MotivoDevolucionDto dto, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ListaPrecioDto>> ListarListasPrecioAsync(bool soloActivas, CancellationToken cancellationToken);
     Task<ListaPrecioDto> GuardarListaPrecioAsync(ListaPrecioDto dto, CancellationToken cancellationToken);
 }

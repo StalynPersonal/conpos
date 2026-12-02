@@ -164,6 +164,12 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         return new PromocionesCajaDto(promociones, predeterminada.Value, sucursal);
     }
 
+    public async Task<IReadOnlyList<string>> ListarMotivosDevolucionAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.MotivosDevolucion.AsNoTracking().Where(m => m.Activo && !m.Eliminado).OrderBy(m => m.Nombre).Select(m => m.Nombre).ToListAsync(cancellationToken);
+    }
+
     private static IQueryable<Producto> CargarProducto(CajaDbContext db) =>
         db.Productos.AsNoTracking()
             .Include(p => p.Conversiones.Where(c => !c.Eliminado))

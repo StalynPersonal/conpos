@@ -11,6 +11,7 @@ public sealed class CatalogoService(
     IUnidadRepository unidades,
     ICategoriaRepository categorias,
     IMarcaRepository marcas,
+    IMotivoDevolucionRepository motivosDevolucion,
     IListaPrecioRepository listas,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<UnidadDto> validadorUnidad) : ICatalogoService
@@ -88,6 +89,29 @@ public sealed class CatalogoService(
         marca.CambiarEstado(dto.Activa);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return new MarcaDto(marca.Id, marca.Nombre, marca.Activa);
+    }
+
+    public async Task<IReadOnlyList<MotivoDevolucionDto>> ListarMotivosDevolucionAsync(bool soloActivos, CancellationToken cancellationToken) =>
+        (await motivosDevolucion.ListarAsync(soloActivos, cancellationToken)).Select(m => new MotivoDevolucionDto(m.Id, m.Nombre, m.Activo)).ToList();
+
+    public async Task<MotivoDevolucionDto> GuardarMotivoDevolucionAsync(MotivoDevolucionDto dto, CancellationToken cancellationToken)
+    {
+        RechazarRepetido((await motivosDevolucion.ListarAsync(false, cancellationToken)).Select(m => (m.Id, m.Nombre)), dto.Id, dto.Nombre, "el motivo de devolución");
+        MotivoDevolucion motivo;
+        if (dto.Id == Guid.Empty)
+        {
+            motivo = new MotivoDevolucion(dto.Nombre);
+            motivosDevolucion.Agregar(motivo);
+        }
+        else
+        {
+            motivo = await motivosDevolucion.ObtenerPorIdAsync(dto.Id, cancellationToken) ?? throw new DominioException("El motivo de devolución no existe.");
+            motivo.Actualizar(dto.Nombre);
+        }
+
+        motivo.CambiarEstado(dto.Activo);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new MotivoDevolucionDto(motivo.Id, motivo.Nombre, motivo.Activo);
     }
 
     public async Task<IReadOnlyList<ListaPrecioDto>> ListarListasPrecioAsync(bool soloActivas, CancellationToken cancellationToken) =>

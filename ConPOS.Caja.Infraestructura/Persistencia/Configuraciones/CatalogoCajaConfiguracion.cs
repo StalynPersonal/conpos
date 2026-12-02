@@ -36,6 +36,16 @@ internal sealed class MarcaCajaConfiguracion : IEntityTypeConfiguration<Marca>
     }
 }
 
+internal sealed class MotivoDevolucionCajaConfiguracion : IEntityTypeConfiguration<MotivoDevolucion>
+{
+    public void Configure(EntityTypeBuilder<MotivoDevolucion> builder)
+    {
+        builder.ToTable("motivos_devolucion");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+    }
+}
+
 internal sealed class ListaPrecioCajaConfiguracion : IEntityTypeConfiguration<ListaPrecio>
 {
     public void Configure(EntityTypeBuilder<ListaPrecio> builder)

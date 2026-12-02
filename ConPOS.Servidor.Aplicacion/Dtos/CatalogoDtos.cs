@@ -8,6 +8,8 @@ public sealed record CategoriaDto(Guid Id, string Nombre, bool Activa);
 
 public sealed record MarcaDto(Guid Id, string Nombre, bool Activa);
 
+public sealed record MotivoDevolucionDto(Guid Id, string Nombre, bool Activo);
+
 public sealed record ListaPrecioDto(Guid Id, string Nombre, bool EsPredeterminada, bool Activa);
 
 public sealed record PaginaDto<T>(IReadOnlyList<T> Elementos, int Total, int Pagina, int TamanoPagina)

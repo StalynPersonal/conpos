@@ -168,6 +168,8 @@ public sealed record UnidadSync(Guid Id, string Codigo, string Nombre, bool Perm
 
 public sealed record CategoriaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado);
 
+public sealed record MotivoDevolucionSync(Guid Id, string Nombre, bool Activo, long ChangeVersion, bool Eliminado);
+
 public sealed record MarcaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado);
 
 public sealed record ListaPrecioSync(Guid Id, string Nombre, bool EsPredeterminada, bool Activa, long ChangeVersion, bool Eliminado);

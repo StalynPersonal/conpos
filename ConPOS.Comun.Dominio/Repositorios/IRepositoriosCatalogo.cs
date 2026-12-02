@@ -24,6 +24,13 @@ public interface IMarcaRepository
     void Agregar(Marca marca);
 }
 
+public interface IMotivoDevolucionRepository
+{
+    Task<IReadOnlyList<MotivoDevolucion>> ListarAsync(bool soloActivos, CancellationToken cancellationToken);
+    Task<MotivoDevolucion?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+    void Agregar(MotivoDevolucion motivo);
+}
+
 public interface IListaPrecioRepository
 {
     Task<IReadOnlyList<ListaPrecio>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);

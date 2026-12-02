@@ -69,6 +69,26 @@
         </MudTable>
     </MudTabPanel>
 
+    <MudTabPanel Text="Motivos de devolución">
+        <MudText Typo="Typo.body2" Class="mt-3">El cajero elige uno de estos motivos al registrar una devolución. Los cambios llegan a las cajas al sincronizar.</MudText>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaMotivo" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Motivo)">Nuevo motivo</MudButton>
+        </MudStack>
+        <MudTable T="MotivoDevolucionDto" Items="_motivos" Filter="m => Coincide(_busquedaMotivo, m.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+            <HeaderContent><MudTh>Nombre</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Nombre</MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activo, () => Catalogo.GuardarMotivoDevolucionAsync(context with { Activo = !context.Activo }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaMotivo)</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
+    </MudTabPanel>
+
     <MudTabPanel Text="Listas de precios">
         <MudText Typo="Typo.body2" Class="mt-3">La lista predeterminada aplica a todos. Las demás se asignan a clientes y tienen prioridad cuando el producto tiene precio en ellas.</MudText>
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
@@ -124,7 +144,7 @@
 </MudDialog>
 
 @code {
-    private enum Tipo { Unidad, Categoria, Marca, Lista }
+    private enum Tipo { Unidad, Categoria, Marca, Motivo, Lista }
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
@@ -132,8 +152,9 @@
     private IReadOnlyList<UnidadDto> _unidades = [];
     private IReadOnlyList<CategoriaDto> _categorias = [];
     private IReadOnlyList<MarcaDto> _marcas = [];
+    private IReadOnlyList<MotivoDevolucionDto> _motivos = [];
     private IReadOnlyList<ListaPrecioDto> _listas = [];
-    private string? _busquedaUnidad, _busquedaCategoria, _busquedaMarca, _busquedaLista;
+    private string? _busquedaUnidad, _busquedaCategoria, _busquedaMarca, _busquedaMotivo, _busquedaLista;
     private int _pestana;
 
     // Estado del modal.
@@ -151,6 +172,7 @@
         _unidades = await Catalogo.ListarUnidadesAsync(false, CancellationToken.None);
         _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
         _marcas = await Catalogo.ListarMarcasAsync(false, CancellationToken.None);
+        _motivos = await Catalogo.ListarMotivosDevolucionAsync(false, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(false, CancellationToken.None);
     }
 
@@ -176,6 +198,7 @@
         Tipo.Unidad => "unidad",
         Tipo.Categoria => "categoría",
         Tipo.Marca => "marca",
+        Tipo.Motivo => "motivo de devolución",
         _ => "lista de precios",
     };
 
@@ -193,6 +216,8 @@
     private void Editar(CategoriaDto c) => Abrir(Tipo.Categoria, c.Id, "", c.Nombre, false, c.Activa);
 
     private void Editar(MarcaDto m) => Abrir(Tipo.Marca, m.Id, "", m.Nombre, false, m.Activa);
+
+    private void Editar(MotivoDevolucionDto m) => Abrir(Tipo.Motivo, m.Id, "", m.Nombre, false, m.Activo);
 
     private void Editar(ListaPrecioDto l) => Abrir(Tipo.Lista, l.Id, "", l.Nombre, false, l.Activa);
 
@@ -212,6 +237,9 @@
                     break;
                 case Tipo.Marca:
                     await Catalogo.GuardarMarcaAsync(new MarcaDto(_id, nombre, _activa), CancellationToken.None);
+                    break;
+                case Tipo.Motivo:
+                    await Catalogo.GuardarMotivoDevolucionAsync(new MotivoDevolucionDto(_id, nombre, _activa), CancellationToken.None);
                     break;
                 default:
                     var predeterminada = _listas.FirstOrDefault(l => l.Id == _id)?.EsPredeterminada ?? false;
