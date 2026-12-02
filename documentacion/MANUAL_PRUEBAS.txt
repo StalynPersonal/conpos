@@ -538,7 +538,7 @@ Debería ver:
 --------------------------------------------------------------------------------
 
 7.1 Menú Clientes > botón "Nuevo cliente" (abre una ventana). Llene los
-    datos y pulse "Crear". Cree estos dos:
+    datos y pulse "Crear". Cree estos tres:
 
   a) Constructora del Este SRL
        RNC 131000077 - Comprobante E31 (Crédito fiscal)
@@ -549,6 +549,13 @@ Debería ver:
   b) Juan Pérez
        Cédula 00112345678 - Comprobante E32 (Consumo)
        Sin lista de precios - Sin crédito
+
+  c) Zona Franca Las Américas SRL
+       RNC 131000078 - Comprobante E44 (Regímenes especiales)
+       Sin lista de precios - Sin crédito
+    El comprobante del cliente puede ser E32, E31, E44 o E45. El E44 es para
+    compradores de régimen especial (exentos de ITBIS): al elegir este cliente
+    en la caja, la venta viene marcada E44 y se cobra sin ITBIS (ver 16.20).
 
 7.2 Menú Suplidores > botón "Nuevo suplidor" (ventana) > datos > "Crear":
 
@@ -1537,11 +1544,11 @@ con fondo 500.00.
         Debería ver: en Estado, E44 con sus e-NCF disponibles.
      d) Agregue 1 CEM-425 (precio 610.00 con ITBIS incluido). Fíjese en el
         total con ITBIS.
-     e) F3 > elija un cliente con RNC (p. ej. Constructora del Este) y, en el
-        comprobante, marque "E44 · Regímenes especiales". Sale un aviso de que
-        la venta es exenta. Aceptar.
-        (También puede dejar E44 como comprobante por defecto del cliente en
-        Panel > Clientes; así, al elegirlo en la caja, ya viene marcado.)
+     e) F3 > elija "Zona Franca Las Américas" (el cliente con E44 por defecto
+        del paso 7.1c). El comprobante ya viene marcado en "E44 · Regímenes
+        especiales" y sale el aviso de que la venta es exenta. Aceptar.
+        (También funciona con cualquier cliente con RNC marcando E44 a mano; el
+        comprobante por defecto solo lo deja preseleccionado.)
         Debería ver: el total BAJA a la base (610.00 / 1.18 = 516.95), el ITBIS
         queda en 0.00 y el detalle muestra la línea exenta. (El mismo número
         en pantalla que el que se cobra: no hay descuadre.)
