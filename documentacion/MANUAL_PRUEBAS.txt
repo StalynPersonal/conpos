@@ -860,7 +860,8 @@ Cómo se agrega un producto a la venta:
      - "Cerrar turno e imprimir conteo". Pregunta "¿Está seguro?": pulse
        "Sí, cerrar" (con "Cancelar" el turno sigue abierto y no imprime nada).
      Debería ver: el turno se cierra y queda "pendiente de cuadre"; se imprime
-     (o guarda en PDF) un COMPROBANTE DE CONTEO PRELIMINAR con lo contado por
+     (o guarda en PDF) un COMPROBANTE DE CONTEO PRELIMINAR encabezado con el
+     número del turno (p. ej. "Turno: #1 · Caja 0101"), con lo contado por
      forma de pago y el detalle de denominaciones, SIN esperado ni diferencia,
      y la nota "Pendiente de cuadre en el servidor".
      Se puede abrir el siguiente turno sin esperar el cuadre.
