@@ -38,11 +38,12 @@
 
 <MudTable T="CuadreResumenDto" Items="_lista" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
-        <MudTh>Caja</MudTh><MudTh>Sucursal</MudTh><MudTh>Cajero</MudTh><MudTh>Cierre</MudTh><MudTh>Estado</MudTh>
+        <MudTh>Turno</MudTh><MudTh>Caja</MudTh><MudTh>Sucursal</MudTh><MudTh>Cajero</MudTh><MudTh>Cierre</MudTh><MudTh>Estado</MudTh>
         <MudTh Style="text-align:right">Vendido</MudTh><MudTh Style="text-align:right">Efectivo esperado</MudTh>
         <MudTh Style="text-align:right">Diferencia</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
+        <MudTd Style="white-space:nowrap"><b>#@context.NumeroTurno</b></MudTd>
         <MudTd>Caja @context.NumeroCaja</MudTd>
         <MudTd>@context.Sucursal</MudTd>
         <MudTd>@context.Cajero</MudTd>
@@ -72,7 +73,7 @@
         {
             var cuadrado = d.Estado == EstadoTurno.Cuadrado;
             <MudText Typo="Typo.body2" Class="mb-2">
-                Caja @d.NumeroCaja · @d.Sucursal · Cajero @d.Cajero · Cierre @(d.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
+                Turno <b>#@d.NumeroTurno</b> · Caja @d.NumeroCaja · @d.Sucursal · Cajero @d.Cajero · Cierre @(d.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
             </MudText>
             @if (cuadrado)
             {

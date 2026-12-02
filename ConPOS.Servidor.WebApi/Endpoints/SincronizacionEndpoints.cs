@@ -150,7 +150,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                         (t.CerradoEn ?? o.Fecha).ToUniversalTime(), t.CerradoPor ?? t.Usuario, t.EfectivoEsperado ?? 0, t.TotalVendido ?? 0,
                         t.Denominaciones.Select(d => new ConteoDenominacion(d.Valor, d.Cantidad)).ToList(),
                         t.Metodos.Select(m => new DeclaracionCuadre((MetodoPago)m.Metodo, m.Esperado, m.Declarado)).ToList())
-                    : null)
+                    : null,
+                t.Numero, t.CodigoCaja)
             : null,
         o.MovimientoCaja is { } m
             ? new MovimientoCajaEntranteDto(m.Id, m.TurnoId, (TipoMovimientoCaja)m.Tipo, m.Monto, m.Motivo, m.Usuario, m.AutorizadoPor, m.Fecha.ToUniversalTime(), m.SuplidorId)

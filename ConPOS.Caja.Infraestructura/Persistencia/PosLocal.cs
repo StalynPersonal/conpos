@@ -35,7 +35,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         return await db.Turnos.AsNoTracking().FirstOrDefaultAsync(t => t.Id == turnoId, cancellationToken);
     }
 
-    public Task GuardarAperturaAsync(Turno turno, CancellationToken cancellationToken) =>
+    public Task<Turno> GuardarAperturaAsync(Func<long, Turno> crear, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
             if (await db.Turnos.AnyAsync(t => t.Estado == EstadoTurno.Abierto, cancellationToken))
@@ -43,6 +43,8 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
                 throw new DominioException("La caja ya tiene un turno abierto.");
             }
 
+            var ultimo = await db.Turnos.MaxAsync(t => (long?)t.Numero, cancellationToken) ?? 0;
+            var turno = crear(ultimo + 1);
             db.Turnos.Add(turno);
             await AgregarOperacionAsync(db, OperacionPendiente.TurnoAbierto, turno.Id, turno.AbiertoEn, cancellationToken);
             return turno;

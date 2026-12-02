@@ -3904,6 +3904,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(50)")
                         .HasColumnName("cerrado_por");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("codigo_caja");
+
                     b.Property<DateTimeOffset?>("CuadradoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cuadrado_en");
@@ -3949,6 +3954,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nombre_usuario");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
 
                     b.Property<Guid>("TerminalId")
                         .HasColumnType("uuid")

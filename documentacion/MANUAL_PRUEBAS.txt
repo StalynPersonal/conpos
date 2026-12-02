@@ -701,8 +701,9 @@ Cómo se agrega un producto a la venta:
 
 10.2 APERTURA
      Fondo inicial: 2,000.00
-     Debería ver: el punto de venta con "Turno abierto" arriba, seguido de la
-     fecha y la hora de apertura (p. ej. "Turno abierto 02/12/2026 16:11").
+     Debería ver: el punto de venta con el número del turno, la fecha y la hora
+     de apertura arriba (p. ej. "Turno #1 · abierto 02/12/2026 16:11"). El
+     número es correlativo por caja: el primer turno de esta caja es #1.
 
 10.3 VENTA 1 - Contado, consumidor final, con fracciones
      - Escriba 7460000000018 y Enter (un código de MAR-16, paso 5.1).
@@ -913,9 +914,9 @@ Cómo se agrega un producto a la venta:
      de verdad el efectivo y las demás formas de pago y concilia. Lo hace quien
      tenga el permiso "Cuadrar cierres de caja" (el administrador lo trae).
      - Menú "Cuadres de caja". Con el filtro "Pendientes de cuadre" aparece el
-       turno de la Caja 1 (cajero Ana, cierre de hoy) con estado "Pendiente",
-       su total vendido y el efectivo esperado (5,305.00). La diferencia sale
-       en blanco hasta cuadrar.
+       turno de la Caja 1 (columna "Turno" con su número #1, cajero Ana, cierre
+       de hoy) con estado "Pendiente", su total vendido y el efectivo esperado
+       (5,305.00). La diferencia sale en blanco hasta cuadrar.
      - Botón "Cuadrar". En la ventana, por cada forma de pago ve: Esperado, lo
        que Declaró el cajero y una casilla "Contado" para lo que usted cuenta.
        Para el efectivo, escriba lo que cuente (ponga 5,200.00): la columna

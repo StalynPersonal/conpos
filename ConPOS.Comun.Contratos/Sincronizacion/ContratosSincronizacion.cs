@@ -102,7 +102,9 @@ public sealed record TurnoSync(
     decimal? EfectivoEsperado,
     decimal? TotalVendido,
     IReadOnlyList<DenominacionSync> Denominaciones,
-    IReadOnlyList<CuadreMetodoSync> Metodos);
+    IReadOnlyList<CuadreMetodoSync> Metodos,
+    long Numero = 0,
+    string? CodigoCaja = null);
 
 public sealed record DenominacionSync(decimal Valor, int Cantidad);
 

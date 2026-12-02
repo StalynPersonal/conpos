@@ -15,8 +15,11 @@ public interface IPosLocal
 
     Task<Turno?> ObtenerTurnoAsync(Guid turnoId, CancellationToken cancellationToken);
 
-    /// <summary>Guarda el turno nuevo y su operación pendiente. Falla si la caja ya tiene un turno abierto.</summary>
-    Task GuardarAperturaAsync(Turno turno, CancellationToken cancellationToken);
+    /// <summary>
+    /// En una transacción: toma el siguiente número de turno de la caja, crea el turno con <paramref name="crear"/>
+    /// y guarda su operación pendiente. Falla si la caja ya tiene un turno abierto.
+    /// </summary>
+    Task<Turno> GuardarAperturaAsync(Func<long, Turno> crear, CancellationToken cancellationToken);
 
     Task GuardarMovimientoCajaAsync(MovimientoCaja movimiento, CancellationToken cancellationToken);
 

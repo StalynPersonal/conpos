@@ -257,7 +257,7 @@ public sealed class SincronizacionService(
     {
         if (await turnos.ObtenerAsync(t.Id, cancellationToken) is null)
         {
-            turnos.Agregar(Turno.Replicar(t.Id, terminal.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn));
+            turnos.Agregar(Turno.Replicar(t.Id, terminal.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn, t.Numero, t.CodigoCaja));
         }
 
         return t.Id;
@@ -270,7 +270,7 @@ public sealed class SincronizacionService(
         if (turno is null)
         {
             // La apertura se perdió (no debería): el cierre trae todo lo necesario para registrarlo.
-            turno = Turno.Replicar(t.Id, terminal.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn);
+            turno = Turno.Replicar(t.Id, terminal.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn, t.Numero, t.CodigoCaja);
             turnos.Agregar(turno);
         }
 

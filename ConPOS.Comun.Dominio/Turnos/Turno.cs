@@ -72,20 +72,23 @@ public sealed class Turno : BaseEntity, INoAuditable
 
     private Turno(Guid id) : base(id) { }
 
-    public Turno(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
+    public Turno(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn,
+        long numero = 0, string? codigoCaja = null)
     {
-        Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn);
+        Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn, numero, codigoCaja);
     }
 
     /// <summary>Copia en el servidor del turno abierto en una caja (mismo Id).</summary>
-    public static Turno Replicar(Guid id, Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
+    public static Turno Replicar(Guid id, Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn,
+        long numero = 0, string? codigoCaja = null)
     {
         var turno = new Turno(id);
-        turno.Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn);
+        turno.Abrir(terminalId, usuarioId, usuario, nombreUsuario, fondoInicial, abiertoEn, numero, codigoCaja);
         return turno;
     }
 
-    private void Abrir(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn)
+    private void Abrir(Guid terminalId, Guid usuarioId, string usuario, string nombreUsuario, decimal fondoInicial, DateTimeOffset abiertoEn,
+        long numero, string? codigoCaja)
     {
         if (fondoInicial < 0)
         {
@@ -98,6 +101,8 @@ public sealed class Turno : BaseEntity, INoAuditable
         NombreUsuario = Guardia.Texto(nombreUsuario, "El nombre del usuario", 150);
         FondoInicial = Catalogo.Montos.Redondear(fondoInicial);
         AbiertoEn = abiertoEn;
+        Numero = numero;
+        CodigoCaja = Guardia.TextoOpcional(codigoCaja, "El código de caja", 10);
         Estado = EstadoTurno.Abierto;
     }
 
@@ -108,6 +113,18 @@ public sealed class Turno : BaseEntity, INoAuditable
     public decimal FondoInicial { get; private set; }
     public DateTimeOffset AbiertoEn { get; private set; }
     public EstadoTurno Estado { get; private set; }
+
+    /// <summary>Número correlativo del turno dentro de su caja (asignado localmente al abrir). 0 en turnos antiguos.</summary>
+    public long Numero { get; private set; }
+
+    /// <summary>Código de la caja (sucursal + caja, ej. "0101"), para mostrar el turno sin consultar la terminal.</summary>
+    public string? CodigoCaja { get; private set; }
+
+    /// <summary>Número legible del turno: "#42".</summary>
+    public string NumeroTexto => $"#{Numero}";
+
+    /// <summary>Etiqueta completa del turno: "#42 · Caja 0101" (o solo "#42" si no hay código de caja).</summary>
+    public string Etiqueta => CodigoCaja is { Length: > 0 } c ? $"#{Numero} · Caja {c}" : $"#{Numero}";
 
     public DateTimeOffset? CerradoEn { get; private set; }
     public string? CerradoPor { get; private set; }

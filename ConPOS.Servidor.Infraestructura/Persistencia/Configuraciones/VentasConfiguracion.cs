@@ -22,6 +22,7 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
         builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
         builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
         builder.Property(e => e.CuadradoPor).HasMaxLength(50);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(10);
         foreach (var monto in new[] { nameof(Turno.FondoInicial), nameof(Turno.EfectivoEsperado), nameof(Turno.EfectivoContado), nameof(Turno.Diferencia), nameof(Turno.TotalVendido) })
         {
             builder.Property(monto).HasPrecision(18, 2);
@@ -29,6 +30,8 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
 
         builder.Ignore(e => e.EstaAbierto);
         builder.Ignore(e => e.PendienteDeCuadre);
+        builder.Ignore(e => e.NumeroTexto);
+        builder.Ignore(e => e.Etiqueta);
         builder.HasIndex(e => new { e.TerminalId, e.AbiertoEn });
         builder.HasOne<Terminal>().WithMany().HasForeignKey(e => e.TerminalId).OnDelete(DeleteBehavior.Restrict);
 

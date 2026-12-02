@@ -54,8 +54,9 @@ public sealed class TurnoService(
 
         try
         {
-            var turno = new Turno(configuracion.TerminalId, usuario.UsuarioId, usuario.NombreUsuario, usuario.NombreCompleto, fondoInicial, reloj.GetUtcNow());
-            await pos.GuardarAperturaAsync(turno, cancellationToken);
+            var turno = await pos.GuardarAperturaAsync(numero => new Turno(
+                configuracion.TerminalId, usuario.UsuarioId, usuario.NombreUsuario, usuario.NombreCompleto, fondoInicial, reloj.GetUtcNow(),
+                numero, configuracion.CodigoCaja), cancellationToken);
             await almacenLocal.RegistrarAuditoriaAsync("AperturaTurno", "Turno", turno.Id, $"Fondo inicial {turno.FondoInicial:N2}", usuario.NombreUsuario, cancellationToken);
             return ResultadoOperacion.Ok();
         }

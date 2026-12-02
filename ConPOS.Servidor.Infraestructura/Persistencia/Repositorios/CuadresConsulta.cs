@@ -18,7 +18,7 @@ internal sealed class CuadresConsulta(ConPOSDbContext db) : ICuadresConsulta
                where sucursalId == null || c.SucursalId == sucursalId
                orderby t.CerradoEn descending
                select new CuadreResumenDto(
-                   t.Id, c.NumeroEnSucursal, c.SucursalId, s.Nombre, t.NombreUsuario, t.AbiertoEn, t.CerradoEn, t.Estado,
+                   t.Id, t.Numero, c.NumeroEnSucursal, c.SucursalId, s.Nombre, t.NombreUsuario, t.AbiertoEn, t.CerradoEn, t.Estado,
                    t.TotalVendido ?? 0, t.EfectivoEsperado ?? 0, t.Diferencia))
             .ToListAsync(cancellationToken);
 
@@ -38,7 +38,7 @@ internal sealed class CuadresConsulta(ConPOSDbContext db) : ICuadresConsulta
 
         var t = fila.Turno;
         return new CuadreDetalleDto(
-            t.Id, fila.NumeroEnSucursal, fila.Sucursal, t.NombreUsuario, t.AbiertoEn, t.CerradoEn, t.Estado,
+            t.Id, t.Numero, fila.NumeroEnSucursal, fila.Sucursal, t.NombreUsuario, t.AbiertoEn, t.CerradoEn, t.Estado,
             t.CuadradoPor, t.CuadradoEn, t.MotivoDiferencia,
             t.CuadreMetodos.OrderBy(m => m.Metodo).Select(m => new CuadreMetodoDto(m.Metodo, m.Esperado, m.Declarado, m.Contado, m.Diferencia)).ToList(),
             t.Denominaciones.OrderByDescending(d => d.Valor).Select(d => new DenominacionCuadreDto(d.Valor, d.Cantidad)).ToList());

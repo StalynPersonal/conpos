@@ -52,7 +52,9 @@ public sealed record TurnoEntranteDto(
     string NombreUsuario,
     decimal FondoInicial,
     DateTimeOffset AbiertoEn,
-    CierreEntranteDto? Cierre);
+    CierreEntranteDto? Cierre,
+    long Numero = 0,
+    string? CodigoCaja = null);
 
 public sealed record CierreEntranteDto(
     DateTimeOffset CerradoEn,

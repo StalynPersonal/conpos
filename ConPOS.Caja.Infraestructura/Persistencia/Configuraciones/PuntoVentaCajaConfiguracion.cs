@@ -19,6 +19,9 @@ internal sealed class TurnoCajaConfiguracion : IEntityTypeConfiguration<Turno>
         builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
         builder.Property(e => e.AutorizadoPor).HasMaxLength(50);
         builder.Property(e => e.CuadradoPor).HasMaxLength(50);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(10);
+        builder.Ignore(e => e.NumeroTexto);
+        builder.Ignore(e => e.Etiqueta);
 
         // Una caja tiene a lo sumo un turno abierto (índice parcial de SQLite).
         builder.HasIndex(e => e.TerminalId).IsUnique().HasFilter("\"Estado\" = 1").HasDatabaseName("IX_turnos_abierto");

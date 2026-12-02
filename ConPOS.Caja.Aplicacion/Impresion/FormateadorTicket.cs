@@ -132,6 +132,7 @@ public static partial class FormateadorTicket
         Encabezado(t, encabezado);
         t.Separador();
         t.Centro(cuadrado ? "CUADRE DE TURNO" : "CIERRE DE TURNO (PRELIMINAR)", negrita: true);
+        t.Fila("Turno:", turno.Etiqueta);
         t.Fila("Cajero:", turno.Usuario);
         t.Fila("Apertura:", Fecha(turno.AbiertoEn));
         if (turno.CerradoEn is { } cerrado)

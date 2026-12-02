@@ -6,6 +6,7 @@ namespace ConPOS.Servidor.Aplicacion.Dtos;
 /// <summary>Resumen de un turno para la lista de cuadres del panel.</summary>
 public sealed record CuadreResumenDto(
     Guid TurnoId,
+    long NumeroTurno,
     int NumeroCaja,
     Guid SucursalId,
     string Sucursal,
@@ -23,6 +24,7 @@ public sealed record CuadreMetodoDto(MetodoPago Metodo, decimal Esperado, decima
 /// <summary>Detalle de un turno para conciliarlo (o ver un cuadre ya hecho).</summary>
 public sealed record CuadreDetalleDto(
     Guid TurnoId,
+    long NumeroTurno,
     int NumeroCaja,
     string Sucursal,
     string Cajero,
