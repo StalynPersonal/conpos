@@ -94,7 +94,7 @@
     private async Task CargarAsync(string numero)
     {
         var referencia = await Dialogos.ShowAsync<DialogoCargarCotizacion>("Cargar cotización",
-            new DialogParameters<DialogoCargarCotizacion> { { d => d.Numero, numero } }, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            new DialogParameters<DialogoCargarCotizacion> { { d => d.Numero, numero } }, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
         if (await referencia.Result is { Canceled: false })
         {
             Navegacion.NavigateTo("/pos");

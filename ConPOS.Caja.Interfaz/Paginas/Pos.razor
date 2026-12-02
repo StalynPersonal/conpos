@@ -466,7 +466,7 @@ else if (_listo)
 
     private async Task ElegirClienteAsync()
     {
-        await MostrarAsync<DialogoCliente>("Cliente", new DialogParameters(), MaxWidth.Small);
+        await MostrarAsync<DialogoCliente>("Cliente", new DialogParameters(), MaxWidth.Medium);
     }
 
     private async Task AbrirDescuentoAsync()
@@ -584,7 +584,7 @@ else if (_listo)
             }
         }
 
-        await MostrarAsync<DialogoCargarCotizacion>("Cargar cotización", new DialogParameters(), MaxWidth.Small);
+        await MostrarAsync<DialogoCargarCotizacion>("Cargar cotización", new DialogParameters(), MaxWidth.Medium);
         await EnfocarBusquedaAsync();
     }
 

@@ -723,8 +723,12 @@ Cómo se agrega un producto a la venta:
        interno y el e-NCF fiscal son distintos.
 
 10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
-     - F3 > busque "Constructora" > clic en el resultado > Aceptar. Debe
-       salir comprobante E31. (Así se elige siempre un cliente con F3.)
+     - F3 abre el diálogo a dos columnas: a la izquierda el buscador y el
+       listado de clientes que coinciden; a la derecha el comprobante fiscal
+       y, si no eligió un cliente registrado, los campos RNC/cédula, nombre y
+       "Registrar como cliente nuevo".
+     - Busque "Constructora" > clic en el resultado de la izquierda > Aceptar.
+       Debe salir comprobante E31. (Así se elige siempre un cliente con F3.)
      - 12*CEM-425 y Enter.
      - F12 > Tarjeta 5,000.00 (referencia 123456) + Transferencia 2,320.00
        (referencia TR-001).
@@ -754,8 +758,11 @@ Cómo se agrega un producto a la venta:
      Debería ver: una cotización por 900.00 (550 + 350) con número
      COT-0101-000001 (lleva el mismo prefijo de sucursal+caja que la factura)
      y vigencia de 15 días.
-     - F8 Cargar cotización > escriba su número (o solo el número final,
-       por ejemplo 1) > Buscar > "Cargar en la venta".
+     - F8 Cargar cotización. El diálogo tiene dos columnas: a la izquierda el
+       buscador y el listado de cotizaciones de la caja; a la derecha el
+       detalle de la que elija. Haga clic en la cotización de la lista (o
+       escriba su número/cliente para filtrar; con Enter busca el número
+       completo, incluso de otra caja) y pulse "Cargar en la venta".
      - F12 > Efectivo, recibido 1,000.00.
      Debería ver: cambio 100.00. En el menú Cotizaciones aparece "Facturada".
 

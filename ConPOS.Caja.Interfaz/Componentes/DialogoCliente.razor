@@ -10,85 +10,124 @@
         {
             <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
         }
-        <MudStack Spacing="3" Style="min-width: 460px;">
-            <MudTextField T="string" @ref="_campoBusqueda" Value="_busqueda" ValueChanged="BuscarAsync" Label="Buscar cliente registrado (nombre o RNC/cédula)"
-                          Variant="Variant.Outlined" Immediate="true" DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Search" />
-            @if (_encontrados.Count > 0)
-            {
-                <MudList T="ClienteCajaDto" Dense="true" Class="pa-0" Style="max-height: 200px; overflow-y: auto;">
-                    @foreach (var c in _encontrados)
+        <MudGrid Spacing="3">
+            @* IZQUIERDA: buscador + listado de clientes (estilo del listado de productos) *@
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" @ref="_campoBusqueda" Value="_busqueda" ValueChanged="BuscarAsync"
+                              Label="Buscar cliente registrado (nombre o RNC/cédula)" Variant="Variant.Outlined" Immediate="true"
+                              DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+                <div style="height: 340px; overflow-y: auto;" class="mt-2">
+                    @if (string.IsNullOrWhiteSpace(_busqueda) || _busqueda.Trim().Length < 2)
                     {
-                        <MudListItem T="ClienteCajaDto" OnClick="() => Seleccionar(c)">
-                            <MudText Typo="Typo.body2"><b>@c.Nombre</b> @(c.Documento is null ? "" : $"· {c.Documento}")</MudText>
-                            @if (c.CreditoHabilitado)
-                            {
-                                <MudText Typo="Typo.caption">Crédito: disponible RD$ @c.Disponible.ToString("N2") de @c.LimiteCredito.ToString("N2") · @c.DiasCredito días</MudText>
-                            }
-                        </MudListItem>
+                        <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">Escriba el nombre o el RNC/cédula del cliente (mínimo 2 caracteres).</MudText>
                     }
-                </MudList>
-            }
-            @* Copia local: el contenido del aviso lo dibuja MudAlert y puede redibujarse justo después de que su X vacíe _registrado
-               (antes eso daba NullReferenceException al quitar el cliente). *@
-            @if (_registrado is { } registrado)
-            {
-                <MudAlert Severity="Severity.Info" Dense="true" ShowCloseIcon="true" CloseIconClicked="QuitarRegistrado">
-                    Cliente registrado: <b>@registrado.Nombre</b>
-                    @if (registrado.CreditoHabilitado)
+                    else if (_encontrados.Count == 0)
                     {
-                        <span> · crédito disponible RD$ @registrado.Disponible.ToString("N2")</span>
+                        <MudText Typo="Typo.body2" Align="Align.Center" Class="pa-6">No hay clientes registrados que coincidan con "@_busqueda".</MudText>
                     }
-                    @if (registrado.ListaPrecioId is not null)
+                    else
                     {
-                        <span> · tiene lista de precios propia</span>
+                        <MudSimpleTable Dense="true" Hover="true">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th style="width: 140px;">RNC / Cédula</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in _encontrados)
+                                {
+                                    <tr class="@(_registrado?.Id == c.Id ? "pos-fila-seleccionada" : "")" style="cursor: pointer;" @onclick="() => Seleccionar(c)">
+                                        <td>
+                                            <b>@c.Nombre</b>
+                                            @if (c.CreditoHabilitado)
+                                            {
+                                                <MudText Typo="Typo.caption" Style="display: block;">Crédito: disponible RD$ @c.Disponible.ToString("N2") de @c.LimiteCredito.ToString("N2") · @c.DiasCredito días</MudText>
+                                            }
+                                            @if (c.ListaPrecioId is not null)
+                                            {
+                                                <MudText Typo="Typo.caption" Style="display: block;">Tiene lista de precios propia</MudText>
+                                            }
+                                        </td>
+                                        <td>@(c.Documento ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
                     }
-                </MudAlert>
-            }
+                </div>
+                @if (_encontrados.Count >= MaximoResultados)
+                {
+                    <MudText Typo="Typo.caption" Class="mt-1" Style="display: block;">Se muestran los primeros @MaximoResultados. Escriba más para afinar la búsqueda.</MudText>
+                }
+            </MudItem>
 
-            <MudRadioGroup T="TipoComprobanteFiscal" @bind-Value="_tipo">
-                @foreach (var (tipo, nombre) in Tipos)
-                {
-                    <MudRadio Value="tipo" Color="Color.Primary">
-                        @nombre
-                        @if (_disponibles is not null)
+            @* DERECHA: comprobante y datos del cliente *@
+            <MudItem xs="12" sm="6">
+                <MudStack Spacing="3">
+                    @* Copia local: el contenido del aviso lo dibuja MudAlert y puede redibujarse justo después de que su X vacíe _registrado
+                       (antes eso daba NullReferenceException al quitar el cliente). *@
+                    @if (_registrado is { } registrado)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" ShowCloseIcon="true" CloseIconClicked="QuitarRegistrado">
+                            Cliente registrado: <b>@registrado.Nombre</b>
+                            @if (registrado.CreditoHabilitado)
+                            {
+                                <span> · crédito disponible RD$ @registrado.Disponible.ToString("N2")</span>
+                            }
+                            @if (registrado.ListaPrecioId is not null)
+                            {
+                                <span> · tiene lista de precios propia</span>
+                            }
+                        </MudAlert>
+                    }
+
+                    <MudText Typo="Typo.subtitle2">Comprobante fiscal</MudText>
+                    <MudRadioGroup T="TipoComprobanteFiscal" @bind-Value="_tipo">
+                        @foreach (var (tipo, nombre) in Tipos)
                         {
-                        <MudText Typo="Typo.caption" Inline="true" Color="@(Restantes(tipo) == 0 ? Color.Error : Color.Default)" Class="ml-2">
-                            @(Restantes(tipo) == 0 ? "sin e-NCF disponibles" : $"{Restantes(tipo):N0} e-NCF disponibles")
-                        </MudText>
+                            <MudRadio Value="tipo" Color="Color.Primary">
+                                @nombre
+                                @if (_disponibles is not null)
+                                {
+                                    <MudText Typo="Typo.caption" Inline="true" Color="@(Restantes(tipo) == 0 ? Color.Error : Color.Default)" Class="ml-2">
+                                        @(Restantes(tipo) == 0 ? "sin e-NCF disponibles" : $"{Restantes(tipo):N0} e-NCF disponibles")
+                                    </MudText>
+                                }
+                            </MudRadio>
                         }
-                    </MudRadio>
-                }
-            </MudRadioGroup>
-            @if (_disponibles is not null && Restantes(_tipo) == 0)
-            {
-                <MudAlert Severity="Severity.Warning" Dense="true">
-                    Esta caja no tiene e-NCF @TiposComprobante.Codigo(_tipo): la venta no se podrá cobrar con este comprobante.
-                    Sincronice con el servidor para recibir más.
-                </MudAlert>
-            }
-            @if (_registrado is null)
-            {
-                <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined"
-                              HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
-                <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
-                <MudCheckBox T="bool" @bind-Value="_registrar" Label="Registrar como cliente nuevo" Color="Color.Primary" Dense="true" />
-                @if (_registrar)
-                {
-                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudTextField @bind-Value="_correo" Label="Correo" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudText Typo="Typo.caption">
-                        Se registra en esta caja (también sin conexión) y se envía al servidor al sincronizar. Si el RNC o la cédula ya existen
-                        allí, se une con ese cliente. El crédito y la lista de precios se configuran en el panel.
-                    </MudText>
-                }
-                else
-                {
-                    <MudText Typo="Typo.caption">Para vender a crédito o con precios especiales, el cliente debe tener crédito o lista en el panel.</MudText>
-                }
-            }
-        </MudStack>
+                    </MudRadioGroup>
+                    @if (_disponibles is not null && Restantes(_tipo) == 0)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true">
+                            Esta caja no tiene e-NCF @TiposComprobante.Codigo(_tipo): la venta no se podrá cobrar con este comprobante.
+                            Sincronice con el servidor para recibir más.
+                        </MudAlert>
+                    }
+                    @if (_registrado is null)
+                    {
+                        <MudTextField @bind-Value="_documento" Label="RNC o cédula" Variant="Variant.Outlined"
+                                      HelperText="@(_tipo == TipoComprobanteFiscal.Consumo ? "Opcional para consumo" : "Obligatorio para E31 y E45")" />
+                        <MudTextField @bind-Value="_nombre" Label="Nombre o razón social" Variant="Variant.Outlined" OnKeyUp="AlPresionarTecla" />
+                        <MudCheckBox T="bool" @bind-Value="_registrar" Label="Registrar como cliente nuevo" Color="Color.Primary" Dense="true" />
+                        @if (_registrar)
+                        {
+                            <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudTextField @bind-Value="_correo" Label="Correo" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudText Typo="Typo.caption">
+                                Se registra en esta caja (también sin conexión) y se envía al servidor al sincronizar. Si el RNC o la cédula ya existen
+                                allí, se une con ese cliente. El crédito y la lista de precios se configuran en el panel.
+                            </MudText>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.caption">Para vender a crédito o con precios especiales, el cliente debe tener crédito o lista en el panel.</MudText>
+                        }
+                    }
+                </MudStack>
+            </MudItem>
+        </MudGrid>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="ConsumidorFinal">Consumidor final</MudButton>
@@ -99,6 +138,8 @@
 </MudDialog>
 
 @code {
+    private const int MaximoResultados = 20;
+
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private static readonly (TipoComprobanteFiscal Tipo, string Nombre)[] Tipos =
@@ -142,15 +183,13 @@
         _busqueda = texto;
         _encontrados = string.IsNullOrWhiteSpace(texto) || texto.Trim().Length < 2
             ? []
-            : await Clientes.BuscarAsync(texto, 20, CancellationToken.None);
+            : await Clientes.BuscarAsync(texto, MaximoResultados, CancellationToken.None);
     }
 
     private void Seleccionar(ClienteCajaDto cliente)
     {
         _registrado = cliente;
         _tipo = cliente.TipoComprobante;
-        _encontrados = [];
-        _busqueda = null;
     }
 
     private void QuitarRegistrado() => _registrado = null;
