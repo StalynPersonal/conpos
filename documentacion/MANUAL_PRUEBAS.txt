@@ -1105,7 +1105,10 @@ Siga con el turno abierto en el paso 14 (cajero1).
          - los e-NCF disponibles de cada tipo, con el próximo número;
          - los comprobantes electrónicos de la caja.
        Sin una caja instalada, Actualizaciones dice "Modo desarrollo".
-     - F9 (ventas del turno) > en la VENTA A del paso 14, pulse "PDF".
+     - F9 (ventas del turno): la lista tiene arriba un buscador (por número,
+       cliente, comprobante o forma de pago, sin importar mayúsculas ni tildes)
+       y abajo paginación (10/25/50/100). En la VENTA A del paso 14, pulse
+       "PDF".
        Debería ver: el ticket con "*** COPIA ***" arriba. Toda reimpresión
        sale marcada como copia.
 
@@ -1542,14 +1545,15 @@ con fondo 500.00.
         un bloque al sincronizar.
      c) En la caja, abra turno y sincronice.
         Debería ver: en Estado, E44 con sus e-NCF disponibles.
-     d) Agregue 1 CEM-425 (precio 610.00 con ITBIS incluido). Fíjese en el
-        total con ITBIS.
+     d) Agregue 1 CEM-425 (precio Detalle 650.00 con ITBIS incluido). Fíjese en
+        el total con ITBIS.
      e) F3 > elija "Zona Franca Las Américas" (el cliente con E44 por defecto
-        del paso 7.1c). El comprobante ya viene marcado en "E44 · Regímenes
-        especiales" y sale el aviso de que la venta es exenta. Aceptar.
+        del paso 7.1c; no tiene lista de precios, así que paga la Detalle). El
+        comprobante ya viene marcado en "E44 · Regímenes especiales" y sale el
+        aviso de que la venta es exenta. Aceptar.
         (También funciona con cualquier cliente con RNC marcando E44 a mano; el
         comprobante por defecto solo lo deja preseleccionado.)
-        Debería ver: el total BAJA a la base (610.00 / 1.18 = 516.95), el ITBIS
+        Debería ver: el total BAJA a la base (650.00 / 1.18 = 550.85), el ITBIS
         queda en 0.00 y el detalle muestra la línea exenta. (El mismo número
         en pantalla que el que se cobra: no hay descuadre.)
      f) F12 > Efectivo por el total exento. Cobre.
