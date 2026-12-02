@@ -581,6 +581,25 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_primer_turno_de_la_caja_es_el_numero_1_y_el_siguiente_el_2()
+    {
+        await EntrarAsync();
+
+        await AbrirTurnoAsync(1000m);
+        var primero = (await Turnos.ObtenerAbiertoAsync(CancellationToken.None))!;
+        Assert.Equal(1, primero.Numero);
+        Assert.Equal("#1", primero.NumeroTexto);
+
+        // Cerrar el primero (ciego, sin movimientos) para poder abrir el siguiente.
+        var cierre = await Turnos.CerrarAsync([], 1000m, new Dictionary<MetodoPago, decimal>(), CancellationToken.None);
+        Assert.True(cierre.Exitoso, cierre.Error);
+
+        await AbrirTurnoAsync(1000m);
+        var segundo = (await Turnos.ObtenerAbiertoAsync(CancellationToken.None))!;
+        Assert.Equal(2, segundo.Numero);
+    }
+
+    [Fact]
     public async Task Si_la_impresora_falla_la_venta_queda_registrada()
     {
         _termica.Error = new InvalidOperationException("Impresora sin papel");
