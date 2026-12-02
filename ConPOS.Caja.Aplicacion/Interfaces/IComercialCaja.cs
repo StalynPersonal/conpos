@@ -154,7 +154,7 @@ public sealed record DevolucionRegistradaDto(
 public interface IDevolucionService
 {
     /// <summary>
-    /// Busca por número de venta de esta caja (C2-000015) o por e-NCF. Una venta de otra caja solo se puede
+    /// Busca por número de venta de esta caja (FAC-0101-000015) o por e-NCF. Una venta de otra caja solo se puede
     /// devolver con conexión al servidor.
     /// </summary>
     Task<Resultado<VentaParaDevolverDto>> BuscarVentaAsync(string texto, CancellationToken cancellationToken);

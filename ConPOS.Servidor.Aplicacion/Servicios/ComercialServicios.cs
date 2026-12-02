@@ -122,7 +122,17 @@ public sealed partial class ConsultasCajaService(
 {
     public async Task<Cotizacion?> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken)
     {
-        var partes = NumeroCotizacion().Match(numero.Trim().ToUpperInvariant());
+        var texto = numero.Trim().ToUpperInvariant();
+
+        // Formato nuevo: COT-{códigoSucursalYCaja}-{consecutivo} (ej. COT-0101-000005).
+        var conCodigo = NumeroCotizacionConCodigo().Match(texto);
+        if (conCodigo.Success)
+        {
+            return await cotizaciones.ObtenerPorCodigoCajaAsync(conCodigo.Groups[1].Value, long.Parse(conCodigo.Groups[2].Value), cancellationToken);
+        }
+
+        // Formato anterior: COT-C{nºcaja}-{consecutivo}.
+        var partes = NumeroCotizacion().Match(texto);
         return partes.Success
             ? await cotizaciones.ObtenerPorNumeroAsync(int.Parse(partes.Groups[1].Value), long.Parse(partes.Groups[2].Value), cancellationToken)
             : null;
@@ -136,4 +146,7 @@ public sealed partial class ConsultasCajaService(
 
     [GeneratedRegex(@"^COT-C(\d+)-(\d+)$")]
     private static partial Regex NumeroCotizacion();
+
+    [GeneratedRegex(@"^COT-(\d{1,4})-(\d+)$")]
+    private static partial Regex NumeroCotizacionConCodigo();
 }

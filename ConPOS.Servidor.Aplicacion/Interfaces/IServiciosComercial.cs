@@ -24,7 +24,7 @@ public interface IDespachoService
 /// <summary>Consultas que las cajas hacen en línea (requieren conexión con el servidor).</summary>
 public interface IConsultasCajaService
 {
-    /// <summary>Cotización de cualquier caja por su número (COT-C2-000005).</summary>
+    /// <summary>Cotización de cualquier caja por su número (COT-0101-000005, o el viejo COT-C2-000005).</summary>
     Task<Cotizacion?> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken);
 
     /// <summary>Venta de cualquier caja, por su e-NCF, con lo ya devuelto de cada línea.</summary>

@@ -206,13 +206,17 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         var cajaB = await CajaAsync();
         var producto = await ProductoAsync("COT-1");
         var cotizacion = new CotizacionSync(Guid.CreateVersion7(), 1, DateTimeOffset.UtcNow, 15, "cajero", null, "Juan Pérez", null, 32,
-            [new LineaVentaSync(Guid.CreateVersion7(), producto, "COT-1", "Producto", _und, "UND", 3, 3, 118m, 354m, 0, 18, null, null)], 354m);
+            [new LineaVentaSync(Guid.CreateVersion7(), producto, "COT-1", "Producto", _und, "UND", 3, 3, 118m, 354m, 0, 18, null, null)], 354m, "0103");
         Assert.Equal(EstadosOperacionSync.Procesada, Assert.Single(await EnviarAsync(cajaA,
             new OperacionSyncRequest(Guid.CreateVersion7(), 0, TiposOperacion.Cotizacion, DateTimeOffset.UtcNow, Cotizacion: cotizacion))).Estado);
 
-        var consulta = await cajaB.Http.GetFromJsonAsync<CotizacionConsultaResponse>($"{RutasApi.CotizacionPorNumero}/COT-C{cajaA.Numero}-000001");
+        // Formato nuevo (COT-{códigoSucursalYCaja}-...): se consulta por el código, no por el nº interno de caja.
+        var consulta = await cajaB.Http.GetFromJsonAsync<CotizacionConsultaResponse>($"{RutasApi.CotizacionPorNumero}/COT-0103-000001");
         Assert.Equal((cotizacion.Id, 354m, (int)EstadoCotizacion.Vigente), (consulta!.Cotizacion.Id, consulta.Cotizacion.Total, consulta.Estado));
-        Assert.Equal(HttpStatusCode.NotFound, (await cajaB.Http.GetAsync($"{RutasApi.CotizacionPorNumero}/COT-C{cajaA.Numero}-000099")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cajaB.Http.GetAsync($"{RutasApi.CotizacionPorNumero}/COT-0103-000099")).StatusCode);
+        // El formato anterior (COT-C{nºcaja}-...) sigue funcionando.
+        var consultaVieja = await cajaB.Http.GetFromJsonAsync<CotizacionConsultaResponse>($"{RutasApi.CotizacionPorNumero}/COT-C{cajaA.Numero}-000001");
+        Assert.Equal(cotizacion.Id, consultaVieja!.Cotizacion.Id);
 
         await EnviarAsync(cajaB, Venta(cajaB, producto, 3, null, false, out _, cotizacion.Id));
         var cotizaciones = await servidor.EjecutarAsync<IVentaService, IReadOnlyList<CotizacionResumenDto>>(s => s.ListarCotizacionesAsync(50, CancellationToken.None));

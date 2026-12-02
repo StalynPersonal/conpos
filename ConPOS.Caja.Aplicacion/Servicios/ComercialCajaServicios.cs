@@ -366,9 +366,11 @@ public sealed class CotizacionService(
         var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
         var hoy = HoraDominicana.Fecha(reloj.GetUtcNow());
 
-        // De esta caja: "COT-C2-000005" o solo el número.
+        // De esta caja: "COT-0101-000005" (código de sucursal+caja), el viejo "COT-C2-000005" o solo el número.
         var digitos = texto.Contains('-') ? texto[(texto.LastIndexOf('-') + 1)..] : texto;
-        var esDeEstaCaja = !texto.StartsWith("COT-C", StringComparison.Ordinal) || texto.StartsWith($"COT-C{configuracion.NumeroCaja}-", StringComparison.Ordinal);
+        var esDeEstaCaja = !texto.StartsWith("COT-", StringComparison.Ordinal)
+            || (configuracion.CodigoCaja is { Length: > 0 } codigo && texto.StartsWith($"COT-{codigo}-", StringComparison.Ordinal))
+            || texto.StartsWith($"COT-C{configuracion.NumeroCaja}-", StringComparison.Ordinal);
         if (esDeEstaCaja && long.TryParse(digitos, out var n) && await pos.ObtenerCotizacionPorNumeroAsync(n, cancellationToken) is { } local)
         {
             return Resultado<CotizacionCajaDto>.Ok(await MapearAsync(
@@ -379,9 +381,9 @@ public sealed class CotizacionService(
                 local.Total, hoy, deOtraCaja: false, cancellationToken));
         }
 
-        if (!texto.StartsWith("COT-C", StringComparison.Ordinal))
+        if (esDeEstaCaja)
         {
-            return Resultado<CotizacionCajaDto>.Falla("No hay una cotización con ese número en esta caja. Para una de otra caja escriba el número completo (COT-C1-000012).");
+            return Resultado<CotizacionCajaDto>.Falla("No hay una cotización con ese número en esta caja. Para una de otra caja escriba el número completo (ej. COT-0101-000012).");
         }
 
         // De otra caja: se consulta al servidor (requiere conexión).

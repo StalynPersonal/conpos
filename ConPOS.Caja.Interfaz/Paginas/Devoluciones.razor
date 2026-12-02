@@ -14,7 +14,7 @@
 
 <MudPaper Class="pa-4 mb-3" Elevation="1">
     <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-        <MudTextField @bind-Value="_texto" Label="Número de venta (C2-000015) o e-NCF" Variant="Variant.Outlined" AutoFocus="true" OnKeyUp="AlTeclearAsync" />
+        <MudTextField @bind-Value="_texto" Label="Número de venta (FAC-0101-000015 o solo 15) o e-NCF" Variant="Variant.Outlined" AutoFocus="true" OnKeyUp="AlTeclearAsync" />
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_trabajando">Buscar</MudButton>
     </MudStack>
     @if (_error is not null)

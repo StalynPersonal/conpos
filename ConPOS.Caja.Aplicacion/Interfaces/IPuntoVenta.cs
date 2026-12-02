@@ -57,7 +57,7 @@ public interface IPosLocal
     Task<Devolucion?> ObtenerDevolucionAsync(Guid id, CancellationToken cancellationToken);
     Task<Conduce?> ObtenerConduceDeVentaAsync(Guid ventaId, CancellationToken cancellationToken);
 
-    /// <summary>Venta de esta caja por su número (C2-000015) o su e-NCF.</summary>
+    /// <summary>Venta de esta caja por su número (FAC-0101-000015) o su e-NCF.</summary>
     Task<Venta?> BuscarVentaAsync(string numeroOENcf, CancellationToken cancellationToken);
 
     /// <summary>Lo devuelto en esta caja de cada línea de la venta.</summary>

@@ -80,6 +80,9 @@ internal sealed class CotizacionRepository(ConPOSDbContext db) : ICotizacionRepo
     public Task<Cotizacion?> ObtenerPorNumeroAsync(int numeroCaja, long numero, CancellationToken cancellationToken) =>
         db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.NumeroCaja == numeroCaja && c.Numero == numero, cancellationToken);
 
+    public Task<Cotizacion?> ObtenerPorCodigoCajaAsync(string codigoCaja, long numero, CancellationToken cancellationToken) =>
+        db.Cotizaciones.AsNoTracking().Include(c => c.Lineas).FirstOrDefaultAsync(c => c.CodigoCaja == codigoCaja && c.Numero == numero, cancellationToken);
+
     public void Agregar(Cotizacion cotizacion) => db.Cotizaciones.Add(cotizacion);
 
     public async Task<IReadOnlyList<Cotizacion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>

@@ -52,6 +52,10 @@ public interface ICotizacionRepository
     Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
     Task<Cotizacion?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     Task<Cotizacion?> ObtenerPorNumeroAsync(int numeroCaja, long numero, CancellationToken cancellationToken);
+
+    /// <summary>Por el prefijo del número {códigoSucursal}{nºcaja} (ej. "0101") y el consecutivo. Identifica la caja en toda la empresa.</summary>
+    Task<Cotizacion?> ObtenerPorCodigoCajaAsync(string codigoCaja, long numero, CancellationToken cancellationToken);
+
     void Agregar(Cotizacion cotizacion);
     Task<IReadOnlyList<Cotizacion>> ListarAsync(int maximo, CancellationToken cancellationToken);
 }
