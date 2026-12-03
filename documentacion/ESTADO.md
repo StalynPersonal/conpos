@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (comentario editable en documentos — parte 1) · versión **1.0.0**
+Última actualización: 03/12/2026 (comentario editable en documentos — parte 2: replicación e impresión en la caja) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -70,10 +70,29 @@ en fases posteriores se quitó.
   servidor le asigna `ChangeVersion` (queda listo para replicarse a la caja en la parte 2).
 - **Parte 1 (hecha):** el panel de **Despachos** edita las observaciones de cada entrega (campo con ejemplo de ayuda) y
   el **comprobante de entrega** (carta y térmico) imprime la sección "Observaciones" cuando hay texto.
-- Pendiente: **parte 2** (bajar el comentario a la caja por sincronización e imprimirlo en conduce, factura/ticket,
-  devolución, cotización y abono) y **parte 3** (notas de débito y de suplidor, que emite el servidor).
+- **Parte 1 (hecha):** ver arriba. Pendiente **parte 3** (notas de débito y de suplidor, que emite el servidor).
 - Manual: paso 11.3.2. **Verificación:** build limpio (0/0); Dominio 200, Caja 88, Servidor 127, Integración 35.
   Prueba nueva: la observación guardada en el panel aparece impresa en el comprobante y, vacía, no se muestra.
+
+## Comentario editable en los documentos — parte 2: caja (03/12/2026)
+
+- El `ComentarioDocumento` ya **baja a la caja por sincronización** (patrón de catálogo replicado): `RutasApi`
+  (`comentarios-documento` en `EnOrden`), `ComentarioDocumentoSync`, `MapCambios` en el servidor; en la caja
+  `CajaDbContext`/config EF (tabla `comentarios_documento`, migración **aditiva** `ComentariosDocumento`), caso en
+  `SincronizacionService.BajarAsync` y el lector local `IComentariosLocales`/`ComentariosLocales` (por
+  `Tipo+Documento+Secuencia`).
+- `ServicioImpresion` busca la observación y la imprime (sección **"Observaciones"** tras los totales/detalle y antes
+  del pie fiscal o la firma; vacía = no se muestra) en **factura/ticket (térmico y carta/PDF), conduce, nota de crédito,
+  cotización y abono**. Sigue siendo **nota interna: NO entra al e-CF**.
+- Además, el **código de barras** con el número interno se extendió a **devolución, cotización y recibo de abono**
+  (antes solo factura/ticket, conduce y comprobante de entrega).
+- **Falta en la parte 2:** el **editor del panel** para escribir la observación de venta, conduce, devolución,
+  cotización y abono (hoy solo existe el de la entrega del conduce). Mientras no exista, la observación llega vacía a
+  la caja y no se imprime; el código de barras sí es visible ya.
+- Manual: notas de código de barras en 10.7 (cotización), 10.8 (devolución) y 10.9 (abono).
+- **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
+  Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como
+  "Observaciones" y el ticket lleva el código de barras del conduce.
 
 ## Código de barras en los documentos (03/12/2026)
 - Los documentos llevan un **código de barras Code 128 con su número interno** (FAC-0101-…, CD-0101-…), para

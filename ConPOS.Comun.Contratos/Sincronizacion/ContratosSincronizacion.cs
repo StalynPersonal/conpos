@@ -176,6 +176,8 @@ public sealed record CategoriaSync(Guid Id, string Nombre, bool Activa, long Cha
 
 public sealed record MotivoDevolucionSync(Guid Id, string Nombre, bool Activo, long ChangeVersion, bool Eliminado);
 
+public sealed record ComentarioDocumentoSync(Guid Id, int Tipo, Guid DocumentoId, int Secuencia, string Texto, long ChangeVersion, bool Eliminado);
+
 public sealed record MarcaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado);
 
 public sealed record ListaPrecioSync(Guid Id, string Nombre, bool EsPredeterminada, bool Activa, long ChangeVersion, bool Eliminado);

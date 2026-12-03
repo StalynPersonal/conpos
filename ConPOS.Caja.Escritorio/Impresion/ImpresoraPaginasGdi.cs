@@ -282,7 +282,8 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             return;
         }
 
-        Totales(g, area, y + 10, altoFila);
+        var yTotales = Totales(g, area, y + 10, altoFila);
+        Observaciones(g, area, yTotales + 12);
         Pie(g, area);
         e.HasMorePages = false;
     }
@@ -424,7 +425,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         g.DrawLine(Pens.Gainsboro, columnas[0].X, y + alto - 1, columnas[^1].X + columnas[^1].Ancho, y + alto - 1);
     }
 
-    private void Totales(Graphics g, Rectangle area, float y, float alto)
+    private float Totales(Graphics g, Rectangle area, float y, float alto)
     {
         var ancho = 300f;
         var x = area.Right - ancho;
@@ -478,16 +479,38 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
 
         // Representación impresa del e-CF, en el centro: QR de consulta en la DGII, código de seguridad y fecha de firma.
         var xc = area.Left + 250f;
+        float finCentro;
         if (venta.UrlQr is { } url && venta.CodigoSeguridad is { } codigo && venta.FechaFirma is { } firma)
         {
             DibujarQr(g, url, xc, inicio, 100f);
             g.DrawString($"Código de seguridad: {codigo}", _negrita, Brushes.Black, xc, inicio + 104);
             g.DrawString($"Fecha de firma: {firma.ToOffset(TimeSpan.FromHours(-4)).ToString("dd-MM-yyyy HH:mm:ss", Cultura)}", _normal, Brushes.Black, xc, inicio + 120);
+            finCentro = inicio + 120 + _normal.GetHeight(g);
         }
         else
         {
             g.DrawString("Comprobante pendiente de firma digital", _negrita, Brushes.DimGray, xc, inicio);
+            finCentro = inicio + _negrita.GetHeight(g);
         }
+
+        return Math.Max(Math.Max(y, yp + _normal.GetHeight(g)), finCentro);
+    }
+
+    /// <summary>Observación/nota interna editada en el panel. Si está vacía no dibuja nada. Se recorta al área disponible.</summary>
+    private float Observaciones(Graphics g, Rectangle area, float y)
+    {
+        if (string.IsNullOrWhiteSpace(venta.Observaciones))
+        {
+            return y;
+        }
+
+        g.DrawLine(_linea, area.Left, y, area.Right, y);
+        y += 6;
+        g.DrawString("Observaciones:", _negrita, Brushes.Black, area.Left, y);
+        y += _negrita.GetHeight(g) + 2;
+        var alto = Math.Max(_normal.GetHeight(g), area.Bottom - 22 - y);
+        g.DrawString(venta.Observaciones.Trim(), _normal, Brushes.Black, new RectangleF(area.Left, y, area.Width, alto));
+        return y;
     }
 
     private static void DibujarQr(Graphics g, string texto, float x, float y, float lado)

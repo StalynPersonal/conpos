@@ -786,7 +786,9 @@ Cómo se agrega un producto a la venta:
      - F6 Cotizar.
      Debería ver: una cotización por 900.00 (550 + 350) con número
      COT-0101-000001 (lleva el mismo prefijo de sucursal+caja que la factura)
-     y vigencia de 15 días.
+     y vigencia de 15 días. La cotización impresa (térmico y carta/PDF) lleva
+     un código de barras con su número (COT-0101-000001) para localizarla con
+     el lector.
      - F8 Cargar cotización. El diálogo tiene dos columnas: a la izquierda el
        buscador y el listado de cotizaciones de la caja; a la derecha el
        detalle de la que elija. Haga clic en la cotización de la lista (o
@@ -809,14 +811,17 @@ Cómo se agrega un producto a la venta:
      prefijo de sucursal+caja) y su e-NCF E34 (E340000000001), que referencia
      el e-NCF de la venta 1. No deja devolver más de lo vendido. La nota de
      crédito impresa (carta o PDF) lleva el código QR de la DGII, igual que la
-     factura.
+     factura, y además un código de barras con su número (DEV-0101-000001)
+     para localizarla con el lector.
 
 10.9 ABONO A CRÉDITO
      - Menú Cobros > busque "Constructora".
      Debería ver: la factura de la venta 3 con saldo 7,000.00.
      - Monto del abono 3,000.00 > Efectivo > Registrar abono.
      Debería ver: recibo de ingreso RI-0101-000001 (no es comprobante fiscal,
-     lleva el mismo prefijo de sucursal+caja) y saldo 4,000.00.
+     lleva el mismo prefijo de sucursal+caja) y saldo 4,000.00. El recibo
+     impreso (térmico y carta/PDF) lleva un código de barras con su número
+     (RI-0101-000001) para localizarlo con el lector.
 
 10.10 MOVIMIENTOS DE EFECTIVO
      F7 (o menú Movimientos de efectivo):

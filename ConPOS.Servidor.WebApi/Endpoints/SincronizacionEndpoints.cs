@@ -5,6 +5,7 @@ using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Seguridad;
@@ -43,6 +44,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             m => new MarcaSync(m.Id, m.Nombre, m.Activa, m.ChangeVersion, m.Eliminado));
         MapCambios<MotivoDevolucion, MotivoDevolucionSync>(grupo, EntidadesSincronizadas.MotivosDevolucion,
             m => new MotivoDevolucionSync(m.Id, m.Nombre, m.Activo, m.ChangeVersion, m.Eliminado));
+        MapCambios<ComentarioDocumento, ComentarioDocumentoSync>(grupo, EntidadesSincronizadas.ComentariosDocumento,
+            c => new ComentarioDocumentoSync(c.Id, (int)c.Tipo, c.DocumentoId, c.Secuencia, c.Texto, c.ChangeVersion, c.Eliminado));
         MapCambios<ListaPrecio, ListaPrecioSync>(grupo, EntidadesSincronizadas.ListasPrecio,
             l => new ListaPrecioSync(l.Id, l.Nombre, l.EsPredeterminada, l.Activa, l.ChangeVersion, l.Eliminado));
         MapCambios<Producto, ProductoSync>(grupo, EntidadesSincronizadas.Productos,

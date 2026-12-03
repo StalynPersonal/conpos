@@ -7,6 +7,7 @@ using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Promociones;
 using ConPOS.Comun.Dominio.Comun;
@@ -176,6 +177,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => Marca.Replicar(x.Id, x.Nombre, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<MotivoDevolucionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => MotivoDevolucion.Replicar(x.Id, x.Nombre, x.Activo, x.ChangeVersion, x.Eliminado), cancellationToken),
+            IReadOnlyList<ComentarioDocumentoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => ComentarioDocumento.Replicar(x.Id, (TipoDocumento)x.Tipo, x.DocumentoId, x.Secuencia, x.Texto, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ListaPrecioSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ListaPrecio.Replicar(x.Id, x.Nombre, x.EsPredeterminada, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ProductoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,

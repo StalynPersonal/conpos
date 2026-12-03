@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Documentos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -43,6 +44,18 @@ internal sealed class MotivoDevolucionCajaConfiguracion : IEntityTypeConfigurati
         builder.ToTable("motivos_devolucion");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+    }
+}
+
+internal sealed class ComentarioDocumentoCajaConfiguracion : IEntityTypeConfiguration<ComentarioDocumento>
+{
+    public void Configure(EntityTypeBuilder<ComentarioDocumento> builder)
+    {
+        builder.ToTable("comentarios_documento");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Texto).HasMaxLength(500);
+        builder.HasIndex(e => new { e.Tipo, e.DocumentoId, e.Secuencia });
     }
 }
 

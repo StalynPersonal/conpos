@@ -6,6 +6,7 @@ using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Seguridad;
@@ -324,6 +325,41 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var operaciones = await PendientesAsync();
         Assert.Equal([OperacionPendiente.TurnoAbierto, OperacionPendiente.Venta, OperacionPendiente.Conduce], operaciones.Select(o => o.Tipo));
         Assert.Equal(DestinoConduce.Obra, (DestinoConduce)operaciones[2].Conduce!.Destino);
+    }
+
+    [Fact]
+    public async Task El_conduce_imprime_la_observacion_del_panel_y_su_codigo_de_barras()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 20);
+        await AgregarAsync("CLV-3", 5);
+        var cemento = Venta.Lineas.First(l => l.Producto.Codigo == "CEM-425");
+        var conduce = new DatosConduceDto(DestinoConduce.Obra, "Residencial Las Palmas, lote 4", "Ing. Pérez", "809-555-1111",
+            [new LineaConduceEnCurso(cemento.Id, 15)]);
+        var venta = await CobrarAsync(new OpcionesCobro(Pin, conduce), new DatosPago(MetodoPago.Efectivo, 9100m, null));
+        Assert.True(venta.Exitoso, venta.Error);
+
+        Guid conduceId;
+        string numero;
+        await using (var db = await DbAsync())
+        {
+            var guardado = await db.Conduces.SingleAsync();
+            (conduceId, numero) = (guardado.Id, guardado.NumeroTexto);
+            // La observación la edita el panel y baja replicada a la caja (nota interna: no va en ningún e-CF).
+            db.ComentariosDocumento.Add(ComentarioDocumento.Replicar(
+                Guid.CreateVersion7(), TipoDocumento.Conduce, conduceId, 0, "Coordinar con el maestro de obra antes de descargar.", 1, false));
+            await db.SaveChangesAsync();
+        }
+
+        _termica.Tickets.Clear();
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirConduceAsync(venta.Valor!.Id, FormatoImpresion.Termica77, CancellationToken.None);
+        Assert.True(impresion.Exitoso, impresion.Mensaje);
+
+        var ticket = _termica.Tickets.Last();
+        var texto = ticket.ComoTexto();
+        Assert.Contains("OBSERVACIONES:", texto);
+        Assert.Contains("Coordinar con el maestro de obra", texto);
+        Assert.Equal(numero, ticket.CodigoBarras);
     }
 
     private static DateOnly HoraHoy() => ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);

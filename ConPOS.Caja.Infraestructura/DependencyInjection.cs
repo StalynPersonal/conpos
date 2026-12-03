@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<IUbicacionServidor, UbicacionServidor>();
         services.AddSingleton<IAlmacenLocal, AlmacenLocal>();
         services.AddSingleton<ICatalogoLocal, CatalogoLocal>();
+        services.AddSingleton<IComentariosLocales, ComentariosLocales>();
         services.AddSingleton<IInventarioLocal, InventarioLocal>();
         services.AddSingleton<IInformacionCaja, InformacionCaja>();
         services.AddSingleton<IActualizadorAplicacion, ActualizadorVelopack>();

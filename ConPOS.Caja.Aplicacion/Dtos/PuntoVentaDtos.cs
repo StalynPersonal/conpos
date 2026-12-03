@@ -109,7 +109,8 @@ public sealed record DocumentoVentaDto(
     decimal Ahorro = 0,
     string? PromocionFactura = null,
     decimal DescuentoFactura = 0,
-    bool PrecioIncluyeItbis = true);
+    bool PrecioIncluyeItbis = true,
+    string? Observaciones = null);
 
 public enum Alineacion
 {

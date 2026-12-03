@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Impresion;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Ventas;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,7 @@ public sealed class ServicioImpresion(
     IImpresoraPaginas paginas,
     IComprobantesFiscales comprobantes,
     IClientesLocales clientes,
+    IComentariosLocales comentarios,
     ISesionCaja sesion,
     ILogger<ServicioImpresion> logger) : IServicioImpresion
 {
@@ -49,7 +51,8 @@ public sealed class ServicioImpresion(
 
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Venta, venta.Id, 0, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal, observaciones);
         var nombre = esCopia ? $"Venta {venta.NumeroTexto} (copia)" : $"Venta {venta.NumeroTexto}";
 
         var resultado = await EjecutarAsync(nombre, async () =>
@@ -98,7 +101,8 @@ public sealed class ServicioImpresion(
 
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Venta, venta.Id, 0, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal, observaciones);
         var carpeta = Path.Combine(Path.GetTempPath(), "ConPOS", "correo");
         Directory.CreateDirectory(carpeta);
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
@@ -191,7 +195,8 @@ public sealed class ServicioImpresion(
         }
 
         var saldo = (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.SaldoConocido ?? 0;
-        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Abono, abono.Id, 0, cancellationToken);
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, observaciones);
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta: abono.Metodo == MetodoPago.Efectivo, formato: formato);
     }
 
@@ -203,7 +208,8 @@ public sealed class ServicioImpresion(
         }
 
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var documento = FormateadorTicket.Cotizacion(await EncabezadoAsync(cancellationToken), cotizacion, p.ColumnasTicket);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Cotizacion, cotizacion.Id, 0, cancellationToken);
+        var documento = FormateadorTicket.Cotizacion(await EncabezadoAsync(cancellationToken), cotizacion, p.ColumnasTicket, observaciones);
         return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
     }
 
@@ -216,7 +222,8 @@ public sealed class ServicioImpresion(
 
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(devolucionId, cancellationToken);
-        var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.NotaCredito, devolucion.Id, 0, cancellationToken);
+        var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket, observaciones);
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta, formato);
     }
 
@@ -228,7 +235,8 @@ public sealed class ServicioImpresion(
         }
 
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var documento = FormateadorTicket.Conduce(await EncabezadoAsync(cancellationToken), conduce, p.ColumnasTicket);
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Conduce, conduce.Id, 0, cancellationToken);
+        var documento = FormateadorTicket.Conduce(await EncabezadoAsync(cancellationToken), conduce, p.ColumnasTicket, observaciones);
         return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
     }
 
@@ -290,7 +298,7 @@ public sealed class ServicioImpresion(
     }
 
     public static DocumentoVentaDto CrearDocumento(
-        Venta venta, EncabezadoDocumento encabezado, bool esCopia, bool precioIncluyeItbis, DatosFiscalesImpresionDto? fiscal = null)
+        Venta venta, EncabezadoDocumento encabezado, bool esCopia, bool precioIncluyeItbis, DatosFiscalesImpresionDto? fiscal = null, string? observaciones = null)
     {
         var lineas = venta.Lineas.OrderBy(l => l.Orden).ToList();
         return new DocumentoVentaDto(
@@ -319,7 +327,8 @@ public sealed class ServicioImpresion(
             venta.AhorroPromociones,
             venta.PromocionFacturaNombre,
             lineas.Sum(l => l.DescuentoFactura),
-            precioIncluyeItbis);
+            precioIncluyeItbis,
+            observaciones);
     }
 
     private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;

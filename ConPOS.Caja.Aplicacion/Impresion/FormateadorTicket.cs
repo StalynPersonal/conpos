@@ -104,6 +104,8 @@ public static partial class FormateadorTicket
 
         t.Centro(venta.PrecioIncluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (ITBIS aparte)");
 
+        Observaciones(t, venta.Observaciones);
+
         // Representación impresa del e-CF: código de seguridad, fecha de firma y QR de consulta en la DGII.
         t.Separador();
         if (venta.CodigoSeguridad is { } codigo && venta.FechaFirma is { } firma)
@@ -272,6 +274,19 @@ public static partial class FormateadorTicket
         }
 
         t.Centro($"{e.Sucursal} · Caja {e.NumeroCaja}");
+    }
+
+    /// <summary>Observación/nota interna editada en el panel. Si está vacía no se imprime nada.</summary>
+    private static void Observaciones(Constructor t, string? observaciones)
+    {
+        if (string.IsNullOrWhiteSpace(observaciones))
+        {
+            return;
+        }
+
+        t.Separador();
+        t.Texto("OBSERVACIONES:", negrita: true);
+        t.Texto(observaciones.Trim());
     }
 
     private static void Firmas(Constructor t, string izquierda, string derecha)
