@@ -236,3 +236,50 @@ public sealed class ComprobanteEntregaPdfTests
         Assert.Contains("(CD-0101-000003)", texto);
     }
 }
+
+/// <summary>Cuadre de caja en PDF (carta): conteo por forma de pago, desglose de efectivo y firmas.</summary>
+public sealed class CuadreCajaPdfTests
+{
+    private static DatosCuadreCaja Datos() => new(
+        "Ferretería Ñandú SRL", "101000000", "Calle 1, Santiago", "809-555-0000",
+        7, 1, "Sucursal Centro", "cajero1",
+        new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero),
+        new DateTimeOffset(2026, 12, 3, 20, 0, 0, TimeSpan.Zero),
+        "supervisor1", new DateTimeOffset(2026, 12, 3, 20, 30, 0, TimeSpan.Zero),
+        "Faltó RD$50 que el cajero repuso al día siguiente",
+        [
+            new LineaCuadreMetodo("Efectivo", 5000m, 5000m, 4950m, -50m),
+            new LineaCuadreMetodo("Tarjeta", 3000m, 3000m, 3000m, 0m),
+        ],
+        [new LineaCuadreDenominacion(1000m, 4), new LineaCuadreDenominacion(500m, 1), new LineaCuadreDenominacion(100m, 4), new LineaCuadreDenominacion(50m, 1)]);
+
+    [Fact]
+    public void El_pdf_es_estructuralmente_valido_y_lleva_el_turno_las_formas_de_pago_y_las_firmas()
+    {
+        var pdf = CuadreCajaPdf.Generar(Datos());
+        var texto = Encoding.Latin1.GetString(pdf);
+
+        Assert.StartsWith("%PDF-1.4", texto);
+        Assert.EndsWith("%%EOF\n", texto);
+
+        var inicioXref = int.Parse(Regex.Match(texto, @"startxref\n(\d+)").Groups[1].Value);
+        Assert.StartsWith("xref", texto[inicioXref..]);
+        var entradas = Regex.Matches(texto[inicioXref..], @"(\d{10}) 00000 n ").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        for (var i = 0; i < entradas.Count; i++)
+        {
+            Assert.StartsWith($"{i + 1} 0 obj", texto[entradas[i]..]);
+        }
+
+        foreach (Match m in Regex.Matches(texto, @"<< /Length (\d+) >>\nstream\n"))
+        {
+            var inicio = m.Index + m.Length;
+            Assert.Equal("endstream", texto.Substring(inicio + int.Parse(m.Groups[1].Value), 9));
+        }
+
+        Assert.Contains("(CUADRE DE CAJA)", texto);
+        Assert.Contains("(Turno #7)", texto);
+        Assert.Contains("(Efectivo)", texto);
+        Assert.Contains("(Cuadrado por)", texto);
+        Assert.Contains("(Revisado conforme)", texto);
+    }
+}

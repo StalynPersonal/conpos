@@ -2,6 +2,7 @@ using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Comun.Dominio.Turnos;
 using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Reportes;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
 
@@ -37,6 +38,43 @@ public sealed class CuadreService(
             reloj.GetUtcNow());
 
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    public async Task<ArchivoDto?> ComprobanteCuadreAsync(Guid turnoId, CancellationToken cancellationToken)
+    {
+        var d = await consulta.ObtenerAsync(turnoId, cancellationToken);
+        if (d is null || d.Estado != EstadoTurno.Cuadrado)
+        {
+            return null;
+        }
+
+        var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var metodos = d.Metodos
+            .Select(m => new LineaCuadreMetodo(MetodosPago.Nombre(m.Metodo), m.Esperado, m.Declarado, m.Contado ?? 0, m.Diferencia ?? 0))
+            .ToList();
+        var denominaciones = d.Denominaciones
+            .Select(x => new LineaCuadreDenominacion(x.Valor, x.Cantidad))
+            .ToList();
+
+        var datos = new DatosCuadreCaja(
+            empresa?.Nombre ?? "ConPOS",
+            empresa?.Rnc,
+            empresa?.Direccion,
+            empresa?.Telefono,
+            d.NumeroTurno,
+            d.NumeroCaja,
+            d.Sucursal,
+            d.Cajero,
+            d.Apertura,
+            d.Cierre,
+            d.CuadradoPor,
+            d.CuadradoEn,
+            d.MotivoDiferencia,
+            metodos,
+            denominaciones);
+
+        var nombre = $"cuadre-turno-{d.NumeroTurno}-caja-{d.NumeroCaja}.pdf";
+        return new ArchivoDto(nombre, CuadreCajaPdf.TipoContenido, CuadreCajaPdf.Generar(datos));
     }
 
     private static DateTimeOffset AInicioUtc(DateOnly fecha) =>

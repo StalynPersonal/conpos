@@ -56,7 +56,13 @@
         <MudTd Style="text-align:right">@context.TotalVendido.ToString("N2")</MudTd>
         <MudTd Style="text-align:right">@context.EfectivoEsperado.ToString("N2")</MudTd>
         <MudTd Style="@EstiloDiferencia(context.Diferencia)">@(context.Diferencia?.ToString("N2") ?? "—")</MudTd>
-        <MudTd Style="text-align:right">
+        <MudTd Style="text-align:right; white-space:nowrap">
+            @if (context.Estado == EstadoTurno.Cuadrado)
+            {
+                <MudTooltip Text="Imprimir cuadre (PDF)">
+                    <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.TurnoId)" Target="_blank" />
+                </MudTooltip>
+            }
             <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" OnClick="() => AbrirAsync(context.TurnoId)">
                 @(context.Estado == EstadoTurno.Cuadrado ? "Ver" : "Cuadrar")
             </MudButton>
@@ -140,6 +146,11 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogo = false">Cerrar</MudButton>
+        @if (_detalle is { Estado: EstadoTurno.Cuadrado } visto)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                       Href="@Comprobante(visto.TurnoId)" Target="_blank">Imprimir cuadre</MudButton>
+        }
         @if (_detalle is { Estado: EstadoTurno.Cerrado })
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CuadrarAsync" Disabled="_guardando">Cuadrar turno</MudButton>
@@ -169,6 +180,8 @@
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
         await CargarAsync();
     }
+
+    private static string Comprobante(Guid turnoId) => $"/admin/cuadres/comprobante/{turnoId}";
 
     private static string EstiloDiferencia(decimal? diferencia) =>
         diferencia is { } d && d != 0 ? "text-align:right; color:#B91C1C" : "text-align:right";

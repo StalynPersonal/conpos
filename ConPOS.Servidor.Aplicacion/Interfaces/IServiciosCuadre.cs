@@ -13,6 +13,9 @@ public interface ICuadreService
 
     /// <summary>Concilia el turno con lo contado por forma de pago. Exige motivo si alguna diferencia supera su tolerancia.</summary>
     Task CuadrarAsync(Guid turnoId, IReadOnlyCollection<ConteoCuadreDto> conteos, string? motivo, string usuario, CancellationToken cancellationToken);
+
+    /// <summary>Representación impresa (carta, PDF) de un turno ya cuadrado, para firmar y archivar. Devuelve null si el turno no existe o aún no está cuadrado.</summary>
+    Task<ArchivoDto?> ComprobanteCuadreAsync(Guid turnoId, CancellationToken cancellationToken);
 }
 
 /// <summary>Consultas de solo lectura para la pantalla de cuadres.</summary>

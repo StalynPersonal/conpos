@@ -1032,6 +1032,23 @@ Cómo se agrega un producto a la venta:
      (El permiso "Cuadrar cierres de caja" se asigna a un rol en Usuarios y
       permisos > Roles, como cualquier otro permiso del grupo Administración.)
 
+11.7.1 Imprimir el cuadre (PDF carta)
+     Solo para turnos ya cuadrados. Sirve para firmar y archivar el cierre.
+     - Con el filtro "Cuadrados", en la fila del turno aparece un icono de PDF
+       (rojo) al lado del botón "Ver". Tambien, al abrir el turno con "Ver", el
+       pie de la ventana trae el boton "Imprimir cuadre".
+     - Pulse cualquiera de los dos. Se abre en una pestaña nueva el PDF
+       "cuadre-turno-1-caja-1.pdf" en hoja carta.
+     Debería ver, en el PDF: encabezado de la empresa (nombre, RNC, dirección,
+       teléfono), el título "CUADRE DE CAJA" y "Turno #1"; caja, sucursal,
+       cajero, apertura y cierre; "Cuadrado por ... el ..."; la tabla por forma
+       de pago (Esperado · Declaró cajero · Contado · Diferencia) con su fila de
+       Total; el desglose del efectivo contado por denominación (si se registró)
+       con su total; el motivo de la diferencia; y un bloque de firmas
+       "Cuadrado por" / "Revisado conforme" al pie.
+     - En un turno que todavía está "Pendiente" NO aparece el icono ni el botón:
+       el cuadre solo se imprime una vez conciliado.
+
 
 --------------------------------------------------------------------------------
  12. COMPRAS, CUENTAS POR PAGAR Y GASTOS (panel)
