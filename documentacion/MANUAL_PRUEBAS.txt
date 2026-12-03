@@ -894,6 +894,24 @@ Cómo se agrega un producto a la venta:
      - Pestaña Devoluciones: la de 450.00.
      - Pestaña Cotizaciones: la cotización facturada.
 
+11.1.1 Observación por documento (lápiz "Nota")
+     La observación es una NOTA INTERNA que se escribe SOLO en el panel y sale
+     impresa en el documento (si está vacía no se ve nada). NO forma parte del
+     e-CF: editarla después no afecta la firma fiscal.
+     - En Ventas, cada fila de las pestañas Ventas, Devoluciones y Cotizaciones
+       trae una columna "Nota" con un lápiz. En Despachos cada conduce y en
+       Finanzas > "Abonos recientes" cada recibo lo traen también.
+     - Pulse el lápiz de la venta FAC-0101-000001. En el diálogo escriba
+       "Entregar en obra; cliente retira el resto el viernes" > Guardar.
+     Debería ver: el aviso "Observación guardada. Reimprima el documento para
+     que salga."
+     - Para verla impresa: en la Caja 1 sincronice (para que baje la nota),
+       abra "Ventas del turno" > esa venta > reimprimir (térmico o PDF).
+     Debería ver: tras los totales, antes del código de seguridad/QR, una
+     sección "OBSERVACIONES:" con ese texto. Lo mismo aplica a conduce,
+     devolución (nota de crédito), cotización y recibo de abono. Si borra la
+     nota y guarda, al reimprimir ya no aparece.
+
 11.2 Inventario > Existencias
      Debería ver:
        MAR-16 29      CEM-425 88     VAR-38 180     TUB-12 60     CLV-3 196.5

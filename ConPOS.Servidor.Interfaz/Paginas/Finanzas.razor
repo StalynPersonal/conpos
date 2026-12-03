@@ -1,6 +1,7 @@
 @page "/admin/finanzas"
 @attribute [Authorize(Policy = Permisos.AdminFinanzas)]
 @using ConPOS.Comun.Dominio.Compras
+@using ConPOS.Comun.Dominio.Documentos
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IClienteService Clientes
 @inject IFinanzasService Servicio
@@ -71,12 +72,13 @@
                     <MudTextField @bind-Value="_busquedaAbono" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por recibo o cliente"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 360px;" />
                     <MudTable T="AbonoDto" Items="r.AbonosRecientes" Filter="a => Coincide(_busquedaAbono, a.Numero, a.Cliente, a.Referencia)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-                        <HeaderContent><MudTh>Recibo</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh Style="text-align:right">Monto</MudTh></HeaderContent>
+                        <HeaderContent><MudTh>Recibo</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh Style="text-align:right">Monto</MudTh><MudTh Style="text-align:center">Nota</MudTh></HeaderContent>
                         <RowTemplate>
                             <MudTd>@context.Numero</MudTd>
                             <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
                             <MudTd>@context.Cliente</MudTd>
                             <MudTd Style="text-align:right">@context.Monto.ToString("N2")@(context.SinAplicar > 0 ? $" (a favor {context.SinAplicar:N2})" : "")</MudTd>
+                            <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Abono" DocumentoId="context.Id" Titulo="@($"Recibo {context.Numero}")" /></MudTd>
                         </RowTemplate>
                         <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaAbono, "No hay abonos recientes.")</MudText></NoRecordsContent>
                         <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>

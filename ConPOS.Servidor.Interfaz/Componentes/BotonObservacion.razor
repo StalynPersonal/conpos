@@ -1,0 +1,68 @@
+@using ConPOS.Comun.Dominio.Documentos
+@inject IComentarioDocumentoService Comentarios
+@inject ISnackbar Avisos
+
+@* Lápiz que abre un diálogo para escribir la observación (nota interna) de un documento. Sale impresa en el documento; vacía no se muestra. *@
+<MudTooltip Text="Observación (sale impresa en el documento)">
+    <MudIconButton Icon="@Icons.Material.Filled.EditNote" Size="Size.Small" Color="Color.Primary" OnClick="AbrirAsync" />
+</MudTooltip>
+
+<MudDialog @bind-Visible="_visible" Options="_opciones">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Observación@(string.IsNullOrWhiteSpace(Titulo) ? "" : $" · {Titulo}")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            Nota interna que sale <b>impresa</b> en el documento. Si la deja vacía, no se imprime nada. No forma parte del e-CF.
+        </MudText>
+        <MudTextField @bind-Value="_texto" Label="Observaciones" Placeholder="@Ejemplo" Variant="Variant.Outlined"
+                      Lines="3" MaxLength="500" Immediate="true" Disabled="_cargando" AutoFocus="true" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _visible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync" Disabled="_cargando || _guardando">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public TipoDocumento Tipo { get; set; }
+    [Parameter, EditorRequired] public Guid DocumentoId { get; set; }
+    [Parameter] public int Secuencia { get; set; }
+    [Parameter] public string? Titulo { get; set; }
+    [Parameter] public string? Ejemplo { get; set; } = "Ej.: entregar en obra; cliente revisó y conforme; falta coordinar el resto";
+
+    private readonly DialogOptions _opciones = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+    private bool _visible, _cargando, _guardando;
+    private string? _texto;
+
+    private async Task AbrirAsync()
+    {
+        _visible = true;
+        _cargando = true;
+        _texto = null;
+        StateHasChanged();
+        try
+        {
+            _texto = await Comentarios.ObtenerAsync(Tipo, DocumentoId, Secuencia, CancellationToken.None);
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        _guardando = true;
+        try
+        {
+            await Comentarios.GuardarAsync(Tipo, DocumentoId, Secuencia, _texto, CancellationToken.None);
+            Avisos.Add("Observación guardada. Reimprima el documento para que salga.", Severity.Success);
+            _visible = false;
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+}

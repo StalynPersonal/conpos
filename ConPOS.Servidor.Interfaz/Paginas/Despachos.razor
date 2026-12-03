@@ -44,6 +44,7 @@
         </MudTd>
         <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip></MudTd>
         <MudTd Style="text-align: right;">
+            <BotonObservacion Tipo="TipoDocumento.Conduce" DocumentoId="context.Id" Titulo="@($"Conduce {context.Numero}")" />
             @if (context.Estado == EstadoConduce.Cerrado)
             {
                 <MudButton Size="Size.Small" OnClick="() => Abrir(context)">Ver</MudButton>

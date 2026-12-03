@@ -4,6 +4,7 @@
 @inject INotaDebitoService NotasDebito
 @inject ISnackbar Avisos
 @using ConPOS.Comun.Dominio.Catalogo
+@using ConPOS.Comun.Dominio.Documentos
 @using ConPOS.Comun.Dominio.Excepciones
 
 <PageTitle>Ventas · ConPOS</PageTitle>
@@ -23,7 +24,7 @@
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
                 <MudTh>Venta</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cajero</MudTh><MudTh>Cliente</MudTh><MudTh>Comprobante</MudTh><MudTh>e-NCF</MudTh>
-                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh>
+                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.Numero</b></MudTd>
@@ -35,6 +36,7 @@
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
                 <MudTd>@context.FormasPago</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Venta" DocumentoId="context.Id" Titulo="@($"Venta {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaVenta, "Todavía no se ha recibido ninguna venta.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -51,7 +53,7 @@
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
                 <MudTh>Devolución</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF original</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Cliente</MudTh>
-                <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh>
+                <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.Numero</b></MudTd>
@@ -64,6 +66,7 @@
                 <MudTd>@context.Motivo</MudTd>
                 <MudTd>@context.AutorizadoPor</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.NotaCredito" DocumentoId="context.Id" Titulo="@($"Nota de crédito {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaDevolucion, "No hay devoluciones.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -78,7 +81,7 @@
         <MudTable T="CotizacionResumenDto" Items="_cotizaciones" Filter="c => Coincide(_busquedaCotizacion, c.Numero, c.Cliente, c.Usuario, c.Estado.ToString())"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh>
+                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.Numero</b></MudTd>
@@ -88,6 +91,7 @@
                 <MudTd>@context.VenceEn.ToString("dd/MM/yyyy")</MudTd>
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoCotizacion.Facturada ? Color.Success : Color.Default)">@context.Estado</MudChip></MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Cotizacion" DocumentoId="context.Id" Titulo="@($"Cotización {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaCotizacion, "No hay cotizaciones.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
