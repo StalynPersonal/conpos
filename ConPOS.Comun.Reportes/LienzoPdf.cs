@@ -42,6 +42,28 @@ internal sealed class LienzoPdf(float ancho, float alto)
         _pagina.Append(CultureInfo.InvariantCulture,
             $"{gris:0.##} g {x:0.##} {alto - yDesdeArriba - altoRect:0.##} {anchoRect:0.##} {altoRect:0.##} re f 0 g\n");
 
+    /// <summary>Dibuja un código de barras Code 128 desde (x, yDesdeArriba); une barras contiguas en un solo rectángulo.</summary>
+    public void CodigoBarras(float x, float yDesdeArriba, float anchoModulo, float altoBarras, bool[] modulos)
+    {
+        var i = 0;
+        while (i < modulos.Length)
+        {
+            if (!modulos[i])
+            {
+                i++;
+                continue;
+            }
+
+            var inicio = i;
+            while (i < modulos.Length && modulos[i])
+            {
+                i++;
+            }
+
+            Rectangulo(x + inicio * anchoModulo, yDesdeArriba, (i - inicio) * anchoModulo, altoBarras, 0f);
+        }
+    }
+
     public byte[] Serializar(string titulo)
     {
         using var salida = new MemoryStream();

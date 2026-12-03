@@ -184,6 +184,6 @@ public static partial class FormateadorTicket
         }
 
         Firmas(t, "Despachado por", "Recibido por");
-        return t.Crear($"Conduce {conduce.NumeroTexto}");
+        return t.Crear($"Conduce {conduce.NumeroTexto}") with { CodigoBarras = conduce.NumeroTexto };
     }
 }

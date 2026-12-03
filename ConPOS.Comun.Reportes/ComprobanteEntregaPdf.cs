@@ -77,7 +77,16 @@ public static class ComprobanteEntregaPdf
         y += 16;
         lienzo.Texto(margen, y, $"Conduce {d.NumeroConduce}", false, 10, 0.25f);
         lienzo.TextoDerecha(ancho - margen, y, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 10, 0.25f);
-        y += 16;
+        y += 18;
+
+        // Código de barras del número de conduce (para buscarlo con el lector).
+        var modulos = Codigo128.Modulos(d.NumeroConduce);
+        var anchoModulo = Math.Min(1.1f, util / modulos.Length);
+        lienzo.CodigoBarras(margen + (util - modulos.Length * anchoModulo) / 2, y, anchoModulo, 34, modulos);
+        y += 40;
+        lienzo.TextoCentrado(y, d.NumeroConduce, false, 8, 0.35f);
+        y += 12;
+
         lienzo.Linea(margen, y, ancho - margen, y, 0.8f);
         y += 16;
 
@@ -174,6 +183,15 @@ public static class ComprobanteEntregaPdf
         y += 11;
         lienzo.TextoCentrado(y, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 8);
         y += 12;
+
+        // Código de barras del número de conduce.
+        var modulos = Codigo128.Modulos(d.NumeroConduce);
+        var anchoModulo = Math.Min(0.9f, util / modulos.Length);
+        lienzo.CodigoBarras(margen + (util - modulos.Length * anchoModulo) / 2, y, anchoModulo, 26, modulos);
+        y += 30;
+        lienzo.TextoCentrado(y, d.NumeroConduce, false, 7, 0.35f);
+        y += 11;
+
         y = LineaPunteada(lienzo, margen, util, y);
 
         foreach (var linea in EnvolverEtiqueta("Cliente: ", d.Cliente, util))
@@ -244,7 +262,8 @@ public static class ComprobanteEntregaPdf
         float alto = 10; // margen superior
         alto += 13; // nombre
         if (!string.IsNullOrWhiteSpace(d.EmpresaRnc)) alto += 10;
-        alto += 4 + 12 + 11 + 12 + 6; // título, conduce/entrega, fecha, punteada
+        alto += 4 + 12 + 11 + 12; // título, conduce/entrega, fecha
+        alto += 30 + 11 + 6; // código de barras + número + punteada
         alto += EnvolverEtiqueta("Cliente: ", d.Cliente, util).Count * 10;
         alto += EnvolverEtiqueta("Destino: ", $"{d.DestinoTexto}{(string.IsNullOrWhiteSpace(d.Direccion) ? "" : $" · {d.Direccion}")}", util).Count * 10;
         alto += 4 + 11 + AltoTabla(d.Entregado, util);

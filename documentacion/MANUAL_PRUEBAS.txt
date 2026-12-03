@@ -744,6 +744,10 @@ Cómo se agrega un producto a la venta:
        La venta queda como FAC-0101-000001 (FAC + código de sucursal 01 +
        caja 1 + consecutivo) con un e-NCF E32 (E320000000001). El número
        interno y el e-NCF fiscal son distintos.
+     - En la factura/ticket impreso (térmico y carta/PDF) aparece además un
+       código de barras con el número interno (FAC-0101-000001). Si lo escanea
+       con el lector en un buscador de ventas (por ejemplo, al hacer una
+       devolución), escribe el número y encuentra la venta al instante.
 
 10.4 VENTA 2 - Cliente con RNC, precio mayorista, pago mixto
      - F3 abre el diálogo a dos columnas: a la izquierda el buscador y el
@@ -765,7 +769,9 @@ Cómo se agrega un producto a la venta:
      - Marque "El cliente no se lleva todo: generar conduce de despacho".
        En "Pendiente de entregar" ponga 15 (se lleva 5). Destino: "Enviar
        mercancía", dirección "Calle 5, Los Mina", contacto "Maestro Ramón".
-     Debería ver: la venta a crédito y el conduce generados.
+     Debería ver: la venta a crédito y el conduce generados. El conduce impreso
+     (térmico y carta/PDF) lleva un código de barras con su número (CD-0101-...)
+     para localizarlo con el lector.
 
 10.6 VENTA 4 - Descuento que necesita supervisor
      - F3 > Juan Pérez.
@@ -905,10 +911,12 @@ Cómo se agrega un producto a la venta:
      - En esa entrega "#1", pulse "Carta".
      Debería ver: se abre en otra pestaña un PDF tamaño carta "COMPROBANTE DE
      ENTREGA · Entrega #1" con el nombre y RNC de la empresa, el número de
-     conduce y la fecha, el cliente y el destino, la tabla "Mercancía
-     entregada en esta entrega" (10 varillas), "Queda pendiente de entregar"
-     (5 varillas) y, al pie, dos líneas de firma: "Entregó" (el usuario) y
-     "Recibí conforme" con el nombre y "Cédula: 001-1234567-8".
+     conduce y la fecha, un código de barras con el número de conduce
+     (CD-0101-...) para buscarlo con el lector, el cliente y el destino, la
+     tabla "Mercancía entregada en esta entrega" (10 varillas), "Queda
+     pendiente de entregar" (5 varillas) y, al pie, dos líneas de firma:
+     "Entregó" (el usuario) y "Recibí conforme" con el nombre y
+     "Cédula: 001-1234567-8".
      - Vuelva y pulse "Térmico".
      Debería ver: el mismo comprobante en una tira angosta de 80 mm (para
      impresora térmica), con los mismos datos y el bloque de firmas. Ambos

@@ -165,3 +165,74 @@ public sealed class ReportesTests
         return lector.ReadToEnd();
     }
 }
+
+/// <summary>Código de barras Code 128 (juego B) para el número interno de los documentos.</summary>
+public sealed class Codigo128Tests
+{
+    [Theory]
+    [InlineData("FAC-0101-000003")]
+    [InlineData("CD-0101-000007")]
+    [InlineData("A")]
+    public void Empieza_y_termina_en_barra_con_el_largo_esperado(string texto)
+    {
+        var modulos = Codigo128.Modulos(texto);
+
+        // start(11) + n*11 + control(11) + parada(13) = 11*(n+2) + 13 módulos.
+        Assert.Equal(11 * (texto.Length + 2) + 13, modulos.Length);
+        Assert.True(modulos[0]);               // arranca en barra
+        Assert.True(modulos[^1]);              // termina en barra (barra de terminación)
+    }
+
+    [Fact]
+    public void Arranca_con_el_patron_de_inicio_B_y_alinea_a_11_modulos()
+    {
+        var modulos = Codigo128.Modulos("CODE128");
+
+        // El patrón del juego B de inicio (valor 104) es 211214 → barra(2) espacio(1) barra(1) espacio(2) barra(1) espacio(4).
+        Assert.Equal([true, true, false, true, false], modulos[..5]);
+        // Cada símbolo son 11 módulos y la parada añade 2 de terminación: (total − 2) es múltiplo de 11.
+        Assert.Equal(0, (modulos.Length - 2) % 11);
+    }
+}
+
+/// <summary>Comprobante de entrega en PDF (carta y térmico), con el código de barras del número de conduce.</summary>
+public sealed class ComprobanteEntregaPdfTests
+{
+    private static DatosComprobanteEntrega Datos() => new(
+        "Ferretería Ñandú SRL", "101000000", "Calle 1, Santiago", "809-555-0000",
+        "CD-0101-000003", 1, new DateTimeOffset(2026, 12, 3, 15, 0, 0, TimeSpan.Zero),
+        "Constructora del Este", "Enviar a obra", "Residencial Las Palmas, lote 4",
+        "Maestro Ramón", "001-1234567-8", "cajero1",
+        [new LineaComprobanteEntrega("Varilla 1/2\"", 10, "und")],
+        [new LineaComprobanteEntrega("Varilla 1/2\"", 5, "und")]);
+
+    [Theory]
+    [InlineData(FormatoComprobante.Carta)]
+    [InlineData(FormatoComprobante.Termico)]
+    public void El_pdf_es_estructuralmente_valido(FormatoComprobante formato)
+    {
+        var pdf = ComprobanteEntregaPdf.Generar(Datos(), formato);
+        var texto = Encoding.Latin1.GetString(pdf);
+
+        Assert.StartsWith("%PDF-1.4", texto);
+        Assert.EndsWith("%%EOF\n", texto);
+
+        var inicioXref = int.Parse(Regex.Match(texto, @"startxref\n(\d+)").Groups[1].Value);
+        Assert.StartsWith("xref", texto[inicioXref..]);
+        var entradas = Regex.Matches(texto[inicioXref..], @"(\d{10}) 00000 n ").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        for (var i = 0; i < entradas.Count; i++)
+        {
+            Assert.StartsWith($"{i + 1} 0 obj", texto[entradas[i]..]);
+        }
+
+        foreach (Match m in Regex.Matches(texto, @"<< /Length (\d+) >>\nstream\n"))
+        {
+            var inicio = m.Index + m.Length;
+            Assert.Equal("endstream", texto.Substring(inicio + int.Parse(m.Groups[1].Value), 9));
+        }
+
+        // El bloque de firma y el número de conduce (con sus acentos en WinAnsi) están en el contenido.
+        Assert.Contains("(Recib", texto);
+        Assert.Contains("(CD-0101-000003)", texto);
+    }
+}

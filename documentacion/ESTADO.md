@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 27/11/2026 (robustez) · versión **1.0.0**
+Última actualización: 03/12/2026 (código de barras en documentos) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,40 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Código de barras en los documentos (03/12/2026)
+- Los documentos llevan un **código de barras Code 128 con su número interno** (FAC-0101-…, CD-0101-…), para
+  localizarlos al instante con un lector (el lector escribe el número + Enter y los buscadores ya lo aceptan; útil
+  sobre todo en devoluciones). Arranca en **factura/ticket, conduce y comprobante de entrega**.
+- Codificador propio y compartido `Codigo128` en `ConPOS.Comun.Reportes` (sin librerías externas): devuelve los
+  módulos para dibujar la barra con rectángulos.
+  - **Térmico (ESC/POS):** código de barras **nativo** de la impresora (`GS k`, juego B) con el número legible debajo
+    (`CodificadorEscPos`), en factura/ticket y conduce.
+  - **Carta/PDF (GDI):** barra dibujada con rectángulos en la factura (bajo el recuadro del comprobante) y el conduce
+    (`ImpresoraPaginasGdi`).
+  - **Comprobante de entrega:** barra del número de conduce en carta y térmico (`LienzoPdf.CodigoBarras`).
+- Es solo presentación: **sin migraciones** ni cambios de datos. El QR fiscal de la DGII se mantiene aparte.
+- Manual: notas en 10.3 (factura/ticket), 10.5 (conduce) y 11.3.1 (comprobante).
+- **Verificación:** rebuild limpio (0 errores, 0 advertencias); Dominio **200**, Caja **88**, Servidor **127**,
+  Integración **35**, todas verdes. Pruebas nuevas del Code 128 y de la estructura del PDF del comprobante con la barra.
+
+## Comprobante de entrega firmable (03/12/2026)
+- Al registrar una entrega de un conduce (flujo 3.15), el panel emite un **comprobante que firma el cliente** como
+  prueba de lo recibido (si solo se entregan 10 de 15, sin firma el cliente podría alegar que no recibió nada).
+- Se captura **nombre + cédula** de quien recibe (cédula opcional). `EntregaConduce` ganó `Secuencia` y `Cedula`;
+  el **número de entrega es correlativo por conduce** (#1, #2, …).
+- Se emite en **dos formatos PDF**: carta 8½×11 (para firmar y archivar) y térmico 80 mm, ambos con bloque de firmas
+  "Entregó" / "Recibí conforme". Generador libre nuevo `ComprobanteEntregaPdf` + `LienzoPdf` en `ConPOS.Comun.Reportes`
+  (no toca el `ExportadorPdf` tabular de los reportes).
+- Descarga desde el panel por `GET /admin/despachos/comprobante/{conduceId}/{secuencia}?formato=carta|termico`
+  (permiso `AdminDespachos`); en Despachos, botones "Carta"/"Térmico" por entrega, reimprimibles desde el historial.
+- Las entregas y sus comprobantes se registran/emiten **solo en el panel**; la caja no cambia: sus columnas nuevas se
+  **ignoran** en la configuración EF, sin migración de caja. En el servidor, migración aditiva `ComprobanteEntrega`
+  (`conduce_entregas.secuencia` default 0 y `cedula` nullable).
+- Manual: pasos 11.3 (cédula al entregar) y 11.3.1 (comprobante carta/térmico).
+- **Verificación:** `dotnet build ConPOS.slnx` sin errores ni advertencias; Dominio **194/194**, Caja **88/88**,
+  Servidor **126/127** (el único fallo es `RespaldosServidorTests.La_caja_sube_su_base…`, prueba preexistente y no
+  determinista por empate de marcas de tiempo, ajena a este cambio). El servidor real aplica la migración al arrancar.
 
 ## Asistente de licencias (27/11/2026)
 - `ConPOS-Licencias.exe`, la herramienta del proveedor, abre sin parámetros un asistente para quien no es desarrollador:

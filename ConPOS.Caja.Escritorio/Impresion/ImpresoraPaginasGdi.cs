@@ -4,8 +4,41 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Reportes;
 
 namespace ConPOS.Caja.Escritorio.Impresion;
+
+/// <summary>Dibuja un código de barras Code 128 con GDI+ (rectángulos), con el número legible centrado debajo.</summary>
+internal static class BarrasGdi
+{
+    public static void Dibujar(Graphics g, string texto, float x, float y, float anchoModulo, float alto, Font fuente)
+    {
+        var modulos = Codigo128.Modulos(texto);
+        var i = 0;
+        while (i < modulos.Length)
+        {
+            if (!modulos[i])
+            {
+                i++;
+                continue;
+            }
+
+            var inicio = i;
+            while (i < modulos.Length && modulos[i])
+            {
+                i++;
+            }
+
+            g.FillRectangle(Brushes.Black, x + inicio * anchoModulo, y, (i - inicio) * anchoModulo, alto);
+        }
+
+        var ancho = modulos.Length * anchoModulo;
+        var tamano = g.MeasureString(texto, fuente);
+        g.DrawString(texto, fuente, Brushes.Black, x + (ancho - tamano.Width) / 2, y + alto + 1);
+    }
+
+    public static float Ancho(string texto, float anchoModulo) => Codigo128.Modulos(texto).Length * anchoModulo;
+}
 
 /// <summary>
 /// Hoja carta (8½ × 11) con GDI+ de Windows, sin librerías externas. El PDF se genera con la misma
@@ -92,6 +125,7 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
     private readonly Font _normal = new("Consolas", 10);
     private readonly Font _negrita = new("Consolas", 10, FontStyle.Bold);
     private readonly Font _grande = new("Consolas", 14, FontStyle.Bold);
+    private readonly Font _barras = new("Segoe UI", 8);
     private int _siguiente;
 
     public void Dibujar(PrintPageEventArgs e)
@@ -117,6 +151,21 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
             g.DrawString(texto, fuente, Brushes.Black, Math.Max(area.Left, x), y);
             y += alto;
             _siguiente++;
+        }
+
+        // Código de barras del número del documento (ej. conduce), para buscarlo con el lector.
+        if (documento.CodigoBarras is { Length: > 0 } barras)
+        {
+            var yBarras = y + 10;
+            if (yBarras + 45 > area.Bottom)
+            {
+                e.HasMorePages = true;
+                return;
+            }
+
+            var ancho = BarrasGdi.Ancho(barras, 1.2f);
+            BarrasGdi.Dibujar(g, barras, area.Left + (area.Width - ancho) / 2, yBarras, 1.2f, 34f, _barras);
+            y = yBarras + 50;
         }
 
         // Representación impresa del e-CF (ej. nota de crédito E34): el QR de consulta en la DGII, igual que
@@ -159,6 +208,7 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
         _normal.Dispose();
         _negrita.Dispose();
         _grande.Dispose();
+        _barras.Dispose();
     }
 }
 
@@ -173,6 +223,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
     private readonly Font _negrita = new("Segoe UI", 9, FontStyle.Bold);
     private readonly Font _total = new("Segoe UI", 12, FontStyle.Bold);
     private readonly Font _copia = new("Segoe UI", 48, FontStyle.Bold);
+    private readonly Font _barras = new("Segoe UI", 8);
     private readonly Pen _linea = new(Color.FromArgb(160, 160, 160), 1);
     private readonly StringFormat _derecha = new() { Alignment = StringAlignment.Far, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
     private readonly StringFormat _izquierda = new() { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
@@ -272,7 +323,12 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
             yc += 19;
         }
 
-        return Math.Max(y, caja.Bottom) + 12;
+        // Código de barras del número de venta debajo del recuadro (para buscarla con el lector).
+        const float anchoModulo = 1.1f;
+        var anchoBarras = BarrasGdi.Ancho(venta.Numero, anchoModulo);
+        BarrasGdi.Dibujar(g, venta.Numero, caja.Right - anchoBarras, caja.Bottom + 6, anchoModulo, 28f, _barras);
+
+        return Math.Max(y, caja.Bottom + 6 + 28 + _barras.GetHeight(g) + 4) + 12;
     }
 
     private float Cliente(Graphics g, Rectangle area, float y)
@@ -471,6 +527,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         _negrita.Dispose();
         _total.Dispose();
         _copia.Dispose();
+        _barras.Dispose();
         _linea.Dispose();
         _derecha.Dispose();
         _izquierda.Dispose();

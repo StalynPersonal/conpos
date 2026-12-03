@@ -46,6 +46,11 @@ public static class CodificadorEscPos
 
         Escribir(salida, Esc, (byte)'E', 0);
         Escribir(salida, Gs, (byte)'!', 0);
+        if (documento.CodigoBarras is { Length: > 0 } barras)
+        {
+            EscribirCodigoBarras(salida, barras);
+        }
+
         if (documento.CodigoQr is { Length: > 0 } qr)
         {
             EscribirQr(salida, qr);
@@ -70,6 +75,24 @@ public static class CodificadorEscPos
         Escribir(salida, Gs, (byte)'(', (byte)'k', 3, 0, 49, 81, 48);                  // Imprimir
         salida.WriteByte(0x0A);
         Escribir(salida, Esc, (byte)'a', 0);                                           // Alinear a la izquierda
+    }
+
+    /// <summary>Código de barras Code 128 nativo (GS k, juego B), centrado, con el número legible debajo.</summary>
+    public static void EscribirCodigoBarras(Stream salida, string texto)
+    {
+        // El juego B abarca ASCII 32..126; lo demás se reemplaza para no cortar el código.
+        var limpio = new string(texto.Select(c => c is >= ' ' and <= '~' ? c : '?').ToArray());
+        var datos = Encoding.ASCII.GetBytes("{B" + limpio);   // {B = seleccionar juego B
+
+        Escribir(salida, Esc, (byte)'a', 1);                  // Centrar
+        Escribir(salida, Gs, (byte)'h', 60);                  // Alto de las barras (puntos)
+        Escribir(salida, Gs, (byte)'w', 2);                   // Ancho del módulo
+        Escribir(salida, Gs, (byte)'H', 2);                   // Número legible debajo
+        Escribir(salida, Gs, (byte)'f', 0);                   // Fuente A para el número
+        Escribir(salida, Gs, (byte)'k', 73, (byte)datos.Length);
+        salida.Write(datos);
+        salida.WriteByte(0x0A);
+        Escribir(salida, Esc, (byte)'a', 0);                  // Alinear a la izquierda
     }
 
     public static byte[] SoloGaveta()

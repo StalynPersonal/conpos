@@ -122,7 +122,7 @@ public static partial class FormateadorTicket
             t.Centro("*** COPIA ***", negrita: true);
         }
 
-        return t.Crear($"Venta {venta.Numero}") with { CodigoQr = venta.UrlQr };
+        return t.Crear($"Venta {venta.Numero}") with { CodigoQr = venta.UrlQr, CodigoBarras = venta.Numero };
     }
 
     public static DocumentoTexto Cierre(EncabezadoDocumento encabezado, Turno turno, CuadreTurno cuadre, IReadOnlyList<MovimientoCajaDto> movimientos, int columnas)

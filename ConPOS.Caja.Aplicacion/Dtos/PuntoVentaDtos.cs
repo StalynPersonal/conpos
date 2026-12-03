@@ -122,7 +122,8 @@ public sealed record LineaTexto(string Texto, Alineacion Alineacion = Alineacion
 
 /// <summary>Documento de texto de ancho fijo: ticket térmico, cuadre o comprobante de caja.</summary>
 /// <param name="CodigoQr">Texto del código QR que se imprime al final (enlace de consulta del e-CF en la DGII).</param>
-public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<LineaTexto> Lineas, string? CodigoQr = null)
+/// <param name="CodigoBarras">Número interno del documento para imprimir como código de barras (Code 128) y buscarlo con el lector.</param>
+public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<LineaTexto> Lineas, string? CodigoQr = null, string? CodigoBarras = null)
 {
     public string ComoTexto() => string.Join(Environment.NewLine, Lineas.Select(l => l.Texto));
 }
