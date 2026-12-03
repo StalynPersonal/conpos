@@ -89,8 +89,11 @@ en fases posteriores se quitó.
 - **Editor del panel:** componente reutilizable `BotonObservacion` (lápiz → diálogo con el texto y ejemplos, guarda por
   `IComentarioDocumentoService`). Colocado en **Ventas** (pestañas Ventas, Devoluciones y Cotizaciones), **Despachos**
   (nivel conduce) y **Finanzas** (abonos recientes). La observación de la **entrega** del conduce ya estaba (parte 1).
-- Con esto la **parte 2 queda completa**: se edita en el panel, baja a la caja y se imprime. Falta solo la **parte 3**
-  (notas de débito y de suplidor, que emite el servidor).
+- Con esto la **parte 2 queda completa**: se edita en el panel, baja a la caja y se imprime.
+- **Parte 3 (no aplica por ahora, decidido 03/12/2026):** las **notas de débito (E33)** que emite el servidor **no tienen
+  representación impresa todavía**, así que la observación queda **pendiente** hasta que se cree ese PDF. Las **notas de
+  suplidor** son documentos del suplidor que solo se registran para el 606 (no imprimimos nada nuestro), por lo que la
+  observación **no aplica**. El comentario queda cubierto en todos los documentos que sí imprimimos.
 - Manual: código de barras en 10.7/10.8/10.9; editor del panel en 11.1.1.
 - **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
   Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como
