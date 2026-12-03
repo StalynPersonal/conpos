@@ -347,7 +347,7 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
 
 3.1 Roles (pestaña Roles)
     Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
-    "Del sistema", con cuántos permisos tienen ("23 de 24", "11 de 24"...) y
+    "Del sistema", con cuántos permisos tienen ("24 de 25", "11 de 25"...) y
     cuántos usuarios. Su papelera está deshabilitada (no se borran).
   a) "Nuevo rol" (abre una ventana): nombre "Encargado de tienda",
      descripción "Supervisa la tienda". En "Caja" pulse "Marcar todos" y
@@ -355,7 +355,7 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
      (panel)" marque Productos y precios, Inventario, Clientes, Despachos y
      Reportes. Arriba dice cuántos van marcados. > "Crear".
      Debería ver: "Rol Encargado de tienda creado..." y el rol "Creado" con
-     15 de 24 permisos y 0 usuarios.
+     15 de 25 permisos y 0 usuarios.
   b) "Nuevo rol" > nombre "encargado DE TIENDA", marque Vender > Crear.
      Debería ver en la ventana: "Ya existe el rol 'encargado DE TIENDA'."
      Cambie el nombre a "Prueba" y desmarque Vender (ningún permiso) > Crear.
@@ -986,6 +986,10 @@ Cómo se agrega un producto a la venta:
      Debería ver: el comprobante ahora trae una sección "Observaciones" con ese
      texto. Si borra la nota y guarda, el comprobante deja de mostrarla (vacío =
      no se ve nada). Las observaciones se editan SOLO en el panel.
+     Nota: el comprobante de entrega es la ÚNICA excepción en la que la nota
+     puntual sí se imprime (ver 11.1.1). Si además configuró una política para
+     "Comprobante de entrega" (11.1.2), el comprobante muestra las dos: la
+     política fija y esta observación de la entrega.
 
 11.4 Finanzas > Cuentas por cobrar
      Debería ver: Constructora del Este con saldo 4,000.00 en "Por vencer" y
