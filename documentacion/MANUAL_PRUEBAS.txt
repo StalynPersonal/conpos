@@ -893,14 +893,35 @@ Cómo se agrega un producto a la venta:
 11.3 Despachos
      - En la lista, el conduce de la venta 3: "1 de 1 con pendiente".
      - Botón "Entregar" de esa fila (abre una ventana con las líneas): las 15
-       varillas pendientes. Entregar ahora 10, quién recibe "Maestro Ramón" >
-       "Registrar entrega".
-     Debería ver: el aviso "Entrega del conduce ... registrada." y el conduce
-     sigue abierto con 5 pendientes.
-     - "Entregar" otra vez > "Todo lo pendiente" > "Registrar entrega".
-     Debería ver: el conduce cerrado. Con "Solo pendientes de entregar"
-     marcado ya no sale; desmarcado, sale con el botón "Ver" (sus entregas,
-     botón "Cerrar").
+       varillas pendientes. Entregar ahora 10, quién recibe "Maestro Ramón",
+       cédula "001-1234567-8" > "Registrar entrega".
+     Debería ver: el aviso "Entrega del conduce ... registrada. Imprima el
+     comprobante para que el cliente firme." La ventana queda abierta y el
+     conduce sigue abierto con 5 pendientes. Abajo, en "Entregas", aparece
+     "#1 ... recibió Maestro Ramón (céd. 001-1234567-8) ..." con dos botones:
+     "Carta" y "Térmico".
+
+11.3.1 Comprobante de entrega (lo firma el cliente)
+     - En esa entrega "#1", pulse "Carta".
+     Debería ver: se abre en otra pestaña un PDF tamaño carta "COMPROBANTE DE
+     ENTREGA · Entrega #1" con el nombre y RNC de la empresa, el número de
+     conduce y la fecha, el cliente y el destino, la tabla "Mercancía
+     entregada en esta entrega" (10 varillas), "Queda pendiente de entregar"
+     (5 varillas) y, al pie, dos líneas de firma: "Entregó" (el usuario) y
+     "Recibí conforme" con el nombre y "Cédula: 001-1234567-8".
+     - Vuelva y pulse "Térmico".
+     Debería ver: el mismo comprobante en una tira angosta de 80 mm (para
+     impresora térmica), con los mismos datos y el bloque de firmas. Ambos
+     sirven para imprimir y que el cliente firme lo recibido.
+     Nota: las entregas y sus comprobantes se registran y emiten SOLO en el
+     panel (la caja no registra entregas). El número de entrega (#1, #2, ...)
+     es correlativo dentro de cada conduce.
+     - "Entregar" otra vez > "Todo lo pendiente", quién recibe "Maestro Ramón"
+       (la cédula es opcional) > "Registrar entrega".
+     Debería ver: el conduce cerrado y una segunda entrega "#2" con sus
+     botones "Carta"/"Térmico". Con "Solo pendientes de entregar" marcado ya
+     no sale; desmarcado, sale con el botón "Ver" (sus dos entregas, desde
+     donde se pueden reimprimir los comprobantes; botón "Cerrar").
 
 11.4 Finanzas > Cuentas por cobrar
      Debería ver: Constructora del Este con saldo 4,000.00 en "Por vencer" y

@@ -72,13 +72,13 @@ public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion,
     public decimal Pendiente => Cantidad - Entregada;
 }
 
-public sealed record EntregaConduceDto(DateTimeOffset Fecha, string RecibidoPor, string Usuario, string Detalle);
+public sealed record EntregaConduceDto(int Secuencia, DateTimeOffset Fecha, string RecibidoPor, string? Cedula, string Usuario, string Detalle);
 
 public sealed record ConduceDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono,
     EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas);
 
-public sealed record RegistrarEntregaDto(string RecibidoPor, IReadOnlyDictionary<Guid, decimal> Cantidades);
+public sealed record RegistrarEntregaDto(string RecibidoPor, string? Cedula, IReadOnlyDictionary<Guid, decimal> Cantidades);
 
 // ---------- Operaciones entrantes de las cajas ----------
 

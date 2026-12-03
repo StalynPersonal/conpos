@@ -193,5 +193,10 @@ internal sealed class EntregaConduceCajaConfiguracion : IEntityTypeConfiguration
         builder.ToTable("conduce_entregas");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+
+        // Las entregas se registran solo en el panel; la caja no las usa. No se mapean estas columnas
+        // para no tocar la base de la caja (sin migración).
+        builder.Ignore(e => e.Secuencia);
+        builder.Ignore(e => e.Cedula);
     }
 }

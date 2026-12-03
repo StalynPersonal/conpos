@@ -2189,6 +2189,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Cedula")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("cedula");
+
                     b.Property<Guid>("ConduceId")
                         .HasColumnType("uuid")
                         .HasColumnName("conduce_id");
@@ -2208,6 +2213,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("recibido_por");
+
+                    b.Property<int>("Secuencia")
+                        .HasColumnType("integer")
+                        .HasColumnName("secuencia");
 
                     b.Property<string>("Usuario")
                         .IsRequired()

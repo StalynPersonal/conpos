@@ -2,8 +2,10 @@ using System.Text.RegularExpressions;
 using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Reportes;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
 
@@ -93,6 +95,7 @@ public sealed class ClienteService(
 
 public sealed class DespachoService(
     IConduceRepository conduces,
+    IEmpresaRepository empresas,
     IUsuarioActual usuarioActual,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IDespachoService
@@ -104,15 +107,75 @@ public sealed class DespachoService(
     {
         var conduce = await conduces.ObtenerAsync(conduceId, cancellationToken) ?? throw new DominioException("El conduce no existe.");
         var usuario = (await usuarioActual.ObtenerAsync(cancellationToken)).Usuario ?? "sistema";
-        conduce.RegistrarEntrega(reloj.GetUtcNow(), dto.RecibidoPor, usuario, dto.Cantidades);
+        conduce.RegistrarEntrega(reloj.GetUtcNow(), dto.RecibidoPor, dto.Cedula, usuario, dto.Cantidades);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return Mapear(conduce);
     }
 
-    private static ConduceDto Mapear(Comun.Dominio.Despachos.Conduce c) => new(
+    public async Task<ArchivoDto?> ComprobanteEntregaAsync(Guid conduceId, int secuencia, FormatoComprobante formato, CancellationToken cancellationToken)
+    {
+        var conduce = await conduces.ObtenerAsync(conduceId, cancellationToken);
+        var entrega = conduce?.Entregas.FirstOrDefault(e => e.Secuencia == secuencia);
+        if (conduce is null || entrega is null)
+        {
+            return null;
+        }
+
+        var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var entregado = entrega.Detalle
+            .Split("; ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(LeerLinea)
+            .ToList();
+        var pendiente = conduce.Lineas
+            .Where(l => l.Pendiente > 0)
+            .Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad))
+            .ToList();
+
+        var datos = new DatosComprobanteEntrega(
+            empresa?.Nombre ?? "ConPOS",
+            empresa?.Rnc,
+            empresa?.Direccion,
+            empresa?.Telefono,
+            conduce.NumeroTexto,
+            entrega.Secuencia,
+            entrega.Fecha,
+            conduce.ClienteNombre,
+            Destino(conduce.Destino),
+            conduce.Direccion,
+            entrega.RecibidoPor,
+            entrega.Cedula,
+            entrega.Usuario,
+            entregado,
+            pendiente);
+
+        var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
+        var nombre = $"entrega-{conduce.NumeroTexto}-{entrega.Secuencia}-{sufijo}.pdf";
+        return new ArchivoDto(nombre, ComprobanteEntregaPdf.TipoContenido, ComprobanteEntregaPdf.Generar(datos, formato));
+    }
+
+    /// <summary>"5 und Martillo" → cantidad, unidad y descripción; cae con elegancia si el formato no calza.</summary>
+    private static LineaComprobanteEntrega LeerLinea(string texto)
+    {
+        var partes = texto.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 3 && decimal.TryParse(partes[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var cantidad))
+        {
+            return new LineaComprobanteEntrega(partes[2], cantidad, partes[1]);
+        }
+
+        return new LineaComprobanteEntrega(texto, 0, string.Empty);
+    }
+
+    private static string Destino(DestinoConduce destino) => destino switch
+    {
+        DestinoConduce.Almacen => "Retirar en almacén",
+        DestinoConduce.Obra => "Enviar a obra",
+        _ => "Enviar a domicilio",
+    };
+
+    private static ConduceDto Mapear(Conduce c) => new(
         c.Id, c.NumeroTexto, c.Fecha, c.ClienteNombre, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Estado,
         c.Lineas.Select(l => new LineaConduceDto(l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.Entregada)).ToList(),
-        c.Entregas.OrderBy(e => e.Fecha).Select(e => new EntregaConduceDto(e.Fecha, e.RecibidoPor, e.Usuario, e.Detalle)).ToList());
+        c.Entregas.OrderBy(e => e.Secuencia).Select(e => new EntregaConduceDto(e.Secuencia, e.Fecha, e.RecibidoPor, e.Cedula, e.Usuario, e.Detalle)).ToList());
 }
 
 public sealed partial class ConsultasCajaService(

@@ -160,13 +160,15 @@ public sealed class CreditoDevolucionesTests
             [new DatosLineaConduce(venta.Lineas.First().Id, 20)]);
         var cemento = conduce.Lineas.Single();
 
-        conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 });
+        var primera = conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "001-1234567-8", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 });
         Assert.Equal((EstadoConduce.Parcial, 8m), (conduce.Estado, cemento.Pendiente));
-        Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 9 }));
+        Assert.Equal((1, "001-1234567-8"), (primera.Secuencia, primera.Cedula));
+        Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", null, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 9 }));
 
-        conduce.RegistrarEntrega(Ahora, "Maestro Juan", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 8 });
+        var segunda = conduce.RegistrarEntrega(Ahora, "Maestro Juan", null, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 8 });
         Assert.Equal(EstadoConduce.Cerrado, conduce.Estado);
         Assert.Equal(2, conduce.Entregas.Count);
+        Assert.Equal(2, segunda.Secuencia);   // la secuencia es correlativa dentro del conduce
 
         Assert.Throws<DominioException>(() => Conduce.Crear(Guid.CreateVersion7(), venta, DestinoConduce.Domicilio, null, null, null,
             [new DatosLineaConduce(venta.Lineas.First().Id, 1)]));   // a domicilio sin dirección

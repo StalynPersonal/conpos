@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Reportes;
 using ConPOS.Servidor.Aplicacion.Dtos;
 
 namespace ConPOS.Servidor.Aplicacion.Interfaces;
@@ -19,6 +20,9 @@ public interface IDespachoService
 {
     Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken);
     Task<ConduceDto> RegistrarEntregaAsync(Guid conduceId, RegistrarEntregaDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Comprobante de entrega (carta o térmico) que firma el cliente; null si no existe esa entrega.</summary>
+    Task<ArchivoDto?> ComprobanteEntregaAsync(Guid conduceId, int secuencia, FormatoComprobante formato, CancellationToken cancellationToken);
 }
 
 /// <summary>Consultas que las cajas hacen en línea (requieren conexión con el servidor).</summary>

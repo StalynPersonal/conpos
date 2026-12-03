@@ -12,6 +12,7 @@ using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Sincronizacion;
 using ConPOS.Comun.Dominio.Ventas;
+using ConPOS.Comun.Reportes;
 using ConPOS.Pruebas.Infraestructura;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
@@ -237,14 +238,25 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         var pendiente = (await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(true, CancellationToken.None))).Single(c => c.Id == conduce.Id);
         var linea = pendiente.Lineas.Single();
         var parcial = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
-            new RegistrarEntregaDto("Ana", new Dictionary<Guid, decimal> { [linea.Id] = 12 }), CancellationToken.None));
+            new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 12 }), CancellationToken.None));
         Assert.Equal((EstadoConduce.Parcial, 8m), (parcial.Estado, parcial.Lineas.Single().Pendiente));
+        Assert.Equal((1, "001-1234567-8"), (parcial.Entregas.Single().Secuencia, parcial.Entregas.Single().Cedula));
+
+        // El comprobante de entrega se genera en ambos formatos (lo firma el cliente).
+        var carta = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 1, FormatoComprobante.Carta, CancellationToken.None));
+        var termico = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 1, FormatoComprobante.Termico, CancellationToken.None));
+        Assert.NotNull(carta);
+        Assert.NotNull(termico);
+        Assert.StartsWith("%PDF", System.Text.Encoding.Latin1.GetString(carta!.Contenido, 0, 4));
+        Assert.StartsWith("%PDF", System.Text.Encoding.Latin1.GetString(termico!.Contenido, 0, 4));
+        Assert.Null(await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 99, FormatoComprobante.Carta, CancellationToken.None)));
 
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
-            new RegistrarEntregaDto("Ana", new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));
+            new RegistrarEntregaDto("Ana", null, new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));
         var cerrado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
-            new RegistrarEntregaDto("Pedro", new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None));
+            new RegistrarEntregaDto("Pedro", null, new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None));
         Assert.Equal((EstadoConduce.Cerrado, 2), (cerrado.Estado, cerrado.Entregas.Count));
+        Assert.Equal([1, 2], cerrado.Entregas.Select(e => e.Secuencia));
         Assert.DoesNotContain(await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(true, CancellationToken.None)), c => c.Id == conduce.Id);
     }
 

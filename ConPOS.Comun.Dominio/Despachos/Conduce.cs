@@ -94,7 +94,7 @@ public sealed class Conduce : BaseEntity, INoAuditable
     }
 
     /// <summary>Entrega total o parcial: no se entrega más de lo pendiente.</summary>
-    public EntregaConduce RegistrarEntrega(DateTimeOffset fecha, string recibidoPor, string usuario, IReadOnlyDictionary<Guid, decimal> cantidades)
+    public EntregaConduce RegistrarEntrega(DateTimeOffset fecha, string recibidoPor, string? cedula, string usuario, IReadOnlyDictionary<Guid, decimal> cantidades)
     {
         if (Estado == EstadoConduce.Cerrado)
         {
@@ -115,7 +115,13 @@ public sealed class Conduce : BaseEntity, INoAuditable
             detalle.Add($"{cantidad:0.####} {linea.Unidad} {linea.Descripcion}");
         }
 
-        var entrega = new EntregaConduce(Id, fecha, Guardia.Texto(recibidoPor, "Quién recibe", 100), Guardia.Texto(usuario, "El usuario", 100), string.Join("; ", detalle));
+        var secuencia = _entregas.Count + 1;
+        var entrega = new EntregaConduce(
+            Id, secuencia, fecha,
+            Guardia.Texto(recibidoPor, "Quién recibe", 100),
+            Guardia.TextoOpcional(cedula, "La cédula", 20),
+            Guardia.Texto(usuario, "El usuario", 100),
+            string.Join("; ", detalle));
         _entregas.Add(entrega);
         Estado = _lineas.All(l => l.Pendiente == 0) ? EstadoConduce.Cerrado : EstadoConduce.Parcial;
         return entrega;
@@ -163,18 +169,25 @@ public sealed class EntregaConduce : BaseEntity, INoAuditable
 {
     private EntregaConduce() { }
 
-    internal EntregaConduce(Guid conduceId, DateTimeOffset fecha, string recibidoPor, string usuario, string detalle)
+    internal EntregaConduce(Guid conduceId, int secuencia, DateTimeOffset fecha, string recibidoPor, string? cedula, string usuario, string detalle)
     {
         ConduceId = conduceId;
+        Secuencia = secuencia;
         Fecha = fecha;
         RecibidoPor = recibidoPor;
+        Cedula = cedula;
         Usuario = usuario;
         Detalle = detalle.Length > 1000 ? detalle[..1000] : detalle;
     }
 
     public Guid ConduceId { get; private set; }
+
+    /// <summary>Número de entrega correlativo dentro del conduce (1, 2, 3…), para el comprobante firmado.</summary>
+    public int Secuencia { get; private set; }
+
     public DateTimeOffset Fecha { get; private set; }
     public string RecibidoPor { get; private set; } = string.Empty;
+    public string? Cedula { get; private set; }
     public string Usuario { get; private set; } = string.Empty;
     public string Detalle { get; private set; } = string.Empty;
 }

@@ -274,7 +274,9 @@ internal sealed class EntregaConduceConfiguracion : IEntityTypeConfiguration<Ent
         builder.ToTable("conduce_entregas");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Secuencia);
         builder.Property(e => e.RecibidoPor).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.Cedula).HasMaxLength(20);
         builder.Property(e => e.Usuario).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Detalle).HasMaxLength(1000).IsRequired();
     }
