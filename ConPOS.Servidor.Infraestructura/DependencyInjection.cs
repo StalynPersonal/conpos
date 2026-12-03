@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<INotaDebitoRepository, NotaDebitoRepository>();
         services.AddScoped<IConduceRepository, ConduceRepository>();
         services.AddScoped<IComentarioDocumentoRepository, ComentarioDocumentoRepository>();
+        services.AddScoped<IPoliticaDocumentoRepository, PoliticaDocumentoRepository>();
         services.AddScoped<IComprasRepository, ComprasRepository>();
         services.AddScoped<ConPOS.Servidor.Aplicacion.Interfaces.IConsultasReportes, ConsultasReportes>();
         services.AddScoped<ConPOS.Servidor.Aplicacion.Interfaces.ICuadresConsulta, CuadresConsulta>();

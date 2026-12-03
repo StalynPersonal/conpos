@@ -35,6 +35,9 @@ public static class Permisos
     public const string AdminUsuarios = "admin.usuarios";
     public const string AdminConfiguracion = "admin.configuracion";
 
+    /// <summary>Editar las políticas fijas que se imprimen por tipo de documento.</summary>
+    public const string AdminPoliticas = "admin.politicas";
+
     public static readonly IReadOnlyDictionary<string, string> Descripciones = new Dictionary<string, string>
     {
         [Vender] = "Vender y cobrar",
@@ -61,6 +64,7 @@ public static class Permisos
         [AdminReportes] = "Reportes",
         [AdminUsuarios] = "Usuarios y permisos",
         [AdminConfiguracion] = "Configuración",
+        [AdminPoliticas] = "Políticas de documento",
     };
 
     public static IReadOnlyCollection<string> Todos => (IReadOnlyCollection<string>)Descripciones.Keys;

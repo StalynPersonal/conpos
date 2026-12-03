@@ -919,6 +919,24 @@ Cómo se agrega un producto a la venta:
      débito E33 (el servidor las emite pero aún no tienen representación
      impresa/PDF).
 
+11.1.2 Políticas de documento (texto fijo por tipo)
+     La POLÍTICA es distinta de la nota puntual de arriba: es un texto FIJO
+     de la empresa que sale igual en TODOS los documentos de un mismo tipo
+     (p. ej. condiciones de devolución o de entrega). La edita solo quien
+     tenga el permiso "Políticas de documento" (el Administrador lo trae).
+     - Menú > "Políticas de documento" (/admin/politicas). Hay una casilla
+       por cada tipo que imprimimos: Factura (E31/E32), Cotización, Conduce,
+       Devolución/Nota de crédito, Recibo de ingreso y Comprobante de entrega.
+     - Escriba en "Factura (E31 / E32)": "No se aceptan devoluciones después
+       de 30 días. Conserve esta factura." y en "Cotización": "Precios
+       sujetos a cambio. Cotización válida por 15 días." > Guardar políticas.
+     Debería ver: el aviso "Políticas guardadas. Las cajas las reciben al
+     sincronizar. Reimprima el documento para que salgan."
+     - Alcance: una sola política por empresa (igual en todas las sucursales).
+     - Si deja una casilla vacía, ese tipo no imprime ninguna política.
+     NOTA: la impresión de la política en los documentos de la caja se
+     verifica en la parte 2 (todavía no sale impresa en este paso).
+
 11.2 Inventario > Existencias
      Debería ver:
        MAR-16 29      CEM-425 88     VAR-38 180     TUB-12 60     CLV-3 196.5

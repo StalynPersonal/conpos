@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (comentario editable en documentos — parte 2: replicación e impresión en la caja) · versión **1.0.0**
+Última actualización: 03/12/2026 (política fija por tipo de documento — parte 1: servidor + panel) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -97,6 +97,26 @@ en fases posteriores se quitó.
   suplidor, solo se registran para el 606) **no llevan** observación; y las **notas de débito (E33)** que emite el
   servidor **no tienen representación impresa todavía**, así que su observación queda **pendiente** hasta que se cree ese
   PDF. El comentario queda cubierto en todos los documentos que sí imprimimos.
+
+## Política fija por tipo de documento (03/12/2026)
+
+Cambio de enfoque pedido por el usuario: además de la **nota puntual** por documento (arriba), se agrega una **política
+fija por tipo de documento** — un texto de empresa (p. ej. condiciones de devolución o de entrega) que sale impreso
+**igual en todos** los documentos de ese tipo. La **nota puntual deja de imprimirse** (pasa a ser referencia interna del
+panel), **salvo el comprobante de entrega**, que sigue imprimiendo su nota puntual. Se hace **por partes**.
+
+- **Parte 1 (hecha — servidor + panel):** entidad `PoliticaDocumento` (`ConPOS.Comun.Dominio/Documentos`,
+  `EntidadSincronizable`, una por `TipoDocumento`, texto hasta 1000). Servicio `IPoliticaDocumentoService`
+  (Listar/Guardar; vacío deja la política en blanco), repo + tabla `politicas_documento` (migración **aditiva**
+  `PoliticasDocumento`, índice **único por tipo**). **Permiso propio nuevo** `admin.politicas` ("Políticas de documento";
+  el Administrador lo recibe en toda instalación nueva). Pantalla **`/admin/politicas`** (en el menú) con una casilla por
+  cada tipo que imprimimos: Factura (E31/E32), Cotización, Conduce, Devolución/NC (E34), Recibo de ingreso y Comprobante
+  de entrega, cada una con ejemplo de ayuda. **Alcance: una política por empresa** (no por sucursal).
+- **Parte 2 (pendiente):** replicar la política a la caja e imprimirla en cada documento; y **quitar la impresión de la
+  nota puntual** (dejando el comprobante de entrega).
+- **Parte 3 (pendiente):** limpieza del cableado de la nota puntual que quede sin uso en la caja.
+- **Verificación parte 1:** build limpio (0/0); Dominio 200, Servidor 130 (2 pruebas nuevas del servicio + la pantalla en
+  `PanelTests`). Manual: paso 11.1.2.
 - Manual: código de barras en 10.7/10.8/10.9; editor del panel y la regla en 11.1.1.
 - **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
   Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como

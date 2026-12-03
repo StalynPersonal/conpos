@@ -13,3 +13,14 @@ internal sealed class ComentarioDocumentoRepository(ConPOSDbContext db) : IComen
 
     public void Agregar(ComentarioDocumento comentario) => db.ComentariosDocumento.Add(comentario);
 }
+
+internal sealed class PoliticaDocumentoRepository(ConPOSDbContext db) : IPoliticaDocumentoRepository
+{
+    public async Task<IReadOnlyList<PoliticaDocumento>> ListarAsync(CancellationToken cancellationToken) =>
+        await db.PoliticasDocumento.Where(p => !p.Eliminado).ToListAsync(cancellationToken);
+
+    public Task<PoliticaDocumento?> ObtenerAsync(TipoDocumento tipo, CancellationToken cancellationToken) =>
+        db.PoliticasDocumento.FirstOrDefaultAsync(p => p.Tipo == tipo && !p.Eliminado, cancellationToken);
+
+    public void Agregar(PoliticaDocumento politica) => db.PoliticasDocumento.Add(politica);
+}

@@ -1,0 +1,87 @@
+@page "/admin/politicas"
+@attribute [Authorize(Policy = Permisos.AdminPoliticas)]
+@using ConPOS.Comun.Dominio.Documentos
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IPoliticaDocumentoService Servicio
+@inject ISnackbar Avisos
+
+<PageTitle>Políticas de documento · ConPOS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Políticas de documento</MudText>
+<MudText Typo="Typo.body2" Class="mb-6" Style="max-width: 820px;">
+    Texto fijo de la empresa que sale impreso en <b>todos</b> los documentos de cada tipo (por ejemplo, condiciones de
+    devolución o de entrega). Es distinto de la nota puntual de un documento: la política es igual en todos. Si deja un
+    recuadro vacío, ese tipo no imprime ninguna política. Las cajas reciben los cambios en su próxima sincronización.
+</MudText>
+
+<MudPaper Outlined="true" Class="pa-4" Style="max-width: 820px;">
+    <MudStack Spacing="4">
+        @foreach (var politica in _politicas)
+        {
+            <MudTextField @bind-Value="politica.Texto" Label="@Etiqueta(politica.Tipo)" Variant="Variant.Outlined"
+                          Lines="3" MaxLength="PoliticaDocumento.LargoMaximo" Counter="PoliticaDocumento.LargoMaximo"
+                          HelperText="@Ejemplo(politica.Tipo)" Immediate="false" />
+        }
+    </MudStack>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="GuardarAsync" Disabled="_guardando">
+        Guardar políticas
+    </MudButton>
+</MudPaper>
+
+@code {
+    private List<PoliticaEditable> _politicas = [];
+    private bool _guardando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var actuales = await Servicio.ListarAsync(CancellationToken.None);
+        _politicas = actuales.Select(p => new PoliticaEditable { Tipo = p.Tipo, Texto = p.Texto }).ToList();
+    }
+
+    private async Task GuardarAsync()
+    {
+        _guardando = true;
+        try
+        {
+            await Servicio.GuardarAsync(
+                _politicas.Select(p => new PoliticaDocumentoDto(p.Tipo, p.Texto ?? string.Empty)).ToList(), CancellationToken.None);
+            Avisos.Add("Políticas guardadas. Las cajas las reciben al sincronizar. Reimprima el documento para que salgan.", Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private static string Etiqueta(TipoDocumento tipo) => tipo switch
+    {
+        TipoDocumento.Venta => "Factura (E31 / E32)",
+        TipoDocumento.Cotizacion => "Cotización",
+        TipoDocumento.Conduce => "Conduce (despacho)",
+        TipoDocumento.NotaCredito => "Devolución / Nota de crédito (E34)",
+        TipoDocumento.Abono => "Recibo de ingreso (abono)",
+        TipoDocumento.EntregaConduce => "Comprobante de entrega",
+        _ => tipo.ToString(),
+    };
+
+    private static string Ejemplo(TipoDocumento tipo) => tipo switch
+    {
+        TipoDocumento.Venta => "Ej.: No se aceptan devoluciones después de 30 días. Conserve esta factura.",
+        TipoDocumento.Cotizacion => "Ej.: Precios sujetos a cambio sin previo aviso. Cotización válida por 15 días.",
+        TipoDocumento.Conduce => "Ej.: Verifique la mercancía al recibir. No se aceptan reclamos posteriores.",
+        TipoDocumento.NotaCredito => "Ej.: Documento de respaldo de la devolución. Conserve este comprobante.",
+        TipoDocumento.Abono => "Ej.: Este recibo confirma su pago. Consérvelo como constancia.",
+        TipoDocumento.EntregaConduce => "Ej.: Al firmar, el cliente confirma haber recibido la mercancía conforme.",
+        _ => string.Empty,
+    };
+
+    private sealed class PoliticaEditable
+    {
+        public TipoDocumento Tipo { get; set; }
+        public string? Texto { get; set; }
+    }
+}
