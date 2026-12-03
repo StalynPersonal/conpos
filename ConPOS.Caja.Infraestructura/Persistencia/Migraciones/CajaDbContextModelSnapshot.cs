@@ -1287,50 +1287,6 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("conduce_lineas", (string)null);
                 });
 
-            modelBuilder.Entity("ConPOS.Comun.Dominio.Documentos.ComentarioDocumento", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<long>("ChangeVersion")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<long>("CreadoEn")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("CreadoPor")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("DocumentoId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("Eliminado")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<long?>("ModificadoEn")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("ModificadoPor")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Secuencia")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Texto")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Tipo")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Tipo", "DocumentoId", "Secuencia");
-
-                    b.ToTable("comentarios_documento", (string)null);
-                });
-
             modelBuilder.Entity("ConPOS.Comun.Dominio.Documentos.PoliticaDocumento", b =>
                 {
                     b.Property<Guid>("Id")

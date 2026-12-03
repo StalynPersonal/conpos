@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (política fija por tipo de documento — parte 2: replicación e impresión en la caja; la nota puntual deja de imprimirse) · versión **1.0.0**
+Última actualización: 03/12/2026 (política fija por tipo de documento — partes 2 y 3: impresión en la caja y limpieza del cableado de la nota puntual) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -121,10 +121,14 @@ panel), **salvo el comprobante de entrega**, que sigue imprimiendo su nota puntu
   **deja de imprimirse**. El **comprobante de entrega** (server-side, `ComprobanteEntregaPdf`) imprime su política **además**
   de la nota puntual de la entrega (su excepción). Los formateadores pasaron a usar un parámetro `politica` (antes
   `observaciones`); `DocumentoVentaDto.Politica`.
-- **Parte 3 (pendiente):** limpieza del cableado de la nota puntual que quede sin uso en la caja.
-- **Verificación partes 1 y 2:** build limpio (0/0); Dominio 200, Caja 89, Servidor 130, Integración 35. Pruebas nuevas:
-  el conduce imprime la política del tipo y **no** la nota puntual; servicio de políticas (listar/guardar/vaciar) y la
-  pantalla `/admin/politicas`. Manual: pasos 11.1.1 y 11.1.2.
+- **Parte 3 (hecha — limpieza en la caja):** la nota puntual (`ComentarioDocumento`) **sigue en el servidor** (nota interna
+  del panel: `BotonObservacion`, y el comprobante de entrega la lee server-side), pero **ya no se replica ni se guarda en la
+  caja**. Se quitó de la caja: lector `IComentariosLocales`/`ComentariosLocales`, `DbSet` y config, casos de sync
+  (`BajarAsync`, upsert `AlmacenSincronizacion`), y la tabla `comentarios_documento` (migración `QuitaComentariosDocumentoDeLaCaja`,
+  con `Down` reversible). En contratos: se quitó `EntidadesSincronizadas.ComentariosDocumento`, el `MapCambios` del servidor y
+  el record `ComentarioDocumentoSync`. La caja solo baja y guarda **políticas**.
+- **Verificación partes 1, 2 y 3:** build limpio (0/0); Dominio 200, Caja 89, Servidor 130, Integración 35. Manual: pasos
+  11.1.1 y 11.1.2.
 - Manual: código de barras en 10.7/10.8/10.9; editor del panel y la regla en 11.1.1.
 - **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
   Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como

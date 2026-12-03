@@ -339,18 +339,13 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var venta = await CobrarAsync(new OpcionesCobro(Pin, conduce), new DatosPago(MetodoPago.Efectivo, 9100m, null));
         Assert.True(venta.Exitoso, venta.Error);
 
-        Guid conduceId;
         string numero;
         await using (var db = await DbAsync())
         {
-            var guardado = await db.Conduces.SingleAsync();
-            (conduceId, numero) = (guardado.Id, guardado.NumeroTexto);
+            numero = (await db.Conduces.SingleAsync()).NumeroTexto;
             // La política fija del tipo "Conduce" la edita el panel y baja replicada a la caja (no va en ningún e-CF).
             db.PoliticasDocumento.Add(PoliticaDocumento.Replicar(
                 Guid.CreateVersion7(), TipoDocumento.Conduce, "Verifique la mercancía al recibir. No se aceptan reclamos posteriores.", 1, false));
-            // La nota puntual del documento es solo referencia interna del panel: NO debe imprimirse.
-            db.ComentariosDocumento.Add(ComentarioDocumento.Replicar(
-                Guid.CreateVersion7(), TipoDocumento.Conduce, conduceId, 0, "Nota interna: coordinar con el maestro de obra.", 1, false));
             await db.SaveChangesAsync();
         }
 
@@ -360,8 +355,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         var ticket = _termica.Tickets.Last();
         var texto = ticket.ComoTexto();
-        Assert.Contains("Verifique la mercancía al recibir", texto);   // la política sí se imprime
-        Assert.DoesNotContain("coordinar con el maestro de obra", texto);   // la nota puntual no
+        Assert.Contains("Verifique la mercancía al recibir", texto);   // la política del tipo se imprime
         Assert.Equal(numero, ticket.CodigoBarras);
     }
 

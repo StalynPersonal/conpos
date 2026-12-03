@@ -47,18 +47,6 @@ internal sealed class MotivoDevolucionCajaConfiguracion : IEntityTypeConfigurati
     }
 }
 
-internal sealed class ComentarioDocumentoCajaConfiguracion : IEntityTypeConfiguration<ComentarioDocumento>
-{
-    public void Configure(EntityTypeBuilder<ComentarioDocumento> builder)
-    {
-        builder.ToTable("comentarios_documento");
-        builder.HasKey(e => e.Id);
-        builder.Property(e => e.Id).ValueGeneratedNever();
-        builder.Property(e => e.Texto).HasMaxLength(500);
-        builder.HasIndex(e => new { e.Tipo, e.DocumentoId, e.Secuencia });
-    }
-}
-
 internal sealed class PoliticaDocumentoCajaConfiguracion : IEntityTypeConfiguration<PoliticaDocumento>
 {
     public void Configure(EntityTypeBuilder<PoliticaDocumento> builder)
