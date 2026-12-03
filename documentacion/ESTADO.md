@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (política fija por tipo de documento — partes 2 y 3: impresión en la caja y limpieza del cableado de la nota puntual) · versión **1.0.0**
+Última actualización: 03/12/2026 (imprimir el cuadre de caja en PDF carta desde el panel) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,22 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Imprimir el cuadre de caja en PDF (03/12/2026)
+- En el panel (**Cuadres de caja**), los turnos ya **cuadrados** se pueden imprimir para **firmar y archivar**: un icono
+  PDF en la fila (junto a "Ver") y un botón **"Imprimir cuadre"** al pie del diálogo de detalle. Los turnos **pendientes**
+  no muestran ni el icono ni el botón (el cuadre solo se imprime una vez conciliado).
+- **Solo formato carta** (decisión del usuario; no se hizo versión térmica). Generador propio `CuadreCajaPdf` en
+  `ConPOS.Comun.Reportes`, **sin librerías externas**, con el mismo motor `LienzoPdf` del comprobante de entrega (no toca
+  el `ExportadorPdf` tabular). El PDF lleva: encabezado de la empresa, "CUADRE DE CAJA" + "Turno #N", caja/sucursal/cajero,
+  apertura y cierre, "Cuadrado por … el …", la tabla por forma de pago (Esperado · Declaró cajero · Contado · Diferencia)
+  con fila de Total, el desglose del efectivo por denominación (si se registró), el motivo de la diferencia y un bloque de
+  firmas "Cuadrado por" / "Revisado conforme".
+- Servicio `ICuadreService.ComprobanteCuadreAsync` (devuelve `null` si el turno no existe o no está `Cuadrado`). Endpoint
+  `GET /admin/cuadres/comprobante/{turnoId}` con permiso `CuadrarCajas` (como el del comprobante de entrega). **Solo
+  presentación: sin migraciones** ni cambios de datos.
+- Manual: paso 11.7.1. **Verificación:** build limpio (0/0); Dominio **201** (prueba nueva de la estructura del PDF del
+  cuadre), Servidor **130**, Caja 89, Integración 35. Commit `fbd77a6`.
 
 ## Comentario editable en los documentos — parte 1 (03/12/2026)
 - Mecanismo nuevo para escribir en el panel una **observación por documento** que sale **impresa** en el documento
