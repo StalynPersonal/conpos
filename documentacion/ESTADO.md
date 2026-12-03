@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (política fija por tipo de documento — parte 1: servidor + panel) · versión **1.0.0**
+Última actualización: 03/12/2026 (política fija por tipo de documento — parte 2: replicación e impresión en la caja; la nota puntual deja de imprimirse) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -112,11 +112,19 @@ panel), **salvo el comprobante de entrega**, que sigue imprimiendo su nota puntu
   el Administrador lo recibe en toda instalación nueva). Pantalla **`/admin/politicas`** (en el menú) con una casilla por
   cada tipo que imprimimos: Factura (E31/E32), Cotización, Conduce, Devolución/NC (E34), Recibo de ingreso y Comprobante
   de entrega, cada una con ejemplo de ayuda. **Alcance: una política por empresa** (no por sucursal).
-- **Parte 2 (pendiente):** replicar la política a la caja e imprimirla en cada documento; y **quitar la impresión de la
-  nota puntual** (dejando el comprobante de entrega).
+- **Parte 2 (hecha — caja + impresión):** la política **baja a la caja por sincronización** (patrón de catálogo
+  replicado): `RutasApi` (`politicas-documento` en `EnOrden`), `PoliticaDocumentoSync`, `MapCambios` en el servidor; en la
+  caja `CajaDbContext`/config EF (tabla `politicas_documento`, migración **aditiva** `PoliticasDocumento`), caso en
+  `SincronizacionService.BajarAsync` y el lector local `IPoliticasLocales`/`PoliticasLocales` (por tipo). `ServicioImpresion`
+  busca la política del tipo y la imprime (tras totales/detalle, antes del pie fiscal/firma; vacía = nada) en
+  **factura/ticket (térmico y carta/PDF), conduce, nota de crédito, cotización y abono** — reemplaza a la nota puntual, que
+  **deja de imprimirse**. El **comprobante de entrega** (server-side, `ComprobanteEntregaPdf`) imprime su política **además**
+  de la nota puntual de la entrega (su excepción). Los formateadores pasaron a usar un parámetro `politica` (antes
+  `observaciones`); `DocumentoVentaDto.Politica`.
 - **Parte 3 (pendiente):** limpieza del cableado de la nota puntual que quede sin uso en la caja.
-- **Verificación parte 1:** build limpio (0/0); Dominio 200, Servidor 130 (2 pruebas nuevas del servicio + la pantalla en
-  `PanelTests`). Manual: paso 11.1.2.
+- **Verificación partes 1 y 2:** build limpio (0/0); Dominio 200, Caja 89, Servidor 130, Integración 35. Pruebas nuevas:
+  el conduce imprime la política del tipo y **no** la nota puntual; servicio de políticas (listar/guardar/vaciar) y la
+  pantalla `/admin/politicas`. Manual: pasos 11.1.1 y 11.1.2.
 - Manual: código de barras en 10.7/10.8/10.9; editor del panel y la regla en 11.1.1.
 - **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
   Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como

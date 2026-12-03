@@ -23,6 +23,9 @@ public interface IPoliticaDocumentoService
     /// <summary>Devuelve los tipos de documento que imprimimos con su texto actual (vacío si no tiene política).</summary>
     Task<IReadOnlyList<PoliticaDocumentoDto>> ListarAsync(CancellationToken cancellationToken);
 
+    /// <summary>Texto de la política de un tipo, o <c>null</c> si no hay o está vacío.</summary>
+    Task<string?> ObtenerAsync(TipoDocumento tipo, CancellationToken cancellationToken);
+
     /// <summary>Guarda el texto de cada tipo recibido. Un texto vacío deja la política en blanco.</summary>
     Task GuardarAsync(IReadOnlyList<PoliticaDocumentoDto> politicas, CancellationToken cancellationToken);
 }

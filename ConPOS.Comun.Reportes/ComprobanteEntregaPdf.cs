@@ -33,7 +33,8 @@ public sealed record DatosComprobanteEntrega(
     string Entrego,
     IReadOnlyList<LineaComprobanteEntrega> Entregado,
     IReadOnlyList<LineaComprobanteEntrega> Pendiente,
-    string? Observaciones = null);
+    string? Observaciones = null,
+    string? Politica = null);
 
 /// <summary>
 /// Comprobante de entrega en PDF (sin librerías de terceros), en dos formatos: carta para firmar y archivar, o
@@ -127,6 +128,17 @@ public static class ComprobanteEntregaPdf
             {
                 lienzo.Texto(margen, y, linea, false, 9);
                 y += 12;
+            }
+        }
+
+        // Política fija de la empresa para el comprobante de entrega (si hay).
+        if (!string.IsNullOrWhiteSpace(d.Politica))
+        {
+            y += 12;
+            foreach (var linea in Envolver(d.Politica!, util, 8))
+            {
+                lienzo.Texto(margen, y, linea, false, 8, 0.4f);
+                y += 11;
             }
         }
 
@@ -245,6 +257,16 @@ public static class ComprobanteEntregaPdf
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(d.Politica))
+        {
+            y += 4;
+            foreach (var linea in Envolver(d.Politica!, util, 8))
+            {
+                lienzo.Texto(margen, y, linea, false, 8);
+                y += 10;
+            }
+        }
+
         y += 6;
         y = LineaPunteada(lienzo, margen, util, y);
         y += 22;
@@ -301,6 +323,11 @@ public static class ComprobanteEntregaPdf
         if (!string.IsNullOrWhiteSpace(d.Observaciones))
         {
             alto += 4 + 10 + Envolver(d.Observaciones!, util, 8).Count * 10;
+        }
+
+        if (!string.IsNullOrWhiteSpace(d.Politica))
+        {
+            alto += 4 + Envolver(d.Politica!, util, 8).Count * 10;
         }
 
         alto += 6 + 6 + 22 + 10 + 26 + 10 + 10; // punteada + bloque de firmas

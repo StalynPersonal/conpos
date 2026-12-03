@@ -1331,6 +1331,45 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("comentarios_documento", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Documentos.PoliticaDocumento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo")
+                        .IsUnique();
+
+                    b.ToTable("politicas_documento", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Promociones.Promocion", b =>
                 {
                     b.Property<Guid>("Id")

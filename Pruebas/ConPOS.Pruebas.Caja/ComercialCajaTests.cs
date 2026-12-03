@@ -328,7 +328,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task El_conduce_imprime_la_observacion_del_panel_y_su_codigo_de_barras()
+    public async Task El_conduce_imprime_la_politica_del_tipo_y_su_codigo_de_barras()
     {
         await ElegirAsync(_constructora);
         await AgregarAsync("CEM-425", 20);
@@ -345,9 +345,12 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         {
             var guardado = await db.Conduces.SingleAsync();
             (conduceId, numero) = (guardado.Id, guardado.NumeroTexto);
-            // La observación la edita el panel y baja replicada a la caja (nota interna: no va en ningún e-CF).
+            // La política fija del tipo "Conduce" la edita el panel y baja replicada a la caja (no va en ningún e-CF).
+            db.PoliticasDocumento.Add(PoliticaDocumento.Replicar(
+                Guid.CreateVersion7(), TipoDocumento.Conduce, "Verifique la mercancía al recibir. No se aceptan reclamos posteriores.", 1, false));
+            // La nota puntual del documento es solo referencia interna del panel: NO debe imprimirse.
             db.ComentariosDocumento.Add(ComentarioDocumento.Replicar(
-                Guid.CreateVersion7(), TipoDocumento.Conduce, conduceId, 0, "Coordinar con el maestro de obra antes de descargar.", 1, false));
+                Guid.CreateVersion7(), TipoDocumento.Conduce, conduceId, 0, "Nota interna: coordinar con el maestro de obra.", 1, false));
             await db.SaveChangesAsync();
         }
 
@@ -357,8 +360,8 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         var ticket = _termica.Tickets.Last();
         var texto = ticket.ComoTexto();
-        Assert.Contains("OBSERVACIONES:", texto);
-        Assert.Contains("Coordinar con el maestro de obra", texto);
+        Assert.Contains("Verifique la mercancía al recibir", texto);   // la política sí se imprime
+        Assert.DoesNotContain("coordinar con el maestro de obra", texto);   // la nota puntual no
         Assert.Equal(numero, ticket.CodigoBarras);
     }
 

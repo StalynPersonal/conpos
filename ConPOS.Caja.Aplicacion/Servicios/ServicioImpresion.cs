@@ -21,7 +21,7 @@ public sealed class ServicioImpresion(
     IImpresoraPaginas paginas,
     IComprobantesFiscales comprobantes,
     IClientesLocales clientes,
-    IComentariosLocales comentarios,
+    IPoliticasLocales politicas,
     ISesionCaja sesion,
     ILogger<ServicioImpresion> logger) : IServicioImpresion
 {
@@ -51,8 +51,8 @@ public sealed class ServicioImpresion(
 
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Venta, venta.Id, 0, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Venta, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal, politica);
         var nombre = esCopia ? $"Venta {venta.NumeroTexto} (copia)" : $"Venta {venta.NumeroTexto}";
 
         var resultado = await EjecutarAsync(nombre, async () =>
@@ -101,8 +101,8 @@ public sealed class ServicioImpresion(
 
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Venta, venta.Id, 0, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Venta, cancellationToken);
+        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal, politica);
         var carpeta = Path.Combine(Path.GetTempPath(), "ConPOS", "correo");
         Directory.CreateDirectory(carpeta);
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
@@ -195,8 +195,8 @@ public sealed class ServicioImpresion(
         }
 
         var saldo = (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.SaldoConocido ?? 0;
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Abono, abono.Id, 0, cancellationToken);
-        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Abono, cancellationToken);
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, politica);
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta: abono.Metodo == MetodoPago.Efectivo, formato: formato);
     }
 
@@ -208,8 +208,8 @@ public sealed class ServicioImpresion(
         }
 
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Cotizacion, cotizacion.Id, 0, cancellationToken);
-        var documento = FormateadorTicket.Cotizacion(await EncabezadoAsync(cancellationToken), cotizacion, p.ColumnasTicket, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Cotizacion, cancellationToken);
+        var documento = FormateadorTicket.Cotizacion(await EncabezadoAsync(cancellationToken), cotizacion, p.ColumnasTicket, politica);
         return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
     }
 
@@ -222,8 +222,8 @@ public sealed class ServicioImpresion(
 
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(devolucionId, cancellationToken);
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.NotaCredito, devolucion.Id, 0, cancellationToken);
-        var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.NotaCredito, cancellationToken);
+        var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket, politica);
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta, formato);
     }
 
@@ -235,8 +235,8 @@ public sealed class ServicioImpresion(
         }
 
         var p = await parametros.ObtenerAsync(cancellationToken);
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.Conduce, conduce.Id, 0, cancellationToken);
-        var documento = FormateadorTicket.Conduce(await EncabezadoAsync(cancellationToken), conduce, p.ColumnasTicket, observaciones);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Conduce, cancellationToken);
+        var documento = FormateadorTicket.Conduce(await EncabezadoAsync(cancellationToken), conduce, p.ColumnasTicket, politica);
         return await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato);
     }
 
@@ -298,7 +298,7 @@ public sealed class ServicioImpresion(
     }
 
     public static DocumentoVentaDto CrearDocumento(
-        Venta venta, EncabezadoDocumento encabezado, bool esCopia, bool precioIncluyeItbis, DatosFiscalesImpresionDto? fiscal = null, string? observaciones = null)
+        Venta venta, EncabezadoDocumento encabezado, bool esCopia, bool precioIncluyeItbis, DatosFiscalesImpresionDto? fiscal = null, string? politica = null)
     {
         var lineas = venta.Lineas.OrderBy(l => l.Orden).ToList();
         return new DocumentoVentaDto(
@@ -328,7 +328,7 @@ public sealed class ServicioImpresion(
             venta.PromocionFacturaNombre,
             lineas.Sum(l => l.DescuentoFactura),
             precioIncluyeItbis,
-            observaciones);
+            politica);
     }
 
     private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;

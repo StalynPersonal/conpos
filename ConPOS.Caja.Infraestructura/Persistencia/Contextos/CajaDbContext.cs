@@ -24,6 +24,7 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<Marca> Marcas => Set<Marca>();
     public DbSet<MotivoDevolucion> MotivosDevolucion => Set<MotivoDevolucion>();
     public DbSet<ConPOS.Comun.Dominio.Documentos.ComentarioDocumento> ComentariosDocumento => Set<ConPOS.Comun.Dominio.Documentos.ComentarioDocumento>();
+    public DbSet<ConPOS.Comun.Dominio.Documentos.PoliticaDocumento> PoliticasDocumento => Set<ConPOS.Comun.Dominio.Documentos.PoliticaDocumento>();
     public DbSet<ListaPrecio> ListasPrecio => Set<ListaPrecio>();
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();

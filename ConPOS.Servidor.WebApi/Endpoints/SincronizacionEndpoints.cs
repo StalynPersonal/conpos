@@ -46,6 +46,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             m => new MotivoDevolucionSync(m.Id, m.Nombre, m.Activo, m.ChangeVersion, m.Eliminado));
         MapCambios<ComentarioDocumento, ComentarioDocumentoSync>(grupo, EntidadesSincronizadas.ComentariosDocumento,
             c => new ComentarioDocumentoSync(c.Id, (int)c.Tipo, c.DocumentoId, c.Secuencia, c.Texto, c.ChangeVersion, c.Eliminado));
+        MapCambios<PoliticaDocumento, PoliticaDocumentoSync>(grupo, EntidadesSincronizadas.PoliticasDocumento,
+            p => new PoliticaDocumentoSync(p.Id, (int)p.Tipo, p.Texto, p.ChangeVersion, p.Eliminado));
         MapCambios<ListaPrecio, ListaPrecioSync>(grupo, EntidadesSincronizadas.ListasPrecio,
             l => new ListaPrecioSync(l.Id, l.Nombre, l.EsPredeterminada, l.Activa, l.ChangeVersion, l.Eliminado));
         MapCambios<Producto, ProductoSync>(grupo, EntidadesSincronizadas.Productos,

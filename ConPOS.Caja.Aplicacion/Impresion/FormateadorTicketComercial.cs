@@ -12,7 +12,7 @@ namespace ConPOS.Caja.Aplicacion.Impresion;
 public static partial class FormateadorTicket
 {
     /// <summary>Recibo de ingreso por abono a cuentas por cobrar (no es un comprobante fiscal).</summary>
-    public static DocumentoTexto Abono(EncabezadoDocumento encabezado, Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoRestante, int columnas, string? observaciones = null)
+    public static DocumentoTexto Abono(EncabezadoDocumento encabezado, Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoRestante, int columnas, string? politica = null)
     {
         var t = new Constructor(columnas);
         Encabezado(t, encabezado);
@@ -41,12 +41,12 @@ public static partial class FormateadorTicket
 
         t.Separador();
         t.Fila("Saldo pendiente", "RD$ " + Monto(saldoRestante), negrita: true);
-        Observaciones(t, observaciones);
+        Politica(t, politica);
         Firmas(t, "Recibido por", "Cliente");
         return t.Crear($"Recibo {abono.NumeroTexto}") with { CodigoBarras = abono.NumeroTexto };
     }
 
-    public static DocumentoTexto Cotizacion(EncabezadoDocumento encabezado, Cotizacion cotizacion, int columnas, string? observaciones = null)
+    public static DocumentoTexto Cotizacion(EncabezadoDocumento encabezado, Cotizacion cotizacion, int columnas, string? politica = null)
     {
         var t = new Constructor(columnas);
         Encabezado(t, encabezado);
@@ -82,7 +82,7 @@ public static partial class FormateadorTicket
         }
 
         t.Fila("TOTAL", "RD$ " + Monto(cotizacion.Total), negrita: true);
-        Observaciones(t, observaciones);
+        Politica(t, politica);
         t.Separador();
         t.Centro("Precios sujetos a cambio después de la fecha de validez.");
         t.Centro($"Presente el número {cotizacion.NumeroTexto} al comprar.");
@@ -90,7 +90,7 @@ public static partial class FormateadorTicket
     }
 
     /// <summary>Nota de crédito (E34) de una devolución: lleva el e-NCF original, código de seguridad y QR.</summary>
-    public static DocumentoTexto NotaCredito(EncabezadoDocumento encabezado, Devolucion devolucion, DatosFiscalesImpresionDto? fiscal, bool esCopia, int columnas, string? observaciones = null)
+    public static DocumentoTexto NotaCredito(EncabezadoDocumento encabezado, Devolucion devolucion, DatosFiscalesImpresionDto? fiscal, bool esCopia, int columnas, string? politica = null)
     {
         var t = new Constructor(columnas);
         if (esCopia)
@@ -135,7 +135,7 @@ public static partial class FormateadorTicket
             _ => "Mismo medio de pago",
         });
         t.Fila("Autorizó:", devolucion.AutorizadoPor);
-        Observaciones(t, observaciones);
+        Politica(t, politica);
         t.Separador();
         if (fiscal is { CodigoSeguridad: { } codigo, FechaFirma: { } firma })
         {
@@ -152,7 +152,7 @@ public static partial class FormateadorTicket
     }
 
     /// <summary>Conduce de despacho: lo que falta entregar de la venta.</summary>
-    public static DocumentoTexto Conduce(EncabezadoDocumento encabezado, Conduce conduce, int columnas, string? observaciones = null)
+    public static DocumentoTexto Conduce(EncabezadoDocumento encabezado, Conduce conduce, int columnas, string? politica = null)
     {
         var t = new Constructor(columnas);
         Encabezado(t, encabezado);
@@ -186,7 +186,7 @@ public static partial class FormateadorTicket
             t.Fila($"  {linea.Codigo}", $"{Cantidad(linea.Cantidad)} {linea.Unidad}");
         }
 
-        Observaciones(t, observaciones);
+        Politica(t, politica);
         Firmas(t, "Despachado por", "Recibido por");
         return t.Crear($"Conduce {conduce.NumeroTexto}") with { CodigoBarras = conduce.NumeroTexto };
     }

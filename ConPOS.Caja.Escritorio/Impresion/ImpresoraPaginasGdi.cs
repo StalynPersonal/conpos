@@ -283,7 +283,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         }
 
         var yTotales = Totales(g, area, y + 10, altoFila);
-        Observaciones(g, area, yTotales + 12);
+        Politica(g, area, yTotales + 12);
         Pie(g, area);
         e.HasMorePages = false;
     }
@@ -496,20 +496,18 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         return Math.Max(Math.Max(y, yp + _normal.GetHeight(g)), finCentro);
     }
 
-    /// <summary>Observación/nota interna editada en el panel. Si está vacía no dibuja nada. Se recorta al área disponible.</summary>
-    private float Observaciones(Graphics g, Rectangle area, float y)
+    /// <summary>Política fija de la empresa para este tipo de documento. Si está vacía no dibuja nada. Se recorta al área disponible.</summary>
+    private float Politica(Graphics g, Rectangle area, float y)
     {
-        if (string.IsNullOrWhiteSpace(venta.Observaciones))
+        if (string.IsNullOrWhiteSpace(venta.Politica))
         {
             return y;
         }
 
         g.DrawLine(_linea, area.Left, y, area.Right, y);
-        y += 6;
-        g.DrawString("Observaciones:", _negrita, Brushes.Black, area.Left, y);
-        y += _negrita.GetHeight(g) + 2;
+        y += 8;
         var alto = Math.Max(_normal.GetHeight(g), area.Bottom - 22 - y);
-        g.DrawString(venta.Observaciones.Trim(), _normal, Brushes.Black, new RectangleF(area.Left, y, area.Width, alto));
+        g.DrawString(venta.Politica.Trim(), _normal, Brushes.Black, new RectangleF(area.Left, y, area.Width, alto));
         return y;
     }
 

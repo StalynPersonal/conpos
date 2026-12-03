@@ -894,48 +894,46 @@ Cómo se agrega un producto a la venta:
      - Pestaña Devoluciones: la de 450.00.
      - Pestaña Cotizaciones: la cotización facturada.
 
-11.1.1 Observación por documento (lápiz "Nota")
-     La observación es una NOTA INTERNA que se escribe SOLO en el panel y sale
-     impresa en el documento (si está vacía no se ve nada). NO forma parte del
-     e-CF: editarla después no afecta la firma fiscal.
+11.1.1 Nota puntual por documento (lápiz "Nota") — SOLO referencia interna
+     La nota puntual es una NOTA INTERNA que se escribe SOLO en el panel. YA
+     NO SE IMPRIME en los documentos (es solo para el personal del panel). La
+     única excepción es el COMPROBANTE DE ENTREGA, que sí imprime su nota.
      - En Ventas, cada fila de las pestañas Ventas, Devoluciones y Cotizaciones
        trae una columna "Nota" con un lápiz. En Despachos cada conduce y en
        Finanzas > "Abonos recientes" cada recibo lo traen también.
-     - Pulse el lápiz de la venta FAC-0101-000001. En el diálogo escriba
-       "Entregar en obra; cliente retira el resto el viernes" > Guardar.
-     Debería ver: el aviso "Observación guardada. Reimprima el documento para
-     que salga."
-     - Para verla impresa: en la Caja 1 sincronice (para que baje la nota),
-       abra "Ventas del turno" > esa venta > reimprimir (térmico o PDF).
-     Debería ver: tras los totales, antes del código de seguridad/QR, una
-     sección "OBSERVACIONES:" con ese texto. Lo mismo aplica a conduce,
-     devolución (nota de crédito), cotización y recibo de abono. Si borra la
-     nota y guarda, al reimprimir ya no aparece.
-     REGLA: la observación solo existe en los documentos que el sistema
-     IMPRIME (venta/ticket, conduce, nota de crédito, cotización, recibo de
-     abono y comprobante de entrega). Los que NO generan un documento nuestro
-     NO llevan el lápiz "Nota": las notas de suplidor (son el documento del
-     suplidor, solo se registran para el 606) y, por ahora, las notas de
-     débito E33 (el servidor las emite pero aún no tienen representación
-     impresa/PDF).
+     - Pulse el lápiz de la venta FAC-0101-000001, escriba "Cliente difícil,
+       cobrar de contado" > Guardar.
+     Debería ver: el aviso de guardado. Si reimprime esa venta en la Caja 1,
+     ese texto NO aparece en el papel (es nota interna).
+     - Lo que el cliente ve impreso como texto fijo es la POLÍTICA (11.1.2).
+     - Excepción: la observación de una ENTREGA de conduce (en Despachos, al
+       entregar) sí se imprime en el comprobante de entrega (paso 11.3.2).
 
-11.1.2 Políticas de documento (texto fijo por tipo)
-     La POLÍTICA es distinta de la nota puntual de arriba: es un texto FIJO
-     de la empresa que sale igual en TODOS los documentos de un mismo tipo
-     (p. ej. condiciones de devolución o de entrega). La edita solo quien
-     tenga el permiso "Políticas de documento" (el Administrador lo trae).
+11.1.2 Políticas de documento (texto fijo por tipo) — ESTO SÍ SE IMPRIME
+     La POLÍTICA es un texto FIJO de la empresa que sale igual en TODOS los
+     documentos de un mismo tipo (p. ej. condiciones de devolución o de
+     entrega). NO forma parte del e-CF. La edita solo quien tenga el permiso
+     "Políticas de documento" (el Administrador lo trae).
      - Menú > "Políticas de documento" (/admin/politicas). Hay una casilla
        por cada tipo que imprimimos: Factura (E31/E32), Cotización, Conduce,
        Devolución/Nota de crédito, Recibo de ingreso y Comprobante de entrega.
      - Escriba en "Factura (E31 / E32)": "No se aceptan devoluciones después
-       de 30 días. Conserve esta factura." y en "Cotización": "Precios
-       sujetos a cambio. Cotización válida por 15 días." > Guardar políticas.
+       de 30 días. Conserve esta factura." y en "Conduce": "Verifique la
+       mercancía al recibir." > Guardar políticas.
      Debería ver: el aviso "Políticas guardadas. Las cajas las reciben al
      sincronizar. Reimprima el documento para que salgan."
+     - Para verla impresa: en la Caja 1 sincronice (baja la política) y
+       reimprima una factura (térmico o PDF) y el conduce de la venta 3.
+     Debería ver: tras los totales/detalle, antes del pie fiscal, el texto de
+     la política. Lo mismo en cotización, devolución (nota de crédito) y
+     recibo de abono. El comprobante de entrega imprime su política ADEMÁS de
+     la nota puntual de la entrega. Si deja una casilla vacía, ese tipo no
+     imprime ninguna política.
      - Alcance: una sola política por empresa (igual en todas las sucursales).
-     - Si deja una casilla vacía, ese tipo no imprime ninguna política.
-     NOTA: la impresión de la política en los documentos de la caja se
-     verifica en la parte 2 (todavía no sale impresa en este paso).
+     REGLA: la política solo existe en los documentos que el sistema IMPRIME.
+     Las notas de suplidor (documento del suplidor, solo se registran para el
+     606) y, por ahora, las notas de débito E33 (aún sin representación
+     impresa) no llevan política.
 
 11.2 Inventario > Existencias
      Debería ver:

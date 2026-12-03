@@ -59,6 +59,18 @@ internal sealed class ComentarioDocumentoCajaConfiguracion : IEntityTypeConfigur
     }
 }
 
+internal sealed class PoliticaDocumentoCajaConfiguracion : IEntityTypeConfiguration<PoliticaDocumento>
+{
+    public void Configure(EntityTypeBuilder<PoliticaDocumento> builder)
+    {
+        builder.ToTable("politicas_documento");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Texto).HasMaxLength(PoliticaDocumento.LargoMaximo);
+        builder.HasIndex(e => e.Tipo).IsUnique();
+    }
+}
+
 internal sealed class ListaPrecioCajaConfiguracion : IEntityTypeConfiguration<ListaPrecio>
 {
     public void Configure(EntityTypeBuilder<ListaPrecio> builder)

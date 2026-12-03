@@ -27,6 +27,12 @@ public sealed class PoliticaDocumentoService(
             .ToList();
     }
 
+    public async Task<string?> ObtenerAsync(TipoDocumento tipo, CancellationToken cancellationToken)
+    {
+        var politica = await politicas.ObtenerAsync(tipo, cancellationToken);
+        return string.IsNullOrWhiteSpace(politica?.Texto) ? null : politica.Texto;
+    }
+
     public async Task GuardarAsync(IReadOnlyList<PoliticaDocumentoDto> politicasNuevas, CancellationToken cancellationToken)
     {
         var cambios = false;

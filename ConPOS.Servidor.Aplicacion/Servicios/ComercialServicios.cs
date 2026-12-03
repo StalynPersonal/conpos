@@ -98,6 +98,7 @@ public sealed class DespachoService(
     IConduceRepository conduces,
     IEmpresaRepository empresas,
     IComentarioDocumentoService comentarios,
+    IPoliticaDocumentoService politicas,
     IUsuarioActual usuarioActual,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IDespachoService
@@ -133,6 +134,7 @@ public sealed class DespachoService(
             .Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad))
             .ToList();
         var observaciones = await comentarios.ObtenerAsync(TipoDocumento.EntregaConduce, conduce.Id, entrega.Secuencia, cancellationToken);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.EntregaConduce, cancellationToken);
 
         var datos = new DatosComprobanteEntrega(
             empresa?.Nombre ?? "ConPOS",
@@ -150,7 +152,8 @@ public sealed class DespachoService(
             entrega.Usuario,
             entregado,
             pendiente,
-            observaciones);
+            observaciones,
+            politica);
 
         var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
         var nombre = $"entrega-{conduce.NumeroTexto}-{entrega.Secuencia}-{sufijo}.pdf";
