@@ -911,6 +911,13 @@ Cómo se agrega un producto a la venta:
      sección "OBSERVACIONES:" con ese texto. Lo mismo aplica a conduce,
      devolución (nota de crédito), cotización y recibo de abono. Si borra la
      nota y guarda, al reimprimir ya no aparece.
+     REGLA: la observación solo existe en los documentos que el sistema
+     IMPRIME (venta/ticket, conduce, nota de crédito, cotización, recibo de
+     abono y comprobante de entrega). Los que NO generan un documento nuestro
+     NO llevan el lápiz "Nota": las notas de suplidor (son el documento del
+     suplidor, solo se registran para el 606) y, por ahora, las notas de
+     débito E33 (el servidor las emite pero aún no tienen representación
+     impresa/PDF).
 
 11.2 Inventario > Existencias
      Debería ver:
