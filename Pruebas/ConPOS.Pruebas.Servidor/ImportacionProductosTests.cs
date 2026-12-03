@@ -117,6 +117,46 @@ public sealed class ImportacionProductosTests(ServidorPruebas servidor) : IClass
     }
 
     [Fact]
+    public async Task Las_instrucciones_de_la_plantilla_dicen_si_el_precio_lleva_itbis_segun_la_empresa()
+    {
+        static string Instrucciones(ArchivoDto plantilla)
+        {
+            // Las instrucciones van en la segunda hoja (texto en línea). LectorExcel solo lee la primera, así que
+            // concatenamos el XML de las hojas y buscamos ahí el texto.
+            using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(plantilla.Contenido));
+            var texto = new System.Text.StringBuilder();
+            foreach (var entrada in zip.Entries.Where(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)))
+            {
+                using var lector = new StreamReader(entrada.Open());
+                texto.Append(lector.ReadToEnd());
+            }
+
+            return texto.ToString();
+        }
+
+        var original = await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ObtenerAsync(CancellationToken.None));
+        try
+        {
+            // Precios CON ITBIS (predeterminado).
+            await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(
+                new ParametrosCajasDto(original.ToleranciaCierre, original.PermitirExistenciaNegativa, PrecioIncluyeItbis: true), CancellationToken.None));
+            var conItbis = await servidor.EjecutarAsync<IImportacionProductosService, ArchivoDto>(s => s.PlantillaAsync(CancellationToken.None));
+            Assert.Contains("ITBIS incluido", Instrucciones(conItbis));
+
+            // Precios POR FUERA (sin ITBIS).
+            await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(
+                new ParametrosCajasDto(original.ToleranciaCierre, original.PermitirExistenciaNegativa, PrecioIncluyeItbis: false), CancellationToken.None));
+            var sinItbis = await servidor.EjecutarAsync<IImportacionProductosService, ArchivoDto>(s => s.PlantillaAsync(CancellationToken.None));
+            Assert.Contains("SIN ITBIS", Instrucciones(sinItbis));
+        }
+        finally
+        {
+            await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(
+                new ParametrosCajasDto(original.ToleranciaCierre, original.PermitirExistenciaNegativa, original.PrecioIncluyeItbis), CancellationToken.None));
+        }
+    }
+
+    [Fact]
     public async Task La_columna_de_codigos_alternos_los_reemplaza_y_vacia_los_conserva()
     {
         static MemoryStream LibroConAlternos(params object?[][] filas)

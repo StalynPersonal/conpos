@@ -38,20 +38,23 @@ public sealed class ImportacionProductosService(
             .Select(c => new ColumnaReporte(c))
             .ToList();
         var predeterminada = listas.FirstOrDefault(l => l.EsPredeterminada)?.Nombre ?? "Detalle";
+        var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var instruccionPrecios = empresa is null or { PrecioIncluyeItbis: true }
+            ? "Los precios van con ITBIS incluido y por unidad base, desde 1 unidad (los escalones por volumen se mantienen)."
+            : "Los precios son la base, SIN ITBIS (el ITBIS se suma al vender), por unidad base, desde 1 unidad (los escalones por volumen se mantienen).";
         var instrucciones = new List<IReadOnlyList<object?>>
         {
             new object?[] { "Una fila por producto en la primera hoja, debajo de los títulos. No cambie los títulos de las columnas." },
             new object?[] { "Obligatorias para un producto nuevo: Código, Nombre, Categoría, Unidad y Precio " + predeterminada + "." },
             new object?[] { "Si el código ya existe, el producto se actualiza: solo cambian las columnas con valor." },
-            new object?[] { "Los precios van con ITBIS incluido y por unidad base, desde 1 unidad (los escalones por volumen se mantienen)." },
+            new object?[] { instruccionPrecios },
             new object?[] { "ITBIS: 18, 16 o 0 (exento). Vacío = 18 en los nuevos." },
             new object?[] { "Códigos alternos: otros códigos de barras de la misma unidad, separados por coma (ej. 7460001, 7460002). Reemplazan a los que tenía; vacío = se conservan." },
             new object?[] { "Una categoría o marca que no exista se crea al importar." },
             new object?[] { "Unidades: " + string.Join(", ", unidades.Select(u => u.Codigo)) },
             new object?[] { "Categorías: " + string.Join(", ", categorias.Select(c => c.Nombre)) },
         };
-        var empresa = (await empresas.ObtenerAsync(cancellationToken))?.Nombre ?? "ConPOS";
-        var documento = new DocumentoReporte("Plantilla de productos", empresa, "Importación", reloj.GetUtcNow(), [],
+        var documento = new DocumentoReporte("Plantilla de productos", empresa?.Nombre ?? "ConPOS", "Importación", reloj.GetUtcNow(), [],
         [
             new SeccionReporte("Productos", columnas, []),
             new SeccionReporte("Instrucciones", [new ColumnaReporte("Cómo llenar la plantilla")], instrucciones),
