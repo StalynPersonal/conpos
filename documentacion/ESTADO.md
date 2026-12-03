@@ -90,11 +90,14 @@ en fases posteriores se quitó.
   `IComentarioDocumentoService`). Colocado en **Ventas** (pestañas Ventas, Devoluciones y Cotizaciones), **Despachos**
   (nivel conduce) y **Finanzas** (abonos recientes). La observación de la **entrega** del conduce ya estaba (parte 1).
 - Con esto la **parte 2 queda completa**: se edita en el panel, baja a la caja y se imprime.
-- **Parte 3 (no aplica por ahora, decidido 03/12/2026):** las **notas de débito (E33)** que emite el servidor **no tienen
-  representación impresa todavía**, así que la observación queda **pendiente** hasta que se cree ese PDF. Las **notas de
-  suplidor** son documentos del suplidor que solo se registran para el 606 (no imprimimos nada nuestro), por lo que la
-  observación **no aplica**. El comentario queda cubierto en todos los documentos que sí imprimimos.
-- Manual: código de barras en 10.7/10.8/10.9; editor del panel en 11.1.1.
+- **Regla (confirmada por el usuario 03/12/2026):** la observación **solo existe en los documentos que imprimimos**
+  (venta/ticket, conduce, nota de crédito, cotización, recibo de abono y comprobante de entrega). Lo que **no** genera un
+  documento nuestro **no lleva** el lápiz "Nota".
+- **Parte 3 (no aplica por ahora, decidido 03/12/2026):** por la regla anterior, las **notas de suplidor** (documento del
+  suplidor, solo se registran para el 606) **no llevan** observación; y las **notas de débito (E33)** que emite el
+  servidor **no tienen representación impresa todavía**, así que su observación queda **pendiente** hasta que se cree ese
+  PDF. El comentario queda cubierto en todos los documentos que sí imprimimos.
+- Manual: código de barras en 10.7/10.8/10.9; editor del panel y la regla en 11.1.1.
 - **Verificación:** build limpio (0/0); Dominio **200**, Caja **89**, Servidor **127**, Integración **35**, verdes.
   Prueba nueva de extremo a extremo (SQLite real): un comentario replicado de un conduce se imprime como
   "Observaciones" y el ticket lleva el código de barras del conduce.
