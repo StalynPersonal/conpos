@@ -998,6 +998,12 @@ Cómo se agrega un producto a la venta:
 11.5 Facturación electrónica > Comprobantes
      Debería ver: los comprobantes de las ventas y de la nota de crédito.
      Sin certificado quedan pendientes de firma; es lo esperado.
+     - Para filtrar por estado tiene dos formas, sincronizadas entre sí: los
+       chips de arriba (muestran los estados que existen con su conteo y, al
+       pulsarlos, filtran la tabla) y el selector "Estado" en la barra de
+       Comprobantes (lista TODOS los estados, incluso los que tienen 0).
+       Elija "Pendiente de envío": la tabla muestra solo esos. Para quitar el
+       filtro, elija "Todos los estados" o pulse el chip "Todos".
 
 11.6 Cajas y sincronización
      Debería ver: la Caja 1 con su última sincronización y 0 pendientes.
