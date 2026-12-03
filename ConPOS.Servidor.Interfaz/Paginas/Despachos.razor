@@ -1,8 +1,10 @@
 @page "/admin/despachos"
 @attribute [Authorize(Policy = Permisos.AdminDespachos)]
 @using ConPOS.Comun.Dominio.Despachos
+@using ConPOS.Comun.Dominio.Documentos
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IDespachoService Servicio
+@inject IComentarioDocumentoService Comentarios
 @inject ISnackbar Avisos
 
 <PageTitle>Despachos · ConPOS</PageTitle>
@@ -116,7 +118,7 @@
                 <MudText Typo="Typo.subtitle2" Class="mt-4">Entregas</MudText>
                 @foreach (var e in c.Entregas)
                 {
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-1" Wrap="Wrap.Wrap">
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-1" Wrap="Wrap.Wrap">
                         <MudText Typo="Typo.caption">
                             <b>#@e.Secuencia</b> · @e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor@(string.IsNullOrWhiteSpace(e.Cedula) ? "" : $" (céd. {e.Cedula})") · @e.Detalle (@e.Usuario)
                         </MudText>
@@ -124,6 +126,12 @@
                                    Href="@Comprobante(c.Id, e.Secuencia, "carta")" Target="_blank">Carta</MudButton>
                         <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Receipt"
                                    Href="@Comprobante(c.Id, e.Secuencia, "termico")" Target="_blank">Térmico</MudButton>
+                    </MudStack>
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
+                        <MudTextField T="string" Value="@_comentario.GetValueOrDefault((c.Id, e.Secuencia))" ValueChanged="v => _comentario[(c.Id, e.Secuencia)] = v"
+                                      Label="Observaciones (salen impresas en el comprobante)" Placeholder="Ej.: entregado en obra; falta coordinar el resto; cliente revisó y conforme"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Style="flex: 1 1 320px;" />
+                        <MudButton Size="Size.Small" OnClick="() => GuardarComentarioAsync(c.Id, e.Secuencia)">Guardar nota</MudButton>
                     </MudStack>
                 }
             }
@@ -148,6 +156,7 @@
     private readonly Dictionary<(Guid, Guid), decimal> _cantidades = [];
     private readonly Dictionary<Guid, string?> _recibe = [];
     private readonly Dictionary<Guid, string?> _cedula = [];
+    private readonly Dictionary<(Guid, int), string?> _comentario = [];
 
     // Estado del modal.
     private bool _dialogoVisible, _guardando;
@@ -164,11 +173,21 @@
         await CargarAsync();
     }
 
-    private void Abrir(ConduceDto c)
+    private async Task Abrir(ConduceDto c)
     {
         _actual = c;
         _errorDialogo = null;
         _dialogoVisible = true;
+        foreach (var e in c.Entregas)
+        {
+            _comentario[(c.Id, e.Secuencia)] = await Comentarios.ObtenerAsync(TipoDocumento.EntregaConduce, c.Id, e.Secuencia, CancellationToken.None);
+        }
+    }
+
+    private async Task GuardarComentarioAsync(Guid conduceId, int secuencia)
+    {
+        await Comentarios.GuardarAsync(TipoDocumento.EntregaConduce, conduceId, secuencia, _comentario.GetValueOrDefault((conduceId, secuencia)), CancellationToken.None);
+        Avisos.Add("Observaciones guardadas. Reimprima el comprobante para que salgan.", Severity.Success);
     }
 
     private decimal Cantidad(Guid conduce, Guid linea) => _cantidades.GetValueOrDefault((conduce, linea));

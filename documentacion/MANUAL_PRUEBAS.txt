@@ -931,6 +931,16 @@ Cómo se agrega un producto a la venta:
      no sale; desmarcado, sale con el botón "Ver" (sus dos entregas, desde
      donde se pueden reimprimir los comprobantes; botón "Cerrar").
 
+11.3.2 Observaciones del comprobante (se escriben en el panel)
+     - En la entrega "#1", debajo de los botones hay un campo "Observaciones"
+       (con un ejemplo de ayuda). Escriba "Entregado en obra, conforme" y pulse
+       "Guardar nota".
+     Debería ver: el aviso "Observaciones guardadas. Reimprima el comprobante
+     para que salgan." Vuelva a abrir "Carta"/"Térmico" de esa entrega.
+     Debería ver: el comprobante ahora trae una sección "Observaciones" con ese
+     texto. Si borra la nota y guarda, el comprobante deja de mostrarla (vacío =
+     no se ve nada). Las observaciones se editan SOLO en el panel.
+
 11.4 Finanzas > Cuentas por cobrar
      Debería ver: Constructora del Este con saldo 4,000.00 en "Por vencer" y
      el abono de 3,000.00 en "Abonos recientes".

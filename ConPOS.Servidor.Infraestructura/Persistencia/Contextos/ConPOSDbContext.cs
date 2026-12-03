@@ -76,6 +76,7 @@ public sealed class ConPOSDbContext(DbContextOptions<ConPOSDbContext> options) :
     public DbSet<Comun.Dominio.Promociones.Promocion> Promociones => Set<Comun.Dominio.Promociones.Promocion>();
     public DbSet<Comun.Dominio.Respaldos.ConfiguracionRespaldo> ConfiguracionesRespaldo => Set<Comun.Dominio.Respaldos.ConfiguracionRespaldo>();
     public DbSet<Comun.Dominio.Correo.ConfiguracionCorreo> ConfiguracionesCorreo => Set<Comun.Dominio.Correo.ConfiguracionCorreo>();
+    public DbSet<Comun.Dominio.Documentos.ComentarioDocumento> ComentariosDocumento => Set<Comun.Dominio.Documentos.ComentarioDocumento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (código de barras en documentos) · versión **1.0.0**
+Última actualización: 03/12/2026 (comentario editable en documentos — parte 1) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,22 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Comentario editable en los documentos — parte 1 (03/12/2026)
+- Mecanismo nuevo para escribir en el panel una **observación por documento** que sale **impresa** en el documento
+  (si está vacía, no se muestra nada). Es una **nota interna: NO va en el XML del e-CF**.
+- Entidad genérica `ComentarioDocumento` (`ConPOS.Comun.Dominio/Documentos`), `EntidadSincronizable`, identificada por
+  `(Tipo, DocumentoId, Secuencia)` — la secuencia distingue entregas de un conduce; 0 en el resto. `TipoDocumento`
+  cubre venta, nota de crédito, cotización, conduce, entrega, abono, nota de débito y notas de suplidor.
+- Servicio `IComentarioDocumentoService` (Obtener/Guardar); repo + tabla `comentarios_documento` (migración
+  **aditiva** `ComentariosDocumento`, índice único por tipo+documento+secuencia). Al guardar, el interceptor del
+  servidor le asigna `ChangeVersion` (queda listo para replicarse a la caja en la parte 2).
+- **Parte 1 (hecha):** el panel de **Despachos** edita las observaciones de cada entrega (campo con ejemplo de ayuda) y
+  el **comprobante de entrega** (carta y térmico) imprime la sección "Observaciones" cuando hay texto.
+- Pendiente: **parte 2** (bajar el comentario a la caja por sincronización e imprimirlo en conduce, factura/ticket,
+  devolución, cotización y abono) y **parte 3** (notas de débito y de suplidor, que emite el servidor).
+- Manual: paso 11.3.2. **Verificación:** build limpio (0/0); Dominio 200, Caja 88, Servidor 127, Integración 35.
+  Prueba nueva: la observación guardada en el panel aparece impresa en el comprobante y, vacía, no se muestra.
 
 ## Código de barras en los documentos (03/12/2026)
 - Los documentos llevan un **código de barras Code 128 con su número interno** (FAC-0101-…, CD-0101-…), para

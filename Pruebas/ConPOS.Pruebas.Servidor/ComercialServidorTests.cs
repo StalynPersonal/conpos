@@ -7,6 +7,7 @@ using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Contratos.Terminales;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
@@ -250,6 +251,14 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         Assert.StartsWith("%PDF", System.Text.Encoding.Latin1.GetString(carta!.Contenido, 0, 4));
         Assert.StartsWith("%PDF", System.Text.Encoding.Latin1.GetString(termico!.Contenido, 0, 4));
         Assert.Null(await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 99, FormatoComprobante.Carta, CancellationToken.None)));
+
+        // La observación editada en el panel sale impresa en el comprobante (y vacía no muestra nada).
+        Assert.DoesNotContain("Observaciones", System.Text.Encoding.Latin1.GetString(carta.Contenido));
+        await servidor.EjecutarAsync<IComentarioDocumentoService>(s => s.GuardarAsync(TipoDocumento.EntregaConduce, conduce.Id, 1, "Entregado en obra", CancellationToken.None));
+        var conNota = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 1, FormatoComprobante.Carta, CancellationToken.None));
+        var textoConNota = System.Text.Encoding.Latin1.GetString(conNota!.Contenido);
+        Assert.Contains("Observaciones", textoConNota);
+        Assert.Contains("(Entregado en obra) Tj", textoConNota);
 
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Ana", null, new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));

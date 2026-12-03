@@ -32,7 +32,8 @@ public sealed record DatosComprobanteEntrega(
     string? Cedula,
     string Entrego,
     IReadOnlyList<LineaComprobanteEntrega> Entregado,
-    IReadOnlyList<LineaComprobanteEntrega> Pendiente);
+    IReadOnlyList<LineaComprobanteEntrega> Pendiente,
+    string? Observaciones = null);
 
 /// <summary>
 /// Comprobante de entrega en PDF (sin librerías de terceros), en dos formatos: carta para firmar y archivar, o
@@ -114,6 +115,19 @@ public static class ComprobanteEntregaPdf
             y += 12;
             lienzo.Texto(margen, y, "Con esta entrega el conduce queda completo.", false, 9, 0.35f);
             y += 15;
+        }
+
+        // Observaciones del documento (si hay).
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+        {
+            y += 14;
+            lienzo.Texto(margen, y, "Observaciones", true, 10);
+            y += 14;
+            foreach (var linea in Envolver(d.Observaciones!, util, 9))
+            {
+                lienzo.Texto(margen, y, linea, false, 9);
+                y += 12;
+            }
         }
 
         // Bloque de firmas, anclado hacia el pie.
@@ -219,6 +233,18 @@ public static class ComprobanteEntregaPdf
             y = TablaTermico(lienzo, margen, util, y, d.Pendiente);
         }
 
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+        {
+            y += 4;
+            lienzo.Texto(margen, y, "OBSERVACIONES", true, 8);
+            y += 10;
+            foreach (var linea in Envolver(d.Observaciones!, util, 8))
+            {
+                lienzo.Texto(margen, y, linea, false, 8);
+                y += 10;
+            }
+        }
+
         y += 6;
         y = LineaPunteada(lienzo, margen, util, y);
         y += 22;
@@ -270,6 +296,11 @@ public static class ComprobanteEntregaPdf
         if (d.Pendiente.Count > 0)
         {
             alto += 4 + 11 + AltoTabla(d.Pendiente, util);
+        }
+
+        if (!string.IsNullOrWhiteSpace(d.Observaciones))
+        {
+            alto += 4 + 10 + Envolver(d.Observaciones!, util, 8).Count * 10;
         }
 
         alto += 6 + 6 + 22 + 10 + 26 + 10 + 10; // punteada + bloque de firmas

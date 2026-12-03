@@ -3,6 +3,7 @@ using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Despachos;
+using ConPOS.Comun.Dominio.Documentos;
 using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Comun.Dominio.Ventas;
 using ConPOS.Comun.Reportes;
@@ -96,6 +97,7 @@ public sealed class ClienteService(
 public sealed class DespachoService(
     IConduceRepository conduces,
     IEmpresaRepository empresas,
+    IComentarioDocumentoService comentarios,
     IUsuarioActual usuarioActual,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IDespachoService
@@ -130,6 +132,7 @@ public sealed class DespachoService(
             .Where(l => l.Pendiente > 0)
             .Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad))
             .ToList();
+        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.EntregaConduce, conduce.Id, entrega.Secuencia, cancellationToken);
 
         var datos = new DatosComprobanteEntrega(
             empresa?.Nombre ?? "ConPOS",
@@ -146,7 +149,8 @@ public sealed class DespachoService(
             entrega.Cedula,
             entrega.Usuario,
             entregado,
-            pendiente);
+            pendiente,
+            observaciones);
 
         var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
         var nombre = $"entrega-{conduce.NumeroTexto}-{entrega.Secuencia}-{sufijo}.pdf";
