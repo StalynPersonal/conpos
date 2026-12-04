@@ -116,6 +116,9 @@
                 <MudTd>@context.Estado</MudTd>
                 <MudTd Style="text-align:right">@context.TotalEsperado.ToString("N2")</MudTd>
                 <MudTd Style="text-align:right; white-space:nowrap">
+                    <MudTooltip Text="Ver detalle">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalle(context)" />
+                    </MudTooltip>
                     @if (context.Estado == EstadoOrdenCompra.Pendiente)
                     {
                         <MudTooltip Text="Editar orden">
@@ -124,7 +127,9 @@
                     }
                     @if (context.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
                     {
-                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(context.Id)">Cancelar</MudButton>
+                        <MudTooltip Text="Cancelar orden">
+                            <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error" OnClick="() => PedirCancelar(context)" />
+                        </MudTooltip>
                     }
                 </MudTd>
             </RowTemplate>
@@ -201,6 +206,74 @@
     </DialogActions>
 </MudDialog>
 
+<MudDialog @bind-Visible="_dialogoCancelar" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">Cancelar orden</MudText></TitleContent>
+    <DialogContent>
+        @if (_ordenACancelar is { } orden)
+        {
+            <MudText Typo="Typo.body1">
+                ¿Seguro que quiere cancelar la orden <b>@orden.Numero</b> de @orden.Suplidor por RD$ @orden.TotalEsperado.ToString("N2")?
+            </MudText>
+            <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">Esta acción no se puede deshacer.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoCancelar = false">No, volver</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="CancelarAsync" Disabled="_cancelando">Sí, cancelar orden</MudButton>
+    </DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_dialogoDetalle" Options="_opcionesDialogo">
+    <TitleContent><MudText Typo="Typo.h6">@(_detalle is { } d ? $"Orden {d.Numero}" : "Orden")</MudText></TitleContent>
+    <DialogContent>
+        @if (_detalle is { } d)
+        {
+            <MudStack Spacing="1" Class="mb-3">
+                <MudText Typo="Typo.body2"><b>Suplidor:</b> @d.Suplidor</MudText>
+                <MudText Typo="Typo.body2"><b>Fecha:</b> @d.Fecha.ToLocalTime().ToString("dd/MM/yyyy") · <b>Estado:</b> @d.Estado · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId)</MudText>
+                @if (!string.IsNullOrWhiteSpace(d.Notas))
+                {
+                    <MudText Typo="Typo.body2"><b>Notas:</b> @d.Notas</MudText>
+                }
+            </MudStack>
+            <MudSimpleTable Dense="true" Bordered="true" Striped="true">
+                <thead>
+                    <tr>
+                        <th>Artículo</th>
+                        <th style="text-align:right">Cantidad</th>
+                        <th style="text-align:right">Costo esperado</th>
+                        <th style="text-align:right">Recibida</th>
+                        <th style="text-align:right">Pendiente</th>
+                        <th style="text-align:right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in d.Lineas)
+                    {
+                        <tr>
+                            <td>@l.Codigo · @l.Descripcion</td>
+                            <td style="text-align:right">@l.Cantidad.ToString("0.##")</td>
+                            <td style="text-align:right">@l.CostoEsperado.ToString("N2")</td>
+                            <td style="text-align:right">@l.Recibida.ToString("0.##")</td>
+                            <td style="text-align:right">@l.Pendiente.ToString("0.##")</td>
+                            <td style="text-align:right">@((l.Cantidad * l.CostoEsperado).ToString("N2"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="5" style="text-align:right">Total esperado</th>
+                        <th style="text-align:right">@d.TotalEsperado.ToString("N2")</th>
+                    </tr>
+                </tfoot>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoDetalle = false">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     public sealed class LineaEditable
     {
@@ -246,6 +319,9 @@
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private bool _soloAbiertas = true;
     private bool _dialogoOrden, _guardandoOrden;
+    private bool _dialogoCancelar, _cancelando;
+    private bool _dialogoDetalle;
+    private OrdenCompraDto? _ordenACancelar, _detalle;
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
     private string? _mensaje, _error, _errorOrden, _busquedaOrden, _busquedaRecepcion;
 
@@ -396,16 +472,44 @@
         }
     }
 
-    private async Task CancelarAsync(Guid id)
+    private void PedirCancelar(OrdenCompraDto orden)
     {
+        _error = _mensaje = null;
+        _ordenACancelar = orden;
+        _dialogoCancelar = true;
+    }
+
+    private async Task CancelarAsync()
+    {
+        if (_ordenACancelar is not { } orden)
+        {
+            return;
+        }
+
+        _cancelando = true;
         try
         {
-            await Servicio.CancelarOrdenAsync(id, CancellationToken.None);
+            await Servicio.CancelarOrdenAsync(orden.Id, CancellationToken.None);
+            _dialogoCancelar = false;
+            _mensaje = $"Orden {orden.Numero} cancelada.";
             await RecargarAsync();
         }
         catch (DominioException ex)
         {
+            _dialogoCancelar = false;
             _error = ex.Message;
         }
+        finally
+        {
+            _cancelando = false;
+        }
     }
+
+    private void VerDetalle(OrdenCompraDto orden)
+    {
+        _detalle = orden;
+        _dialogoDetalle = true;
+    }
+
+    private string NombreAlmacen(Guid id) => _almacenes.FirstOrDefault(a => a.Id == id)?.Nombre ?? "—";
 }

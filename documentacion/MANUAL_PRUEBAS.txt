@@ -1077,6 +1077,23 @@ Cómo se agrega un producto a la venta:
        editar una que acaba de recibir mercancía, el modal avisa que ya no se
        puede editar.
 
+12.1.2 Ver detalle y cancelar una orden (iconos de la columna "Acciones")
+     - Ver detalle: el icono de ojo está en TODAS las filas, en cualquier
+       estado (Pendiente, Parcial, Recibida o Cancelada). Pulse el ojo de
+       OC-000001.
+       Debería ver: una ventana de solo lectura "Orden OC-000001" con el
+       suplidor, la fecha, el estado y el almacén, las notas (si tiene) y la
+       tabla de artículos (cantidad, costo esperado, recibida, pendiente y
+       subtotal) con el total esperado al pie. "Cerrar" la cierra.
+     - Cancelar: el icono rojo de cancelar (⊘) sale solo en las órdenes
+       "Pendiente" o "Parcial". Púlselo en OC-000001.
+       Debería ver: una confirmación "¿Seguro que quiere cancelar la orden
+       OC-000001 ...? Esta acción no se puede deshacer." Con "No, volver" no
+       pasa nada; con "Sí, cancelar orden" la orden queda "Cancelada" (ya no
+       se puede recibir). Una orden "Recibida" no se puede cancelar.
+       Para seguir el manual, NO cancele OC-000001 (pulse "No, volver"): se
+       recibe en el paso 12.3.
+
 12.2 Recepción con diferencia (debe rechazarla)
      Pestaña Recibir mercancía:
        Suplidor Distribuidora Central SRL - Orden OC-000001 (se cargan las líneas)

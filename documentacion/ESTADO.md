@@ -70,8 +70,12 @@ en fases posteriores se quitó.
 - Dominio: `OrdenCompra.Editar(suplidorId, almacenId, notas, lineas)` guardado a `Pendiente` (reemplaza suplidor, almacén,
   notas y líneas). Servicio `IComprasService.EditarOrdenAsync(EditarOrdenDto)`, con la validación de líneas de
   `CrearOrdenAsync` extraída a un helper compartido (suplidor activo, productos existentes, ningún kit). **Sin migraciones.**
-- Manual: pasos 12.1 y 12.1.1. **Verificación:** build limpio (0/0); Dominio **202** y Servidor **131** (una prueba nueva
-  cada una: se edita la pendiente, no la que ya tiene recepción), Caja 89, Integración 35.
+- La columna "Acciones" usa iconos: **ojo "Ver detalle"** en todas las filas (ventana de solo lectura con cabecera y la
+  tabla de líneas, en cualquier estado), **lápiz** (solo Pendiente) y **cancelar (⊘ rojo)** (Pendiente/Parcial) con un
+  **diálogo de confirmación** ("no se puede deshacer"), antes era un botón de texto que cancelaba directo.
+- Manual: pasos 12.1, 12.1.1 y 12.1.2. **Verificación:** build limpio (0/0); Dominio **202** y Servidor **131** (una
+  prueba nueva cada una: se edita la pendiente, no la que ya tiene recepción), Caja 89, Integración 35. Los iconos
+  (ojo/confirmación) son solo UI, sin pruebas nuevas.
 
 ## Imprimir el cuadre de caja en PDF (03/12/2026)
 - En el panel (**Cuadres de caja**), los turnos ya **cuadrados** se pueden imprimir para **firmar y archivar**: un icono
