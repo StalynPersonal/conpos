@@ -125,18 +125,18 @@ public static class DocumentoCompraPdf
             y += 12;
         }
 
-        y += 10;
-        // Columna derecha apilada (ocupa menos alto): código de barras arriba, luego el número y la fecha.
+        y += 12;
+        // Código de barras arriba a la derecha, en la misma fila que el título de la izquierda (sin hueco en blanco).
         var modulos = Codigo128.Modulos(d.Numero);
         var anchoModulo = Math.Min(1.0f, 150f / modulos.Length);
         var anchoBarra = modulos.Length * anchoModulo;
-        lienzo.CodigoBarras(ancho - margen - anchoBarra, y, anchoModulo, 18, modulos);
-        var yNumero = y + 18 + 11;
+        lienzo.CodigoBarras(ancho - margen - anchoBarra, y, anchoModulo, 20, modulos);
+        lienzo.Texto(margen, y + 16, d.Titulo.ToUpperInvariant(), true, 14);
+
+        // Número y fecha debajo del código de barras.
+        var yNumero = y + 20 + 13;
         lienzo.TextoDerecha(ancho - margen, yNumero, d.Numero, true, 13);
         lienzo.TextoDerecha(ancho - margen, yNumero + 11, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 9, 0.25f);
-
-        // Título a la izquierda, a la altura del número.
-        lienzo.Texto(margen, yNumero, d.Titulo.ToUpperInvariant(), true, 14);
         y = yNumero + 11 + 6;
 
         lienzo.Linea(margen, y, margen + util, y, 0.8f);
