@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (Finanzas: categorías de gasto en modal y tablas de cuentas por cobrar a ancho completo) · versión **1.0.0**
+Última actualización: 03/12/2026 (Compras PDF: código de barras en la misma fila que el título, sin hueco en blanco) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -83,6 +83,10 @@ en fases posteriores se quitó.
 - Manual: pasos 12.1.2 y 12.3.1. **Verificación:** build limpio (0/0); Servidor **133** (prueba nueva: los 4 PDFs
   empiezan con `%PDF` y un id inexistente da null). Verificado en navegador: menú, descarga (200 application/pdf) y
   render de los PDFs de orden y recepción en carta y térmico.
+- **Ajuste de encabezado (carta):** el código de barras va **en la misma fila que el título** (ORDEN DE COMPRA /
+  RECEPCIÓN DE MERCANCÍA), con el número y la fecha debajo. Antes flotaba arriba, al nivel de la dirección, dejando un
+  hueco en blanco a su izquierda. Un solo cambio en `DocumentoCompraPdf.Encabezado()` cubre los dos documentos.
+  Verificado renderizando los PDF carta reales (OC-000003 y RC-000003).
 
 ## Recepciones: alta por modal, "Recibir" desde la orden y detalle (03/12/2026)
 - La recepción dejó de ser una **pestaña** fija. Ahora **Compras** tiene dos pestañas (Órdenes de compra · Recepciones) y la

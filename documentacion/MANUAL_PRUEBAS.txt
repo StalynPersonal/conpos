@@ -1090,6 +1090,9 @@ Cómo se agrega un producto a la venta:
        PDF de la orden en otra pestaña (cabecera de la empresa, suplidor,
        estado, almacén, código de barras del número, artículos y total
        esperado). Es un documento interno: dice "No es un comprobante fiscal".
+       En el carta, el código de barras va arriba a la derecha, EN LA MISMA
+       FILA que el título "ORDEN DE COMPRA" (sin hueco en blanco a su
+       izquierda), con el número y la fecha justo debajo de la barra.
      - Cancelar: el icono rojo de cancelar (⊘) sale solo en las órdenes
        "Pendiente" o "Parcial". Púlselo en OC-000001.
        Debería ver: una confirmación "¿Seguro que quiere cancelar la orden
@@ -1133,7 +1136,9 @@ Cómo se agrega un producto a la venta:
      muestra quién la autorizó y el motivo. "Cerrar" la cierra.
      - Imprimir: al lado del ojo, el icono rojo de PDF abre el menú "Carta
        (8½×11)" / "Térmico (80 mm)" con el PDF de la recepción (mismos datos,
-       con el código de barras del número). También es documento interno.
+       con el código de barras del número). También es documento interno. En
+       el carta, el código de barras va en la misma fila que el título
+       "RECEPCIÓN DE MERCANCÍA", con el número y la fecha debajo de la barra.
 
 12.4 Cuentas por pagar y pago
      Finanzas > pestaña Cuentas por pagar:
