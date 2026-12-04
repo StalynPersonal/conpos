@@ -159,12 +159,14 @@ pruebas anteriores que harían que los números no cuadren.
         autorizados, Sucursales) no tienen buscador.
       - Crear y editar se hace en una ventana: botón "Nuevo ..." o "Registrar
         ..." arriba de la lista, o el lápiz al final de cada fila. Los errores
-        salen dentro de la ventana; "Cancelar" la cierra sin guardar.
+        salen dentro de la ventana; "Cancelar" la cierra sin guardar. Algunas
+        ventanas llevan líneas (una tabla de artículos), como la de una orden
+        de compra: aun así es el mismo patrón de botón + lápiz.
       - El estado activo/inactivo es un interruptor en la lista: verde
         "Activo", rojo "Inactivo".
-      - Excepciones: la ficha de un producto, las órdenes de compra, la
-        recepción de mercancía, las transferencias y la hoja de un conteo son
-        páginas o formularios completos (tienen líneas).
+      - Excepciones: la ficha de un producto, la recepción de mercancía, las
+        transferencias y la hoja de un conteo son páginas o formularios
+        completos (no una ventana).
 
 
 --------------------------------------------------------------------------------
@@ -1035,8 +1037,8 @@ Cómo se agrega un producto a la venta:
 11.7.1 Imprimir el cuadre (PDF carta)
      Solo para turnos ya cuadrados. Sirve para firmar y archivar el cierre.
      - Con el filtro "Cuadrados", en la fila del turno aparece un icono de PDF
-       (rojo) al lado del botón "Ver". Tambien, al abrir el turno con "Ver", el
-       pie de la ventana trae el boton "Imprimir cuadre".
+       (rojo) al lado del botón "Ver". También, al abrir el turno con "Ver", el
+       pie de la ventana trae el botón "Imprimir cuadre".
      - Pulse cualquiera de los dos. Se abre en una pestaña nueva el PDF
        "cuadre-turno-1-caja-1.pdf" en hoja carta.
      Debería ver, en el PDF: encabezado de la empresa (nombre, RNC, dirección,
