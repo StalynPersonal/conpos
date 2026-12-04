@@ -44,9 +44,12 @@ public sealed record RegistrarRecepcionDto(
     string? MotivoDiferencia,
     IReadOnlyList<LineaRecepcionDto> Lineas);
 
+public sealed record RecepcionLineaDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, decimal Subtotal, decimal Itbis);
+
 public sealed record RecepcionDto(
-    Guid Id, string Numero, DateTimeOffset Fecha, string Suplidor, string? OrdenCompra, ComprobanteCompra Comprobante, string? Ncf, string? ENcf,
-    CondicionPago Condicion, decimal Subtotal, decimal Itbis, decimal Total, decimal Retenciones, decimal APagar, string? DiferenciaAutorizadaPor);
+    Guid Id, string Numero, DateTimeOffset Fecha, string Suplidor, Guid AlmacenId, string? OrdenCompra, ComprobanteCompra Comprobante, string? Ncf, string? ENcf,
+    CondicionPago Condicion, decimal Subtotal, decimal Itbis, decimal Total, decimal Retenciones, decimal APagar, string? DiferenciaAutorizadaPor, string? MotivoDiferencia,
+    IReadOnlyList<RecepcionLineaDto> Lineas);
 
 public sealed record CuentaPorPagarDto(
     Guid Id, Guid SuplidorId, string Suplidor, OrigenCuentaPorPagar Origen, string Documento, DateTimeOffset Fecha, DateOnly Vencimiento,

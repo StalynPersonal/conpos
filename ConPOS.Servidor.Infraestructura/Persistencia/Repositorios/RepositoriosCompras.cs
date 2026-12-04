@@ -54,7 +54,7 @@ internal sealed class ComprasRepository(ConPOSDbContext db) : IComprasRepository
         Math.Max(await db.RecepcionesCompra.MaxAsync(r => (long?)r.Numero, cancellationToken) ?? 0, db.RecepcionesCompra.Local.Select(r => r.Numero).DefaultIfEmpty().Max()) + 1;
 
     public async Task<IReadOnlyList<RecepcionCompra>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken) =>
-        await db.RecepcionesCompra.AsNoTracking().OrderByDescending(r => r.Numero).Take(maximo).ToListAsync(cancellationToken);
+        await db.RecepcionesCompra.AsNoTracking().Include(r => r.Lineas).OrderByDescending(r => r.Numero).Take(maximo).ToListAsync(cancellationToken);
 
     public void AgregarRecepcion(RecepcionCompra recepcion) => db.RecepcionesCompra.Add(recepcion);
 

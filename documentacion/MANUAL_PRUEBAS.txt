@@ -1095,21 +1095,37 @@ Cómo se agrega un producto a la venta:
        recibe en el paso 12.3.
 
 12.2 Recepción con diferencia (debe rechazarla)
-     Pestaña Recibir mercancía:
-       Suplidor Distribuidora Central SRL - Orden OC-000001 (se cargan las líneas)
+     La recepción es un modal. Se abre de dos formas:
+       a) Desde la orden: en Órdenes de compra, fila OC-000001 (Pendiente),
+          icono verde de camión "Recibir mercancía". El modal se abre
+          PRECARGADO con el suplidor, el almacén y las líneas pendientes.
+       b) Desde cero: pestaña Recepciones > botón "Nueva recepción" (arriba a
+          la derecha) y elija el suplidor y, si aplica, la orden.
+     Use la forma (a) con OC-000001. En el modal:
        Comprobante "NCF / e-NCF del suplidor" - NCF o e-NCF de la factura:
        B0100000001
        Condición: "Crédito (cuenta por pagar)"
        Cambie la cantidad a 55 > Registrar recepción
-     Debería ver: un error que dice que difiere de la orden y pide autorización.
+     Debería ver: un error (dentro del modal) que dice que difiere de la orden
+     y pide autorización.
 
 12.3 Recepción correcta
      Vuelva la cantidad a 50 > Registrar recepción.
      Debería ver:
-       - Recepción RC-000001 por 30,680.00 (26,000 + 18 % de ITBIS).
+       - El modal se cierra y aparece el aviso "Recepción RC-000001 registrada
+         por RD$ 30,680.00" (26,000 + 18 % de ITBIS).
        - La orden pasa a recibida.
        - En Inventario, CEM-425 sube a 138 y su costo promedio queda en
          unos 507.25 ((88 x 500 + 50 x 520) / 138).
+
+12.3.1 Ver el detalle de una recepción
+     Pestaña Recepciones > en la fila de RC-000001, icono de ojo "Ver detalle".
+     Debería ver: una ventana de solo lectura "Recepción RC-000001" con el
+     suplidor, la fecha, el almacén, la orden vinculada, el comprobante y la
+     condición, la tabla de artículos recibidos (cantidad, costo, subtotal e
+     ITBIS) y, al pie, Subtotal, ITBIS y Total (más Retenciones y A pagar si
+     hubo retención). Si la recepción se autorizó con diferencia, un aviso
+     muestra quién la autorizó y el motivo. "Cerrar" la cierra.
 
 12.4 Cuentas por pagar y pago
      Finanzas > pestaña Cuentas por pagar:
@@ -1777,10 +1793,10 @@ con fondo 500.00.
         Comprobante de compras, desde 1, hasta 1000, vence 31/12/2027.
      b) Panel > Suplidores > cree o edite un suplidor marcado "Informal" con su
         cédula o RNC (sin cédula/RNC no se le puede emitir E41).
-     c) Panel > Compras > "Recibir mercancía": elija ese suplidor informal,
-        agregue líneas (producto, cantidad, costo sin ITBIS). En "Comprobante"
-        quedará "Emitir E41 (suplidor informal)". Indique el ISR a retener si
-        aplica > "Registrar recepción".
+     c) Panel > Compras > pestaña Recepciones > botón "Nueva recepción": elija
+        ese suplidor informal, agregue líneas (producto, cantidad, costo sin
+        ITBIS). En "Comprobante" quedará "Emitir E41 (suplidor informal)".
+        Indique el ISR a retener si aplica > "Registrar recepción".
         Debería ver, con el certificado del servidor configurado:
           - La recepción con su e-NCF E41 en la cola fiscal (Facturación
             electrónica > Comprobantes).

@@ -103,6 +103,25 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
     }
 
     [Fact]
+    public async Task El_listado_de_recepciones_trae_las_lineas_y_el_almacen_para_el_detalle()
+    {
+        var suplidor = await SuplidorAsync("Distribuidora Detalle");
+        var producto = await ProductoAsync("DET-1", costo: 40m);
+        var otro = await ProductoAsync("DET-2", costo: 10m);
+
+        var registrada = await Compras(s => s.RegistrarRecepcionAsync(
+            Recepcion(suplidor, null, CondicionPago.Contado, new LineaRecepcionDto(producto, 3, 40m), new LineaRecepcionDto(otro, 5, 10m)), CancellationToken.None));
+
+        var recepcion = (await Compras(s => s.ListarRecepcionesAsync(100, CancellationToken.None))).Single(r => r.Id == registrada.Id);
+
+        Assert.Equal(_almacen, recepcion.AlmacenId);
+        Assert.Equal(2, recepcion.Lineas.Count);
+        var linea = recepcion.Lineas.Single(l => l.ProductoId == producto);
+        Assert.Equal((3m, 40m, 120m), (linea.Cantidad, linea.CostoUnitario, linea.Subtotal));
+        Assert.Equal(recepcion.Subtotal, recepcion.Lineas.Sum(l => l.Subtotal));
+    }
+
+    [Fact]
     public async Task La_orden_pendiente_se_edita_y_una_con_recepcion_no()
     {
         var suplidor = await SuplidorAsync("Distribuidora Editar");

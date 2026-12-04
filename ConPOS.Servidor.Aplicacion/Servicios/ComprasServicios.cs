@@ -266,8 +266,9 @@ public sealed class ComprasService(
         o.Lineas.Select(l => new LineaOrdenDetalleDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Recibida)).ToList());
 
     private static RecepcionDto Mapear(RecepcionCompra r, string suplidor, string? orden) => new(
-        r.Id, r.NumeroTexto, r.Fecha, suplidor, orden, r.Comprobante, r.NcfSuplidor, r.ENcf, r.Condicion, r.Subtotal, r.Itbis, r.Total,
-        r.ItbisRetenido + r.IsrRetenido, r.APagar, r.DiferenciaAutorizadaPor);
+        r.Id, r.NumeroTexto, r.Fecha, suplidor, r.AlmacenId, orden, r.Comprobante, r.NcfSuplidor, r.ENcf, r.Condicion, r.Subtotal, r.Itbis, r.Total,
+        r.ItbisRetenido + r.IsrRetenido, r.APagar, r.DiferenciaAutorizadaPor, r.MotivoDiferencia,
+        r.Lineas.OrderBy(l => l.Orden).Select(l => new RecepcionLineaDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoUnitario, l.Subtotal, l.Itbis)).ToList());
 }
 
 public sealed class FinanzasService(

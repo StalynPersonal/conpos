@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (órdenes de compra: modal crear/editar; se editan solo las pendientes) · versión **1.0.0**
+Última actualización: 03/12/2026 (recepciones: alta por modal + "Recibir" desde la orden + ojo de detalle) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,22 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Recepciones: alta por modal, "Recibir" desde la orden y detalle (03/12/2026)
+- La recepción dejó de ser una **pestaña** fija. Ahora **Compras** tiene dos pestañas (Órdenes de compra · Recepciones) y la
+  alta de mercancía es un **modal** (`MaxWidth.Large`), con el mismo patrón listar+crear de las órdenes.
+- Se abre de dos formas: botón **"Nueva recepción"** en la pestaña Recepciones, o —bonus pedido por el usuario— icono verde
+  de **camión "Recibir mercancía"** en las órdenes `Pendiente`/`Parcial`, que abre el modal **precargado** con el suplidor,
+  el almacén y las líneas pendientes de esa orden (antes había que elegir la orden a mano en el combo).
+- **Ojo "Ver detalle"** en cada recepción: ventana de solo lectura con cabecera (suplidor, fecha, almacén, orden,
+  comprobante, condición), la tabla de artículos recibidos (cantidad, costo, subtotal, ITBIS) y el pie Subtotal/ITBIS/Total
+  (+ Retenciones y A pagar si hubo retención); si se autorizó una diferencia, un aviso con quién la autorizó y el motivo.
+- Para el detalle, `RecepcionDto` se amplió con `AlmacenId`, `MotivoDiferencia` y las **líneas** (`RecepcionLineaDto`), y
+  `ListarRecepcionesAsync` hace `Include(r => r.Lineas)`. Solo lectura; la recepción sigue siendo **inmutable**
+  (ya movió inventario, recalculó costo promedio y creó la CxP). **Sin migraciones.**
+- Manual: pasos 12.2, 12.3 y 12.3.1 reescritos; 16.21 (E41) actualizado al nuevo botón. **Verificación:** build limpio
+  (0/0); Servidor **132** (prueba nueva: el listado de recepciones trae líneas y almacén), Dominio 202, Caja 89,
+  Integración 35. Verificado en navegador (modal de alta, "Recibir" precargado y ojo de detalle).
 
 ## Órdenes de compra: modal crear/editar (03/12/2026)
 - En **Compras > Órdenes de compra**, el panel lateral "Nueva orden" pasó a un **modal reutilizable** para crear y editar
