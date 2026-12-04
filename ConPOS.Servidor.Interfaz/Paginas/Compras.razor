@@ -133,14 +133,6 @@
                     }
                 </MudTd>
             </RowTemplate>
-            <ChildRowContent>
-                <MudTr>
-                    <td></td>
-                    <td colspan="5" style="font-size:12px; color:#6B7280; padding-bottom: 6px;">
-                        @string.Join(" · ", context.Lineas.Select(l => $"{l.Descripcion}: {l.Recibida:0.##}/{l.Cantidad:0.##}"))
-                    </td>
-                </MudTr>
-            </ChildRowContent>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaOrden, _soloAbiertas ? "No hay órdenes pendientes." : "No hay órdenes.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
