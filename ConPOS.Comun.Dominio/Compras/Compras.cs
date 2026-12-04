@@ -175,6 +175,36 @@ public sealed class OrdenCompra : EntidadAuditable
 
     public decimal TotalEsperado => _lineas.Sum(l => Montos.Redondear(l.Cantidad * l.CostoEsperado));
 
+    /// <summary>Reemplaza suplidor, almacén, notas y líneas. Solo se permite mientras no se haya recibido nada (estado Pendiente).</summary>
+    public void Editar(Guid suplidorId, Guid almacenId, string? notas, IReadOnlyCollection<DatosLineaOrden> lineas)
+    {
+        if (Estado != EstadoOrdenCompra.Pendiente)
+        {
+            var estado = Estado switch
+            {
+                EstadoOrdenCompra.Parcial => "ya tiene mercancía recibida",
+                EstadoOrdenCompra.Recibida => "ya está recibida",
+                _ => "está cancelada",
+            };
+            throw new DominioException($"La orden {NumeroTexto} {estado}: no se puede editar.");
+        }
+
+        if (lineas.Count == 0)
+        {
+            throw new DominioException("La orden de compra no tiene artículos.");
+        }
+
+        SuplidorId = Guardia.Id(suplidorId, "El suplidor");
+        AlmacenId = Guardia.Id(almacenId, "El almacén");
+        Notas = Guardia.TextoOpcional(notas, "Las notas", 300);
+        _lineas.Clear();
+        foreach (var linea in lineas.GroupBy(l => l.ProductoId))
+        {
+            var primera = linea.First();
+            _lineas.Add(new LineaOrdenCompra(Id, primera.ProductoId, primera.Codigo, primera.Descripcion, linea.Sum(l => l.Cantidad), primera.CostoEsperado));
+        }
+    }
+
     public void RegistrarRecepcion(IReadOnlyDictionary<Guid, decimal> recibidoPorProducto)
     {
         if (Estado is EstadoOrdenCompra.Recibida or EstadoOrdenCompra.Cancelada)

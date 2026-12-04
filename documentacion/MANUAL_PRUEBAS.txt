@@ -1055,11 +1055,25 @@ Cómo se agrega un producto a la venta:
 --------------------------------------------------------------------------------
 
 12.1 Orden de compra
-     Compras > pestaña Órdenes de compra > recuadro "Nueva orden de compra":
+     Compras > pestaña Órdenes de compra > botón "Nueva orden" (arriba a la
+     derecha). Se abre un modal:
        Suplidor Distribuidora Central SRL
+       Almacén (viene el principal; se puede cambiar)
        Agregue CEM-425, cantidad 50, costo esperado 520.00
        Crear orden
      Debería ver: la orden OC-000001 pendiente por 26,000.00.
+
+12.1.1 Editar una orden pendiente
+     Solo se editan las órdenes en estado "Pendiente" (nada recibido aún); en
+     cuanto entra la primera recepción (pasan a "Parcial") ya no se editan.
+     - En la fila de OC-000001 (Pendiente) pulse el icono de lápiz "Editar".
+       Se abre el mismo modal con sus datos.
+     - Cambie la cantidad de CEM-425 a 50 (o agregue/quite artículos, cambie el
+       suplidor, el almacén o las notas) > "Guardar cambios".
+     Debería ver: la orden actualizada con el nuevo total.
+     - Nota: una orden "Parcial" o "Recibida" no muestra el lápiz. Si intenta
+       editar una que acaba de recibir mercancía, el modal avisa que ya no se
+       puede editar.
 
 12.2 Recepción con diferencia (debe rechazarla)
      Pestaña Recibir mercancía:

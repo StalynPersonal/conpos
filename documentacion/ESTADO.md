@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (imprimir el cuadre de caja en PDF carta desde el panel) · versión **1.0.0**
+Última actualización: 03/12/2026 (órdenes de compra: modal crear/editar; se editan solo las pendientes) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,20 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Órdenes de compra: modal crear/editar (03/12/2026)
+- En **Compras > Órdenes de compra**, el panel lateral "Nueva orden" pasó a un **modal reutilizable** para crear y editar
+  (patrón de los demás listados `/admin`): botón **"Nueva orden"** arriba del listado e icono de **lápiz "Editar"** en la
+  fila. El modal pide suplidor, **almacén** (antes la orden tomaba el almacén del formulario de recepción; ahora tiene su
+  propio selector), notas y líneas.
+- **Editar solo las órdenes en estado `Pendiente`** (nada recibido). En cuanto entra la primera recepción (pasa a
+  `Parcial`) el lápiz desaparece y el dominio rechaza la edición. Decisión del usuario (03/12/2026): editar también las
+  parciales quedaría fuera por ser delicado (habría que respetar lo ya recibido).
+- Dominio: `OrdenCompra.Editar(suplidorId, almacenId, notas, lineas)` guardado a `Pendiente` (reemplaza suplidor, almacén,
+  notas y líneas). Servicio `IComprasService.EditarOrdenAsync(EditarOrdenDto)`, con la validación de líneas de
+  `CrearOrdenAsync` extraída a un helper compartido (suplidor activo, productos existentes, ningún kit). **Sin migraciones.**
+- Manual: pasos 12.1 y 12.1.1. **Verificación:** build limpio (0/0); Dominio **202** y Servidor **131** (una prueba nueva
+  cada una: se edita la pendiente, no la que ya tiene recepción), Caja 89, Integración 35.
 
 ## Imprimir el cuadre de caja en PDF (03/12/2026)
 - En el panel (**Cuadres de caja**), los turnos ya **cuadrados** se pueden imprimir para **firmar y archivar**: un icono

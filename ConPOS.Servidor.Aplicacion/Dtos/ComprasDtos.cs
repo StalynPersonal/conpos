@@ -13,6 +13,8 @@ public sealed record LineaOrdenDto(Guid ProductoId, decimal Cantidad, decimal Co
 
 public sealed record CrearOrdenDto(Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas);
 
+public sealed record EditarOrdenDto(Guid Id, Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas);
+
 public sealed record LineaOrdenDetalleDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoEsperado, decimal Recibida)
 {
     public decimal Pendiente => Cantidad - Recibida;

@@ -111,16 +111,34 @@ public sealed class ComprasService(
 
     public async Task<Guid> CrearOrdenAsync(CrearOrdenDto dto, CancellationToken cancellationToken)
     {
-        if (await compras.ObtenerSuplidorAsync(dto.SuplidorId, cancellationToken) is not { Activo: true })
+        var lineas = await ValidarLineasOrdenAsync(dto.SuplidorId, dto.Lineas, cancellationToken);
+        var orden = new OrdenCompra(await compras.SiguienteNumeroOrdenAsync(cancellationToken), dto.SuplidorId, dto.AlmacenId, reloj.GetUtcNow(), dto.Notas, lineas);
+        compras.AgregarOrden(orden);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return orden.Id;
+    }
+
+    public async Task EditarOrdenAsync(EditarOrdenDto dto, CancellationToken cancellationToken)
+    {
+        var orden = await compras.ObtenerOrdenAsync(dto.Id, cancellationToken) ?? throw new DominioException("La orden no existe.");
+        var lineas = await ValidarLineasOrdenAsync(dto.SuplidorId, dto.Lineas, cancellationToken);
+        orden.Editar(dto.SuplidorId, dto.AlmacenId, dto.Notas, lineas);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    /// <summary>Suplidor activo, productos existentes y ninguno es un kit; devuelve las líneas con código y nombre.</summary>
+    private async Task<List<DatosLineaOrden>> ValidarLineasOrdenAsync(Guid suplidorId, IReadOnlyList<LineaOrdenDto> lineasDto, CancellationToken cancellationToken)
+    {
+        if (await compras.ObtenerSuplidorAsync(suplidorId, cancellationToken) is not { Activo: true })
         {
             throw new DominioException("Seleccione un suplidor activo.");
         }
 
-        var datos = await productos.ObtenerNombresAsync(dto.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
-        var lineas = dto.Lineas.Select(l => datos.TryGetValue(l.ProductoId, out var p)
+        var datos = await productos.ObtenerNombresAsync(lineasDto.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
+        var lineas = lineasDto.Select(l => datos.TryGetValue(l.ProductoId, out var p)
             ? new DatosLineaOrden(l.ProductoId, p.Codigo, p.Nombre, l.Cantidad, l.CostoEsperado)
             : throw new DominioException("Un producto de la orden no existe.")).ToList();
-        foreach (var productoId in dto.Lineas.Select(l => l.ProductoId).Distinct())
+        foreach (var productoId in lineasDto.Select(l => l.ProductoId).Distinct())
         {
             if (await productos.EsKitAsync(productoId, cancellationToken))
             {
@@ -128,10 +146,7 @@ public sealed class ComprasService(
             }
         }
 
-        var orden = new OrdenCompra(await compras.SiguienteNumeroOrdenAsync(cancellationToken), dto.SuplidorId, dto.AlmacenId, reloj.GetUtcNow(), dto.Notas, lineas);
-        compras.AgregarOrden(orden);
-        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return orden.Id;
+        return lineas;
     }
 
     public async Task CancelarOrdenAsync(Guid id, CancellationToken cancellationToken)

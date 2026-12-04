@@ -44,6 +44,30 @@ public sealed class ComprasGastosTests
     }
 
     [Fact]
+    public void La_orden_pendiente_se_edita_pero_una_con_recepcion_no()
+    {
+        var cemento = Guid.CreateVersion7();
+        var varilla = Guid.CreateVersion7();
+        var otroSuplidor = Guid.CreateVersion7();
+        var otroAlmacen = Guid.CreateVersion7();
+        var orden = new OrdenCompra(8, Guid.CreateVersion7(), Guid.CreateVersion7(), Ahora, "primera",
+            [new DatosLineaOrden(cemento, "CEM", "Cemento", 100, 350m)]);
+
+        // Pendiente: se reemplazan suplidor, almacén, notas y líneas.
+        orden.Editar(otroSuplidor, otroAlmacen, "corregida", [new DatosLineaOrden(varilla, "VAR", "Varilla", 20, 200m)]);
+        Assert.Equal((otroSuplidor, otroAlmacen, "corregida", 4_000m), (orden.SuplidorId, orden.AlmacenId, orden.Notas, orden.TotalEsperado));
+        Assert.Equal(varilla, Assert.Single(orden.Lineas).ProductoId);
+
+        // Sin líneas no se permite.
+        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, null, []));
+
+        // Con una recepción (estado Parcial) ya no se edita.
+        orden.RegistrarRecepcion(new Dictionary<Guid, decimal> { [varilla] = 5 });
+        Assert.Equal(EstadoOrdenCompra.Parcial, orden.Estado);
+        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, "ya no", [new DatosLineaOrden(cemento, "CEM", "Cemento", 1, 1m)]));
+    }
+
+    [Fact]
     public void La_recepcion_calcula_itbis_y_exige_el_ncf_del_suplidor()
     {
         Assert.Throws<DominioException>(() => RecepcionCompra.Registrar(1, Formal(), null, Guid.CreateVersion7(), Ahora, ComprobanteCompra.DelSuplidor, null,

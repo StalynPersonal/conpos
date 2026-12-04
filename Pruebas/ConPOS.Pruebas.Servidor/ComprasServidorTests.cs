@@ -103,6 +103,28 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
     }
 
     [Fact]
+    public async Task La_orden_pendiente_se_edita_y_una_con_recepcion_no()
+    {
+        var suplidor = await SuplidorAsync("Distribuidora Editar");
+        var otro = await SuplidorAsync("Distribuidora Nueva");
+        var producto = await ProductoAsync("EDI-1");
+        var otroProducto = await ProductoAsync("EDI-2");
+        var orden = await Compras(s => s.CrearOrdenAsync(new CrearOrdenDto(suplidor, _almacen, "original", [new LineaOrdenDto(producto, 10, 50m)]), CancellationToken.None));
+
+        await servidor.EjecutarAsync<IComprasService>(s => s.EditarOrdenAsync(
+            new EditarOrdenDto(orden, otro, _almacen, "corregida", [new LineaOrdenDto(otroProducto, 4, 25m)]), CancellationToken.None));
+
+        var editada = (await Compras(s => s.ListarOrdenesAsync(true, CancellationToken.None))).Single(o => o.Id == orden);
+        Assert.Equal((otro, "corregida", 100m), (editada.SuplidorId, editada.Notas, editada.TotalEsperado));
+        Assert.Equal(otroProducto, editada.Lineas.Single().ProductoId);
+
+        // Tras una recepción parcial ya no se puede editar.
+        await Compras(s => s.RegistrarRecepcionAsync(Recepcion(otro, orden, CondicionPago.Contado, new LineaRecepcionDto(otroProducto, 2, 25m)), CancellationToken.None));
+        await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IComprasService>(s => s.EditarOrdenAsync(
+            new EditarOrdenDto(orden, otro, _almacen, "ya no", [new LineaOrdenDto(producto, 1, 1m)]), CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task Una_recepcion_distinta_a_la_orden_solo_entra_autorizada_y_con_motivo()
     {
         var suplidor = await SuplidorAsync("Distribuidora Dos");

@@ -11,6 +11,10 @@ public interface IComprasService
 
     Task<IReadOnlyList<OrdenCompraDto>> ListarOrdenesAsync(bool soloAbiertas, CancellationToken cancellationToken);
     Task<Guid> CrearOrdenAsync(CrearOrdenDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Edita una orden que aún no tiene mercancía recibida (estado Pendiente).</summary>
+    Task EditarOrdenAsync(EditarOrdenDto dto, CancellationToken cancellationToken);
+
     Task CancelarOrdenAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
