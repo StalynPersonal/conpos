@@ -45,7 +45,7 @@
             </MudGrid>
 
             <MudGrid>
-                <MudItem xs="12" lg="7">
+                <MudItem xs="12">
                     <MudText Typo="Typo.h6" Class="mb-2">Antigüedad de saldos por cliente</MudText>
                     <MudTextField @bind-Value="_busquedaCliente" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por cliente"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 360px;" />
@@ -67,7 +67,7 @@
                         <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
                     </MudTable>
                 </MudItem>
-                <MudItem xs="12" lg="5">
+                <MudItem xs="12">
                     <MudText Typo="Typo.h6" Class="mb-2">Abonos recientes</MudText>
                     <MudTextField @bind-Value="_busquedaAbono" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por recibo o cliente"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 360px;" />
@@ -168,73 +168,47 @@
         </MudStack>
         @if (_gastos is { } gs)
         {
-            <MudGrid>
-                <MudItem xs="12" lg="8">
-                    <MudText Class="mb-2">Total del período: <b>@gs.Total.ToString("N2")</b> · Por clasificar: <b>@gs.PorClasificar</b></MudText>
-                    <MudSimpleTable Dense="true" Class="mb-3">
-                        <thead><tr><th>Categoría</th><th style="text-align:right">Gastos</th><th style="text-align:right">Total</th></tr></thead>
-                        <tbody>
-                            @foreach (var c in gs.PorCategoria)
-                            {
-                                <tr><td>@c.Categoria</td><td style="text-align:right">@c.Cantidad</td><td style="text-align:right">@c.Total.ToString("N2")</td></tr>
-                            }
-                        </tbody>
-                    </MudSimpleTable>
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
-                        <MudTextField @bind-Value="_busquedaGasto" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, categoría, descripción, proveedor o NCF"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
-                        <MudSpacer />
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoGasto">Registrar gasto</MudButton>
-                    </MudStack>
-                    <MudTable T="GastoDto" Items="gs.Gastos" Filter="g => Coincide(_busquedaGasto, g.Numero, g.Categoria ?? SinCategoria,g.Descripcion, g.Proveedor, g.Ncf, g.ENcf)"
-                              RowStyleFunc="@((g, _) => g.PorClasificar ? "background:#FEF3C7" : "")" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
-                        <HeaderContent>
-                            <MudTh>Gasto</MudTh><MudTh>Fecha</MudTh><MudTh>Categoría</MudTh><MudTh>Descripción</MudTh><MudTh>Comprobante</MudTh><MudTh>Origen</MudTh>
-                            <MudTh Style="text-align:right">Total</MudTh><MudTh></MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd>@context.Numero</MudTd>
-                            <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
-                            <MudTd>@(context.Categoria ?? SinCategoria)</MudTd>
-                            <MudTd>@context.Descripcion @(context.Proveedor is { } pr ? $"· {pr}" : "")</MudTd>
-                            <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
-                            <MudTd>@(context.NumeroCaja > 0 ? $"Caja {context.NumeroCaja}" : context.Metodo.ToString())</MudTd>
-                            <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
-                            <MudTd Style="text-align:right">
-                                @if (context.PorClasificar)
-                                {
-                                    <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => EmpezarClasificar(context)">Clasificar</MudButton>
-                                }
-                            </MudTd>
-                        </RowTemplate>
-                        <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaGasto, "No hay gastos en el período.")</MudText></NoRecordsContent>
-                        <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
-                    </MudTable>
-                </MudItem>
-                <MudItem xs="12" lg="4">
-                    <MudPaper Outlined="true" Class="pa-3">
-                        <MudText Typo="Typo.h6" Class="mb-2">Categorías de gasto</MudText>
-                        <MudSimpleTable Dense="true">
-                            <tbody>
-                                @foreach (var c in _categorias)
-                                {
-                                    <tr><td>@c.Nombre @(c.Activa ? "" : "(inactiva)")</td><td>606: @c.TipoBienServicio</td></tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                        <MudStack Row="true" Spacing="2" Class="mt-2" AlignItems="AlignItems.Center">
-                            <MudTextField @bind-Value="_nuevaCategoria" Label="Nueva categoría" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            <MudSelect T="int" @bind-Value="_tipoCategoria" Label="Tipo 606" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:120px">
-                                @foreach (var codigo in TiposBienServicio.Nombres.Keys)
-                                {
-                                    <MudSelectItem T="int" Value="@codigo">@codigo</MudSelectItem>
-                                }
-                            </MudSelect>
-                            <MudButton Variant="Variant.Outlined" OnClick="AgregarCategoriaAsync" Disabled="string.IsNullOrWhiteSpace(_nuevaCategoria)">Agregar</MudButton>
-                        </MudStack>
-                    </MudPaper>
-                </MudItem>
-            </MudGrid>
+            <MudText Class="mb-2">Total del período: <b>@gs.Total.ToString("N2")</b> · Por clasificar: <b>@gs.PorClasificar</b></MudText>
+            <MudSimpleTable Dense="true" Class="mb-3" Style="max-width:520px">
+                <thead><tr><th>Categoría</th><th style="text-align:right">Gastos</th><th style="text-align:right">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var c in gs.PorCategoria)
+                    {
+                        <tr><td>@c.Categoria</td><td style="text-align:right">@c.Cantidad</td><td style="text-align:right">@c.Total.ToString("N2")</td></tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+                <MudTextField @bind-Value="_busquedaGasto" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, categoría, descripción, proveedor o NCF"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Category" OnClick="() => _dialogoCategorias = true">Categorías</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoGasto">Registrar gasto</MudButton>
+            </MudStack>
+            <MudTable T="GastoDto" Items="gs.Gastos" Filter="g => Coincide(_busquedaGasto, g.Numero, g.Categoria ?? SinCategoria,g.Descripcion, g.Proveedor, g.Ncf, g.ENcf)"
+                      RowStyleFunc="@((g, _) => g.PorClasificar ? "background:#FEF3C7" : "")" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+                <HeaderContent>
+                    <MudTh>Gasto</MudTh><MudTh>Fecha</MudTh><MudTh>Categoría</MudTh><MudTh>Descripción</MudTh><MudTh>Comprobante</MudTh><MudTh>Origen</MudTh>
+                    <MudTh Style="text-align:right">Total</MudTh><MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Numero</MudTd>
+                    <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd>@(context.Categoria ?? SinCategoria)</MudTd>
+                    <MudTd>@context.Descripcion @(context.Proveedor is { } pr ? $"· {pr}" : "")</MudTd>
+                    <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
+                    <MudTd>@(context.NumeroCaja > 0 ? $"Caja {context.NumeroCaja}" : context.Metodo.ToString())</MudTd>
+                    <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                    <MudTd Style="text-align:right">
+                        @if (context.PorClasificar)
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => EmpezarClasificar(context)">Clasificar</MudButton>
+                        }
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaGasto, "No hay gastos en el período.")</MudText></NoRecordsContent>
+                <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+            </MudTable>
         }
     </MudTabPanel>
 </MudTabs>
@@ -335,6 +309,44 @@
     </DialogActions>
 </MudDialog>
 
+@* Categorías de gasto: lista y alta (antes era un panel lateral que apretaba la tabla). *@
+<MudDialog @bind-Visible="_dialogoCategorias" Options="_opcionesDialogoCategorias">
+    <TitleContent><MudText Typo="Typo.h6">Categorías de gasto</MudText></TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-3">Las categorías agrupan los gastos y fijan el tipo de bien o servicio (606) con el que entran al reporte.</MudText>
+        <MudSimpleTable Dense="true" Bordered="true" Striped="true">
+            <thead><tr><th>Categoría</th><th>Tipo 606</th><th style="text-align:center">Estado</th></tr></thead>
+            <tbody>
+                @foreach (var c in _categorias)
+                {
+                    <tr>
+                        <td>@c.Nombre</td>
+                        <td>@c.TipoBienServicio · @TiposBienServicio.Nombres.GetValueOrDefault(c.TipoBienServicio)</td>
+                        <td style="text-align:center">@(c.Activa ? "Activa" : "Inactiva")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudStack Row="true" Spacing="2" Class="mt-4" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+            <MudTextField @bind-Value="_nuevaCategoria" Label="Nueva categoría" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:200px" />
+            <MudSelect T="int" @bind-Value="_tipoCategoria" Label="Tipo 606" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:260px">
+                @foreach (var (codigo, nombre) in TiposBienServicio.Nombres)
+                {
+                    <MudSelectItem T="int" Value="@codigo">@codigo · @nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarCategoriaAsync" Disabled="string.IsNullOrWhiteSpace(_nuevaCategoria)">Agregar</MudButton>
+        </MudStack>
+        @if (_errorCategoria is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@_errorCategoria</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoCategorias = false">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private sealed class FormularioPago
     {
@@ -361,6 +373,7 @@
     private const string SinCategoria = "Por clasificar";
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+    private readonly DialogOptions _opcionesDialogoCategorias = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
 
     private ResumenCuentasCobrarDto? _cxc;
     private ResumenCuentasPagarDto? _cxp;
@@ -377,8 +390,8 @@
 
     // Buscadores de cada lista y estado de los modales.
     private string? _busquedaCliente, _busquedaAbono, _busquedaCxp, _busquedaPago, _busquedaGasto;
-    private bool _dialogoPago, _dialogoGasto;
-    private string? _errorDialogo;
+    private bool _dialogoPago, _dialogoGasto, _dialogoCategorias;
+    private string? _errorDialogo, _errorCategoria;
 
     protected override async Task OnInitializedAsync()
     {
@@ -476,7 +489,7 @@
 
     private async Task AgregarCategoriaAsync()
     {
-        _error = null;
+        _errorCategoria = null;
         try
         {
             await Servicio.GuardarCategoriaGastoAsync(null, new GuardarCategoriaGastoDto(_nuevaCategoria!, _tipoCategoria, true), CancellationToken.None);
@@ -485,7 +498,7 @@
         }
         catch (DominioException ex)
         {
-            _error = ex.Message;
+            _errorCategoria = ex.Message;
         }
     }
 

@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (compras: imprimir orden y recepción en PDF carta o térmico) · versión **1.0.0**
+Última actualización: 03/12/2026 (Finanzas: categorías de gasto en modal y tablas de cuentas por cobrar a ancho completo) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,16 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Finanzas: categorías de gasto en modal y cuentas por cobrar a ancho completo (03/12/2026)
+- **Gastos:** la lista de categorías dejó de ser un panel lateral (apretaba la tabla de gastos). Ahora un botón
+  **"Categorías"** (junto a "Registrar gasto") abre un **modal** con la tabla de categorías (nombre, **tipo 606 con su
+  nombre completo** —antes solo el código— y estado) y el alta (nombre + tipo + Agregar). La tabla de gastos queda a
+  **ancho completo** (la descripción ya no se parte).
+- **Cuentas por cobrar:** las tablas "Antigüedad de saldos por cliente" y "Abonos recientes" estaban lado a lado (7/5) y
+  se veían apretadas; ahora van **apiladas a ancho completo**.
+- Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
+  verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
 
 ## Compras: imprimir la orden y la recepción en PDF (03/12/2026)
 - Al lado del ojo de **Órdenes de compra** y de **Recepciones** hay un icono de PDF que abre un menú

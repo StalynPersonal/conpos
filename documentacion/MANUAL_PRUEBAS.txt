@@ -1155,6 +1155,10 @@ Cómo se agrega un producto a la venta:
           Forma de pago Transferencia - Guardar.
      Debería ver: el resumen por categoría con Agua 500.00 y Energía
      eléctrica 5,310.00.
+     c) Botón "Categorías" (al lado de "Registrar gasto"): abre una ventana con
+        las categorías de gasto y su tipo 606. Escriba una "Nueva categoría",
+        elija el tipo 606 y "Agregar": aparece en la lista (y luego se puede
+        elegir al registrar o clasificar un gasto). "Cerrar" cierra la ventana.
 
 
 --------------------------------------------------------------------------------
