@@ -10,6 +10,7 @@ using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Sincronizacion;
 using ConPOS.Comun.Dominio.Turnos;
+using ConPOS.Comun.Reportes;
 using ConPOS.Pruebas.Infraestructura;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
@@ -119,6 +120,31 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
         var linea = recepcion.Lineas.Single(l => l.ProductoId == producto);
         Assert.Equal((3m, 40m, 120m), (linea.Cantidad, linea.CostoUnitario, linea.Subtotal));
         Assert.Equal(recepcion.Subtotal, recepcion.Lineas.Sum(l => l.Subtotal));
+    }
+
+    [Fact]
+    public async Task La_orden_y_la_recepcion_se_imprimen_en_pdf_carta_y_termico()
+    {
+        var suplidor = await SuplidorAsync("Distribuidora PDF");
+        var producto = await ProductoAsync("PDF-1", costo: 30m);
+        var orden = await Compras(s => s.CrearOrdenAsync(new CrearOrdenDto(suplidor, _almacen, "Entregar en obra", [new LineaOrdenDto(producto, 4, 30m)]), CancellationToken.None));
+
+        foreach (var formato in new[] { FormatoComprobante.Carta, FormatoComprobante.Termico })
+        {
+            var pdf = await Compras(s => s.ComprobanteOrdenAsync(orden, formato, CancellationToken.None));
+            Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(Assert.IsType<ArchivoDto>(pdf).Contenido, 0, 4));
+        }
+
+        var recepcion = await Compras(s => s.RegistrarRecepcionAsync(
+            Recepcion(suplidor, orden, CondicionPago.Contado, new LineaRecepcionDto(producto, 4, 30m)), CancellationToken.None));
+        foreach (var formato in new[] { FormatoComprobante.Carta, FormatoComprobante.Termico })
+        {
+            var pdf = await Compras(s => s.ComprobanteRecepcionAsync(recepcion.Id, formato, CancellationToken.None));
+            Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(Assert.IsType<ArchivoDto>(pdf).Contenido, 0, 4));
+        }
+
+        // Un id inexistente no da PDF.
+        Assert.Null(await Compras(s => s.ComprobanteOrdenAsync(Guid.NewGuid(), FormatoComprobante.Carta, CancellationToken.None)));
     }
 
     [Fact]

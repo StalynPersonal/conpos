@@ -1,3 +1,4 @@
+using ConPOS.Comun.Reportes;
 using ConPOS.Servidor.Aplicacion.Dtos;
 
 namespace ConPOS.Servidor.Aplicacion.Interfaces;
@@ -24,6 +25,12 @@ public interface IComprasService
     Task<RecepcionDto> RegistrarRecepcionAsync(RegistrarRecepcionDto dto, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RecepcionDto>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Documento interno (no fiscal) de la orden de compra para imprimir, en carta o térmico.</summary>
+    Task<ArchivoDto?> ComprobanteOrdenAsync(Guid ordenId, FormatoComprobante formato, CancellationToken cancellationToken);
+
+    /// <summary>Documento interno (no fiscal) de la recepción de mercancía para imprimir, en carta o térmico.</summary>
+    Task<ArchivoDto?> ComprobanteRecepcionAsync(Guid recepcionId, FormatoComprobante formato, CancellationToken cancellationToken);
 }
 
 /// <summary>Cuentas por pagar y gastos (flujos 3.19 y 3.20).</summary>

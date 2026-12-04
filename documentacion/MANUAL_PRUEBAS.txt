@@ -1085,6 +1085,11 @@ Cómo se agrega un producto a la venta:
        suplidor, la fecha, el estado y el almacén, las notas (si tiene) y la
        tabla de artículos (cantidad, costo esperado, recibida, pendiente y
        subtotal) con el total esperado al pie. "Cerrar" la cierra.
+     - Imprimir: el icono rojo de PDF (al lado del ojo, en todas las filas)
+       abre un menú con "Carta (8½×11)" y "Térmico (80 mm)". Cada uno abre el
+       PDF de la orden en otra pestaña (cabecera de la empresa, suplidor,
+       estado, almacén, código de barras del número, artículos y total
+       esperado). Es un documento interno: dice "No es un comprobante fiscal".
      - Cancelar: el icono rojo de cancelar (⊘) sale solo en las órdenes
        "Pendiente" o "Parcial". Púlselo en OC-000001.
        Debería ver: una confirmación "¿Seguro que quiere cancelar la orden
@@ -1126,6 +1131,9 @@ Cómo se agrega un producto a la venta:
      ITBIS) y, al pie, Subtotal, ITBIS y Total (más Retenciones y A pagar si
      hubo retención). Si la recepción se autorizó con diferencia, un aviso
      muestra quién la autorizó y el motivo. "Cerrar" la cierra.
+     - Imprimir: al lado del ojo, el icono rojo de PDF abre el menú "Carta
+       (8½×11)" / "Térmico (80 mm)" con el PDF de la recepción (mismos datos,
+       con el código de barras del número). También es documento interno.
 
 12.4 Cuentas por pagar y pago
      Finanzas > pestaña Cuentas por pagar:

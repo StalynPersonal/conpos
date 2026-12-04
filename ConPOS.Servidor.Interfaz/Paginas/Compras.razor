@@ -43,6 +43,12 @@
                     <MudTooltip Text="Ver detalle">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalle(context)" />
                     </MudTooltip>
+                    <MudTooltip Text="Imprimir orden (PDF)">
+                        <MudMenu Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Error" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                            <MudMenuItem Href="@OrdenPdf(context.Id, "carta")" Target="_blank" Icon="@Icons.Material.Filled.Description">Carta (8½×11)</MudMenuItem>
+                            <MudMenuItem Href="@OrdenPdf(context.Id, "termico")" Target="_blank" Icon="@Icons.Material.Filled.Receipt">Térmico (80 mm)</MudMenuItem>
+                        </MudMenu>
+                    </MudTooltip>
                     @if (context.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
                     {
                         <MudTooltip Text="Recibir mercancía">
@@ -95,6 +101,12 @@
                 <MudTd Style="text-align:right; white-space:nowrap">
                     <MudTooltip Text="Ver detalle">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalleRecepcion(context)" />
+                    </MudTooltip>
+                    <MudTooltip Text="Imprimir recepción (PDF)">
+                        <MudMenu Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Error" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                            <MudMenuItem Href="@RecepcionPdf(context.Id, "carta")" Target="_blank" Icon="@Icons.Material.Filled.Description">Carta (8½×11)</MudMenuItem>
+                            <MudMenuItem Href="@RecepcionPdf(context.Id, "termico")" Target="_blank" Icon="@Icons.Material.Filled.Receipt">Térmico (80 mm)</MudMenuItem>
+                        </MudMenu>
                     </MudTooltip>
                 </MudTd>
             </RowTemplate>
@@ -622,4 +634,8 @@
     }
 
     private string NombreAlmacen(Guid id) => _almacenes.FirstOrDefault(a => a.Id == id)?.Nombre ?? "—";
+
+    private static string OrdenPdf(Guid id, string formato) => $"/admin/compras/orden/{id}?formato={formato}";
+
+    private static string RecepcionPdf(Guid id, string formato) => $"/admin/compras/recepcion/{id}?formato={formato}";
 }

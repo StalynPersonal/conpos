@@ -4,6 +4,7 @@ using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Repositorios;
+using ConPOS.Comun.Reportes;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
 
@@ -72,6 +73,8 @@ public sealed class EmisionServidor(
 public sealed class ComprasService(
     IComprasRepository compras,
     IProductoRepository productos,
+    IEmpresaRepository empresas,
+    IAlmacenConsultaRepository almacenes,
     MotorInventario motor,
     EmisionServidor emision,
     IUsuarioActual usuarioActual,
@@ -222,6 +225,100 @@ public sealed class ComprasService(
         return (await compras.ListarRecepcionesAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
             .Select(r => Mapear(r, nombres.GetValueOrDefault(r.SuplidorId, "—"), r.OrdenCompraId is { } o ? ordenes.GetValueOrDefault(o) : null))
             .ToList();
+    }
+
+    private const string PieDocumentoCompra = "Documento interno de compra. No es un comprobante fiscal.";
+
+    public async Task<ArchivoDto?> ComprobanteOrdenAsync(Guid ordenId, FormatoComprobante formato, CancellationToken cancellationToken)
+    {
+        if (await compras.ObtenerOrdenAsync(ordenId, cancellationToken) is not { } orden)
+        {
+            return null;
+        }
+
+        var suplidor = await compras.ObtenerSuplidorAsync(orden.SuplidorId, cancellationToken);
+        var almacen = (await almacenes.ObtenerPorIdAsync(orden.AlmacenId, cancellationToken))?.Nombre ?? "—";
+
+        var encabezado = new List<FilaEncabezadoDoc> { new("Suplidor:", suplidor?.Nombre ?? "—") };
+        if (!string.IsNullOrWhiteSpace(suplidor?.Documento))
+        {
+            encabezado.Add(new("RNC/Céd.:", suplidor!.Documento!));
+        }
+
+        encabezado.Add(new("Estado:", orden.Estado.ToString()));
+        encabezado.Add(new("Almacén:", almacen));
+
+        var lineas = orden.Lineas
+            .Select(l => new LineaDocumentoCompra(l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Cantidad * l.CostoEsperado))
+            .ToList();
+        var notas = string.IsNullOrWhiteSpace(orden.Notas) ? [] : new List<BloqueNota> { new("Notas", orden.Notas!) };
+        var e = await EmpresaAsync(cancellationToken);
+
+        var datos = new DatosDocumentoCompra(
+            e.Nombre, e.Rnc, e.Direccion, e.Telefono, "Orden de compra", orden.NumeroTexto, orden.Fecha, encabezado, false, lineas,
+            [new TotalDocumentoCompra("Total esperado", orden.TotalEsperado, true)], notas, PieDocumentoCompra);
+
+        return new ArchivoDto($"orden-{orden.NumeroTexto}.pdf", DocumentoCompraPdf.TipoContenido, DocumentoCompraPdf.Generar(datos, formato));
+    }
+
+    public async Task<ArchivoDto?> ComprobanteRecepcionAsync(Guid recepcionId, FormatoComprobante formato, CancellationToken cancellationToken)
+    {
+        if (await compras.ObtenerRecepcionAsync(recepcionId, cancellationToken) is not { } recepcion)
+        {
+            return null;
+        }
+
+        var suplidor = await compras.ObtenerSuplidorAsync(recepcion.SuplidorId, cancellationToken);
+        var almacen = (await almacenes.ObtenerPorIdAsync(recepcion.AlmacenId, cancellationToken))?.Nombre ?? "—";
+        var ordenNumero = recepcion.OrdenCompraId is { } oid ? (await compras.ObtenerOrdenAsync(oid, cancellationToken))?.NumeroTexto : null;
+        var comprobante = recepcion.ENcf is { } encf ? $"E41 {encf}" : recepcion.NcfSuplidor is { } ncf ? ncf : "Sin comprobante";
+
+        var encabezado = new List<FilaEncabezadoDoc>
+        {
+            new("Suplidor:", suplidor?.Nombre ?? "—"),
+            new("Almacén:", almacen),
+            new("Orden:", ordenNumero ?? "—"),
+            new("Comprobante:", comprobante),
+            new("Condición:", recepcion.Condicion.ToString()),
+        };
+        if (recepcion.Condicion == CondicionPago.Credito && recepcion.Vencimiento is { } vence)
+        {
+            encabezado.Add(new("Vence:", vence.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        var lineas = recepcion.Lineas.OrderBy(l => l.Orden)
+            .Select(l => new LineaDocumentoCompra(l.Codigo, l.Descripcion, l.Cantidad, l.CostoUnitario, l.Subtotal, l.Itbis))
+            .ToList();
+
+        var totales = new List<TotalDocumentoCompra>
+        {
+            new("Subtotal", recepcion.Subtotal),
+            new("ITBIS", recepcion.Itbis),
+            new("Total", recepcion.Total, true),
+        };
+        var retenciones = recepcion.ItbisRetenido + recepcion.IsrRetenido;
+        if (retenciones > 0)
+        {
+            totales.Add(new("Retenciones", retenciones));
+            totales.Add(new("A pagar", recepcion.APagar, true));
+        }
+
+        var notas = string.IsNullOrWhiteSpace(recepcion.DiferenciaAutorizadaPor)
+            ? []
+            : new List<BloqueNota> { new("Diferencia con la orden autorizada por " + recepcion.DiferenciaAutorizadaPor, recepcion.MotivoDiferencia ?? "") };
+
+        var e = await EmpresaAsync(cancellationToken);
+        var datos = new DatosDocumentoCompra(
+            e.Nombre, e.Rnc, e.Direccion, e.Telefono, "Recepción de mercancía", recepcion.NumeroTexto, recepcion.Fecha, encabezado, true, lineas,
+            totales, notas, PieDocumentoCompra);
+
+        return new ArchivoDto($"recepcion-{recepcion.NumeroTexto}.pdf", DocumentoCompraPdf.TipoContenido, DocumentoCompraPdf.Generar(datos, formato));
+    }
+
+    private async Task<(string Nombre, string? Rnc, string? Direccion, string? Telefono)> EmpresaAsync(CancellationToken ct)
+    {
+        var empresa = await empresas.ObtenerAsync(ct);
+        return (empresa?.Nombre ?? "ConPOS", empresa?.Rnc, empresa?.Direccion, empresa?.Telefono);
     }
 
     private static List<string> Diferencias(OrdenCompra orden, IReadOnlyList<DatosLineaRecepcion> lineas)

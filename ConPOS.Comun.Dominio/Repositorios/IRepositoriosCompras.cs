@@ -16,6 +16,7 @@ public interface IComprasRepository
     void AgregarOrden(OrdenCompra orden);
 
     Task<long> SiguienteNumeroRecepcionAsync(CancellationToken cancellationToken);
+    Task<RecepcionCompra?> ObtenerRecepcionAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<RecepcionCompra>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
     void AgregarRecepcion(RecepcionCompra recepcion);
 

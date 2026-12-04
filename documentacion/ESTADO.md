@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (recepciones: alta por modal + "Recibir" desde la orden + ojo de detalle) · versión **1.0.0**
+Última actualización: 03/12/2026 (compras: imprimir orden y recepción en PDF carta o térmico) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,21 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Compras: imprimir la orden y la recepción en PDF (03/12/2026)
+- Al lado del ojo de **Órdenes de compra** y de **Recepciones** hay un icono de PDF que abre un menú
+  **Carta (8½×11) / Térmico (80 mm)**; cada opción descarga el documento en otra pestaña.
+- Generador nuevo `DocumentoCompraPdf` en `ConPOS.Comun.Reportes` (sobre `LienzoPdf`, sin librerías): un solo armador
+  para orden y recepción, en carta (**pagina** si hay muchas líneas) o tira térmica de 80 mm; cabecera de la empresa,
+  código de barras del número, tabla de artículos y totales. La recepción muestra ITBIS por línea y el bloque
+  Subtotal/ITBIS/Total (+ Retenciones y A pagar); la orden, Total esperado. Dice "No es un comprobante fiscal".
+- Servicio: `IComprasService.ComprobanteOrdenAsync` y `ComprobanteRecepcionAsync` (devuelven `ArchivoDto?`, null si no existe);
+  `ComprasService` toma empresa (`IEmpresaRepository`) y nombre de almacén (`IAlmacenConsultaRepository`). Repo nuevo
+  `ObtenerRecepcionAsync`. Endpoints `GET /admin/compras/orden/{id}` y `/recepcion/{id}` con `?formato=carta|termico`
+  (permiso `AdminCompras`), al estilo de despachos/cuadres. **Sin migraciones.**
+- Manual: pasos 12.1.2 y 12.3.1. **Verificación:** build limpio (0/0); Servidor **133** (prueba nueva: los 4 PDFs
+  empiezan con `%PDF` y un id inexistente da null). Verificado en navegador: menú, descarga (200 application/pdf) y
+  render de los PDFs de orden y recepción en carta y térmico.
 
 ## Recepciones: alta por modal, "Recibir" desde la orden y detalle (03/12/2026)
 - La recepción dejó de ser una **pestaña** fija. Ahora **Compras** tiene dos pestañas (Órdenes de compra · Recepciones) y la
