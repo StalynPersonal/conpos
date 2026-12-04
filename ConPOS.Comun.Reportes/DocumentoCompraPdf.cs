@@ -126,16 +126,18 @@ public static class DocumentoCompraPdf
         }
 
         y += 10;
-        lienzo.Texto(margen, y, d.Titulo.ToUpperInvariant(), true, 14);
-        lienzo.TextoDerecha(ancho - margen, y, d.Numero, true, 13);
-        y += 16;
-        lienzo.TextoDerecha(ancho - margen, y, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 9, 0.25f);
-
-        // Código de barras del número.
+        // Columna derecha apilada (ocupa menos alto): código de barras arriba, luego el número y la fecha.
         var modulos = Codigo128.Modulos(d.Numero);
-        var anchoModulo = Math.Min(1.1f, (util / 2) / modulos.Length);
-        lienzo.CodigoBarras(margen, y - 2, anchoModulo, 26, modulos);
-        y += 30;
+        var anchoModulo = Math.Min(1.0f, 150f / modulos.Length);
+        var anchoBarra = modulos.Length * anchoModulo;
+        lienzo.CodigoBarras(ancho - margen - anchoBarra, y, anchoModulo, 18, modulos);
+        var yNumero = y + 18 + 11;
+        lienzo.TextoDerecha(ancho - margen, yNumero, d.Numero, true, 13);
+        lienzo.TextoDerecha(ancho - margen, yNumero + 11, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 9, 0.25f);
+
+        // Título a la izquierda, a la altura del número.
+        lienzo.Texto(margen, yNumero, d.Titulo.ToUpperInvariant(), true, 14);
+        y = yNumero + 11 + 6;
 
         lienzo.Linea(margen, y, margen + util, y, 0.8f);
         y += 14;
