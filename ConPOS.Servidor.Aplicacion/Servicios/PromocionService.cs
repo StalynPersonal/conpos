@@ -15,9 +15,7 @@ public sealed class PromocionService(
     ICategoriaRepository categorias,
     IMarcaRepository marcas,
     IListaPrecioRepository listas,
-    IUnidadRepository unidades,
     IInventarioRepository inventario,
-    IEmpresaRepository empresas,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IPromocionService
 {
@@ -83,55 +81,6 @@ public sealed class PromocionService(
         return copia.Id;
     }
 
-    public async Task<ResultadoSimulacionDto> SimularAsync(
-        DatosPromocion? borrador, IReadOnlyList<LineaSimulacionDto> lineas, Guid? listaClienteId, CancellationToken cancellationToken)
-    {
-        var predeterminada = (await listas.ObtenerPredeterminadaAsync(cancellationToken))?.Id
-            ?? throw new DominioException("No hay lista de precios predeterminada.");
-        var ahora = reloj.GetUtcNow();
-        IReadOnlyList<Promocion> aplicar;
-        var momento = ahora;
-        if (borrador is not null)
-        {
-            var simulada = new Promocion(borrador);
-            aplicar = [simulada];
-            momento = MomentoDentroDe(simulada, ahora);
-        }
-        else
-        {
-            aplicar = await promociones.ListarAsync(false, cancellationToken);
-        }
-
-        var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken))?.PrecioIncluyeItbis ?? true;
-        var calculadas = new List<(LineaPromocionable Linea, Producto Producto, decimal Cantidad)>();
-        foreach (var l in lineas.Where(l => l.Cantidad > 0))
-        {
-            var producto = await productos.ObtenerPorIdAsync(l.ProductoId, cancellationToken) ?? throw new DominioException("Un producto de la simulación no existe.");
-            var permiteDecimales = (await unidades.ObtenerPorIdAsync(producto.UnidadBaseId, cancellationToken))?.PermiteDecimales ?? false;
-            var precio = CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada, listaClienteId, incluyeItbis);
-            decimal? detalle = precio.ListaPrecioId != predeterminada
-                ? CalculadoraPrecio.Calcular(producto, l.Cantidad, producto.UnidadBaseId, permiteDecimales, predeterminada, null, incluyeItbis).Total
-                : null;
-            calculadas.Add((new LineaPromocionable(Guid.NewGuid(), producto.Id, producto.CategoriaId, producto.MarcaId, precio.CantidadBase, precio.Total,
-                precio.ListaPrecioId, detalle), producto, l.Cantidad));
-        }
-
-        var contexto = new ContextoPromociones(momento, predeterminada, null);
-        var deLinea = MotorPromociones.AplicarALineas(calculadas.Select(c => c.Linea).ToList(), aplicar, contexto).ToDictionary(d => d.LineaId);
-        var netas = calculadas.Select(c => new LineaNeta(c.Linea.LineaId, c.Producto.Id, c.Producto.CategoriaId, c.Producto.MarcaId,
-            c.Linea.Importe - (deLinea.GetValueOrDefault(c.Linea.LineaId)?.Descuento ?? 0), c.Linea.ListaPrecioId)).ToList();
-        var factura = MotorPromociones.AplicarAFactura(netas, aplicar, contexto);
-
-        var resultado = calculadas.Select(c =>
-        {
-            var promo = deLinea.GetValueOrDefault(c.Linea.LineaId);
-            var descuento = (promo?.Descuento ?? 0) + (factura?.PorLinea.GetValueOrDefault(c.Linea.LineaId) ?? 0);
-            return new LineaSimuladaDto(c.Producto.Codigo, c.Producto.Nombre, c.Cantidad, c.Linea.Importe, descuento, promo?.Nombre, c.Linea.Importe - descuento);
-        }).ToList();
-        return new ResultadoSimulacionDto(resultado, resultado.Sum(l => l.Importe), resultado.Sum(l => l.Descuento), resultado.Sum(l => l.Total),
-            factura?.Nombre, factura?.Total ?? 0);
-    }
-
     // ---------------------------------------------------------------- Apoyo
 
     private async Task<Promocion> ExistenteAsync(Guid id, CancellationToken cancellationToken) =>
@@ -192,24 +141,6 @@ public sealed class PromocionService(
         _ => (p.Porcentaje is { } pct ? $"{pct.ToString("0.##", Cultura)} %" : p.DescuentoMonto!.Value.ToString("N2", Cultura))
              + $" desde {p.MontoMinimo!.Value.ToString("N2", Cultura)}",
     };
-
-    /// <summary>Un momento en que la promoción del borrador está vigente (para simularla aunque empiece otro día u hora).</summary>
-    private static DateTimeOffset MomentoDentroDe(Promocion p, DateTimeOffset ahora)
-    {
-        var hoy = HoraDominicana.Fecha(ahora);
-        var dia = p.Desde > hoy ? p.Desde : hoy;
-        var hora = p.HoraDesde ?? new TimeOnly(12, 0);
-        for (var i = 0; i < 7; i++)
-        {
-            var momento = new DateTimeOffset(dia.AddDays(i).ToDateTime(hora), HoraDominicana.Desfase);
-            if (p.EstaVigente(momento, null))
-            {
-                return momento;
-            }
-        }
-
-        return ahora;
-    }
 
     /// <summary>Productos que con la oferta quedarían por debajo de su costo promedio (sin ITBIS).</summary>
     private async Task<IReadOnlyList<string>> AvisosCostoAsync(Promocion p, CancellationToken cancellationToken)

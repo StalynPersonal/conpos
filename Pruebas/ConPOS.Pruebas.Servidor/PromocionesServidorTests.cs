@@ -183,19 +183,4 @@ public sealed class PromocionesServidorTests(ServidorPruebas servidor) : IClassF
         Assert.Equal(["De línea", 1, 3m, 118m, 200m, 150m, 50m], fila.Skip(1).Take(7));
     }
 
-    [Fact]
-    public async Task El_simulador_calcula_con_el_mismo_motor_que_la_caja()
-    {
-        var bombillo = await ProductoAsync("PRO-4", precio: 100m);
-        var cable = await ProductoAsync("PRO-5", precio: 40m);
-
-        var resultado = await servidor.EjecutarAsync<IPromocionService, ResultadoSimulacionDto>(s => s.SimularAsync(
-            Datos("2da al 50%", TipoPromocion.SegundaUnidad, [new ReglaPromocion(AlcancePromocion.Producto, bombillo)], n: 2, porcentaje: 50),
-            [new LineaSimulacionDto(bombillo, 2), new LineaSimulacionDto(cable, 1)], null, CancellationToken.None));
-
-        Assert.Equal((240m, 50m, 190m), (resultado.Importe, resultado.Descuento, resultado.Total));
-        var linea = resultado.Lineas.Single(l => l.Codigo == "PRO-4");
-        Assert.Equal(("2da al 50%", 150m), (linea.Promocion, linea.Total));
-        Assert.Null(resultado.Lineas.Single(l => l.Codigo == "PRO-5").Promocion);
-    }
 }

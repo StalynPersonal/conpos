@@ -18,11 +18,3 @@ public sealed record PromocionDto(
 
 /// <param name="Avisos">Productos que quedarían por debajo de su costo promedio (se guarda igual: a veces es intencional).</param>
 public sealed record GuardadoPromocionDto(Guid Id, IReadOnlyList<string> Avisos);
-
-/// <param name="Cantidad">En la unidad base del producto.</param>
-public sealed record LineaSimulacionDto(Guid ProductoId, decimal Cantidad);
-
-public sealed record LineaSimuladaDto(string Codigo, string Producto, decimal Cantidad, decimal Importe, decimal Descuento, string? Promocion, decimal Total);
-
-public sealed record ResultadoSimulacionDto(
-    IReadOnlyList<LineaSimuladaDto> Lineas, decimal Importe, decimal Descuento, decimal Total, string? PromocionFactura, decimal DescuentoFactura);

@@ -74,9 +74,13 @@ en fases posteriores se quitó.
   Lista del cliente, botón "Simular", las pastillas de productos y la tabla de resultado). El modal queda más corto y
   termina en "A qué aplica".
 - `Promociones.razor`: se borraron el markup, los campos (`_simuladas`, `_simulacion`, `_productoSimulado`,
-  `_cantidadSimulada`, `_listaSimulada`) y los métodos `AgregarSimulado`, `QuitarSimulado` y `SimularAsync`. El método
-  `SimularAsync` del **servicio** se dejó intacto (dejó de usarse desde la UI; sus pruebas siguen verdes). Solo UI.
-  **Verificación:** build limpio (0/0, sin advertencias); verificado en navegador (el modal ya no muestra "Simulador").
+  `_cantidadSimulada`, `_listaSimulada`) y los métodos `AgregarSimulado`, `QuitarSimulado` y `SimularAsync`.
+- **También se quitó del backend:** `IPromocionService.SimularAsync` y su implementación, los DTOs `LineaSimulacionDto`,
+  `LineaSimuladaDto` y `ResultadoSimulacionDto`, el helper `MomentoDentroDe`, las dependencias que solo usaba
+  (`IUnidadRepository`, `IEmpresaRepository`) y su prueba `El_simulador_calcula_con_el_mismo_motor_que_la_caja`.
+  El simulador de **precio** de producto (`SimularPrecioAsync`, otro distinto) no se tocó.
+  **Verificación:** solución completa compila limpia (0/0, sin advertencias); Servidor: promociones **3** pruebas verdes
+  (antes 4). Verificado en navegador (el modal ya no muestra "Simulador").
 
 ## Promociones: listas y sucursales muestran el nombre (05/12/2026)
 - Los `MudSelect` múltiples **"Listas de precios"** y **"Sucursales"** del formulario de promoción mostraban el **GUID**

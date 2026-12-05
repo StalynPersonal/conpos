@@ -22,10 +22,4 @@ public interface IPromocionService
 
     /// <summary>Copia inactiva con "(copia)" en el nombre, para armar otra parecida.</summary>
     Task<Guid> DuplicarAsync(Guid id, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// "Si vendo esto, cuánto cobra": el mismo motor que usa la caja. Con <paramref name="borrador"/> se simula solo esa
-    /// promoción (en un momento dentro de su vigencia); sin él, todas las activas ahora.
-    /// </summary>
-    Task<ResultadoSimulacionDto> SimularAsync(DatosPromocion? borrador, IReadOnlyList<LineaSimulacionDto> lineas, Guid? listaClienteId, CancellationToken cancellationToken);
 }
