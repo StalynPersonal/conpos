@@ -29,10 +29,17 @@
     [Parameter]
     public bool LimpiarAlSeleccionar { get; set; }
 
+    /// <summary>Si es true, no ofrece kits (un kit no puede ser componente de otro kit).</summary>
+    [Parameter]
+    public bool ExcluirKits { get; set; }
+
     private MudAutocomplete<ProductoResumenDto>? _auto;
 
-    private async Task<IEnumerable<ProductoResumenDto>> BuscarAsync(string? texto, CancellationToken cancellationToken) =>
-        (await ServicioProductos.BuscarAsync(new FiltroProductosDto(texto, SoloActivos: true, TamanoPagina: 15), cancellationToken)).Elementos;
+    private async Task<IEnumerable<ProductoResumenDto>> BuscarAsync(string? texto, CancellationToken cancellationToken)
+    {
+        var encontrados = (await ServicioProductos.BuscarAsync(new FiltroProductosDto(texto, SoloActivos: true, TamanoPagina: 15), cancellationToken)).Elementos;
+        return ExcluirKits ? encontrados.Where(p => !p.EsKit) : encontrados;
+    }
 
     private async Task AlCambiarAsync(ProductoResumenDto? producto)
     {

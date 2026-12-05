@@ -46,6 +46,6 @@ public interface IProductoService
     Task CambiarEstadoAsync(Guid id, bool activo, CancellationToken cancellationToken);
     Task<ResultadoPrecioDto> SimularPrecioAsync(SimularPrecioDto dto, CancellationToken cancellationToken);
 
-    /// <summary>Existencia de un producto para mostrarla como componente de un kit (si es un kit, cuántos alcanzan).</summary>
+    /// <summary>Existencia total (todos los almacenes) de un producto, para mostrarla al agregarlo como componente de un kit.</summary>
     Task<decimal> ExistenciaComponenteAsync(Guid productoId, CancellationToken cancellationToken);
 }

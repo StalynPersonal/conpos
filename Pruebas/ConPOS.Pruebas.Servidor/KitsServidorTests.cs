@@ -68,7 +68,7 @@ public sealed class KitsServidorTests(ServidorPruebas servidor) : IClassFixture<
         var codo = await CrearAsync(Datos($"COD-{sufijo}", 23.6m));
         await CompraAsync(tubo, 20, 50m);
         await CompraAsync(codo, 30, 10m);
-        var kit = await CrearAsync(Datos($"KIT-{sufijo}", 354m, [new ComponenteDto(tubo, 2), new ComponenteDto(codo, 4)]));
+        var kit = await CrearAsync(Datos($"KIT-{sufijo}", 354m, [new ComponenteDto(tubo, 2), new ComponenteDto(codo, 4)]) with { StockMinimo = 10 });
         return (kit, tubo, codo);
     }
 
@@ -126,16 +126,10 @@ public sealed class KitsServidorTests(ServidorPruebas servidor) : IClassFixture<
             s.CrearAsync(new CrearConteoDto(_almacen, "Conteo del kit", null, [kit]), CancellationToken.None)));
         await servidor.EjecutarAsync<IConteoService>(s => s.CancelarAsync(conteo, CancellationToken.None));
 
-        // Un kit puede contener otro kit: cuenta con los componentes finales (2 tubos + 4 codos + 2 codos sueltos).
-        var doble = await CrearAsync(Datos("KIT-DOBLE", 500m, [new ComponenteDto(kit, 1), new ComponenteDto(codo, 2)]) with { StockMinimo = 10 });
-        var detalleDoble = await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(doble, CancellationToken.None));
-        Assert.Equal(5m, detalleDoble!.DisponibleKit);   // codos: 30 / 6
-        Assert.Equal(7m, detalleDoble.Componentes!.Single(c => c.ProductoId == kit).Existencia);   // el kit de adentro alcanza para 7
-
-        // Pero no puede contenerse a sí mismo, ni dentro de otro kit.
-        var ciclo = await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IProductoService>(s =>
-            s.ActualizarAsync(kit, Datos("KIT-P", 354m, [new ComponenteDto(tubo, 2), new ComponenteDto(doble, 1)]), CancellationToken.None)));
-        Assert.Contains("sí mismo", ciclo.Message);
+        // Un kit no puede contener otro kit: se compran y venden sus componentes, no kits dentro de kits.
+        var enKit = await Assert.ThrowsAsync<DominioException>(() =>
+            CrearAsync(Datos("KIT-DOBLE", 500m, [new ComponenteDto(kit, 1), new ComponenteDto(codo, 2)])));
+        Assert.Contains("kit", enKit.Message);
 
         // La lista del panel lo marca como kit; los reportes de inventario dicen cuántos alcanzan y cuál reponer.
         var lista = await servidor.EjecutarAsync<IProductoService, PaginaDto<ProductoResumenDto>>(s =>
@@ -147,8 +141,8 @@ public sealed class KitsServidorTests(ServidorPruebas servidor) : IClassFixture<
         Assert.Equal([7m, 140m], filaKit.Skip(3).Take(2));   // alcanza 7; costo 2 × 50 + 4 × 10
         var reposicion = await servidor.EjecutarAsync<IReportesService, DocumentoReporte>(s =>
             s.GenerarAsync(new SolicitudReporteDto(TipoReporte.Reposicion, Hoy, Hoy, AlmacenId: _almacen), CancellationToken.None));
-        var aReponer = reposicion.Secciones[2].Filas.Single(f => Equals(f[0], "KIT-DOBLE"));
-        Assert.Equal([5m, 10m], aReponer.Skip(3).Take(2));
+        var aReponer = reposicion.Secciones[2].Filas.Single(f => Equals(f[0], "KIT-P"));
+        Assert.Equal([7m, 10m], aReponer.Skip(3).Take(2));
         Assert.Contains("COD-P", (string)aReponer[5]!);
 
         // Un producto con existencia no se convierte en kit (quedaría inventario congelado).

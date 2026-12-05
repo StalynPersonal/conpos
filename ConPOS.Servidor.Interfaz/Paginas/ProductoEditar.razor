@@ -301,7 +301,7 @@
             </MudText>
             @if (_esKit)
             {
-                <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" LimpiarAlSeleccionar="true" />
+                <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" LimpiarAlSeleccionar="true" ExcluirKits="true" />
                 <MudSimpleTable Dense="true" Class="mt-2">
                     <thead><tr><th>Componente</th><th style="width:120px">Cantidad</th><th style="text-align:right">Existencia</th><th></th></tr></thead>
                     <tbody>
@@ -502,7 +502,7 @@
 
     private async Task AgregarComponente(ProductoResumenDto? p)
     {
-        if (p is not null && _componentes.All(c => c.ProductoId != p.Id))
+        if (p is not null && !p.EsKit && _componentes.All(c => c.ProductoId != p.Id))
         {
             var fila = new FilaComponente { ProductoId = p.Id, Nombre = $"{p.Codigo} · {p.Nombre}", Unidad = p.Unidad };
             _componentes.Add(fila);

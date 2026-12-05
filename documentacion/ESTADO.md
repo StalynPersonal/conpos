@@ -59,6 +59,19 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Kits: un kit ya no puede contener otro kit (05/12/2026)
+- **Decisión revisada (ADR 0018):** se quita "kit dentro de kit". Un kit solo puede tener productos normales como
+  componentes; se compran y venden sus componentes, no kits dentro de kits.
+- **Servidor** (`ProductoService.AplicarComponentesAsync`): rechaza un componente que sea kit ("…es un kit: un kit no
+  puede contener otros kits"). Es el único punto de validación, así cubre el panel, la importación de Excel y cualquier
+  otra ruta. Se quitó de ahí la maquinaria de ciclos/niveles (ya no hay anidamiento que validar); se simplificaron la
+  ficha del kit (sin el marcador "(kit)") y `ExistenciaComponenteAsync` (un componente nunca es kit).
+- **UI:** `SelectorProducto` ganó `ExcluirKits`; en "Agregar componente" del editor de kits ya no aparecen kits.
+- Se conservó `InventarioKits.Expandir` (función pura ya probada) como está; simplemente nunca recibe kits anidados.
+- Sin migraciones. **Verificación:** build limpio (0/0); pruebas de kits en verde (Dominio 8, Servidor 2, Integración 1);
+  se reescribió la prueba servidor y la de integración (antes creaban un KIT-DOBLE anidado) para afirmar el rechazo.
+  Manual 14.2/14.3/14.4.
+
 ## Kits: la existencia del componente aparece al agregarlo (05/12/2026)
 - Al **agregar un componente** a un kit, la columna "Existencia" mostraba "—" hasta guardar y volver a abrir la ficha
   (`AgregarComponente` no la consultaba; `ProductoResumenDto` no trae existencia). Ahora se muestra **al instante**.
@@ -445,8 +458,8 @@ panel), **salvo el comprobante de entrega**, que sigue imprimiendo su nota puntu
   - La ficha del producto muestra sus promociones activas.
   - La lista de productos marca los kits; la búsqueda de la caja también ("· KIT").
 - **Kits:**
-  - Un kit puede contener otros kits (sin ciclos, hasta 5 niveles). Se expande hasta los componentes finales en la
-    venta, la devolución, la existencia y los reportes. ADR 0018.
+  - Un kit solo tiene productos normales como componentes (no puede contener otros kits; ver cambio del 05/12/2026).
+    Sus componentes se descuentan en la venta, la devolución, la existencia y los reportes. ADR 0018.
   - Inventario valorizado y Reposición tienen una sección de kits: cuántos alcanzan, el costo por kit y el componente
     que limita.
 - **Conteos físicos:** excluyen los kits; pedir un kit explícitamente se rechaza. Antes fallaba al aplicar.

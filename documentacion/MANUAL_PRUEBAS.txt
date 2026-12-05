@@ -1259,21 +1259,18 @@ su lista y la oferta).
        componentes.
      - En la lista de Productos, KIT-PLOM aparece con la etiqueta "Kit".
 
-     Kit dentro de otro kit:
-       Nuevo producto KIT-MAESTRO "Combo maestro", categoría Herramientas,
-       UND, precio Detalle 1,000.00, "Es un kit" con KIT-PLOM cantidad 1 y
-       MAR-16 cantidad 1 > Guardar.
-       Debería ver: KIT-PLOM marcado "(kit)" entre los componentes y "alcanza
-       para 23 kits" (limitan las cintas).
-     - Vuelva a KIT-PLOM y agregue KIT-MAESTRO como componente > Guardar.
-       Debería ver: un error, porque un kit no puede contenerse a sí mismo.
-       Quite esa línea (no guarde el cambio).
+     Un kit no puede contener otro kit:
+       - Edite KIT-PLOM (o cree un producto nuevo y active "Es un kit") y en
+         "Agregar componente" escriba "kit".
+         Debería ver: que ningún kit aparece en la lista; el selector solo
+         ofrece productos normales, porque un kit se vende por sus componentes
+         y no puede ser componente de otro kit. Salga sin guardar.
 
 14.3 En la caja (cajero1)
      - Sincronice. Abra turno con fondo 1,000.00.
      - F2 y escriba "kit".
-       Debería ver: KIT-PLOM y KIT-MAESTRO; en la fila "Kit de plomería ·
-       KIT", Exist. 23. Cierre la ventana con Esc sin elegir.
+       Debería ver: KIT-PLOM; en la fila "Kit de plomería · KIT", Exist. 23.
+       Cierre la ventana con Esc sin elegir.
 
      VENTA A - 3x2
        3*BOM-01 y Enter.
@@ -1312,8 +1309,8 @@ su lista y la oferta).
        108.47.
      - Movimientos de TUB-12: la salida dice "Venta ... (kit KIT-PLOM)".
      - Reportes > Inventario valorizado: la sección de Kits muestra KIT-PLOM
-       con 22 (limita CIN-MT) y costo por kit 400.00, y KIT-MAESTRO. No suman
-       al total, porque su valor ya está en los componentes.
+       con 22 (limita CIN-MT) y costo por kit 400.00. No suma al total, porque
+       su valor ya está en los componentes.
      - Productos > BOM-01: en "Promociones activas" salen "3x2 Bombillos" y
        "5% desde RD$5,000" (la de factura alcanza a todos los productos).
      - En la caja (con soporte1; los demás no ven Reportes): Reportes >
