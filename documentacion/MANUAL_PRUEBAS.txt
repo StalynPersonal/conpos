@@ -1216,9 +1216,11 @@ su lista y la oferta).
         Al elegir el producto en "Agregar producto", este pasa a la tabla
         "Aplica a" y el campo se vacía, listo para agregar otro.
         Antes de crearla, en el Simulador de la misma ventana: ponga
-        primero Cantidad 3 y luego elija el producto BOM-01 (queda "Bombillo
-        LED 9W × 3": la cantidad se toma al elegir el producto; el campo de
-        producto se vacía, listo para agregar otro) > Simular.
+        primero Cantidad 3 y luego elija el producto BOM-01 (aparece como una
+        pastilla "Bombillo LED 9W × 3": la cantidad se toma al elegir el
+        producto; el campo de producto se vacía, listo para agregar otro).
+        Cada pastilla tiene una "x" para quitar ese producto del simulador
+        (pruébela agregando otro y quitándolo) > Simular.
         Debería ver: importe 285.00, descuento 95.00, total 190.00.
         Pulse "Crear".
         Debería ver: el aviso "3x2 Bombillos creada..." y otro amarillo:

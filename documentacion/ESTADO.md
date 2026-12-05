@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: listas de precios y sucursales muestran el nombre, no el GUID) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: el simulador permite quitar un producto agregado) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,13 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: quitar un producto del simulador (05/12/2026)
+- En el Simulador del formulario de promoción, los productos agregados salían como una línea de texto sin forma de
+  quitarlos. Ahora cada uno es una **pastilla (chip) con una "x"** que lo saca del simulador; al quitar uno se limpia el
+  resultado anterior (hay que volver a "Simular").
+- `Promociones.razor`: la línea de texto se cambió por `MudChip` con `OnClose`; método nuevo `QuitarSimulado`. Solo UI.
+  **Verificación:** build limpio (0/0); verificado en navegador (dos productos como chips, la "x" quita el correcto).
 
 ## Promociones: listas y sucursales muestran el nombre (05/12/2026)
 - Los `MudSelect` múltiples **"Listas de precios"** y **"Sucursales"** del formulario de promoción mostraban el **GUID**

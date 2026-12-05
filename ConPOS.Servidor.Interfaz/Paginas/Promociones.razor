@@ -198,7 +198,16 @@
                 </MudSelect>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SimularAsync" Disabled="_simuladas.Count == 0">Simular</MudButton>
             </MudStack>
-            <MudText Typo="Typo.caption">@string.Join(" · ", _simuladas.Select(s => $"{s.Nombre} × {s.Cantidad:0.##}"))</MudText>
+            @if (_simuladas.Count > 0)
+            {
+                <div class="mt-1">
+                    @foreach (var s in _simuladas)
+                    {
+                        var item = s;
+                        <MudChip T="string" Size="Size.Small" Class="ma-1" OnClose="@(() => QuitarSimulado(item))">@item.Nombre × @item.Cantidad.ToString("0.##")</MudChip>
+                    }
+                </div>
+            }
             @if (_simulacion is { } r)
             {
                 <MudSimpleTable Dense="true" Class="mt-2">
@@ -447,6 +456,12 @@
         }
 
         _productoSimulado = null;
+    }
+
+    private void QuitarSimulado((Guid Id, string Nombre, decimal Cantidad) item)
+    {
+        _simuladas.Remove(item);
+        _simulacion = null;
     }
 
     private async Task SimularAsync()
