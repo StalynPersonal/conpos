@@ -301,7 +301,7 @@
             </MudText>
             @if (_esKit)
             {
-                <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" />
+                <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" LimpiarAlSeleccionar="true" />
                 <MudSimpleTable Dense="true" Class="mt-2">
                     <thead><tr><th>Componente</th><th style="width:120px">Cantidad</th><th style="text-align:right">Existencia</th><th></th></tr></thead>
                     <tbody>

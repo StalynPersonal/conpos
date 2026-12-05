@@ -186,7 +186,7 @@
             <MudText Typo="Typo.h6">Simulador</MudText>
             <MudText Typo="Typo.body2" Class="mb-2">Arme una venta de prueba y vea cuánto cobraría la caja con esta promoción (el mismo cálculo que hace la caja).</MudText>
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                <SelectorProducto Valor="_productoSimulado" ValorChanged="AgregarSimulado" Etiqueta="Producto" />
+                <SelectorProducto Valor="_productoSimulado" ValorChanged="AgregarSimulado" Etiqueta="Producto" LimpiarAlSeleccionar="true" />
                 <MudNumericField T="decimal" @bind-Value="_cantidadSimulada" Label="Cantidad (unidad base)" Variant="Variant.Outlined" Min="0" Style="max-width:170px" />
                 <MudSelect T="Guid?" @bind-Value="_listaSimulada" Label="Lista del cliente" Variant="Variant.Outlined" Clearable="true" Style="max-width:200px">
                     @foreach (var l in _listas.Where(l => !l.EsPredeterminada))
