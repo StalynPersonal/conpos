@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: se quitó el área de Simulador del formulario) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: "A qué aplica" en rejilla producto 6 / categoría 3 / marca 3) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,11 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: "A qué aplica" alineado en rejilla (05/12/2026)
+- Los selectores **Agregar producto / Agregar categoría / Agregar marca** estaban en un `MudStack` y se veían
+  despegados; ahora van en un `MudGrid`: producto `md=6` y categoría/marca `md=3` cada uno, a la misma altura y sin
+  huecos. Se quitó el `max-width:220px` de categoría/marca para que llenen su celda. Solo UI. Build limpio (0/0).
 
 ## Promociones: se quitó el área de Simulador (05/12/2026)
 - Se eliminó la sección **"Simulador"** del formulario de crear/editar promoción (encabezado, campos Producto/Cantidad/
