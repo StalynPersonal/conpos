@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 ("Agregar producto/componente" se vacía tras elegir en promociones, compras y kits) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: listas de precios y sucursales muestran el nombre, no el GUID) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,12 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: listas y sucursales muestran el nombre (05/12/2026)
+- Los `MudSelect` múltiples **"Listas de precios"** y **"Sucursales"** del formulario de promoción mostraban el **GUID**
+  del valor seleccionado en vez del nombre (un `MudSelect<Guid>` sin `ToStringFunc` usa `Guid.ToString()`).
+- Se les agregó **`ToStringFunc`** que traduce el id a su nombre (`_listas`/`_sucursales`). Solo UI en `Promociones.razor`.
+  **Verificación:** build limpio (0/0); verificado en navegador (muestra "Detalle" y "Kennedy", no el GUID).
 
 ## "Agregar producto/componente" se vacía tras elegir (05/12/2026)
 - Los autocompletar de producto que **agregan a una lista al instante** se quedaban con el producto escrito; ahora **se
