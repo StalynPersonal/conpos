@@ -25,28 +25,28 @@
                 <MudText Style="width: 120px;"><b>@MetodosPago.Nombre(pago.Metodo)</b></MudText>
                 <MudNumericField T="decimal?" @bind-Value="pago.Monto" Label="@(pago.Metodo == MetodoPago.Efectivo ? "Recibido" : "Monto")"
                                  Variant="Variant.Outlined" Format="N2" Min="0" Immediate="true" Margin="Margin.Dense"
-                                 OnKeyUp="AlPresionarTecla" Style="width: 170px;" />
+                                 OnKeyUp="AlPresionarTecla" Style="width: 170px;" Disabled="_confirmando" />
                 @if (pago.Metodo != MetodoPago.Efectivo)
                 {
-                    <MudTextField @bind-Value="pago.Referencia" Label="Referencia / aprobación" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="pago.Referencia" Label="Referencia / aprobación" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
                 }
                 else
                 {
-                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => Exacto(pago)">Exacto</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => Exacto(pago)" Disabled="_confirmando">Exacto</MudButton>
                 }
                 <MudSpacer />
-                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _pagos.Remove(pago)" Disabled="_pagos.Count == 1" />
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _pagos.Remove(pago)" Disabled="_pagos.Count == 1 || _confirmando" />
             </MudStack>
         }
 
         <MudStack Row="true" Spacing="1" Class="mb-1">
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Efectivo)">+ Efectivo</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)">+ Tarjeta</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)">+ Transferencia</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)">+ Cheque</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Efectivo)" Disabled="_confirmando">+ Efectivo</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)" Disabled="_confirmando">+ Tarjeta</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)" Disabled="_confirmando">+ Transferencia</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)" Disabled="_confirmando">+ Cheque</MudButton>
             @if (Venta.ClienteRegistrado is not null)
             {
-                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Credito)">+ Crédito</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Credito)" Disabled="_confirmando">+ Crédito</MudButton>
             }
         </MudStack>
         <MudText Typo="Typo.caption">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia).</MudText>
@@ -59,21 +59,21 @@
         @if (_motivoCredito is not null)
         {
             <MudAlert Severity="Severity.Warning" Class="mt-2" Dense="true">@_motivoCredito Se necesita el PIN de un supervisor.</MudAlert>
-            <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1" />
+            <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1" Disabled="_confirmando" />
         }
 
-        <MudSwitch T="bool" @bind-Value="_conConduce" Color="Color.Primary" Label="El cliente no se lleva todo: generar conduce de despacho" Class="mt-3" />
+        <MudSwitch T="bool" @bind-Value="_conConduce" Color="Color.Primary" Label="El cliente no se lleva todo: generar conduce de despacho" Class="mt-3" Disabled="_confirmando" />
         @if (_conConduce)
         {
             <MudPaper Outlined="true" Class="pa-3">
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudSelect T="DestinoConduce" @bind-Value="_destino" Label="Destino" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 180px;">
+                    <MudSelect T="DestinoConduce" @bind-Value="_destino" Label="Destino" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 180px;" Disabled="_confirmando">
                         <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Almacen">Retirar en almacén</MudSelectItem>
                         <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Domicilio">Enviar mercancía</MudSelectItem>
                     </MudSelect>
-                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" />
-                    <MudTextField @bind-Value="_contacto" Label="Contacto" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" Disabled="_confirmando" />
+                    <MudTextField @bind-Value="_contacto" Label="Contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
+                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
                 </MudStack>
                 <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
                     <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="width: 140px;">Pendiente de entregar</th></tr></thead>
@@ -84,7 +84,7 @@
                                 <td>@linea.Producto.Nombre</td>
                                 <td style="text-align:right">@linea.Cantidad.ToString("0.####") @linea.Unidad.Codigo</td>
                                 <td><MudNumericField T="decimal" Value="PorEntregar(linea.Id)" ValueChanged="v => _pendientes[linea.Id] = v" Min="0" Max="linea.Cantidad"
-                                                     Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" /></td>
+                                                     Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Disabled="_confirmando" /></td>
                             </tr>
                         }
                     </tbody>
@@ -101,16 +101,24 @@
         </MudSimpleTable>
 
         <MudText Typo="Typo.subtitle2" Class="mt-4">Impresión</MudText>
-        <MudRadioGroup T="FormatoImpresion" @bind-Value="_formato">
+        <MudRadioGroup T="FormatoImpresion" @bind-Value="_formato" Disabled="_confirmando">
             <MudRadio Value="FormatoImpresion.Termica77" Color="Color.Primary">Térmica 77 mm</MudRadio>
             <MudRadio Value="FormatoImpresion.Carta" Color="Color.Primary">Carta 8½ × 11</MudRadio>
             <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>
         </MudRadioGroup>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar (Esc)</MudButton>
+        <MudButton OnClick="() => MudDialog.Cancel()" Disabled="_confirmando">Cancelar (Esc)</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" OnClick="ConfirmarAsync" Disabled="_confirmando || Pendiente > 0">
-            Confirmar venta (Enter)
+            @if (_confirmando)
+            {
+                <MudProgressCircular Class="mr-2" Size="Size.Small" Indeterminate="true" />
+                <span>Cobrando…</span>
+            }
+            else
+            {
+                <span>Confirmar venta (Enter)</span>
+            }
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -172,6 +180,7 @@
 
         _confirmando = true;
         _error = null;
+        StateHasChanged();   // muestra "Cobrando…" y bloquea el modal antes de la llamada de cobro
         var pagos = _pagos.Where(p => p.Monto > 0).Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Referencia)).ToList();
 
         // Crédito fuera de lo permitido: primero se pide el PIN del supervisor.

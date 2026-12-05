@@ -741,6 +741,10 @@ Cómo se agrega un producto a la venta:
      - 3.5*CLV-3 y Enter (unidad LB).
      - F12 Cobrar. En "Formas de pago" ya NO viene nada predeterminado: pulse
        "+ Efectivo" (se propone el total) y ponga Recibido 1,500.00.
+     - Pulse "Confirmar venta" (o Enter).
+       Debería ver: el botón cambia a "Cobrando…" con un indicador girando y
+       el resto del modal (campos de pago, botones, impresión, Cancelar) queda
+       deshabilitado mientras se procesa, para que no quede dudando si pulsó.
      Debería ver:
        Total 1,197.50 (2 x 450 + 3.5 x 85) y cambio 302.50.
        La venta queda como FAC-0101-000001 (FAC + código de sucursal 01 +

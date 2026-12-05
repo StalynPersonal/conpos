@@ -59,6 +59,15 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Caja: el cobro muestra "Cobrando…" y bloquea el modal (05/12/2026)
+- Al confirmar el cobro, el botón pasaba a estar deshabilitado pero sin señal visible, y el resto del modal seguía
+  activo; el cajero podía quedarse dudando si pulsó. Ahora el botón dice **"Cobrando…" con un spinner** y **todo el
+  modal se bloquea** (campos de pago, botones de método, Exacto, PIN, conduce, impresión y Cancelar) mientras procesa.
+- `DialogoCobro.razor`: el botón muestra `MudProgressCircular` + texto según `_confirmando`; se agregó `Disabled="_confirmando"`
+  a los controles y un `StateHasChanged()` tras marcar `_confirmando` para que el spinner aparezca antes de la llamada de
+  cobro. Solo UI de la caja, sin servicios ni migraciones. Manual 10.3.
+- **Verificación:** `ConPOS.Caja.Interfaz` compila limpio (0/0). (No verificado en la caja en vivo; es solo estado de UI.)
+
 ## Kits: un kit ya no puede contener otro kit (05/12/2026)
 - **Decisión revisada (ADR 0018):** se quita "kit dentro de kit". Un kit solo puede tener productos normales como
   componentes; se compran y venden sus componentes, no kits dentro de kits.
