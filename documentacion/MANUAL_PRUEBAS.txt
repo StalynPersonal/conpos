@@ -1249,6 +1249,9 @@ su lista y la oferta).
        TUB-12 cantidad 2, y CIN-MT cantidad 1 > Guardar.
        (En "Agregar componente", al elegir cada producto este pasa a la tabla
        y el campo se vacía, listo para el siguiente.)
+       Debería ver: en cuanto agrega un componente, la columna "Existencia"
+       muestra su existencia al instante (sin tener que guardar todavía); si
+       el componente es a su vez un kit, cuántos de él alcanzan.
      Debería ver: en la ficha, la existencia de cada componente y "alcanza
      para 23 kits" (hay 23 cintas; los tubos alcanzarían para 30).
      - Inventario > Ajuste: intente una entrada de KIT-PLOM.

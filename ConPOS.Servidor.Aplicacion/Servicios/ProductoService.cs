@@ -151,6 +151,20 @@ public sealed class ProductoService(
             todas.FirstOrDefault(l => l.Id == r.ListaPrecioId)?.Nombre ?? "—", r.CantidadMinimaAplicada, r.Etiqueta);
     }
 
+    public async Task<decimal> ExistenciaComponenteAsync(Guid productoId, CancellationToken cancellationToken)
+    {
+        // Mismo criterio que la ficha del kit: si el componente es a su vez un kit, cuántos alcanzan; si no, su existencia total.
+        var arbol = await productos.ObtenerArbolKitsAsync([productoId], cancellationToken);
+        if (arbol.ContainsKey(productoId))
+        {
+            var hojas = InventarioKits.Expandir(productoId, 1, arbol);
+            var existenciasHojas = await inventario.ObtenerCantidadesTotalesAsync(hojas.Keys.ToList(), cancellationToken);
+            return InventarioKits.Disponible(hojas.Select(h => (existenciasHojas.GetValueOrDefault(h.Key), h.Value)));
+        }
+
+        return (await inventario.ObtenerCantidadesTotalesAsync([productoId], cancellationToken)).GetValueOrDefault(productoId);
+    }
+
     private async Task ValidarReferenciasAsync(GuardarProductoDto dto, Guid? productoId, CancellationToken cancellationToken)
     {
         if (await productos.ExisteCodigoAsync(dto.Codigo.Trim().ToUpperInvariant(), productoId, cancellationToken))

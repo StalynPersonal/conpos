@@ -59,6 +59,16 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Kits: la existencia del componente aparece al agregarlo (05/12/2026)
+- Al **agregar un componente** a un kit, la columna "Existencia" mostraba "—" hasta guardar y volver a abrir la ficha
+  (`AgregarComponente` no la consultaba; `ProductoResumenDto` no trae existencia). Ahora se muestra **al instante**.
+- `IProductoService.ExistenciaComponenteAsync(id)` (nuevo): usa el mismo criterio que la ficha del kit (si el componente
+  es a su vez un kit, cuántos alcanzan; si no, su existencia total de todos los almacenes), con
+  `ObtenerArbolKitsAsync` + `InventarioKits.Expandir/Disponible` y `ObtenerCantidadesTotalesAsync`. `AgregarComponente`
+  en `ProductoEditar.razor` pasó a `async` y fija `fila.Existencia` tras consultarla (la propiedad pasó de `init` a `set`).
+- Sin migraciones. **Verificación:** build limpio (0/0); verificado en navegador (kit nuevo + componente CEM-425: la
+  columna muestra su existencia enseguida, sin guardar). Manual 14.2.
+
 ## Finanzas: categorías de gasto en modal y cuentas por cobrar a ancho completo (03/12/2026)
 - **Gastos:** la lista de categorías dejó de ser un panel lateral (apretaba la tabla de gastos). Ahora un botón
   **"Categorías"** (junto a "Registrar gasto") abre un **modal** con la tabla de categorías (nombre, **tipo 606 con su

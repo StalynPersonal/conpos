@@ -363,7 +363,7 @@
         public string Nombre { get; init; } = "";
         public string Unidad { get; init; } = "";
         public decimal Cantidad { get; set; } = 1;
-        public decimal? Existencia { get; init; }
+        public decimal? Existencia { get; set; }
     }
 
     private bool EsNuevo => Id is null;
@@ -500,11 +500,13 @@
     private void AgregarPrecio() =>
         _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty, CantidadMinima = 10 });
 
-    private void AgregarComponente(ProductoResumenDto? p)
+    private async Task AgregarComponente(ProductoResumenDto? p)
     {
         if (p is not null && _componentes.All(c => c.ProductoId != p.Id))
         {
-            _componentes.Add(new FilaComponente { ProductoId = p.Id, Nombre = $"{p.Codigo} · {p.Nombre}", Unidad = p.Unidad });
+            var fila = new FilaComponente { ProductoId = p.Id, Nombre = $"{p.Codigo} · {p.Nombre}", Unidad = p.Unidad };
+            _componentes.Add(fila);
+            fila.Existencia = await Productos.ExistenciaComponenteAsync(p.Id, CancellationToken.None);
         }
 
         _nuevoComponente = null;
