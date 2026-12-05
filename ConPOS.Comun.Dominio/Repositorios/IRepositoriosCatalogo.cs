@@ -72,10 +72,4 @@ public interface IProductoRepository
     /// </summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>> ObtenerArbolKitsAsync(
         IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
-
-    /// <summary>Nombre de un kit vigente que usa el producto como componente, o null.</summary>
-    Task<string?> KitQueLoUsaAsync(Guid productoId, CancellationToken cancellationToken);
-
-    /// <summary>Kits vigentes que contienen al producto, directamente o dentro de otro kit (id y nombre).</summary>
-    Task<IReadOnlyList<(Guid Id, string Nombre)>> ObtenerKitsQueLoUsanAsync(Guid productoId, CancellationToken cancellationToken);
 }
