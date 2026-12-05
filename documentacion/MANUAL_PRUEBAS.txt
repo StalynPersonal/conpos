@@ -1700,7 +1700,18 @@ con fondo 500.00.
        tiene cajas); con Principal, son las de la Caja 1.
      - Reportes > Ventas por período (este mes) > Ver.
        Debería ver: el gráfico de barras de la venta por día encima de la
-       tabla. "Ventas por forma de pago" muestra una dona.
+       tabla. "Ganancias y márgenes por categoría" y "Detalle vs. mayor"
+       también llevan gráfico (pocas categorías).
+     - Reportes > Ventas por producto > Ver.
+       Debería ver: NO lleva gráfico (un negocio vende muchos productos y
+       saldría apretado); solo la tabla. Tampoco lo llevan Inventario
+       valorizado, Stock mínimo, Compras por suplidor, Cierres de caja ni
+       Cuentas por cobrar/pagar (son listados largos).
+       - En "Ventas por producto" hay un campo "Código (opcional)". Escriba
+         por ejemplo "CEM" y pulse Ver.
+         Debería ver: solo los productos cuyo código contiene ese texto (sin
+         distinguir mayúsculas); el Total se recalcula con lo filtrado. El
+         Excel y el PDF respetan el filtro. Vacío = todos los productos.
      - En los reportes de ventas y en Cierres de caja aparece "Sucursal". Con
        Sucursal Norte, el reporte sale vacío y su encabezado dice
        "Sucursal Sucursal Norte". El Excel y el PDF respetan el filtro.

@@ -38,15 +38,18 @@ public enum FormatoExportacion
     Pdf = 2,
 }
 
+/// <param name="Grafico">Si el visor dibuja el gráfico de la primera sección (se apaga en listados largos: productos, inventario...).</param>
+/// <param name="UsaFiltroCodigo">Si ofrece un campo para filtrar por código de producto (vacío = todos).</param>
 public sealed record DefinicionReporteDto(
     TipoReporte Tipo, string Grupo, string Nombre, string Descripcion, bool UsaPeriodo = true, bool UsaAgrupacion = false, bool UsaAlmacen = false,
-    bool UsaSucursal = false);
+    bool UsaSucursal = false, bool Grafico = true, bool UsaFiltroCodigo = false);
 
 /// <param name="Desde">Primer día (incluido), en hora dominicana.</param>
 /// <param name="Hasta">Último día (incluido).</param>
+/// <param name="CodigoProducto">Filtra "Ventas por producto" por código (contiene, sin distinguir mayúsculas). Vacío = todos.</param>
 public sealed record SolicitudReporteDto(
     TipoReporte Tipo, DateOnly Desde, DateOnly Hasta, AgrupacionPeriodo Agrupacion = AgrupacionPeriodo.Dia, Guid? AlmacenId = null,
-    Guid? SucursalId = null);
+    Guid? SucursalId = null, string? CodigoProducto = null);
 
 public sealed record ArchivoDto(string Nombre, string TipoContenido, byte[] Contenido);
 

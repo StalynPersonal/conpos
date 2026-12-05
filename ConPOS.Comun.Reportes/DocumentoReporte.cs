@@ -43,7 +43,8 @@ public sealed record DocumentoReporte(
     string Periodo,
     DateTimeOffset GeneradoEn,
     IReadOnlyList<string> Avisos,
-    IReadOnlyList<SeccionReporte> Secciones)
+    IReadOnlyList<SeccionReporte> Secciones,
+    bool Grafico = true)
 {
     /// <summary>Nombre de archivo sin caracteres raros: "ventas-por-producto-20261120-1530.xlsx".</summary>
     public string NombreArchivo(string extension)

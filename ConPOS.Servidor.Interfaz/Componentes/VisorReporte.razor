@@ -84,6 +84,11 @@
     /// </summary>
     private DatosGrafico? Grafico()
     {
+        if (!Documento.Grafico)
+        {
+            return null;
+        }
+
         var seccion = Documento.Secciones.FirstOrDefault();
         if (seccion is null || seccion.Filas.Count < 2 || seccion.Columnas.Count < 2
             || seccion.Columnas[0].Tipo is not (TipoColumna.Texto or TipoColumna.Fecha))

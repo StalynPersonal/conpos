@@ -95,6 +95,11 @@
                         }
                     </MudSelect>
                 }
+                @if (_definicion.UsaFiltroCodigo)
+                {
+                    <MudTextField @bind-Value="_codigo" Label="Código (opcional)" Placeholder="Vacío = todos" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  Clearable="true" Style="max-width:200px" />
+                }
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerAsync" StartIcon="@Icons.Material.Filled.PlayArrow">Ver</MudButton>
                 <MudButton Variant="Variant.Outlined" Href="@Descarga("xlsx")" Target="_blank" StartIcon="@Icons.Material.Filled.TableView">Excel</MudButton>
                 <MudButton Variant="Variant.Outlined" Href="@Descarga("pdf")" Target="_blank" StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
@@ -126,6 +131,7 @@
     private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
     private AgrupacionPeriodo _agrupacion = AgrupacionPeriodo.Dia;
     private Guid? _almacen;
+    private string? _codigo;
     private int _anio = DateTime.Today.AddMonths(-1).Year, _mes = DateTime.Today.AddMonths(-1).Month;
     private bool _cargando;
     private string? _error;
@@ -140,11 +146,12 @@
 
     private SolicitudReporteDto Solicitud() => new(
         _definicion.Tipo, DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), _agrupacion, _almacen,
-        _definicion.UsaSucursal ? _sucursal : null);
+        _definicion.UsaSucursal ? _sucursal : null, _definicion.UsaFiltroCodigo ? _codigo : null);
 
     private void Elegir(DefinicionReporteDto definicion)
     {
         _definicion = definicion;
+        _codigo = null;
         _seleccion = Solicitud();
         _documento = null;
         _error = null;
@@ -166,7 +173,8 @@
     {
         var s = Solicitud();
         return $"/reportes/exportar?tipo={(int)s.Tipo}&formato={formato}&desde={s.Desde:yyyy-MM-dd}&hasta={s.Hasta:yyyy-MM-dd}&agrupacion={(int)s.Agrupacion}" +
-               (s.AlmacenId is { } a ? $"&almacen={a}" : "") + (s.SucursalId is { } su ? $"&sucursal={su}" : "");
+               (s.AlmacenId is { } a ? $"&almacen={a}" : "") + (s.SucursalId is { } su ? $"&sucursal={su}" : "") +
+               (s.CodigoProducto?.Trim() is { Length: > 0 } c ? $"&codigo={Uri.EscapeDataString(c)}" : "");
     }
 
     private async Task VerAsync()

@@ -39,20 +39,20 @@ public sealed class ReportesService(
     public IReadOnlyList<DefinicionReporteDto> Catalogo { get; } =
     [
         new(TipoReporte.VentasPorPeriodo, Ventas, "Ventas por período", "Ventas, devoluciones, costo, ganancia y margen por día o por mes.", UsaAgrupacion: true, UsaSucursal: true),
-        new(TipoReporte.VentasPorProducto, Ventas, "Ventas por producto", "Cantidad, venta neta, costo, ganancia y margen de cada producto.", UsaSucursal: true),
+        new(TipoReporte.VentasPorProducto, Ventas, "Ventas por producto", "Cantidad, venta neta, costo, ganancia y margen de cada producto.", UsaSucursal: true, Grafico: false, UsaFiltroCodigo: true),
         new(TipoReporte.MargenPorCategoria, Ventas, "Ganancias y márgenes por categoría", "Venta neta, costo y margen por categoría.", UsaSucursal: true),
         new(TipoReporte.VentasPorCajero, Ventas, "Ventas por cajero", "Cantidad de ventas, total, devoluciones y ticket promedio.", UsaSucursal: true),
         new(TipoReporte.VentasPorCaja, Ventas, "Ventas por caja", "Cantidad de ventas, total, devoluciones y ticket promedio por caja.", UsaSucursal: true),
         new(TipoReporte.VentasPorListaPrecio, Ventas, "Detalle vs. mayor", "Ventas por lista de precios (detalle, mayorista...) y precio aplicado.", UsaSucursal: true),
         new(TipoReporte.VentasPorFormaPago, Ventas, "Ventas por forma de pago", "Efectivo (neto del cambio), tarjeta, transferencia, cheque y crédito.", UsaSucursal: true),
         new(TipoReporte.Promociones, Ventas, "Promociones", "Por promoción: ventas, unidades, venta neta, descuento cedido, costo, ganancia y margen.", UsaSucursal: true),
-        new(TipoReporte.ComprasPorSuplidor, Compras, "Compras por suplidor", "Recepciones por suplidor con ITBIS y retenciones, y su detalle."),
-        new(TipoReporte.InventarioValorizado, Inventario, "Inventario valorizado", "Existencia y valor al costo promedio por producto.", UsaPeriodo: false, UsaAlmacen: true),
-        new(TipoReporte.Reposicion, Inventario, "Stock mínimo y reposición", "Productos en o bajo su mínimo, y existencias negativas.", UsaPeriodo: false, UsaAlmacen: true),
+        new(TipoReporte.ComprasPorSuplidor, Compras, "Compras por suplidor", "Recepciones por suplidor con ITBIS y retenciones, y su detalle.", Grafico: false),
+        new(TipoReporte.InventarioValorizado, Inventario, "Inventario valorizado", "Existencia y valor al costo promedio por producto.", UsaPeriodo: false, UsaAlmacen: true, Grafico: false),
+        new(TipoReporte.Reposicion, Inventario, "Stock mínimo y reposición", "Productos en o bajo su mínimo, y existencias negativas.", UsaPeriodo: false, UsaAlmacen: true, Grafico: false),
         new(TipoReporte.MovimientosInventario, Inventario, "Movimientos de inventario", "Movimientos por tipo con unidades y valor al costo."),
-        new(TipoReporte.CierresDeCaja, Caja, "Cierres de caja", "Turnos con efectivo esperado, contado y diferencia.", UsaSucursal: true),
-        new(TipoReporte.CuentasPorCobrar, Finanzas, "Cuentas por cobrar", "Antigüedad de saldos por cliente.", UsaPeriodo: false),
-        new(TipoReporte.CuentasPorPagar, Finanzas, "Cuentas por pagar", "Facturas pendientes por suplidor con su vencimiento.", UsaPeriodo: false),
+        new(TipoReporte.CierresDeCaja, Caja, "Cierres de caja", "Turnos con efectivo esperado, contado y diferencia.", UsaSucursal: true, Grafico: false),
+        new(TipoReporte.CuentasPorCobrar, Finanzas, "Cuentas por cobrar", "Antigüedad de saldos por cliente.", UsaPeriodo: false, Grafico: false),
+        new(TipoReporte.CuentasPorPagar, Finanzas, "Cuentas por pagar", "Facturas pendientes por suplidor con su vencimiento.", UsaPeriodo: false, Grafico: false),
         new(TipoReporte.Gastos, Finanzas, "Gastos", "Gastos por categoría y su detalle."),
         new(TipoReporte.ComprobantesFiscales, Fiscal, "Comprobantes fiscales", "e-CF por tipo y estado ante la DGII."),
         new(TipoReporte.Sincronizacion, Sistema, "Sincronización de cajas", "Última sincronización, pendientes y rechazos de cada caja.", UsaPeriodo: false),
@@ -105,14 +105,14 @@ public sealed class ReportesService(
         }
 
         var avisos = solicitud.Tipo == TipoReporte.Sincronizacion ? [] : await AvisosAsync(definicion.UsaPeriodo ? hasta : reloj.GetUtcNow(), cancellationToken);
-        return new DocumentoReporte(definicion.Nombre, empresa?.Nombre ?? "ConPOS", periodo, reloj.GetUtcNow(), avisos, secciones);
+        return new DocumentoReporte(definicion.Nombre, empresa?.Nombre ?? "ConPOS", periodo, reloj.GetUtcNow(), avisos, secciones, definicion.Grafico);
     }
 
     private async Task<IReadOnlyList<SeccionReporte>> SeccionesAsync(SolicitudReporteDto solicitud, Periodo p, CancellationToken cancellationToken) =>
         solicitud.Tipo switch
         {
             TipoReporte.VentasPorPeriodo => await VentasPorPeriodoAsync(p, solicitud.Agrupacion, cancellationToken),
-            TipoReporte.VentasPorProducto => await VentasPorProductoAsync(p, cancellationToken),
+            TipoReporte.VentasPorProducto => await VentasPorProductoAsync(p, solicitud.CodigoProducto, cancellationToken),
             TipoReporte.MargenPorCategoria => await MargenPorCategoriaAsync(p, cancellationToken),
             TipoReporte.VentasPorCajero => await VentasPorAsync(p, "Cajero", v => v.Usuario, d => d.Usuario, cancellationToken),
             TipoReporte.VentasPorCaja => await VentasPorAsync(p, "Caja", v => $"Caja {v.NumeroCaja}", d => $"Caja {d.NumeroCaja}", cancellationToken),
@@ -244,10 +244,15 @@ public sealed class ReportesService(
         return acumulado.Values.OrderByDescending(a => a.Venta).ToList();
     }
 
-    private async Task<IReadOnlyList<SeccionReporte>> VentasPorProductoAsync(Periodo p, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<SeccionReporte>> VentasPorProductoAsync(Periodo p, string? codigo, CancellationToken cancellationToken)
     {
         var datos = await NetoPorAsync(p, l => (l.ProductoId.ToString(), [l.Codigo, l.Descripcion, l.Categoria]),
             l => (l.ProductoId.ToString(), [l.Codigo, l.Descripcion, l.Categoria]), cancellationToken);
+        if (codigo?.Trim() is { Length: > 0 } filtro)
+        {
+            datos = datos.Where(a => a.Descripcion[0].Contains(filtro, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
         return
         [
             new SeccionReporte("Por producto",

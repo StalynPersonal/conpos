@@ -59,6 +59,20 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Reportes: "Ventas por producto" sin gráfico y con filtro por código (05/12/2026)
+- El gráfico genérico de la primera sección se dibujaba en todos los reportes que encajaban; en los **listados largos**
+  (productos, inventario, suplidores, clientes, cierres) salía apretado e ilegible. Ahora el gráfico se declara por
+  reporte (`DefinicionReporteDto.Grafico`, llevado a `DocumentoReporte.Grafico`; `VisorReporte` lo respeta). **Se apagó**
+  en: Ventas por producto, Compras por suplidor, Inventario valorizado, Stock mínimo y reposición, Cierres de caja,
+  Cuentas por cobrar y Cuentas por pagar. **Se mantiene** en los resúmenes de pocas categorías (período, categoría,
+  cajero, caja, lista, forma de pago, movimientos por tipo, comprobantes, promociones).
+- **Filtro por código en "Ventas por producto":** `DefinicionReporteDto.UsaFiltroCodigo` + `SolicitudReporteDto.CodigoProducto`.
+  El servicio filtra por código (contiene, sin distinguir mayúsculas; vacío = todos) y el Total se recalcula. El panel
+  muestra el campo "Código (opcional)" solo en ese reporte y lo pasa también al endpoint de exportación (`&codigo=`).
+- Sin migraciones. **Verificación:** servidor compila limpio (0/0); 8 pruebas de reportes/kits en verde; verificado en
+  navegador (producto sin gráfico, filtro "CEM" deja solo CEM-425; período/categoría/detalle conservan gráfico;
+  inventario valorizado sin gráfico). Manual 16.15.
+
 ## Caja: el cobro muestra "Cobrando…" y bloquea el modal (05/12/2026)
 - Al confirmar el cobro, el botón pasaba a estar deshabilitado pero sin señal visible, y el resto del modal seguía
   activo; el cajero podía quedarse dudando si pulsó. Ahora el botón dice **"Cobrando…" con un spinner** y **todo el
