@@ -11,7 +11,7 @@ public enum TipoPromocion
     /// <summary>Porcentaje de descuento a productos, una categoría o una marca.</summary>
     Porcentaje = 2,
 
-    /// <summary>Lleve N, pague M (ej. 3x2) en un producto o en un grupo: se rebaja la unidad más barata.</summary>
+    /// <summary>Lleve N, pague M (ej. 2x1, 3x2) en un producto o en un grupo: se rebaja la unidad más barata.</summary>
     LleveNPagueM = 3,
 
     /// <summary>La N.ª unidad de un mismo producto con un porcentaje de descuento (ej. la segunda al 50 %).</summary>
@@ -168,7 +168,7 @@ public sealed class Promocion : EntidadSincronizable
             case TipoPromocion.LleveNPagueM:
                 if (d.LleveN is not >= 2 || d.PagueM is not >= 1 || d.PagueM >= d.LleveN)
                 {
-                    throw new DominioException("En \"lleve N, pague M\", N debe ser 2 o más y M al menos 1 y menor que N (ej. 3x2).");
+                    throw new DominioException("En \"lleve N, pague M\", N debe ser 2 o más y M al menos 1 y menor que N (ej. 2x1, 3x2).");
                 }
 
                 (lleveN, pagueM) = (d.LleveN, d.PagueM);

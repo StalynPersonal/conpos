@@ -89,6 +89,21 @@ public sealed class PromocionesTests
     }
 
     [Fact]
+    public void Lleve_dos_pague_uno_regala_una_de_cada_dos()
+    {
+        var dosXuno = Crear(TipoPromocion.LleveNPagueM, [Producto(Bombillo)], n: 2, m: 1, nombre: "2x1 Bombillos");
+
+        var cuatro = Linea(Bombillo, Electricidad, 4, 95m);
+        Assert.Equal(190m, Descuento(MotorPromociones.AplicarALineas([cuatro], [dosXuno], Contexto()), cuatro)); // 2 grupos de 2: 2 gratis
+
+        var tres = Linea(Bombillo, Electricidad, 3, 95m);
+        Assert.Equal(95m, Descuento(MotorPromociones.AplicarALineas([tres], [dosXuno], Contexto()), tres)); // 1 grupo de 2: 1 gratis
+
+        var uno = Linea(Bombillo, Electricidad, 1, 95m);
+        Assert.Empty(MotorPromociones.AplicarALineas([uno], [dosXuno], Contexto())); // con 1 no se forma el grupo
+    }
+
+    [Fact]
     public void Segunda_unidad_al_cincuenta_por_ciento()
     {
         var segunda = Crear(TipoPromocion.SegundaUnidad, [Producto(Martillo)], porcentaje: 50, n: 2);

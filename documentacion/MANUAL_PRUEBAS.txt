@@ -1203,8 +1203,9 @@ su lista y la oferta).
 14.1 Panel > Promociones > botón "Nueva promoción" (abre una ventana grande
      con el formulario, las reglas y el Simulador). Cree estas tres:
 
-     a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (3x2)" - Lleve 3,
-        Pague 2 - Desde hoy - "Agregar producto": BOM-01.
+     a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (ej. 2x1, 3x2)" -
+        Lleve 3, Pague 2 - Desde hoy - "Agregar producto": BOM-01.
+        (N y M son libres: también valen 2x1, 4x3, etc., con M menor que N.)
         Antes de crearla, en el Simulador de la misma ventana: ponga
         primero Cantidad 3 y luego elija el producto BOM-01 (queda "Bombillo
         LED 9W × 3": la cantidad se toma al elegir el producto) > Simular.

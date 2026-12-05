@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 03/12/2026 (Compras PDF: código de barras en la misma fila que el título, sin hueco en blanco) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: el ejemplo del tipo "Lleve N, pague M" ahora dice "ej. 2x1, 3x2") · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,13 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: ejemplo "2x1, 3x2" en "Lleve N, pague M" (05/12/2026)
+- Solo texto: el tipo de promoción **"Lleve N, pague M"** mostraba el ejemplo "(3x2)", que hacía dudar si admitía
+  otros. Ahora dice **"(ej. 2x1, 3x2)"** en el desplegable de `Promociones.razor`, en el mensaje de validación del
+  dominio y en el comentario del enum. **N y M siempre fueron libres** (N ≥ 2, M ≥ 1 y M < N); no cambió la lógica.
+- Prueba nueva de dominio `Lleve_dos_pague_uno_regala_una_de_cada_dos` (2x1). **Verificación:** build limpio (0/0);
+  Dominio **14** pruebas de promociones verdes. Sin migraciones.
 
 ## Compras: imprimir la orden y la recepción en PDF (03/12/2026)
 - Al lado del ojo de **Órdenes de compra** y de **Recepciones** hay un icono de PDF que abre un menú
