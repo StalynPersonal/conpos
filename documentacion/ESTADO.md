@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: el simulador permite quitar un producto agregado) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: se quitó el área de Simulador del formulario) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -69,12 +69,14 @@ en fases posteriores se quitó.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
 
-## Promociones: quitar un producto del simulador (05/12/2026)
-- En el Simulador del formulario de promoción, los productos agregados salían como una línea de texto sin forma de
-  quitarlos. Ahora cada uno es una **pastilla (chip) con una "x"** que lo saca del simulador; al quitar uno se limpia el
-  resultado anterior (hay que volver a "Simular").
-- `Promociones.razor`: la línea de texto se cambió por `MudChip` con `OnClose`; método nuevo `QuitarSimulado`. Solo UI.
-  **Verificación:** build limpio (0/0); verificado en navegador (dos productos como chips, la "x" quita el correcto).
+## Promociones: se quitó el área de Simulador (05/12/2026)
+- Se eliminó la sección **"Simulador"** del formulario de crear/editar promoción (encabezado, campos Producto/Cantidad/
+  Lista del cliente, botón "Simular", las pastillas de productos y la tabla de resultado). El modal queda más corto y
+  termina en "A qué aplica".
+- `Promociones.razor`: se borraron el markup, los campos (`_simuladas`, `_simulacion`, `_productoSimulado`,
+  `_cantidadSimulada`, `_listaSimulada`) y los métodos `AgregarSimulado`, `QuitarSimulado` y `SimularAsync`. El método
+  `SimularAsync` del **servicio** se dejó intacto (dejó de usarse desde la UI; sus pruebas siguen verdes). Solo UI.
+  **Verificación:** build limpio (0/0, sin advertencias); verificado en navegador (el modal ya no muestra "Simulador").
 
 ## Promociones: listas y sucursales muestran el nombre (05/12/2026)
 - Los `MudSelect` múltiples **"Listas de precios"** y **"Sucursales"** del formulario de promoción mostraban el **GUID**

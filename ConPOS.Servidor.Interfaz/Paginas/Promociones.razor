@@ -183,51 +183,6 @@
             {
                 <MudText Typo="Typo.caption" Class="mt-2 d-block">El estado se cambia con el interruptor de la lista. Los cambios llegan a las cajas en la próxima sincronización.</MudText>
             }
-
-            <MudDivider Class="my-4" />
-            <MudText Typo="Typo.h6">Simulador</MudText>
-            <MudText Typo="Typo.body2" Class="mb-2">Arme una venta de prueba y vea cuánto cobraría la caja con esta promoción (el mismo cálculo que hace la caja).</MudText>
-            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                <SelectorProducto Valor="_productoSimulado" ValorChanged="AgregarSimulado" Etiqueta="Producto" LimpiarAlSeleccionar="true" />
-                <MudNumericField T="decimal" @bind-Value="_cantidadSimulada" Label="Cantidad (unidad base)" Variant="Variant.Outlined" Min="0" Style="max-width:170px" />
-                <MudSelect T="Guid?" @bind-Value="_listaSimulada" Label="Lista del cliente" Variant="Variant.Outlined" Clearable="true" Style="max-width:200px">
-                    @foreach (var l in _listas.Where(l => !l.EsPredeterminada))
-                    {
-                        <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SimularAsync" Disabled="_simuladas.Count == 0">Simular</MudButton>
-            </MudStack>
-            @if (_simuladas.Count > 0)
-            {
-                <div class="mt-1">
-                    @foreach (var s in _simuladas)
-                    {
-                        var item = s;
-                        <MudChip T="string" Size="Size.Small" Class="ma-1" OnClose="@(() => QuitarSimulado(item))">@item.Nombre × @item.Cantidad.ToString("0.##")</MudChip>
-                    }
-                </div>
-            }
-            @if (_simulacion is { } r)
-            {
-                <MudSimpleTable Dense="true" Class="mt-2">
-                    <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Importe</th><th>Promoción</th><th style="text-align:right">Descuento</th><th style="text-align:right">Total</th></tr></thead>
-                    <tbody>
-                        @foreach (var l in r.Lineas)
-                        {
-                            <tr>
-                                <td>@l.Codigo · @l.Producto</td><td style="text-align:right">@l.Cantidad.ToString("0.##")</td><td style="text-align:right">@l.Importe.ToString("N2")</td>
-                                <td>@(l.Promocion ?? "—")</td><td style="text-align:right">@l.Descuento.ToString("N2")</td><td style="text-align:right">@l.Total.ToString("N2")</td>
-                            </tr>
-                        }
-                        <tr style="font-weight:600">
-                            <td colspan="2">Total@(r.PromocionFactura is { } pf ? $" (incluye {pf}: −{r.DescuentoFactura:N2})" : "")</td>
-                            <td style="text-align:right">@r.Importe.ToString("N2")</td><td></td>
-                            <td style="text-align:right">@r.Descuento.ToString("N2")</td><td style="text-align:right">@r.Total.ToString("N2")</td>
-                        </tr>
-                    </tbody>
-                </MudSimpleTable>
-            }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
@@ -276,11 +231,8 @@
     private IReadOnlyList<ListaPrecioDto> _listas = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
     private Formulario _f = new();
-    private Guid? _editandoId, _categoria, _marca, _listaSimulada;
-    private ProductoResumenDto? _producto, _productoSimulado;
-    private decimal _cantidadSimulada = 1;
-    private readonly List<(Guid Id, string Nombre, decimal Cantidad)> _simuladas = [];
-    private ResultadoSimulacionDto? _simulacion;
+    private Guid? _editandoId, _categoria, _marca;
+    private ProductoResumenDto? _producto;
     private string? _busqueda, _error;
     private bool _dialogoVisible;
 
@@ -316,8 +268,7 @@
     private void LimpiarDialogo()
     {
         _error = null;
-        _simulacion = null;
-        _producto = _productoSimulado = null;
+        _producto = null;
         _dialogoVisible = true;
     }
 
@@ -446,35 +397,5 @@
         }
 
         await CargarAsync();
-    }
-
-    private void AgregarSimulado(ProductoResumenDto? p)
-    {
-        if (p is not null && _cantidadSimulada > 0)
-        {
-            _simuladas.Add((p.Id, p.Nombre, _cantidadSimulada));
-        }
-
-        _productoSimulado = null;
-    }
-
-    private void QuitarSimulado((Guid Id, string Nombre, decimal Cantidad) item)
-    {
-        _simuladas.Remove(item);
-        _simulacion = null;
-    }
-
-    private async Task SimularAsync()
-    {
-        _error = null;
-        try
-        {
-            _simulacion = await Servicio.SimularAsync(Datos(), _simuladas.Select(s => new LineaSimulacionDto(s.Id, s.Cantidad)).ToList(), _listaSimulada,
-                CancellationToken.None);
-        }
-        catch (DominioException ex)
-        {
-            _error = ex.Message;
-        }
     }
 }
