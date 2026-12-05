@@ -1061,7 +1061,9 @@ Cómo se agrega un producto a la venta:
      derecha). Se abre un modal:
        Suplidor Distribuidora Central SRL
        Almacén (viene el principal; se puede cambiar)
-       Agregue CEM-425, cantidad 50, costo esperado 520.00
+       En "Agregar producto" elija CEM-425: pasa a la tabla de líneas y el
+       campo se vacía (listo para agregar otro). Ponga cantidad 50 y costo
+       esperado 520.00.
        Crear orden
      Debería ver: la orden OC-000001 pendiente por 26,000.00.
 
@@ -1210,7 +1212,8 @@ su lista y la oferta).
         "Aplica a" y el campo se vacía, listo para agregar otro.
         Antes de crearla, en el Simulador de la misma ventana: ponga
         primero Cantidad 3 y luego elija el producto BOM-01 (queda "Bombillo
-        LED 9W × 3": la cantidad se toma al elegir el producto) > Simular.
+        LED 9W × 3": la cantidad se toma al elegir el producto; el campo de
+        producto se vacía, listo para agregar otro) > Simular.
         Debería ver: importe 285.00, descuento 95.00, total 190.00.
         Pulse "Crear".
         Debería ver: el aviso "3x2 Bombillos creada..." y otro amarillo:
@@ -1242,6 +1245,8 @@ su lista y la oferta).
        Unidad UND - Precio Detalle 600.00.
      En el recuadro "Kit (combo)", active "Es un kit" y agregue:
        TUB-12 cantidad 2, y CIN-MT cantidad 1 > Guardar.
+       (En "Agregar componente", al elegir cada producto este pasa a la tabla
+       y el campo se vacía, listo para el siguiente.)
      Debería ver: en la ficha, la existencia de cada componente y "alcanza
      para 23 kits" (hay 23 cintas; los tubos alcanzarían para 30).
      - Inventario > Ajuste: intente una entrada de KIT-PLOM.
