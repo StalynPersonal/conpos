@@ -180,7 +180,8 @@
 
         _confirmando = true;
         _error = null;
-        StateHasChanged();   // muestra "Cobrando…" y bloquea el modal antes de la llamada de cobro
+        StateHasChanged();                  // muestra "Cobrando…" y bloquea el modal antes de la llamada de cobro
+        await BloquearCierreAsync(true);    // mientras cobra, Esc tampoco cierra el diálogo
         var pagos = _pagos.Where(p => p.Monto > 0).Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Referencia)).ToList();
 
         // Crédito fuera de lo permitido: primero se pide el PIN del supervisor.
@@ -189,6 +190,7 @@
         if (_motivoCredito is not null && string.IsNullOrWhiteSpace(_pin))
         {
             _confirmando = false;
+            await BloquearCierreAsync(false);
             return;
         }
 
@@ -205,8 +207,16 @@
         }
         else
         {
+            await BloquearCierreAsync(false);
             _error = resultado.Error;
         }
+    }
+
+    // Alterna si Esc puede cerrar el diálogo, conservando las demás opciones con las que se abrió.
+    private async Task BloquearCierreAsync(bool bloquear)
+    {
+        var opciones = (MudDialog.Options ?? new DialogOptions()) with { CloseOnEscapeKey = !bloquear };
+        await MudDialog.SetOptionsAsync(opciones);
     }
 
     private sealed class PagoEditable(MetodoPago metodo)

@@ -65,7 +65,9 @@ en fases posteriores se quitó.
   modal se bloquea** (campos de pago, botones de método, Exacto, PIN, conduce, impresión y Cancelar) mientras procesa.
 - `DialogoCobro.razor`: el botón muestra `MudProgressCircular` + texto según `_confirmando`; se agregó `Disabled="_confirmando"`
   a los controles y un `StateHasChanged()` tras marcar `_confirmando` para que el spinner aparezca antes de la llamada de
-  cobro. Solo UI de la caja, sin servicios ni migraciones. Manual 10.3.
+  cobro. Además, mientras cobra **Esc no cierra** el diálogo: `BloquearCierreAsync` alterna `CloseOnEscapeKey` vía
+  `MudDialog.SetOptionsAsync` (conservando las demás opciones) y lo restaura al terminar si hubo error. Solo UI de la
+  caja, sin servicios ni migraciones. Manual 10.3.
 - **Verificación:** `ConPOS.Caja.Interfaz` compila limpio (0/0). (No verificado en la caja en vivo; es solo estado de UI.)
 
 ## Kits: un kit ya no puede contener otro kit (05/12/2026)
