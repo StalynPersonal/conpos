@@ -1206,6 +1206,8 @@ su lista y la oferta).
      a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (ej. 2x1, 3x2)" -
         Lleve 3, Pague 2 - Desde hoy - "Agregar producto": BOM-01.
         (N y M son libres: también valen 2x1, 4x3, etc., con M menor que N.)
+        Al elegir el producto en "Agregar producto", este pasa a la tabla
+        "Aplica a" y el campo se vacía, listo para agregar otro.
         Antes de crearla, en el Simulador de la misma ventana: ponga
         primero Cantidad 3 y luego elija el producto BOM-01 (queda "Bombillo
         LED 9W × 3": la cantidad se toma al elegir el producto) > Simular.

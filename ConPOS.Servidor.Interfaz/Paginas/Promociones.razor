@@ -133,7 +133,7 @@
 
             <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1">@(_f.Tipo == TipoPromocion.MontoFactura ? "Productos excluidos (opcional)" : "A qué aplica")</MudText>
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                <SelectorProducto Valor="_producto" ValorChanged="AgregarProducto" Etiqueta="Agregar producto" />
+                <SelectorProducto Valor="_producto" ValorChanged="AgregarProducto" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" />
                 @if (_f.Tipo is not (TipoPromocion.PrecioEspecial or TipoPromocion.Paquete))
                 {
                     <MudSelect T="Guid?" Value="_categoria" ValueChanged="AgregarCategoria" Label="Agregar categoría" Variant="Variant.Outlined" Clearable="true" Style="max-width:220px">

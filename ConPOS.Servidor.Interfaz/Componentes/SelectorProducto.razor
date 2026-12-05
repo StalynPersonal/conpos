@@ -1,7 +1,8 @@
 @* Busca productos mientras se escribe (nombre, código o código de barras). *@
 @inject IProductoService ServicioProductos
 
-<MudAutocomplete T="ProductoResumenDto"
+<MudAutocomplete @ref="_auto"
+                 T="ProductoResumenDto"
                  Label="@Etiqueta"
                  Value="Valor"
                  ValueChanged="AlCambiarAsync"
@@ -24,6 +25,12 @@
     [Parameter]
     public string Etiqueta { get; set; } = "Producto";
 
+    /// <summary>Si es true, el campo se vacía después de elegir (útil cuando se usa para ir agregando productos a una lista).</summary>
+    [Parameter]
+    public bool LimpiarAlSeleccionar { get; set; }
+
+    private MudAutocomplete<ProductoResumenDto>? _auto;
+
     private async Task<IEnumerable<ProductoResumenDto>> BuscarAsync(string? texto, CancellationToken cancellationToken) =>
         (await ServicioProductos.BuscarAsync(new FiltroProductosDto(texto, SoloActivos: true, TamanoPagina: 15), cancellationToken)).Elementos;
 
@@ -31,5 +38,10 @@
     {
         Valor = producto;
         await ValorChanged.InvokeAsync(producto);
+
+        if (LimpiarAlSeleccionar && producto is not null && _auto is not null)
+        {
+            await _auto.ClearAsync();
+        }
     }
 }

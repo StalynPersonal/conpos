@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: el ejemplo del tipo "Lleve N, pague M" ahora dice "ej. 2x1, 3x2") · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: "Agregar producto" se vacía tras elegir, listo para el siguiente) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,14 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: "Agregar producto" se vacía tras elegir (05/12/2026)
+- Al agregar un producto a la promoción, el autocompletar **"Agregar producto"** se quedaba con el producto escrito;
+  ahora **se vacía** al elegir, listo para agregar el siguiente (los `MudSelect` de categoría y marca ya lo hacían).
+- `SelectorProducto` (componente) ganó un parámetro opcional **`LimpiarAlSeleccionar`** (por defecto false, no afecta los
+  usos con `@bind-Valor`): cuando es true, llama a `MudAutocomplete.ClearAsync()` tras elegir. Se activa en el selector
+  "Agregar producto" de `Promociones.razor`. **Verificación:** build limpio (0/0); verificado en navegador (el campo
+  queda vacío y el producto pasa a la tabla "Aplica a"; probado agregando dos productos seguidos).
 
 ## Promociones: ejemplo "2x1, 3x2" en "Lleve N, pague M" (05/12/2026)
 - Solo texto: el tipo de promoción **"Lleve N, pague M"** mostraba el ejemplo "(3x2)", que hacía dudar si admitía
