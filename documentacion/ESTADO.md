@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: "A qué aplica" en rejilla producto 6 / categoría 3 / marca 3) · versión **1.0.0**
+Última actualización: 05/12/2026 (Promociones: duplicar ahora pide confirmación) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -68,6 +68,13 @@ en fases posteriores se quitó.
   se veían apretadas; ahora van **apiladas a ancho completo**.
 - Solo UI (`Finanzas.razor`), sin servicios ni migraciones. Manual 12.5 (c). **Verificación:** build limpio (0/0),
   verificado en navegador (cuentas por cobrar apiladas, tabla de gastos ancha y modal de categorías).
+
+## Promociones: duplicar pide confirmación (05/12/2026)
+- El icono **Duplicar** creaba la copia sin preguntar. Ahora muestra una confirmación ("Duplicar promoción — Se creará
+  una copia inactiva de «...». ¿Continuar?", botones **No** / **Sí, duplicar**) antes de crearla.
+- `Promociones.razor`: inyecta `IDialogService`; `DuplicarAsync` recibe la `PromocionDto` (para el nombre) y usa
+  `ShowMessageBoxAsync`. Solo UI. **Verificación:** build limpio (0/0); verificado en navegador ("No" no crea copia,
+  "Sí, duplicar" sí). Manual 14.1.
 
 ## Promociones: "A qué aplica" alineado en rejilla (05/12/2026)
 - Los selectores **Agregar producto / Agregar categoría / Agregar marca** estaban en un `MudStack` y se veían

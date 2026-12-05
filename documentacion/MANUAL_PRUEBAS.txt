@@ -1234,8 +1234,10 @@ su lista y la oferta).
         Desde 5,000.00 - % de descuento 5 > Crear.
 
      Pruebe también el ícono de copiar ("Duplicar") en una de ellas.
-     Debería ver: "Copia creada (inactiva)..." y la copia con "(copia)" en
-     el nombre y el interruptor rojo "Inactiva". Déjela inactiva.
+     Debería ver: primero una confirmación "Duplicar promoción - Se creará
+     una copia inactiva de «...». ¿Continuar?" (con "No" no pasa nada). Con
+     "Sí, duplicar": el aviso "Copia creada (inactiva)..." y la copia con
+     "(copia)" en el nombre y el interruptor rojo "Inactiva". Déjela inactiva.
      Busque "bombillo" en el buscador: quedan la original y, si la duplicó,
      su copia.
 

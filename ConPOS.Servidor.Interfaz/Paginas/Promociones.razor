@@ -6,6 +6,7 @@
 @inject ICatalogoService Catalogo
 @inject ITerminalService Terminales
 @inject ISnackbar Avisos
+@inject IDialogService Dialogos
 
 <PageTitle>Promociones · ConPOS</PageTitle>
 
@@ -43,7 +44,7 @@
         </MudTd>
         <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
-            <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplicar" aria-label="Duplicar" OnClick="() => DuplicarAsync(context.Id)" />
+            <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplicar" aria-label="Duplicar" OnClick="() => DuplicarAsync(context)" />
             <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
         </MudTd>
     </RowTemplate>
@@ -390,11 +391,19 @@
         await CargarAsync();
     }
 
-    private async Task DuplicarAsync(Guid id)
+    private async Task DuplicarAsync(PromocionDto promo)
     {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Duplicar promoción",
+            $"Se creará una copia inactiva de «{promo.Nombre}». Podrá editarla y activarla cuando quiera. ¿Continuar?",
+            yesText: "Sí, duplicar", cancelText: "No");
+        if (confirma != true)
+        {
+            return;
+        }
+
         try
         {
-            await Servicio.DuplicarAsync(id, CancellationToken.None);
+            await Servicio.DuplicarAsync(promo.Id, CancellationToken.None);
             Avisos.Add("Copia creada (inactiva): edítela y actívela cuando esté lista.", Severity.Info);
         }
         catch (DominioException ex)
