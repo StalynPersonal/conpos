@@ -1205,6 +1205,11 @@ su lista y la oferta).
 14.1 Panel > Promociones > botón "Nueva promoción" (abre una ventana grande
      con el formulario, las reglas y el Simulador). Cree estas tres:
 
+     Nota: abra los desplegables "Listas de precios (vacío: solo Detalle)" y
+     "Sucursales (vacío: todas)" y confirme que muestran el NOMBRE (por
+     ejemplo "Detalle" y "Principal"), no un código largo. Déjelos vacíos
+     para que la promoción aplique a todas las listas y sucursales.
+
      a) Nombre "3x2 Bombillos" - Tipo "Lleve N, pague M (ej. 2x1, 3x2)" -
         Lleve 3, Pague 2 - Desde hoy - "Agregar producto": BOM-01.
         (N y M son libres: también valen 2x1, 4x3, etc., con M menor que N.)
