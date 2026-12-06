@@ -1256,8 +1256,7 @@ su lista y la oferta).
        (En "Agregar componente", al elegir cada producto este pasa a la tabla
        y el campo se vacía, listo para el siguiente.)
        Debería ver: en cuanto agrega un componente, la columna "Existencia"
-       muestra su existencia al instante (sin tener que guardar todavía); si
-       el componente es a su vez un kit, cuántos de él alcanzan.
+       muestra su existencia al instante (sin tener que guardar todavía).
      Debería ver: en la ficha, la existencia de cada componente y "alcanza
      para 23 kits" (hay 23 cintas; los tubos alcanzarían para 30).
      - Inventario > Ajuste: intente una entrada de KIT-PLOM.
@@ -1410,8 +1409,8 @@ Siga con el turno abierto en el paso 14 (cajero1).
          - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
            Depósito;
          - en Movimientos, "Transferencia enviada" y "Transferencia recibida".
-     - La caja vende del almacén principal: después de sincronizar, escriba
-       "corr" y Enter: en la fila de VAR-38 se ve "Exist.: 160".
+     - La caja vende del almacén principal: después de sincronizar, pulse F2 y
+       escriba "corr": en la fila de VAR-38 se ve "Exist.: 160".
 
 15.6 Facturación electrónica y secuencias (solo revisar)
      - Facturación electrónica > Configuración fiscal.
@@ -1431,7 +1430,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
      sincronice. El turno queda pendiente de cuadre; para conciliarlo vaya al
      panel > Cuadres de caja (como en 11.7): al contar 7,150.00 la diferencia
      da 0.00.
-
+   
 15.8 Usuario desactivado
      - Panel > Usuarios y permisos > pulse el interruptor de cajero1.
        Debería ver: el interruptor pasa a rojo, "Inactivo", y el aviso de
