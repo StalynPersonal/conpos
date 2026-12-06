@@ -4,63 +4,20 @@
 @using ConPOS.Comun.Dominio.Inventario
 @inject ITransferenciaService ServicioTransferencias
 @inject IInventarioService ServicioInventario
+@inject ISnackbar Avisos
 
 <PageTitle>Transferencias · ConPOS</PageTitle>
 
 <MudLink Href="/admin/inventario" Typo="Typo.body2">← Inventario</MudLink>
-<MudText Typo="Typo.h4" Class="mb-4">Transferencias entre almacenes</MudText>
+<MudText Typo="Typo.h4" Class="mb-2">Transferencias entre almacenes</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">La mercancía sale del almacén de origen y queda en tránsito hasta que el destino confirma lo que recibió.</MudText>
 
-@if (_error is not null)
-{
-    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
-}
-@if (_ok is not null)
-{
-    <MudAlert Severity="Severity.Success" Class="mb-4">@_ok</MudAlert>
-}
-
-<MudPaper Outlined="true" Class="pa-4 mb-4">
-    <MudText Typo="Typo.h6" Class="mb-3">Nueva transferencia</MudText>
-    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="mb-3">
-        <MudSelect T="Guid" @bind-Value="_origenId" Label="Desde" Variant="Variant.Outlined" Style="min-width: 200px;">
-            @foreach (var a in _almacenes)
-            {
-                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
-            }
-        </MudSelect>
-        <MudSelect T="Guid" @bind-Value="_destinoId" Label="Hacia" Variant="Variant.Outlined" Style="min-width: 200px;">
-            @foreach (var a in _almacenes)
-            {
-                <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
-            }
-        </MudSelect>
-    </MudStack>
-    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-        <SelectorProducto @bind-Valor="_producto" />
-        <MudNumericField @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" Style="max-width: 160px;" />
-        <MudButton Variant="Variant.Outlined" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0">Agregar</MudButton>
-    </MudStack>
-    @if (_lineas.Count > 0)
-    {
-        <MudSimpleTable Dense="true" Class="mt-3">
-            <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th></th></tr></thead>
-            <tbody>
-                @foreach (var l in _lineas)
-                {
-                    <tr>
-                        <td>@l.Producto.Codigo · @l.Producto.Nombre</td>
-                        <td style="text-align:right">@l.Cantidad.ToString("#,0.####")</td>
-                        <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" /></td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-        <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" OnClick="EnviarAsync">Enviar transferencia</MudButton>
-    }
-</MudPaper>
-
-<MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número, almacén o código de producto"
-              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 400px;" />
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número, almacén o código de producto"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 400px;" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AbrirNueva">Nueva transferencia</MudButton>
+</MudStack>
 
 <MudTable T="TransferenciaDto" Items="_transferencias" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
     <HeaderContent><MudTh>N.º</MudTh><MudTh>Desde → hacia</MudTh><MudTh>Productos</MudTh><MudTh>Estado</MudTh><MudTh>Enviada</MudTh><MudTh></MudTh></HeaderContent>
@@ -81,26 +38,11 @@
         </MudTd>
         <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTransferencia.EnTransito ? Color.Info : context.Estado == EstadoTransferencia.Recibida ? Color.Success : Color.Default)">@Nombre(context.Estado)</MudChip></MudTd>
         <MudTd Style="white-space: nowrap;">@context.EnviadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
-        <MudTd>
+        <MudTd Style="text-align: right; white-space: nowrap;">
             @if (context.Estado == EstadoTransferencia.EnTransito)
             {
-                var t = context;
-                @if (_recibiendo == t.Id)
-                {
-                    <MudStack Spacing="1">
-                        @foreach (var l in t.Lineas)
-                        {
-                            <MudNumericField T="decimal" Label="@($"{l.Codigo} recibido")" Value="_recibido.GetValueOrDefault(l.ProductoId, l.CantidadEnviada)"
-                                             ValueChanged="v => _recibido[l.ProductoId] = v" Variant="Variant.Text" Min="0" Max="l.CantidadEnviada" />
-                        }
-                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => RecibirAsync(t.Id)">Confirmar recepción</MudButton>
-                    </MudStack>
-                }
-                else
-                {
-                    <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => { _recibiendo = t.Id; _recibido = []; }">Recibir</MudButton>
-                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(t.Id)">Anular</MudButton>
-                }
+                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => AbrirRecibir(context)">Recibir</MudButton>
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelarAsync(context.Id)">Anular</MudButton>
             }
         </MudTd>
     </RowTemplate>
@@ -108,10 +50,91 @@
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
 </MudTable>
 
+<MudDialog @bind-Visible="_dialogoNuevaVisible" Options="_opcionesNueva">
+    <TitleContent><MudText Typo="Typo.h6">Nueva transferencia</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorNueva is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_errorNueva</MudAlert>
+        }
+        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="mb-3">
+            <MudSelect T="Guid" @bind-Value="_origenId" Label="Desde" Variant="Variant.Outlined" Style="min-width: 200px;">
+                @foreach (var a in _almacenes)
+                {
+                    <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="Guid" @bind-Value="_destinoId" Label="Hacia" Variant="Variant.Outlined" Style="min-width: 200px;">
+                @foreach (var a in _almacenes)
+                {
+                    <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+        </MudStack>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+            <SelectorProducto @bind-Valor="_producto" />
+            <MudNumericField @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" Style="max-width: 160px;" />
+            <MudButton Variant="Variant.Outlined" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0">Agregar</MudButton>
+        </MudStack>
+        @if (_lineas.Count > 0)
+        {
+            <MudSimpleTable Dense="true" Class="mt-3">
+                <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var l in _lineas)
+                    {
+                        <tr>
+                            <td>@l.Producto.Codigo · @l.Producto.Nombre</td>
+                            <td style="text-align:right">@l.Cantidad.ToString("#,0.####")</td>
+                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="mt-3">Agregue al menos un producto para enviar la transferencia.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoNuevaVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnviarAsync" Disabled="_lineas.Count == 0">Enviar transferencia</MudButton>
+    </DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_dialogoRecibirVisible" Options="_opcionesRecibir">
+    <TitleContent><MudText Typo="Typo.h6">Recibir transferencia @(_transferenciaRecibir is { } tr ? $"#{tr.Numero}" : "")</MudText></TitleContent>
+    <DialogContent>
+        @if (_errorRecibir is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_errorRecibir</MudAlert>
+        }
+        @if (_transferenciaRecibir is { } t)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">De <b>@t.Origen</b> hacia <b>@t.Destino</b>. Confirme lo que llegó; una diferencia con lo enviado queda registrada.</MudText>
+            <MudStack Spacing="1">
+                @foreach (var l in t.Lineas)
+                {
+                    <MudNumericField T="decimal" Label="@($"{l.Codigo} recibido (enviado {l.CantidadEnviada.ToString("#,0.####")})")"
+                                     Value="_recibido.GetValueOrDefault(l.ProductoId, l.CantidadEnviada)"
+                                     ValueChanged="v => _recibido[l.ProductoId] = v" Variant="Variant.Outlined" Min="0" Max="l.CantidadEnviada" />
+                }
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoRecibirVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="RecibirAsync">Confirmar recepción</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private sealed record Linea(ProductoResumenDto Producto, decimal Cantidad);
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private readonly DialogOptions _opcionesNueva = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+    private readonly DialogOptions _opcionesRecibir = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private IReadOnlyList<TransferenciaDto> _transferencias = [];
@@ -119,15 +142,14 @@
     private ProductoResumenDto? _producto;
     private decimal _cantidad;
     private readonly List<Linea> _lineas = [];
-    private Guid? _recibiendo;
+    private TransferenciaDto? _transferenciaRecibir;
     private Dictionary<Guid, decimal> _recibido = [];
-    private string? _error, _ok, _busqueda;
+    private string? _busqueda, _errorNueva, _errorRecibir;
+    private bool _dialogoNuevaVisible, _dialogoRecibirVisible;
 
     protected override async Task OnInitializedAsync()
     {
         _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
-        _origenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
-        _destinoId = _almacenes.FirstOrDefault(a => a.Id != _origenId)?.Id ?? Guid.Empty;
         await CargarAsync();
     }
 
@@ -148,6 +170,17 @@
             .Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
     }
 
+    private void AbrirNueva()
+    {
+        _errorNueva = null;
+        _origenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
+        _destinoId = _almacenes.FirstOrDefault(a => a.Id != _origenId)?.Id ?? Guid.Empty;
+        _producto = null;
+        _cantidad = 0;
+        _lineas.Clear();
+        _dialogoNuevaVisible = true;
+    }
+
     private void AgregarLinea()
     {
         _lineas.RemoveAll(l => l.Producto.Id == _producto!.Id);
@@ -156,37 +189,63 @@
         _cantidad = 0;
     }
 
-    private Task EnviarAsync() => Ejecutar(async () =>
+    private async Task EnviarAsync()
     {
-        await ServicioTransferencias.CrearAsync(new CrearTransferenciaDto(_origenId, _destinoId, _lineas.Select(l => (l.Producto.Id, l.Cantidad)).ToList()), CancellationToken.None);
-        _lineas.Clear();
-        _ok = "Transferencia enviada: la mercancía salió del almacén de origen y está en tránsito.";
-    });
-
-    private Task RecibirAsync(Guid id) => Ejecutar(async () =>
-    {
-        await ServicioTransferencias.RecibirAsync(id, _recibido, CancellationToken.None);
-        _recibiendo = null;
-        _ok = "Transferencia recibida.";
-    });
-
-    private Task CancelarAsync(Guid id) => Ejecutar(async () =>
-    {
-        await ServicioTransferencias.CancelarAsync(id, CancellationToken.None);
-        _ok = "Transferencia anulada: la mercancía volvió al almacén de origen.";
-    });
-
-    private async Task Ejecutar(Func<Task> accion)
-    {
-        _error = _ok = null;
+        _errorNueva = null;
         try
         {
-            await accion();
+            await ServicioTransferencias.CrearAsync(new CrearTransferenciaDto(_origenId, _destinoId, _lineas.Select(l => (l.Producto.Id, l.Cantidad)).ToList()), CancellationToken.None);
+            _lineas.Clear();
+            _dialogoNuevaVisible = false;
+            Avisos.Add("Transferencia enviada: la mercancía salió del almacén de origen y está en tránsito.", Severity.Success);
             await CargarAsync();
         }
         catch (DominioException ex)
         {
-            _error = ex.Message;
+            _errorNueva = ex.Message;
+        }
+    }
+
+    private void AbrirRecibir(TransferenciaDto t)
+    {
+        _errorRecibir = null;
+        _transferenciaRecibir = t;
+        _recibido = [];
+        _dialogoRecibirVisible = true;
+    }
+
+    private async Task RecibirAsync()
+    {
+        if (_transferenciaRecibir is not { } t)
+        {
+            return;
+        }
+
+        _errorRecibir = null;
+        try
+        {
+            await ServicioTransferencias.RecibirAsync(t.Id, _recibido, CancellationToken.None);
+            _dialogoRecibirVisible = false;
+            Avisos.Add("Transferencia recibida.", Severity.Success);
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            _errorRecibir = ex.Message;
+        }
+    }
+
+    private async Task CancelarAsync(Guid id)
+    {
+        try
+        {
+            await ServicioTransferencias.CancelarAsync(id, CancellationToken.None);
+            Avisos.Add("Transferencia anulada: la mercancía volvió al almacén de origen.", Severity.Warning);
+            await CargarAsync();
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
         }
     }
 

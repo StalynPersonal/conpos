@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Panel de Ventas: se quitó la columna "Comprobante") · versión **1.0.0**
+Última actualización: 05/12/2026 (Transferencias: listado con botón "Nueva" y modales) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,18 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Transferencias: listado con botón "Nueva" y acciones en modal (05/12/2026)
+- `Transferencias.razor` tenía el formulario de "Nueva transferencia" fijo arriba, empujando el listado hacia abajo
+  (inconsistente con el resto del panel /admin). Se reorganizó siguiendo la convención crear/editar en modal: el
+  listado es la vista principal (buscador + paginación ya existentes) con un botón "Nueva transferencia" que abre el
+  formulario en una ventana (origen/destino, agregar líneas, enviar). La acción "Recibir" (confirmar cantidades
+  recibidas por producto) también pasó de hacerse en línea en la fila a una ventana. "Anular" sigue como botón en la
+  fila. Los avisos de éxito van por `ISnackbar`; los errores de validación/dominio se muestran dentro de cada modal.
+  Solo UI; sin cambios en el servicio ni en los DTO.
+- **Verificación:** servidor compila limpio (0/0); verificado en navegador (listado con el botón a la derecha y el
+  modal de "Nueva transferencia" con origen/destino precargados y "Enviar" apagado hasta agregar un producto). El
+  modal de "Recibir" es análogo (sin transferencias en tránsito para probarlo en vivo). Manual 15.5.
 
 ## Panel de Ventas: se quitó la columna "Comprobante" (05/12/2026)
 - En la pestaña Ventas de `Ventas.razor` había una columna "Comprobante" que mostraba el tipo (E31, E32...). Es

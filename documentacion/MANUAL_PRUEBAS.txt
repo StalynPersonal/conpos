@@ -1365,8 +1365,8 @@ Siga con el turno abierto en el paso 14 (cajero1).
      - 140*VAR-38 y Enter.
        Debería ver: el total 49,000.00 (140 x 350, lista Mayorista). El 5 % del
        paso 14 no aplica: es solo para la lista Detalle.
-     - F12 > "+ Crédito" por 49,000.00.
        Debería ver: el aviso "La venta supera el límite de crédito de
+     - F12 > "+ Crédito" por 49,000.00.
        Constructora del Este (disponible RD$ 46,000.00)", que pide el PIN del
        supervisor (50,000 de límite menos los 4,000 que debe).
      - Cancele el cobro y quite la línea: esta venta NO se hace.
@@ -1389,11 +1389,17 @@ Siga con el turno abierto en el paso 14 (cajero1).
      - Pestaña Almacenes > botón "Nuevo almacén" (ventana): sucursal
        Principal, nombre "Depósito" > "Crear".
        Debería ver: el aviso "Almacén Depósito creado en Principal." 
-     - Botón Transferencias > recuadro "Nueva transferencia":
+     - Botón Transferencias > la pantalla muestra el listado de transferencias
+       (vacío al principio) con su buscador y el botón "Nueva transferencia".
+     - Botón "Nueva transferencia" (abre una ventana):
          Desde el almacén principal, hacia Depósito.
          VAR-38 cantidad 20 > Agregar > Enviar transferencia.
-       Debería ver: la transferencia enviada, pendiente de recibir.
-     - Pulse "Recibir" > deje 20 > Confirmar recepción.
+       Debería ver: la ventana se cierra con el aviso "Transferencia enviada..."
+       y la transferencia aparece en el listado, en tránsito, pendiente de
+       recibir. (El botón "Enviar transferencia" está apagado hasta agregar un
+       producto.)
+     - En esa fila pulse "Recibir" (abre una ventana) > deje 20 > Confirmar
+       recepción.
        Debería ver:
          - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
            Depósito;
