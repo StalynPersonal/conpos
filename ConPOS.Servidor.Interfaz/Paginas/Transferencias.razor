@@ -76,26 +76,23 @@
             <MudNumericField @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" Style="max-width: 160px;" />
             <MudButton Variant="Variant.Outlined" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0">Agregar</MudButton>
         </MudStack>
-        @if (_lineas.Count > 0)
-        {
-            <MudSimpleTable Dense="true" Class="mt-3">
-                <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var l in _lineas)
-                    {
-                        <tr>
-                            <td>@l.Producto.Codigo · @l.Producto.Nombre</td>
-                            <td style="text-align:right">@l.Cantidad.ToString("#,0.####")</td>
-                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-        }
-        else
-        {
-            <MudText Typo="Typo.caption" Class="mt-3">Agregue al menos un producto para enviar la transferencia.</MudText>
-        }
+        <MudSimpleTable Dense="true" Class="mt-3">
+            <thead><tr><th>Producto</th><th style="text-align:right">Cantidad</th><th></th></tr></thead>
+            <tbody>
+                @if (_lineas.Count == 0)
+                {
+                    <tr><td colspan="3" style="text-align:center; color: var(--mud-palette-text-secondary);">Aún no hay productos. Elija uno, indique la cantidad y pulse Agregar. Puede agregar varios.</td></tr>
+                }
+                @foreach (var l in _lineas)
+                {
+                    <tr>
+                        <td>@l.Producto.Codigo · @l.Producto.Nombre</td>
+                        <td style="text-align:right">@l.Cantidad.ToString("#,0.####")</td>
+                        <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar" OnClick="() => _lineas.Remove(l)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoNuevaVisible = false">Cancelar</MudButton>
