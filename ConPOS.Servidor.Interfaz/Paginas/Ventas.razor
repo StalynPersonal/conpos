@@ -23,7 +23,7 @@
         <MudTable T="VentaRecibidaDto" Items="_ventas" Filter="CoincideVenta"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Venta</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cajero</MudTh><MudTh>Cliente</MudTh><MudTh>Comprobante</MudTh><MudTh>e-NCF</MudTh>
+                <MudTh>Venta</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cajero</MudTh><MudTh>Cliente</MudTh><MudTh>e-NCF</MudTh>
                 <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
@@ -32,7 +32,6 @@
                 <MudTd Style="white-space: nowrap">Caja @context.NumeroCaja</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd>@context.Cliente</MudTd>
-                <MudTd>E@((int)context.TipoComprobante)</MudTd>
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
                 <MudTd>@context.FormasPago</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>

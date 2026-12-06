@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Promociones: duplicar ahora pide confirmación) · versión **1.0.0**
+Última actualización: 05/12/2026 (Panel de Ventas: se quitó la columna "Comprobante") · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,14 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Panel de Ventas: se quitó la columna "Comprobante" (05/12/2026)
+- En la pestaña Ventas de `Ventas.razor` había una columna "Comprobante" que mostraba el tipo (E31, E32...). Es
+  redundante: el prefijo del e-NCF (E31..., E32...) ya indica el tipo y está en su propia columna. Se eliminó la
+  cabecera y la celda. El buscador no dependía de esa columna (filtra por e-NCF), así que buscar "E32" sigue
+  funcionando. Solo UI; sin servicios ni migraciones. Las otras pestañas no tenían esa columna.
+- **Verificación:** servidor compila limpio (0/0); verificado en navegador (la pestaña Ventas ya no muestra
+  "Comprobante" y el e-NCF sigue indicando el tipo por su prefijo). Manual 16.8.
 
 ## Panel de Ventas: el número de documento no se parte en dos líneas (05/12/2026)
 - En `Ventas.razor` el número (FAC-0101-000010) se envolvía en dos líneas (los guiones son puntos de corte) y se veía

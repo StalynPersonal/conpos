@@ -1577,6 +1577,10 @@ con fondo 500.00.
      - En el panel de Ventas (y sus pestañas Devoluciones, Cotizaciones y
        Notas de débito), el número del documento (FAC-0101-000010), la fecha
        y la caja se muestran en una sola línea, sin partirse en dos.
+     - En la pestaña Ventas ya no está la columna "Comprobante" (mostraba
+       E31/E32): el tipo se reconoce por el prefijo del e-NCF (E31..., E32...),
+       que sigue en su columna. Buscar "E32" en el buscador sigue filtrando por
+       esos comprobantes.
 
 16.9 Pago a suplidor desde la caja
      - F7 (Movimientos de efectivo) > "Pago a suplidor" > suplidor
