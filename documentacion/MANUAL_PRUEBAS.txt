@@ -1574,6 +1574,9 @@ con fondo 500.00.
      - Sincronice. Panel > Ventas > pestaña Cotizaciones.
        Debería ver: la cotización "Anulada". Una facturada no se puede
        anular.
+     - En el panel de Ventas (y sus pestañas Devoluciones, Cotizaciones y
+       Notas de débito), el número del documento (FAC-0101-000010), la fecha
+       y la caja se muestran en una sola línea, sin partirse en dos.
 
 16.9 Pago a suplidor desde la caja
      - F7 (Movimientos de efectivo) > "Pago a suplidor" > suplidor

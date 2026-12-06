@@ -27,9 +27,9 @@
                 <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd>Caja @context.NumeroCaja</MudTd>
+                <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
+                <MudTd Style="white-space: nowrap">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">Caja @context.NumeroCaja</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd>@context.Cliente</MudTd>
                 <MudTd>E@((int)context.TipoComprobante)</MudTd>
@@ -56,9 +56,9 @@
                 <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd>@context.NumeroVenta</MudTd>
+                <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
+                <MudTd Style="white-space: nowrap">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">@context.NumeroVenta</MudTd>
                 <MudTd Style="font-family: monospace;">@context.ENcfOriginal</MudTd>
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
                 <MudTd>@context.Cliente</MudTd>
@@ -84,8 +84,8 @@
                 <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
+                <MudTd Style="white-space: nowrap">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd>@context.Cliente</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd>@context.VenceEn.ToString("dd/MM/yyyy")</MudTd>
@@ -115,9 +115,9 @@
                 <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd>@context.NumeroVenta · <span style="font-family: monospace;">@context.ENcfOriginal</span></MudTd>
+                <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
+                <MudTd Style="white-space: nowrap">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">@context.NumeroVenta · <span style="font-family: monospace;">@context.ENcfOriginal</span></MudTd>
                 <MudTd Style="font-family: monospace;">@context.ENcf</MudTd>
                 <MudTd>@context.Cliente</MudTd>
                 <MudTd>@context.Concepto</MudTd>

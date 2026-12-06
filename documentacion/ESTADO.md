@@ -59,6 +59,13 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Panel de Ventas: el número de documento no se parte en dos líneas (05/12/2026)
+- En `Ventas.razor` el número (FAC-0101-000010) se envolvía en dos líneas (los guiones son puntos de corte) y se veía
+  mal. Se agregó `white-space: nowrap` a las celdas del número, la fecha, la caja y las referencias de venta, en las
+  cuatro pestañas (Ventas, Devoluciones, Cotizaciones y Notas de débito). Solo CSS en línea; sin servicios ni migraciones.
+- **Verificación:** servidor compila limpio (0/0); verificado en navegador (número, fecha y caja en una sola línea en
+  Ventas y Devoluciones). Manual 16.8.
+
 ## Reportes: "Ventas por producto" sin gráfico y con filtro por código (05/12/2026)
 - El gráfico genérico de la primera sección se dibujaba en todos los reportes que encajaban; en los **listados largos**
   (productos, inventario, suplidores, clientes, cierres) salía apretado e ilegible. Ahora el gráfico se declara por
