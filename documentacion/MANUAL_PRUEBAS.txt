@@ -1393,11 +1393,17 @@ Siga con el turno abierto en el paso 14 (cajero1).
        (vacío al principio) con su buscador y el botón "Nueva transferencia".
      - Botón "Nueva transferencia" (abre una ventana):
          Desde el almacén principal, hacia Depósito.
-         VAR-38 cantidad 20 > Agregar > Enviar transferencia.
+         La tabla de productos aparece vacía con el texto "Aún no hay productos.
+         Elija uno, indique la cantidad y pulse Agregar. Puede agregar varios."
+         VAR-38 cantidad 20 > Agregar.
+       Debería ver: VAR-38 cae en la tabla con su cantidad y un botón para
+       quitarlo. Se pueden agregar varios productos: repita elegir producto +
+       cantidad + Agregar y cada uno se suma como una fila.
+     - Enviar transferencia.
        Debería ver: la ventana se cierra con el aviso "Transferencia enviada..."
        y la transferencia aparece en el listado, en tránsito, pendiente de
-       recibir. (El botón "Enviar transferencia" está apagado hasta agregar un
-       producto.)
+       recibir. (El botón "Enviar transferencia" está apagado hasta agregar al
+       menos un producto.)
      - En esa fila pulse "Recibir" (abre una ventana) > deje 20 > Confirmar
        recepción.
        Debería ver:

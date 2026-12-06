@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Transferencias: listado con botón "Nueva" y modales) · versión **1.0.0**
+Última actualización: 05/12/2026 (Transferencias: listado con botón "Nueva", modales y tabla de productos siempre visible) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -67,9 +67,14 @@ en fases posteriores se quitó.
   recibidas por producto) también pasó de hacerse en línea en la fila a una ventana. "Anular" sigue como botón en la
   fila. Los avisos de éxito van por `ISnackbar`; los errores de validación/dominio se muestran dentro de cada modal.
   Solo UI; sin cambios en el servicio ni en los DTO.
-- **Verificación:** servidor compila limpio (0/0); verificado en navegador (listado con el botón a la derecha y el
-  modal de "Nueva transferencia" con origen/destino precargados y "Enviar" apagado hasta agregar un producto). El
-  modal de "Recibir" es análogo (sin transferencias en tránsito para probarlo en vivo). Manual 15.5.
+- En el modal de "Nueva transferencia" la tabla de productos se muestra siempre (antes aparecía recién tras agregar
+  el primero), con el texto "Aún no hay productos. Elija uno, indique la cantidad y pulse Agregar. Puede agregar
+  varios." cuando está vacía, para dejar claro que se pueden cargar varios productos en una misma transferencia (el
+  motor ya lo soportaba; era solo de presentación).
+- **Verificación:** servidor compila limpio (0/0); verificado en navegador: listado con el botón a la derecha; modal
+  de "Nueva transferencia" con origen/destino precargados, la tabla vacía con su texto y "Enviar" apagado hasta
+  agregar un producto; se agregaron tres productos distintos y todos quedaron como filas. El modal de "Recibir" es
+  análogo (sin transferencias en tránsito para probarlo en vivo). Manual 15.5.
 
 ## Panel de Ventas: se quitó la columna "Comprobante" (05/12/2026)
 - En la pestaña Ventas de `Ventas.razor` había una columna "Comprobante" que mostraba el tipo (E31, E32...). Es
