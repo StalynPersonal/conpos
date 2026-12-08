@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 05/12/2026 (Transferencias: listado con botón "Nueva", modales y tabla de productos siempre visible) · versión **1.0.0**
+Última actualización: 08/12/2026 (Recepción: fecha de vencimiento por producto, referencia y reporte de próximos a vencer) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,24 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Recepción: vencimiento por producto, referencia y reporte de próximos a vencer (08/12/2026)
+- Pensado para licorerías y supermercados medianos (no para grandes ni para farmacias con control estricto de lotes).
+  Es "Nivel 2": registrar la fecha + alertar, sin controlar existencias por lote (eso sería cambiar todo el inventario).
+- `LineaRecepcion` lleva ahora `FechaVencimiento` (opcional, **por producto**): se captura en el modal de recepción,
+  en una columna "Vence" por línea. Solo se llena en los productos que vencen.
+- `RecepcionCompra` lleva `Referencia` (texto libre opcional de la cabecera: conduce del suplidor, nota de remisión,
+  etc.). El "lote de entrada" lo identifica el número de recepción `RC-000000`, que ya es autoincrementable; no se
+  agregó un campo de lote aparte.
+- Nueva pestaña **Vencimientos** en Compras: reporte de productos por vencer con filtros de ventana (7/15/30/60/90
+  días), almacén e "incluir ya vencidos", con indicador de días y la entrada (`RC-000000 · referencia`). Muestra la
+  cantidad recibida en la entrada, no las existencias actuales (es una alerta, no un control por lote).
+- Capas tocadas: dominio (`Compras.cs`: `DatosLineaRecepcion`, `LineaRecepcion`, `RecepcionCompra.Registrar`, nuevo
+  `LineaRecepcionPorVencer`), EF (`ComprasConfiguracion` + migración `RecepcionVencimientoReferencia`: columnas
+  `fecha_vencimiento` e índice, y `referencia`), aplicación (`ComprasDtos`, `IComprasService`/`ComprasService`
+  `ListarProductosPorVencerAsync`), repositorio (`IComprasRepository`/`ComprasRepository` `ListarLineasPorVencerAsync`)
+  y UI (`EditorLineas` con `MostrarVencimiento`, `Compras.razor`). Prueba en `ComprasServidorTests`. Solo panel: la
+  recepción no se maneja en la caja, así que no toca la sincronización.
 
 ## Transferencias: listado con botón "Nueva" y acciones en modal (05/12/2026)
 - `Transferencias.razor` tenía el formulario de "Nueva transferencia" fijo arriba, empujando el listado hacia abajo
@@ -635,7 +653,7 @@ Promociones según `PLAN_PROMOCIONES.txt` (decisiones D1–D10, ADR 0017).
 
 ## Fase 14 — qué quedó hecho
 
-Decisiones en `ADR/0016-despliegue-respaldos-y-actualizaciones.md`. Guía para el técnico: `documentacion/INSTALACION.md`.
+Decisiones en `ADR/0016-despliegue-respaldos-y-actualizaciones.md`. Guía completa: `documentacion/MANUAL_INSTALACION.docx`.
 
 **Paquete de entrega (versión 1.0.0)**
 - `instaladores\empaquetar.ps1`: publica el servidor y la caja, y arma `ConPOS-1.0.0.zip` (176 MB). Lleva:

@@ -269,7 +269,15 @@ public enum CondicionPago
 }
 
 /// <param name="CostoUnitario">Costo por unidad base, sin ITBIS.</param>
-public sealed record DatosLineaRecepcion(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, TasaItbis TasaItbis);
+/// <param name="FechaVencimiento">Vencimiento del producto recibido (opcional, solo si aplica). Alimenta el reporte de próximos a vencer.</param>
+public sealed record DatosLineaRecepcion(
+    Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, TasaItbis TasaItbis,
+    DateOnly? FechaVencimiento = null);
+
+/// <summary>Línea de una recepción próxima a vencer, con los datos de su recepción, para el reporte de vencimientos.</summary>
+public sealed record LineaRecepcionPorVencer(
+    Guid ProductoId, string Codigo, string Descripcion, DateOnly Vencimiento, decimal Cantidad,
+    Guid SuplidorId, Guid AlmacenId, long NumeroRecepcion, DateTimeOffset FechaRecepcion, string? Referencia);
 
 /// <summary>
 /// Recepción de mercancía con la factura del suplidor (flujo 3.16). Da entrada al inventario al costo
@@ -284,7 +292,7 @@ public sealed class RecepcionCompra : EntidadAuditable
     public static RecepcionCompra Registrar(
         long numero, Suplidor suplidor, Guid? ordenCompraId, Guid almacenId, DateTimeOffset fecha, ComprobanteCompra comprobante, string? ncfSuplidor,
         DateOnly fechaComprobante, CondicionPago condicion, DateOnly? vencimiento, int tipoBienServicio, decimal porcentajeIsrRetenido,
-        string? diferenciaAutorizadaPor, string? motivoDiferencia, IReadOnlyCollection<DatosLineaRecepcion> lineas)
+        string? diferenciaAutorizadaPor, string? motivoDiferencia, IReadOnlyCollection<DatosLineaRecepcion> lineas, string? referencia = null)
     {
         if (lineas.Count == 0)
         {
@@ -326,6 +334,7 @@ public sealed class RecepcionCompra : EntidadAuditable
             TipoBienServicio = TiposBienServicio.Validar(tipoBienServicio),
             DiferenciaAutorizadaPor = Guardia.TextoOpcional(diferenciaAutorizadaPor, "Quién autorizó", 100),
             MotivoDiferencia = Guardia.TextoOpcional(motivoDiferencia, "El motivo", 300),
+            Referencia = Guardia.TextoOpcional(referencia, "La referencia", 60),
         };
 
         var orden = 1;
@@ -374,6 +383,9 @@ public sealed class RecepcionCompra : EntidadAuditable
     public string? DiferenciaAutorizadaPor { get; private set; }
     public string? MotivoDiferencia { get; private set; }
 
+    /// <summary>Referencia libre de la recepción (número de conduce del suplidor, nota de remisión, etc.). Opcional.</summary>
+    public string? Referencia { get; private set; }
+
     /// <summary>e-NCF del comprobante de compras (E41) que emitió la empresa.</summary>
     public string? ENcf { get; private set; }
 
@@ -414,6 +426,7 @@ public sealed class LineaRecepcion : BaseEntity, INoAuditable
         Cantidad = datos.Cantidad;
         CostoUnitario = datos.CostoUnitario;
         TasaItbis = datos.TasaItbis;
+        FechaVencimiento = datos.FechaVencimiento;
         Subtotal = Montos.Redondear(datos.Cantidad * datos.CostoUnitario);
         Itbis = Montos.Redondear(Subtotal * Catalogo.Itbis.Porcentaje(datos.TasaItbis) / 100m);
     }
@@ -429,6 +442,9 @@ public sealed class LineaRecepcion : BaseEntity, INoAuditable
     public decimal Subtotal { get; private set; }
     public decimal Itbis { get; private set; }
     public decimal Total => Subtotal + Itbis;
+
+    /// <summary>Vencimiento de este producto en esta recepción (opcional). Alimenta el reporte de próximos a vencer.</summary>
+    public DateOnly? FechaVencimiento { get; private set; }
 
     /// <summary>ISR retenido de la línea (se redondea por línea, igual que en el E41).</summary>
     public decimal IsrRetenido(decimal porcentaje) => Montos.Redondear(Subtotal * porcentaje / 100m);

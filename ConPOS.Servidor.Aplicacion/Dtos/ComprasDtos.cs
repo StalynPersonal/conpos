@@ -25,7 +25,8 @@ public sealed record OrdenCompraDto(
     string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas);
 
 /// <param name="CostoUnitario">Por unidad base, sin ITBIS.</param>
-public sealed record LineaRecepcionDto(Guid ProductoId, decimal Cantidad, decimal CostoUnitario);
+/// <param name="FechaVencimiento">Vencimiento del producto recibido (opcional, solo si aplica).</param>
+public sealed record LineaRecepcionDto(Guid ProductoId, decimal Cantidad, decimal CostoUnitario, DateOnly? FechaVencimiento = null);
 
 /// <param name="AutorizarDiferencias">El usuario autoriza recibir con cantidades o costos distintos a la orden.</param>
 /// <param name="PorcentajeIsrRetenido">Solo para suplidores informales (E41).</param>
@@ -42,14 +43,22 @@ public sealed record RegistrarRecepcionDto(
     decimal PorcentajeIsrRetenido,
     bool AutorizarDiferencias,
     string? MotivoDiferencia,
-    IReadOnlyList<LineaRecepcionDto> Lineas);
+    IReadOnlyList<LineaRecepcionDto> Lineas,
+    string? Referencia = null);
 
-public sealed record RecepcionLineaDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, decimal Subtotal, decimal Itbis);
+public sealed record RecepcionLineaDto(
+    Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, decimal Subtotal, decimal Itbis, DateOnly? FechaVencimiento = null);
 
 public sealed record RecepcionDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Suplidor, Guid AlmacenId, string? OrdenCompra, ComprobanteCompra Comprobante, string? Ncf, string? ENcf,
     CondicionPago Condicion, decimal Subtotal, decimal Itbis, decimal Total, decimal Retenciones, decimal APagar, string? DiferenciaAutorizadaPor, string? MotivoDiferencia,
-    IReadOnlyList<RecepcionLineaDto> Lineas);
+    IReadOnlyList<RecepcionLineaDto> Lineas, string? Referencia = null);
+
+/// <summary>Producto recibido con vencimiento, para el reporte de próximos a vencer.</summary>
+/// <param name="DiasParaVencer">Días desde hoy hasta el vencimiento; negativo si ya venció.</param>
+public sealed record ProductoPorVencerDto(
+    Guid ProductoId, string Codigo, string Descripcion, DateOnly Vencimiento, int DiasParaVencer, decimal Cantidad,
+    string Suplidor, Guid AlmacenId, string Recepcion, string? Referencia, DateTimeOffset FechaRecepcion);
 
 public sealed record CuentaPorPagarDto(
     Guid Id, Guid SuplidorId, string Suplidor, OrigenCuentaPorPagar Origen, string Documento, DateTimeOffset Fecha, DateOnly Vencimiento,

@@ -20,6 +20,9 @@ public interface IComprasRepository
     Task<IReadOnlyList<RecepcionCompra>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
     void AgregarRecepcion(RecepcionCompra recepcion);
 
+    /// <summary>Líneas de recepción con vencimiento hasta la fecha dada (ordenadas por vencimiento), para el reporte de próximos a vencer.</summary>
+    Task<IReadOnlyList<LineaRecepcionPorVencer>> ListarLineasPorVencerAsync(DateOnly hasta, bool incluirVencidos, DateOnly hoy, Guid? almacenId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<CuentaPorPagar>> ListarCuentasPendientesAsync(Guid? suplidorId, CancellationToken cancellationToken);
     void AgregarCuenta(CuentaPorPagar cuenta);
 

@@ -68,6 +68,7 @@ internal sealed class RecepcionCompraConfiguracion : IEntityTypeConfiguration<Re
         builder.Property(e => e.ENcf).HasMaxLength(13);
         builder.Property(e => e.DiferenciaAutorizadaPor).HasMaxLength(50);
         builder.Property(e => e.MotivoDiferencia).HasMaxLength(300);
+        builder.Property(e => e.Referencia).HasMaxLength(60);
         foreach (var monto in new[] { nameof(RecepcionCompra.Subtotal), nameof(RecepcionCompra.Itbis), nameof(RecepcionCompra.Total),
                      nameof(RecepcionCompra.ItbisRetenido), nameof(RecepcionCompra.IsrRetenido) })
         {
@@ -100,6 +101,7 @@ internal sealed class LineaRecepcionConfiguracion : IEntityTypeConfiguration<Lin
         builder.Property(e => e.CostoUnitario).HasPrecision(18, 4);
         builder.Property(e => e.Subtotal).HasPrecision(18, 2);
         builder.Property(e => e.Itbis).HasPrecision(18, 2);
+        builder.HasIndex(e => e.FechaVencimiento);
         builder.HasOne<Producto>().WithMany().HasForeignKey(e => e.ProductoId).OnDelete(DeleteBehavior.Restrict);
     }
 }

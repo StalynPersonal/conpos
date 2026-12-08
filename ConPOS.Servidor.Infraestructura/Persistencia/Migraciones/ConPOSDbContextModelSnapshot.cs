@@ -1545,6 +1545,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasColumnName("descripcion");
 
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
+
                     b.Property<decimal>("Itbis")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -1573,6 +1577,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_recepcion_compra_lineas");
+
+                    b.HasIndex("FechaVencimiento")
+                        .HasDatabaseName("ix_recepcion_compra_lineas_fecha_vencimiento");
 
                     b.HasIndex("ProductoId")
                         .HasDatabaseName("ix_recepcion_compra_lineas_producto_id");
@@ -1919,6 +1926,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("porcentaje_isr_retenido");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("referencia");
 
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)

@@ -26,6 +26,13 @@ public interface IComprasService
 
     Task<IReadOnlyList<RecepcionDto>> ListarRecepcionesAsync(int maximo, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Productos recibidos con vencimiento dentro de los próximos <paramref name="dias"/> días (opcionalmente incluyendo los
+    /// ya vencidos), para alertar qué sacar primero. Muestra lo recibido por lote de entrada (número de recepción), no las
+    /// existencias actuales.
+    /// </summary>
+    Task<IReadOnlyList<ProductoPorVencerDto>> ListarProductosPorVencerAsync(int dias, Guid? almacenId, bool incluirVencidos, CancellationToken cancellationToken);
+
     /// <summary>Documento interno (no fiscal) de la orden de compra para imprimir, en carta o térmico.</summary>
     Task<ArchivoDto?> ComprobanteOrdenAsync(Guid ordenId, FormatoComprobante formato, CancellationToken cancellationToken);
 

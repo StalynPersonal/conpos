@@ -179,7 +179,7 @@ public sealed class ComprasService(
                     throw new DominioException($"\"{producto.Nombre}\" es un kit: se compran sus componentes, no el kit.");
                 }
 
-                lineas.Add(new DatosLineaRecepcion(producto.Id, producto.Codigo, producto.Nombre, l.Cantidad, l.CostoUnitario, producto.TasaItbis));
+                lineas.Add(new DatosLineaRecepcion(producto.Id, producto.Codigo, producto.Nombre, l.Cantidad, l.CostoUnitario, producto.TasaItbis, l.FechaVencimiento));
             }
 
             // Diferencias contra la orden: cantidad mayor a lo pendiente, otro costo o producto fuera de la orden.
@@ -192,7 +192,7 @@ public sealed class ComprasService(
             var recepcion = RecepcionCompra.Registrar(
                 await compras.SiguienteNumeroRecepcionAsync(ct), suplidor, orden?.Id, dto.AlmacenId, reloj.GetUtcNow(), dto.Comprobante, dto.NcfSuplidor,
                 dto.FechaComprobante, dto.Condicion, dto.Vencimiento, dto.TipoBienServicio, dto.PorcentajeIsrRetenido,
-                diferencias.Count > 0 ? usuario : null, diferencias.Count > 0 ? dto.MotivoDiferencia : null, lineas);
+                diferencias.Count > 0 ? usuario : null, diferencias.Count > 0 ? dto.MotivoDiferencia : null, lineas, dto.Referencia);
             compras.AgregarRecepcion(recepcion);
 
             // Entrada al inventario al costo sin ITBIS: el motor recalcula el costo promedio ponderado.
@@ -225,6 +225,17 @@ public sealed class ComprasService(
         return (await compras.ListarRecepcionesAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
             .Select(r => Mapear(r, nombres.GetValueOrDefault(r.SuplidorId, "—"), r.OrdenCompraId is { } o ? ordenes.GetValueOrDefault(o) : null))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<ProductoPorVencerDto>> ListarProductosPorVencerAsync(int dias, Guid? almacenId, bool incluirVencidos, CancellationToken cancellationToken)
+    {
+        var hoy = HoraDominicana.Fecha(reloj.GetUtcNow());
+        var hasta = hoy.AddDays(Math.Clamp(dias, 1, 365));
+        var lineas = await compras.ListarLineasPorVencerAsync(hasta, incluirVencidos, hoy, almacenId, cancellationToken);
+        var suplidores = (await compras.ListarSuplidoresAsync(null, cancellationToken)).ToDictionary(s => s.Id, s => s.Nombre);
+        return lineas.Select(l => new ProductoPorVencerDto(
+            l.ProductoId, l.Codigo, l.Descripcion, l.Vencimiento, l.Vencimiento.DayNumber - hoy.DayNumber, l.Cantidad,
+            suplidores.GetValueOrDefault(l.SuplidorId, "—"), l.AlmacenId, $"RC-{l.NumeroRecepcion:D6}", l.Referencia, l.FechaRecepcion)).ToList();
     }
 
     private const string PieDocumentoCompra = "Documento interno de compra. No es un comprobante fiscal.";
@@ -365,7 +376,8 @@ public sealed class ComprasService(
     private static RecepcionDto Mapear(RecepcionCompra r, string suplidor, string? orden) => new(
         r.Id, r.NumeroTexto, r.Fecha, suplidor, r.AlmacenId, orden, r.Comprobante, r.NcfSuplidor, r.ENcf, r.Condicion, r.Subtotal, r.Itbis, r.Total,
         r.ItbisRetenido + r.IsrRetenido, r.APagar, r.DiferenciaAutorizadaPor, r.MotivoDiferencia,
-        r.Lineas.OrderBy(l => l.Orden).Select(l => new RecepcionLineaDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoUnitario, l.Subtotal, l.Itbis)).ToList());
+        r.Lineas.OrderBy(l => l.Orden).Select(l => new RecepcionLineaDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoUnitario, l.Subtotal, l.Itbis, l.FechaVencimiento)).ToList(),
+        r.Referencia);
 }
 
 public sealed class FinanzasService(

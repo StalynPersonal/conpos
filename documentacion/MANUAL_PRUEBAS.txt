@@ -1126,7 +1126,15 @@ Cómo se agrega un producto a la venta:
      y pide autorización.
 
 12.3 Recepción correcta
-     Vuelva la cantidad a 50 > Registrar recepción.
+     Vuelva la cantidad a 50.
+     - Campo "Referencia (opcional)" (arriba, junto al tipo de bien/servicio):
+       escriba "CONDUCE-77". Es un texto libre (número de conduce del suplidor,
+       nota de remisión, etc.); se guarda con la recepción y puede dejarse vacío.
+     - En la tabla de artículos recibidos, la fila de CEM-425 tiene una columna
+       "Vence (opcional)": ábrala y elija una fecha dentro de los próximos 15
+       días. Solo se llena en los productos que vencen; déjela vacía en los que
+       no (un tornillo, por ejemplo). Alimenta el reporte de próximos a vencer.
+     Registrar recepción.
      Debería ver:
        - El modal se cierra y aparece el aviso "Recepción RC-000001 registrada
          por RD$ 30,680.00" (26,000 + 18 % de ITBIS).
@@ -1142,11 +1150,31 @@ Cómo se agrega un producto a la venta:
      ITBIS) y, al pie, Subtotal, ITBIS y Total (más Retenciones y A pagar si
      hubo retención). Si la recepción se autorizó con diferencia, un aviso
      muestra quién la autorizó y el motivo. "Cerrar" la cierra.
+     - En la tabla de artículos, la columna "Vence" muestra la fecha que puso en
+       CEM-425 (o "—" en los productos sin vencimiento). Arriba, junto al
+       comprobante y la condición, aparece "Referencia: CONDUCE-77".
      - Imprimir: al lado del ojo, el icono rojo de PDF abre el menú "Carta
        (8½×11)" / "Térmico (80 mm)" con el PDF de la recepción (mismos datos,
        con el código de barras del número). También es documento interno. En
        el carta, el código de barras va en la misma fila que el título
        "RECEPCIÓN DE MERCANCÍA", con el número y la fecha debajo de la barra.
+
+12.3.2 Reporte de próximos a vencer
+     Pestaña "Vencimientos" (la tercera, junto a Órdenes de compra y
+     Recepciones).
+     Debería ver: la tabla con CEM-425, su fecha de vencimiento, un indicador de
+     estado ("En N d", "Vence hoy" o, si ya pasó, "Vencido hace N d" en rojo),
+     la cantidad recibida (50), el suplidor, el almacén y, en "Entrada", el
+     número de recepción con la referencia: "RC-000001 · CONDUCE-77".
+     - Filtro "Ventana": pruebe 7, 15, 30, 60 y 90 días. Con una ventana menor a
+       los días que faltan para el vencimiento de CEM-425, la fila desaparece;
+       con una mayor, vuelve a salir.
+     - Filtro "Almacén": "Todos los almacenes" o uno específico.
+     - Interruptor "Incluir ya vencidos": al activarlo también muestra lo que ya
+       pasó de fecha; al apagarlo solo lo que está por vencer.
+     Nota: la columna dice la cantidad RECIBIDA en esa entrada, no las
+     existencias actuales. Es una alerta para ir a revisar la góndola, no un
+     control de existencias por lote.
 
 12.4 Cuentas por pagar y pago
      Finanzas > pestaña Cuentas por pagar:

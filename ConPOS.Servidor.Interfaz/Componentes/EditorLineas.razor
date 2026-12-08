@@ -1,15 +1,27 @@
-@* Líneas de una orden o recepción de compra: producto, cantidad y costo sin ITBIS. *@
+@* Líneas de una orden o recepción de compra: producto, cantidad y costo sin ITBIS. En recepción puede pedir el vencimiento por producto. *@
 @using ConPOS.Servidor.Interfaz.Paginas
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
     <SelectorProducto Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" />
 </MudStack>
 <MudSimpleTable Dense="true" Class="mt-2">
-    <thead><tr><th>Producto</th><th style="width:130px">Cantidad</th><th style="width:150px">@EtiquetaCosto</th><th style="text-align:right">Subtotal</th><th></th></tr></thead>
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th style="width:130px">Cantidad</th>
+            <th style="width:150px">@EtiquetaCosto</th>
+            @if (MostrarVencimiento)
+            {
+                <th style="width:170px">Vence (opcional)</th>
+            }
+            <th style="text-align:right">Subtotal</th>
+            <th></th>
+        </tr>
+    </thead>
     <tbody>
         @if (Lineas.Count == 0)
         {
-            <tr><td colspan="5">Agregue productos.</td></tr>
+            <tr><td colspan="@(MostrarVencimiento ? 6 : 5)">Agregue productos.</td></tr>
         }
         @foreach (var l in Lineas)
         {
@@ -17,13 +29,21 @@
                 <td>@l.Nombre</td>
                 <td><MudNumericField T="decimal" @bind-Value="l.Cantidad" Min="0" Variant="Variant.Text" Margin="Margin.Dense" /></td>
                 <td><MudNumericField T="decimal" @bind-Value="l.Costo" Min="0" Format="N2" Variant="Variant.Text" Margin="Margin.Dense" /></td>
+                @if (MostrarVencimiento)
+                {
+                    <td><MudDatePicker @bind-Date="l.Vencimiento" Variant="Variant.Text" Margin="Margin.Dense" Clearable="true" DateFormat="dd/MM/yyyy" PickerVariant="PickerVariant.Dialog" Placeholder="No aplica" /></td>
+                }
                 <td style="text-align:right">@((l.Cantidad * l.Costo).ToString("N2"))</td>
                 <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => QuitarAsync(l)" /></td>
             </tr>
         }
         @if (Lineas.Count > 0)
         {
-            <tr><td colspan="3" style="text-align:right"><b>Subtotal sin ITBIS</b></td><td style="text-align:right"><b>@Lineas.Sum(l => l.Cantidad * l.Costo).ToString("N2")</b></td><td></td></tr>
+            <tr>
+                <td colspan="@(MostrarVencimiento ? 4 : 3)" style="text-align:right"><b>Subtotal sin ITBIS</b></td>
+                <td style="text-align:right"><b>@Lineas.Sum(l => l.Cantidad * l.Costo).ToString("N2")</b></td>
+                <td></td>
+            </tr>
         }
     </tbody>
 </MudSimpleTable>
@@ -34,6 +54,10 @@
 
     [Parameter]
     public string EtiquetaCosto { get; set; } = "Costo unitario";
+
+    /// <summary>En recepción pide la fecha de vencimiento por producto (opcional). En órdenes se deja en false.</summary>
+    [Parameter]
+    public bool MostrarVencimiento { get; set; }
 
     private ProductoResumenDto? _producto;
 

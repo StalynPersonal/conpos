@@ -61,6 +61,20 @@ internal sealed class ComprasRepository(ConPOSDbContext db) : IComprasRepository
 
     public void AgregarRecepcion(RecepcionCompra recepcion) => db.RecepcionesCompra.Add(recepcion);
 
+    public async Task<IReadOnlyList<LineaRecepcionPorVencer>> ListarLineasPorVencerAsync(
+        DateOnly hasta, bool incluirVencidos, DateOnly hoy, Guid? almacenId, CancellationToken cancellationToken) =>
+        await (from l in db.Set<LineaRecepcion>().AsNoTracking()
+               join r in db.RecepcionesCompra.AsNoTracking() on l.RecepcionId equals r.Id
+               where l.FechaVencimiento != null
+                     && l.FechaVencimiento <= hasta
+                     && (incluirVencidos || l.FechaVencimiento >= hoy)
+                     && (almacenId == null || r.AlmacenId == almacenId)
+               orderby l.FechaVencimiento
+               select new LineaRecepcionPorVencer(
+                   l.ProductoId, l.Codigo, l.Descripcion, l.FechaVencimiento!.Value, l.Cantidad,
+                   r.SuplidorId, r.AlmacenId, r.Numero, r.Fecha, r.Referencia))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<CuentaPorPagar>> ListarCuentasPendientesAsync(Guid? suplidorId, CancellationToken cancellationToken)
     {
         var consulta = db.CuentasPagar.Where(c => c.Estado == EstadoCuentaPorPagar.Pendiente);

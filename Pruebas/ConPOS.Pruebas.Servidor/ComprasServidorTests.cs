@@ -104,6 +104,38 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
     }
 
     [Fact]
+    public async Task El_reporte_de_proximos_a_vencer_lista_los_productos_con_vencimiento_de_la_recepcion()
+    {
+        var suplidor = await SuplidorAsync("Lácteos del Este");
+        var pronto = await ProductoAsync("VEN-PRONTO");
+        var lejano = await ProductoAsync("VEN-LEJANO");
+        var sinFecha = await ProductoAsync("VEN-NINGUNO");
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+
+        var dto = Recepcion(suplidor, null, CondicionPago.Contado,
+            new LineaRecepcionDto(pronto, 30, 20m, hoy.AddDays(10)),
+            new LineaRecepcionDto(lejano, 10, 50m, hoy.AddDays(200)),
+            new LineaRecepcionDto(sinFecha, 5, 15m)) with { Referencia = "CONDUCE-77" };
+        var recepcion = await Compras(s => s.RegistrarRecepcionAsync(dto, CancellationToken.None));
+
+        var treintaDias = await Compras(s => s.ListarProductosPorVencerAsync(30, null, false, CancellationToken.None));
+        var fila = Assert.Single(treintaDias, p => p.Codigo == "VEN-PRONTO");
+        Assert.Equal(10, fila.DiasParaVencer);
+        Assert.Equal(30m, fila.Cantidad);
+        Assert.Equal(recepcion.Numero, fila.Recepcion);
+        Assert.Equal("CONDUCE-77", fila.Referencia);
+        Assert.DoesNotContain(treintaDias, p => p.Codigo == "VEN-LEJANO");   // vence en 200 días
+        Assert.DoesNotContain(treintaDias, p => p.Codigo == "VEN-NINGUNO");  // sin fecha de vencimiento
+        Assert.Contains(await Compras(s => s.ListarProductosPorVencerAsync(365, null, false, CancellationToken.None)), p => p.Codigo == "VEN-LEJANO");
+
+        // Los ya vencidos solo aparecen si se piden.
+        var vencido = await ProductoAsync("VEN-VENCIDO");
+        await Compras(s => s.RegistrarRecepcionAsync(Recepcion(suplidor, null, CondicionPago.Contado, new LineaRecepcionDto(vencido, 2, 10m, hoy.AddDays(-5))), CancellationToken.None));
+        Assert.DoesNotContain(await Compras(s => s.ListarProductosPorVencerAsync(30, null, false, CancellationToken.None)), p => p.Codigo == "VEN-VENCIDO");
+        Assert.Equal(-5, Assert.Single(await Compras(s => s.ListarProductosPorVencerAsync(30, null, true, CancellationToken.None)), p => p.Codigo == "VEN-VENCIDO").DiasParaVencer);
+    }
+
+    [Fact]
     public async Task El_listado_de_recepciones_trae_las_lineas_y_el_almacen_para_el_detalle()
     {
         var suplidor = await SuplidorAsync("Distribuidora Detalle");
