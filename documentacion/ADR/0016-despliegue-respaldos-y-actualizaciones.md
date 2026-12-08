@@ -9,7 +9,7 @@
   - el servidor publicado (autocontenido, incluye .NET);
   - `ConPOS.Caja-win-Setup.exe`;
   - los paquetes de actualización de la caja;
-  - la guía `documentacion\INSTALACION.md`.
+  - la guía `documentacion\MANUAL_INSTALACION.docx`.
 - La versión sale de `Directory.Build.props`: **1.0.0**.
 - **Servidor sin instalador gráfico:** no hay Inno Setup ni WiX en el equipo de desarrollo, y un instalador gráfico no
   agrega nada a lo que hace el script.

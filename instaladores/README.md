@@ -1,7 +1,7 @@
 # Instaladores de ConPOS (para el proveedor)
 
-La guía para instalar en un cliente es **[documentacion/INSTALACION.md](../documentacion/INSTALACION.md)**: va dentro del
-paquete de entrega. Aquí está cómo se genera ese paquete.
+La guía completa (empaquetar, emitir licencias e instalar) es **[documentacion/MANUAL_INSTALACION.docx](../documentacion/MANUAL_INSTALACION.docx)**:
+va dentro del paquete de entrega. Aquí está cómo se genera ese paquete.
 
 ## Generar el paquete de una versión
 

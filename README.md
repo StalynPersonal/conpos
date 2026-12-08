@@ -120,8 +120,8 @@ Los instaladores se arman con `instaladores/empaquetar.ps1`:
 - el servidor, como servicio de Windows, con su PostgreSQL;
 - la caja, con Velopack, con actualizaciones automáticas desde el servidor.
 
-La guía para el técnico, con respaldos, restauración y actualizaciones, está en
-[`documentacion/INSTALACION.md`](documentacion/INSTALACION.md).
+La guía completa (empaquetar, emitir licencias, instalar, respaldos, restauración y actualizaciones) está en
+[`documentacion/MANUAL_INSTALACION.docx`](documentacion/MANUAL_INSTALACION.docx).
 
 ## Documentación
 
@@ -131,7 +131,7 @@ La guía para el técnico, con respaldos, restauración y actualizaciones, está
 | [`documentacion/ESTADO.md`](documentacion/ESTADO.md) | Estado por fase, qué quedó hecho y pendientes. |
 | [`documentacion/ADR/`](documentacion/ADR/) | Decisiones de arquitectura (19 ADR). |
 | [`documentacion/MANUAL_PRUEBAS.txt`](documentacion/MANUAL_PRUEBAS.txt) | Manual de pruebas del sistema completo, paso a paso. |
-| [`documentacion/INSTALACION.md`](documentacion/INSTALACION.md) | Instalación y mantenimiento. |
+| [`documentacion/MANUAL_INSTALACION.docx`](documentacion/MANUAL_INSTALACION.docx) | Guía completa: empaquetar, emitir licencias, instalar y mantener. |
 | [`documentacion/PLAN_PROMOCIONES.txt`](documentacion/PLAN_PROMOCIONES.txt) | Diseño de promociones y kits. |
 | `documentacion/xsd/`, `documentacion/ejemplos-xml/` | Esquemas y ejemplos oficiales de la DGII. |
 

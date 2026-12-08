@@ -8,7 +8,7 @@
 #     servidor\                    servidor publicado (incluye .NET)
 #     caja\ConPOS.Caja-win-Setup.exe   instalador de cada caja
 #     caja\versiones\              paquetes de actualización (el instalador del servidor los publica)
-#     documentacion\INSTALACION.md
+#     documentacion\MANUAL_INSTALACION.docx
 #
 # Uso: .\empaquetar.ps1 [-Version 1.0.0] [-ParametrosFirma "..."] [-Reemplazar]
 param(
@@ -41,7 +41,7 @@ $versiones = Join-Path $PSScriptRoot "salida\caja\versiones"
 # Para las actualizaciones bastan los paquetes .nupkg y los índices (sin otro Setup.exe ni el Portable.zip).
 Copy-Item (Join-Path $versiones "*") (Join-Path $carpeta "caja\versiones") -Exclude "*Setup.exe", "*Portable.zip"
 Copy-Item (Join-Path $versiones "ConPOS.Caja-win-Setup.exe") (Join-Path $carpeta "caja")
-Copy-Item (Join-Path $raiz "documentacion\INSTALACION.md") (Join-Path $carpeta "documentacion")
+Copy-Item (Join-Path $raiz "documentacion\MANUAL_INSTALACION.docx") (Join-Path $carpeta "documentacion")
 
 $leeme = @"
 ConPOS $Version
@@ -50,7 +50,7 @@ ConPOS $Version
    Si PostgreSQL no está instalado, arrastre su instalador (postgresql-xx-windows-x64.exe) sobre Instalar-Servidor.cmd.
 2. Cajas: ejecute caja\ConPOS.Caja-win-Setup.exe en cada caja y regístrela con un código del panel.
 
-La guía completa está en documentacion\INSTALACION.md.
+La guía completa está en documentacion\MANUAL_INSTALACION.docx.
 "@
 [IO.File]::WriteAllText((Join-Path $carpeta "LEEME.txt"), $leeme, (New-Object Text.UTF8Encoding($true)))
 
