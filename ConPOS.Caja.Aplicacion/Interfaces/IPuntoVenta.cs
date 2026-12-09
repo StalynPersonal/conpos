@@ -309,13 +309,10 @@ public interface IImpresoraTermica
     Task AbrirGavetaAsync(string impresora, CancellationToken cancellationToken);
 }
 
-/// <summary>Impresión en hoja carta (8½ × 11) y guardado en PDF.</summary>
+/// <summary>Guardado del documento en PDF y lista de impresoras instaladas.</summary>
 public interface IImpresoraPaginas
 {
     IReadOnlyList<string> ImpresorasInstaladas();
-
-    /// <param name="impresora">null = la impresora predeterminada de Windows.</param>
-    Task ImprimirAsync(ContenidoPagina contenido, string? impresora, CancellationToken cancellationToken);
 
     Task GuardarPdfAsync(ContenidoPagina contenido, string ruta, CancellationToken cancellationToken);
 }

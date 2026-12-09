@@ -41,17 +41,14 @@ internal static class BarrasGdi
 }
 
 /// <summary>
-/// Hoja carta (8½ × 11) con GDI+ de Windows, sin librerías externas. El PDF se genera con la misma
-/// página enviada a "Microsoft Print to PDF" (incluida en Windows 10 y 11), así carta y PDF salen iguales.
+/// Genera el PDF del documento (hoja carta 8½ × 11) con GDI+ de Windows, sin librerías externas:
+/// la página se envía a "Microsoft Print to PDF" (incluida en Windows 10 y 11).
 /// </summary>
 internal sealed class ImpresoraPaginasGdi : IImpresoraPaginas
 {
     public const string ImpresoraPdf = "Microsoft Print to PDF";
 
     public IReadOnlyList<string> ImpresorasInstaladas() => PrinterSettings.InstalledPrinters.Cast<string>().Order().ToList();
-
-    public Task ImprimirAsync(ContenidoPagina contenido, string? impresora, CancellationToken cancellationToken) =>
-        Task.Run(() => Imprimir(contenido, impresora, null), cancellationToken);
 
     public Task GuardarPdfAsync(ContenidoPagina contenido, string ruta, CancellationToken cancellationToken) =>
         Task.Run(() =>

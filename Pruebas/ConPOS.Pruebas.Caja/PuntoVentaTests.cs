@@ -85,7 +85,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         await _caja.Obtener<IParametrosLocales>().GuardarAsync(
-            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = Termica, CarpetaPdf = _carpetaPdf }, CancellationToken.None);
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica80, ImpresoraTermica = Termica, CarpetaPdf = _carpetaPdf }, CancellationToken.None);
     }
 
     public async Task DisposeAsync()
@@ -116,7 +116,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
     private async Task<VentaRegistradaDto> CobrarAsync(params DatosPago[] pagos)
     {
-        var resultado = await PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica77, CancellationToken.None);
+        var resultado = await PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica80, CancellationToken.None);
         Assert.True(resultado.Exitoso, resultado.Error);
         return resultado.Valor!;
     }
@@ -340,7 +340,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await AgregarAsync("MAN-01", 1);
         Assert.True(Venta.EstablecerCliente("Ministerio de Obras", "401000001", TipoComprobanteFiscal.Gubernamental).Exitoso);
 
-        var resultado = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        var resultado = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.False(resultado.Exitoso);
         Assert.Contains("No hay e-NCF E45", resultado.Error);
@@ -450,7 +450,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await ConfigurarCertificadoAsync();
         Assert.Equal(1, await comprobantes.FirmarPendientesAsync(CancellationToken.None));
         Assert.Equal(0, await comprobantes.FirmarPendientesAsync(CancellationToken.None));
-        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica77, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica80, esCopia: true, abrirGaveta: false, CancellationToken.None);
         Assert.True(impresion.Exitoso);
         Assert.NotNull(_termica.Tickets.Last().Documento.CodigoQr);
         Assert.Equal(1, (await comprobantes.ResumirAsync(CancellationToken.None)).PorEstado[EstadoFiscal.Firmado]);
@@ -490,7 +490,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         await EntrarAsync();
         await AgregarAsync("MAN-01", 1);
 
-        var sinTurno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        var sinTurno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica80, CancellationToken.None);
         Assert.Contains("Abra un turno", sinTurno.Error);
 
         await AbrirTurnoAsync();
@@ -501,7 +501,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
         await EntrarAsync("cajera2");
         await AgregarAsync("MAN-01", 1);
-        var ajeno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        var ajeno = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 250m, null)], FormatoImpresion.Termica80, CancellationToken.None);
         Assert.Contains("Juan Pérez", ajeno.Error);
 
         var cierreAjeno = await Turnos.CerrarAsync([], 1000m, new Dictionary<MetodoPago, decimal>(), CancellationToken.None);
@@ -616,7 +616,7 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Reimprimir_marca_copia_audita_y_permite_carta_o_pdf()
+    public async Task Reimprimir_marca_copia_audita_y_genera_pdf()
     {
         await EntrarAsync();
         await AbrirTurnoAsync();
@@ -629,25 +629,24 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         var venta = await CobrarAsync(new DatosPago(MetodoPago.Efectivo, 250m, null));
         var impresion = _caja.Obtener<IServicioImpresion>();
 
-        var copia = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica77, esCopia: true, abrirGaveta: false, CancellationToken.None);
-        var carta = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.Carta, esCopia: true, abrirGaveta: false, CancellationToken.None);
+        var copia = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.Termica80, esCopia: true, abrirGaveta: false, CancellationToken.None);
         var pdf = await impresion.ImprimirVentaAsync(venta.Id, FormatoImpresion.NoImprimir, esCopia: false, abrirGaveta: false, CancellationToken.None);
 
-        Assert.True(copia.Exitoso && carta.Exitoso && pdf.Exitoso);
+        Assert.True(copia.Exitoso && pdf.Exitoso);
         var ticket = _termica.Tickets.Last();
         Assert.False(ticket.Gaveta);
         Assert.Contains("*** COPIA ***", ticket.Documento.ComoTexto());
         Assert.Contains("FACTURA DE CRÉDITO FISCAL (E31)", ticket.Documento.ComoTexto());
         Assert.Contains("131000001", ticket.Documento.ComoTexto());
 
-        var pagina = Assert.IsType<PaginaVenta>(Assert.Single(_paginas.Impresas).Contenido);
-        Assert.True(pagina.Venta.EsCopia);
+        var guardado = Assert.Single(_paginas.Pdfs);
+        var pagina = Assert.IsType<PaginaVenta>(guardado.Contenido);
         Assert.Equal(TasaItbis.Exento, Assert.Single(pagina.Venta.ItbisPorTasa).Tasa);
         Assert.Equal(Path.Combine(_carpetaPdf, "Venta FAC-C2-000001.pdf"), pdf.ArchivoPdf);
-        Assert.Equal(pdf.ArchivoPdf, Assert.Single(_paginas.Pdfs));
+        Assert.Equal(pdf.ArchivoPdf, guardado.Ruta);
 
         await using var db = await DbAsync();
-        Assert.Equal(2, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion"));
+        Assert.Equal(1, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion"));
     }
 
     private sealed class TermicaFalsa : IImpresoraTermica
@@ -676,20 +675,13 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
     private sealed class PaginasFalsas : IImpresoraPaginas
     {
-        public List<(ContenidoPagina Contenido, string? Impresora)> Impresas { get; } = [];
-        public List<string> Pdfs { get; } = [];
+        public List<(ContenidoPagina Contenido, string Ruta)> Pdfs { get; } = [];
 
-        public IReadOnlyList<string> ImpresorasInstaladas() => [Termica, "Carta Oficina"];
-
-        public Task ImprimirAsync(ContenidoPagina contenido, string? impresora, CancellationToken cancellationToken)
-        {
-            Impresas.Add((contenido, impresora));
-            return Task.CompletedTask;
-        }
+        public IReadOnlyList<string> ImpresorasInstaladas() => [Termica, "Oficina"];
 
         public Task GuardarPdfAsync(ContenidoPagina contenido, string ruta, CancellationToken cancellationToken)
         {
-            Pdfs.Add(ruta);
+            Pdfs.Add((contenido, ruta));
             return Task.CompletedTask;
         }
     }

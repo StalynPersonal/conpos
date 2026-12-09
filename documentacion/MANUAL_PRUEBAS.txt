@@ -1525,9 +1525,9 @@ con fondo 500.00.
            Total 100.00 y una columna ITBIS de 18.00; el pie muestra Subtotal
            (sin ITBIS) 100.00, ITBIS 18.00 y Total 118.00. El encabezado de la
            venta dice "Precios sin ITBIS (se suma al vender)".
-         - Cobre e imprima en "Carta": la factura trae la columna ITBIS por
-           línea, con Precio y Total sin ITBIS, igual que una factura de
-           crédito fiscal de la DGII; al pie "Precios sin ITBIS".
+         - Cobre e imprima en "No imprimir (guardar PDF)": el PDF de la factura
+           trae la columna ITBIS por línea, con Precio y Total sin ITBIS, igual
+           que una factura de crédito fiscal de la DGII; al pie "Precios sin ITBIS".
          - En "Térmica" el precio y el monto de cada línea salen sin ITBIS y el
            desglose de totales separa el ITBIS.
          - El e-CF que firma la caja también cambia: en modo "por fuera" los

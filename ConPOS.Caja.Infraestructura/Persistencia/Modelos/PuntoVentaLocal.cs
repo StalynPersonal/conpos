@@ -63,7 +63,6 @@ public sealed class ParametrosLocales
     public int Id { get; set; } = IdUnico;
     public FormatoImpresion FormatoPredeterminado { get; set; }
     public string? ImpresoraTermica { get; set; }
-    public string? ImpresoraCarta { get; set; }
     public int ColumnasTicket { get; set; }
     public bool AbrirGaveta { get; set; }
     public string? CarpetaPdf { get; set; }

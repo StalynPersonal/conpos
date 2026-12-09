@@ -70,7 +70,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         await _caja.Obtener<IParametrosLocales>().GuardarAsync(
-            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = "Termica" }, CancellationToken.None);
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica80, ImpresoraTermica = "Termica" }, CancellationToken.None);
         Assert.True((await _caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync("cajero", Clave, CancellationToken.None)).Exitoso);
         Assert.True((await _caja.Obtener<ITurnoService>().AbrirAsync(1000m, CancellationToken.None)).Exitoso);
     }
@@ -93,7 +93,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         Assert.True((await Venta.EstablecerClienteRegistradoAsync((await Clientes.ObtenerAsync(cliente.Id, CancellationToken.None))!, cliente.TipoComprobante, CancellationToken.None)).Exitoso);
 
     private Task<Resultado<VentaRegistradaDto>> CobrarAsync(OpcionesCobro? opciones = null, params DatosPago[] pagos) =>
-        PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica77, opciones ?? new OpcionesCobro(), CancellationToken.None);
+        PuntoVenta.CobrarAsync(pagos, FormatoImpresion.Termica80, opciones ?? new OpcionesCobro(), CancellationToken.None);
 
     private async Task<IReadOnlyList<OperacionSyncRequest>> PendientesAsync() =>
         await _caja.Obtener<IAlmacenSincronizacion>().ObtenerPendientesAsync(100, CancellationToken.None);
@@ -183,7 +183,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         Assert.True((await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 900m, null))).Exitoso);
         Assert.Equal(1200m, (await Clientes.ObtenerAsync(_constructora.Id, CancellationToken.None))!.SaldoConocido);
 
-        var abono = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 500m, MetodoPago.Efectivo, null, FormatoImpresion.Termica77, CancellationToken.None);
+        var abono = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 500m, MetodoPago.Efectivo, null, FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.True(abono.Exitoso, abono.Error);
         Assert.Equal(700m, abono.Valor!.SaldoRestante);
@@ -207,7 +207,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         await AgregarAsync("CEM-425", 10);   // 4,500 con la lista mayorista
         var cotizaciones = _caja.Obtener<ICotizacionService>();
 
-        var cotizada = await cotizaciones.CrearDesdeVentaAsync(FormatoImpresion.Termica77, CancellationToken.None);
+        var cotizada = await cotizaciones.CrearDesdeVentaAsync(FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.True(cotizada.Exitoso, cotizada.Error);
         Assert.Equal(("COT-C2-000001", 4500m), (cotizada.Valor!.Numero, cotizada.Valor.Total));
@@ -256,9 +256,9 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         // Sin PIN no se puede; con PIN se devuelven 4.
         Assert.False((await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante",
-            FormaReembolso.Efectivo, null, FormatoImpresion.Termica77, CancellationToken.None)).Exitoso);
+            FormaReembolso.Efectivo, null, FormatoImpresion.Termica80, CancellationToken.None)).Exitoso);
         var devolucion = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante de obra",
-            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.True(devolucion.Exitoso, devolucion.Error);
         Assert.Equal(("E340000000001", 40m), (devolucion.Valor!.ENcf, devolucion.Valor.Total));
@@ -277,7 +277,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var otra = await devoluciones.BuscarVentaAsync(venta.Valor.Numero, CancellationToken.None);
         Assert.Equal(6m, otra.Valor!.Lineas.Single().Disponible);
         var exceso = await devoluciones.RegistrarAsync(otra.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 7)], "Exceso",
-            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
         Assert.Contains("como máximo 6", exceso.Error);
 
         // Una venta de otra caja no se encuentra sin servidor.
@@ -297,7 +297,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var encontrada = (await _caja.Obtener<IDevolucionService>().BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
 
         var resultado = await _caja.Obtener<IDevolucionService>().RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 1)],
-            "Defecto", FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica77, CancellationToken.None);
+            "Defecto", FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.Contains("No hay e-NCF E34", resultado.Error);
         await using var lectura = await DbAsync();
@@ -350,7 +350,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         }
 
         _termica.Tickets.Clear();
-        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirConduceAsync(venta.Valor!.Id, FormatoImpresion.Termica77, CancellationToken.None);
+        var impresion = await _caja.Obtener<IServicioImpresion>().ImprimirConduceAsync(venta.Valor!.Id, FormatoImpresion.Termica80, CancellationToken.None);
         Assert.True(impresion.Exitoso, impresion.Mensaje);
 
         var ticket = _termica.Tickets.Last();

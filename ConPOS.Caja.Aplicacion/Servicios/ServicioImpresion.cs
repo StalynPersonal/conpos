@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace ConPOS.Caja.Aplicacion.Servicios;
 
 /// <summary>
-/// Impresión configurable por caja (flujo 3.9): térmica de 77 mm (ESC/POS), carta 8½ × 11 o PDF.
+/// Impresión configurable por caja (flujo 3.9): térmica de 80 mm (ESC/POS) o PDF.
 /// Un error de impresión nunca deshace la venta: se informa y se puede reimprimir.
 /// </summary>
 public sealed class ServicioImpresion(
@@ -59,7 +59,7 @@ public sealed class ServicioImpresion(
         {
             switch (formato)
             {
-                case FormatoImpresion.Termica77:
+                case FormatoImpresion.Termica80:
                     if (string.IsNullOrWhiteSpace(p.ImpresoraTermica))
                     {
                         return ResultadoImpresion.Falla(SinTermica);
@@ -68,19 +68,12 @@ public sealed class ServicioImpresion(
                     await termica.ImprimirAsync(p.ImpresoraTermica, FormateadorTicket.Venta(documento, p.ColumnasTicket), abrirGaveta && p.AbrirGaveta, cancellationToken);
                     return ResultadoImpresion.Ok();
 
-                case FormatoImpresion.Carta:
-                    await paginas.ImprimirAsync(new PaginaVenta(documento), Vacio(p.ImpresoraCarta), cancellationToken);
-                    break;
-
                 default:
                     var ruta = RutaPdf(p, nombre);
                     await paginas.GuardarPdfAsync(new PaginaVenta(documento), ruta, cancellationToken);
                     await AbrirGavetaSiCorrespondeAsync(p, abrirGaveta, cancellationToken);
                     return ResultadoImpresion.Ok(ruta);
             }
-
-            await AbrirGavetaSiCorrespondeAsync(p, abrirGaveta, cancellationToken);
-            return ResultadoImpresion.Ok();
         });
 
         if (esCopia && resultado.Exitoso)
@@ -177,7 +170,7 @@ public sealed class ServicioImpresion(
         return await ImprimirTextoAsync(documento, p, cancellationToken);
     }
 
-    /// <summary>Cuadre y comprobantes de caja: en térmica como ticket; en carta o PDF, el mismo texto en una hoja.</summary>
+    /// <summary>Cuadre y comprobantes de caja: en térmica como ticket; en PDF, el mismo texto en una hoja.</summary>
     public async Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken)
     {
         if (await pos.ObtenerAbonoAsync(abonoId, cancellationToken) is not { } abono)
@@ -246,18 +239,13 @@ public sealed class ServicioImpresion(
         {
             switch (formato ?? p.FormatoPredeterminado)
             {
-                case FormatoImpresion.Termica77:
+                case FormatoImpresion.Termica80:
                     if (string.IsNullOrWhiteSpace(p.ImpresoraTermica))
                     {
                         return ResultadoImpresion.Falla(SinTermica);
                     }
 
                     await termica.ImprimirAsync(p.ImpresoraTermica, documento, abrirGaveta && p.AbrirGaveta, cancellationToken);
-                    return ResultadoImpresion.Ok();
-
-                case FormatoImpresion.Carta:
-                    await paginas.ImprimirAsync(new PaginaTexto(documento), Vacio(p.ImpresoraCarta), cancellationToken);
-                    await AbrirGavetaSiCorrespondeAsync(p, abrirGaveta, cancellationToken);
                     return ResultadoImpresion.Ok();
 
                 default:
@@ -330,8 +318,6 @@ public sealed class ServicioImpresion(
             precioIncluyeItbis,
             politica);
     }
-
-    private static string? Vacio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto;
 
     private static string RutaPdf(ParametrosCajaDto p, string nombre)
     {

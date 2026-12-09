@@ -18,8 +18,7 @@ public enum MetodoPago
 
 public enum FormatoImpresion
 {
-    Termica77 = 1,
-    Carta = 2,
+    Termica80 = 1,
 
     /// <summary>No se imprime: se guarda un PDF.</summary>
     NoImprimir = 3,

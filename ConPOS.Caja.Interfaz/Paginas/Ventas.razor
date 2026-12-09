@@ -41,8 +41,7 @@ else
                 <MudTd DataLabel="Total" Style="text-align:right">@context.Total.ToString("N2")</MudTd>
                 <MudTd DataLabel="Reimprimir">
                     <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Termica77)">Térmica</MudButton>
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Carta)">Carta</MudButton>
+                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Termica80)">Térmica</MudButton>
                         <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
                     </MudButtonGroup>
                 </MudTd>

@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 08/12/2026 (Recepción: fecha de vencimiento por producto, referencia y reporte de próximos a vencer) · versión **1.0.0**
+Última actualización: 09/12/2026 (Impresión de la caja: se quitó el formato "Carta" y la térmica pasó a 80 mm) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -58,6 +58,16 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## Impresión de la caja: se quitó el formato "Carta" y la térmica pasó a 80 mm (09/12/2026)
+- La caja ahora imprime solo en **Térmica 80 mm** (ESC/POS) o **No imprimir (guardar PDF)**. Se eliminó el formato
+  "Carta 8½×11" de la venta: el PDF ya genera esa misma hoja, así que seguía siendo redundante imprimirla directo.
+- `FormatoImpresion` quedó `Termica80 = 1` y `NoImprimir = 3` (se quitó `Carta = 2`; los valores guardados no se mueven).
+- Se quitó el campo `ImpresoraCarta` de la configuración de la caja y su columna en SQLite (migración
+  `QuitaImpresoraCartaDeLaCaja`). `IImpresoraPaginas` conserva el PDF y la lista de impresoras; se quitó su `ImprimirAsync`.
+- UI: en Configuración, el cobro y la reimpresión de Ventas ya no muestran "Carta"; el rótulo dice "Térmica 80 mm".
+- No afecta al **servidor**: los PDF de órdenes de compra y comprobantes de entrega (`FormatoComprobante.Carta`) siguen igual.
+- Pruebas: 89 de caja + 35 de integración en verde.
 
 ## Recepción: vencimiento por producto, referencia y reporte de próximos a vencer (08/12/2026)
 - Pensado para licorerías y supermercados medianos (no para grandes ni para farmacias con control estricto de lotes).

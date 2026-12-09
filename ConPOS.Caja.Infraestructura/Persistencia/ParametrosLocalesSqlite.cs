@@ -16,7 +16,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
         var p = await db.Parametros.AsNoTracking().FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
         return p is null
             ? ParametrosCajaDto.Predeterminados
-            : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ImpresoraCarta, p.ColumnasTicket, p.AbrirGaveta,
+            : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ColumnasTicket, p.AbrirGaveta,
                 p.CarpetaPdf, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
                 p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn,
                 p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn, p.PrecioIncluyeItbis, p.MostrarEsperadoCierre);
@@ -36,7 +36,6 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
 
         p.FormatoPredeterminado = parametros.FormatoPredeterminado;
         p.ImpresoraTermica = Limpiar(parametros.ImpresoraTermica);
-        p.ImpresoraCarta = Limpiar(parametros.ImpresoraCarta);
         p.ColumnasTicket = parametros.ColumnasTicket;
         p.AbrirGaveta = parametros.AbrirGaveta;
         p.CarpetaPdf = Limpiar(parametros.CarpetaPdf);
@@ -122,7 +121,7 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             throw new DominioException("Las columnas del ticket deben estar entre 32 y 64.");
         }
 
-        if (p.FormatoPredeterminado == FormatoImpresion.Termica77 && string.IsNullOrWhiteSpace(p.ImpresoraTermica))
+        if (p.FormatoPredeterminado == FormatoImpresion.Termica80 && string.IsNullOrWhiteSpace(p.ImpresoraTermica))
         {
             throw new DominioException("Seleccione la impresora térmica.");
         }

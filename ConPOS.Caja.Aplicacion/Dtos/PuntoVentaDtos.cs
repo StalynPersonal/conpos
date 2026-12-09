@@ -15,12 +15,11 @@ public sealed record Resultado<T>(T? Valor, string? Error)
 }
 
 /// <summary>Configuración propia de esta caja (impresión y límites de operación).</summary>
-/// <param name="ColumnasTicket">Caracteres por línea de la impresora térmica (42 en 77-80 mm con letra normal).</param>
+/// <param name="ColumnasTicket">Caracteres por línea de la impresora térmica (42 en 80 mm con letra normal).</param>
 /// <param name="ToleranciaCierre">Diferencia de efectivo aceptada al cerrar sin autorización.</param>
 public sealed record ParametrosCajaDto(
     FormatoImpresion FormatoPredeterminado,
     string? ImpresoraTermica,
-    string? ImpresoraCarta,
     int ColumnasTicket,
     bool AbrirGaveta,
     string? CarpetaPdf,
@@ -40,7 +39,7 @@ public sealed record ParametrosCajaDto(
     public bool DelServidor => ParametrosServidorEn is not null;
 
     public static ParametrosCajaDto Predeterminados { get; } = new(
-        FormatoImpresion.NoImprimir, null, null, 42, true, null, 50m, 0m);
+        FormatoImpresion.NoImprimir, null, 42, true, null, 50m, 0m);
 }
 
 public sealed record MovimientoCajaDto(
@@ -129,7 +128,7 @@ public sealed record DocumentoTexto(string Titulo, int Columnas, IReadOnlyList<L
     public string ComoTexto() => string.Join(Environment.NewLine, Lineas.Select(l => l.Texto));
 }
 
-/// <summary>Lo que se imprime en hoja carta o se guarda en PDF.</summary>
+/// <summary>Lo que se guarda en PDF.</summary>
 public abstract record ContenidoPagina(string Titulo);
 
 public sealed record PaginaVenta(DocumentoVentaDto Venta) : ContenidoPagina($"Venta {Venta.Numero}");

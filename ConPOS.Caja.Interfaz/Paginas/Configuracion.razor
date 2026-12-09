@@ -30,8 +30,7 @@ else if (_p is not null)
                 <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Impresión</b></MudText>
                 <MudText Typo="Typo.caption">Formato predeterminado (el cajero puede cambiarlo al cobrar)</MudText>
                 <MudRadioGroup T="FormatoImpresion" @bind-Value="_p.Formato">
-                    <MudRadio Value="FormatoImpresion.Termica77" Color="Color.Primary">Térmica 77 mm</MudRadio>
-                    <MudRadio Value="FormatoImpresion.Carta" Color="Color.Primary">Carta 8½ × 11</MudRadio>
+                    <MudRadio Value="FormatoImpresion.Termica80" Color="Color.Primary">Térmica 80 mm</MudRadio>
                     <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>
                 </MudRadioGroup>
 
@@ -43,16 +42,10 @@ else if (_p is not null)
                 </MudSelect>
                 <MudStack Row="true" Spacing="3" Class="mt-3" AlignItems="AlignItems.Center">
                     <MudNumericField T="int" @bind-Value="_p.Columnas" Label="Caracteres por línea" Variant="Variant.Outlined" Min="32" Max="64"
-                                     HelperText="42 es lo normal en 77-80 mm" Style="max-width: 200px;" />
+                                     HelperText="42 es lo normal en 80 mm" Style="max-width: 200px;" />
                     <MudSwitch T="bool" @bind-Value="_p.AbrirGaveta" Color="Color.Primary" Label="Abrir la gaveta al cobrar en efectivo" />
                 </MudStack>
 
-                <MudSelect T="string" @bind-Value="_p.ImpresoraCarta" Label="Impresora de carta (vacío = predeterminada de Windows)" Variant="Variant.Outlined" Class="mt-3" Clearable="true">
-                    @foreach (var i in _impresoras)
-                    {
-                        <MudSelectItem Value="i">@i</MudSelectItem>
-                    }
-                </MudSelect>
                 <MudTextField @bind-Value="_p.CarpetaPdf" Label="Carpeta de los PDF (vacío = Documentos\ConPOS\Documentos)" Variant="Variant.Outlined" Class="mt-3" />
 
                 <MudStack Row="true" Spacing="2" Class="mt-4">
@@ -164,7 +157,6 @@ else if (_p is not null)
         {
             Formato = p.FormatoPredeterminado,
             ImpresoraTermica = p.ImpresoraTermica,
-            ImpresoraCarta = p.ImpresoraCarta,
             Columnas = p.ColumnasTicket,
             AbrirGaveta = p.AbrirGaveta,
             CarpetaPdf = p.CarpetaPdf,
@@ -237,7 +229,6 @@ else if (_p is not null)
     {
         FormatoPredeterminado = _p!.Formato,
         ImpresoraTermica = _p.ImpresoraTermica,
-        ImpresoraCarta = _p.ImpresoraCarta,
         ColumnasTicket = _p.Columnas,
         AbrirGaveta = _p.AbrirGaveta,
         CarpetaPdf = _p.CarpetaPdf,
@@ -280,7 +271,6 @@ else if (_p is not null)
     {
         public FormatoImpresion Formato { get; set; }
         public string? ImpresoraTermica { get; set; }
-        public string? ImpresoraCarta { get; set; }
         public int Columnas { get; set; }
         public bool AbrirGaveta { get; set; }
         public string? CarpetaPdf { get; set; }

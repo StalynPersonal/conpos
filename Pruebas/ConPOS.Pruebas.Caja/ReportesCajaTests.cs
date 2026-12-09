@@ -56,7 +56,7 @@ public sealed class ReportesCajaTests : IAsyncLifetime
         }
 
         await _caja.Obtener<IParametrosLocales>().GuardarAsync(
-            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = "Termica", CarpetaPdf = _carpeta },
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica80, ImpresoraTermica = "Termica", CarpetaPdf = _carpeta },
             CancellationToken.None);
         Assert.True((await _caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync("cajero", Clave, CancellationToken.None)).Exitoso);
         Assert.True((await _caja.Obtener<ITurnoService>().AbrirAsync(1000m, CancellationToken.None)).Exitoso);
@@ -82,7 +82,7 @@ public sealed class ReportesCajaTests : IAsyncLifetime
     {
         var producto = (await _caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync(codigo, CancellationToken.None))!;
         Assert.True((await _caja.Obtener<IVentaEnCurso>().AgregarAsync(producto, cantidad, producto.UnidadSugeridaId, CancellationToken.None)).Exitoso);
-        var cobro = await _caja.Obtener<IPuntoVentaService>().CobrarAsync([pago], FormatoImpresion.Termica77, new OpcionesCobro(), CancellationToken.None);
+        var cobro = await _caja.Obtener<IPuntoVentaService>().CobrarAsync([pago], FormatoImpresion.Termica80, new OpcionesCobro(), CancellationToken.None);
         Assert.True(cobro.Exitoso, cobro.Error);
     }
 

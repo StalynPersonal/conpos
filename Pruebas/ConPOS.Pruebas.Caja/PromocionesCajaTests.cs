@@ -69,7 +69,7 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         await _caja.Obtener<IParametrosLocales>().GuardarAsync(
-            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica77, ImpresoraTermica = "Termica Prueba", CarpetaPdf = _carpetaPdf },
+            ParametrosCajaDto.Predeterminados with { FormatoPredeterminado = FormatoImpresion.Termica80, ImpresoraTermica = "Termica Prueba", CarpetaPdf = _carpetaPdf },
             CancellationToken.None);
 
         Assert.True((await _caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync("cajero", Clave, CancellationToken.None)).Exitoso);
@@ -114,7 +114,7 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
 
     private async Task<VentaRegistradaDto> CobrarAsync(decimal monto)
     {
-        var resultado = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, monto, null)], FormatoImpresion.Termica77, CancellationToken.None);
+        var resultado = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, monto, null)], FormatoImpresion.Termica80, CancellationToken.None);
         Assert.True(resultado.Exitoso, resultado.Error);
         return resultado.Valor!;
     }
@@ -219,7 +219,7 @@ public sealed class PromocionesCajaTests : IAsyncLifetime
         await TresPorDosAsync(id);
         await AgregarAsync("BOM-9W", 3);
         var cotizaciones = _caja.Obtener<ICotizacionService>();
-        var cotizada = await cotizaciones.CrearDesdeVentaAsync(FormatoImpresion.Termica77, CancellationToken.None);
+        var cotizada = await cotizaciones.CrearDesdeVentaAsync(FormatoImpresion.Termica80, CancellationToken.None);
         Assert.True(cotizada.Exitoso, cotizada.Error);
         Assert.Equal(200m, cotizada.Valor!.Total);
 

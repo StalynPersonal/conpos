@@ -319,10 +319,6 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("FormatoPredeterminado")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("ImpresoraCarta")
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("ImpresoraTermica")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");

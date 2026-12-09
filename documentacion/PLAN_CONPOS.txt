@@ -30,7 +30,7 @@ Prioridades: integridad de datos, continuidad, seguridad fiscal, sync confiable.
 - Modo 1 sola PC: servidor + PostgreSQL + caja en el mismo equipo
   (misma arquitectura). Mínimo sugerido: 8 GB RAM, SSD.
 - Sucursales: modelo con BranchId en todo; conectividad remota se decide luego.
-- Impresión configurable: Térmica 77 mm | Carta 8½x11 | No imprimir (PDF).
+- Impresión configurable: Térmica 80 mm | No imprimir (PDF, hoja carta).
 - Devolución de venta que no está en la caja: solo si se consulta al
   servidor; sin servidor NO se permite.
 - Finanzas = Cuentas por cobrar + Cuentas por pagar + Gastos.
@@ -137,7 +137,7 @@ conpos/
 ├── ConPOS.Caja.Aplicacion/        servicios locales (VentaService, TurnoService,
 │                                  OutboxService, EstadoConexion...)
 ├── ConPOS.Caja.Infraestructura/   EF SQLite, cliente HTTP, impresión (ESC/POS
-│                                  77 mm, carta), firma con certificado de
+│                                  80 mm, PDF hoja carta), firma con certificado de
 │                                  Windows, respaldo local, actualizador Velopack
 ├── ConPOS.Caja.Interfaz/          Razor Class Library: pantallas de la caja
 ├── ConPOS.Caja.Escritorio/        ejecutable WinForms (BlazorWebView, gaveta,
@@ -229,7 +229,7 @@ Asignación de secuencia e-NCF por cada tipo habilitado (ver 3.12)
         |
 Instalar certificado en la caja (no exportable)
         |
-Configurar impresora: Térmica 77 mm | Carta 8½x11 | No imprimir
+Configurar impresora: Térmica 80 mm | No imprimir (PDF)
         |
 ¿Todo completo?
    |-- No --> indicar qué comprobantes NO puede emitir
@@ -371,13 +371,12 @@ Cobro posterior -> ver 3.18 (abonos: recibo, NO nuevo e-CF)
 --------------------------------------------------------------------------------
 3.9 IMPRESIÓN
 --------------------------------------------------------------------------------
-Formato por defecto de la caja: Térmica 77 mm | Carta 8½x11 | No imprimir
+Formato por defecto de la caja: Térmica 80 mm | No imprimir (PDF)
         |
 Al cobrar: usar el defecto; el cajero puede cambiarlo para esa venta
         |
-   |-- Térmica 77 mm --> ticket compacto + QR + código de seguridad
-   |-- Carta 8½x11  --> factura completa + logo + QR + código de seguridad
-   |-- No imprimir  --> PDF guardado / enviado por correo
+   |-- Térmica 80 mm --> ticket compacto + QR + código de seguridad
+   |-- No imprimir  --> PDF (hoja carta) guardado / enviado por correo
         |
 Reimpresión posterior -> marcada como "COPIA" + auditada
 

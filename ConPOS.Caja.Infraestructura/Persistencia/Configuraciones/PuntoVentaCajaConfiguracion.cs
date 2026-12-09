@@ -190,7 +190,6 @@ internal sealed class ParametrosLocalesConfiguracion : IEntityTypeConfiguration<
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.ImpresoraTermica).HasMaxLength(200);
-        builder.Property(e => e.ImpresoraCarta).HasMaxLength(200);
         builder.Property(e => e.CarpetaPdf).HasMaxLength(400);
     }
 }
