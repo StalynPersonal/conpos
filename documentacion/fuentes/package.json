@@ -1,0 +1,8 @@
+{
+  "name": "conpos-manuales",
+  "private": true,
+  "description": "Fuentes Markdown de los manuales de ConPOS y conversor a Word (.docx).",
+  "dependencies": {
+    "docx": "^9.16.2"
+  }
+}

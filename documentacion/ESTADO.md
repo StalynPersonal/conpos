@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 09/12/2026 (Panel > Cajas: se quitó el banner de licencia; "Dar de baja" ahora es un icono que pide confirmación) · versión **1.0.0**
+Última actualización: 09/12/2026 (Manuales: el de instalación se divide en Manual de instalación (cliente) y Guía del proveedor; el paquete lleva solo los tres manuales de usuario; fuentes .md en documentacion/fuentes) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|

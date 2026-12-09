@@ -1,0 +1,384 @@
+# ConPOS — Manual del servidor (panel de administración)
+
+Esta guía explica, módulo por módulo y paso a paso, cómo usar el **panel de administración** de ConPOS (la dirección `/admin`). Es para el administrador o encargado del negocio: desde aquí se maneja todo lo que la caja no hace (productos, precios, inventario, compras, clientes, finanzas, facturación electrónica, reportes, usuarios y configuración). La caja solo vende; el panel es "donde se ve y se controla todo".
+
+> La instalación del servidor y de las cajas está en el **Manual de instalación**. Aquí se asume que el servidor ya está instalado y funcionando.
+
+---
+
+## 1. Acceso y primer uso
+
+1. Abra un navegador en el servidor o en cualquier PC de la red y entre a `http://<IP-del-servidor>:5080/admin` (por ejemplo `http://192.168.1.10:5080/admin`).
+2. Escriba su **usuario** y **contraseña** y pulse **Entrar**.
+3. La primera vez el sistema le pide la **configuración inicial**: datos de la empresa (razón social y RNC), la sucursal principal y el usuario administrador.
+4. Vaya a **Configuración → Licencia** y cargue el archivo `.conpos` que le entregó el proveedor (debe ser del mismo RNC de la empresa).
+
+Una vez dentro, verá la **barra superior** ("ConPOS · Administración", su nombre de usuario y el botón **Salir**) y, a la izquierda, el **menú lateral** con todos los módulos. El botón de tres rayas (☰) pliega o despliega el menú.
+
+---
+
+## 2. Cómo funcionan las pantallas (válido en casi todo el panel)
+
+Casi todos los módulos siguen las mismas reglas. Apréndalas una vez y le sirven en todos:
+
+- **Buscar:** arriba de cada listado hay un campo con una lupa. Escriba y la lista se filtra al instante; no distingue mayúsculas ni tildes.
+- **Paginación:** al pie de cada tabla puede elegir cuántas filas ver (**10 / 25 / 50 / 100**) y pasar de página.
+- **Crear algo nuevo:** el botón azul **"Nuevo…"** (arriba a la derecha, con un **+**) abre una ventana (modal) con el formulario.
+- **Editar:** el icono de **lápiz** en la fila abre la misma ventana con los datos cargados. Los botones de la ventana son **Cancelar** y **Crear** / **Guardar cambios**.
+- **Activar / desactivar:** el **interruptor** de la fila en **verde** = activo, en **rojo** = inactivo. Al cambiarlo sale un aviso; los cambios de catálogo llegan a las cajas cuando sincronizan.
+- **Errores y avisos:** los errores de un formulario salen en **rojo dentro de la ventana**; los éxitos, en una **franja verde** o un aviso emergente.
+- **Nota por documento:** en las filas de documentos (ventas, devoluciones, cotizaciones, abonos, conduces) hay un icono para escribir una **observación** que se imprime en ese documento.
+- **Imprimir (PDF):** donde hay impresión, el icono rojo de PDF abre el PDF **Térmico (80 mm)**.
+
+---
+
+## 3. Dashboard
+
+**Menú: Dashboard** (`/admin`). Es la pantalla de inicio; solo muestra información, no se edita nada.
+
+Verá:
+
+- Tarjetas de estado del servidor: **versión**, **versión mínima de caja**, **ambiente** (pruebas/producción) y **hora del servidor**.
+- **Ventas de hoy** recibidas de las cajas: el total y una tarjeta por cada caja.
+- Gráficos de **ventas de los últimos 14 días** y de **hoy por caja**.
+- **Alertas** con enlaces directos: productos bajo mínimo o con existencia negativa, secuencias e-NCF por agotarse y temas fiscales pendientes.
+- Si hay más de una sucursal, un selector para ver los datos de una sucursal.
+
+Use las alertas como punto de partida del día: cada una lo lleva al módulo donde se resuelve.
+
+---
+
+## 4. Ventas
+
+**Menú: Ventas** (`/admin/ventas`). Es una **consulta** de lo que las cajas enviaron (los últimos 200 de cada tipo). Pestañas: **Ventas**, **Devoluciones**, **Cotizaciones** y **Notas de débito**.
+
+- Cada pestaña tiene su buscador y una columna **Nota** para agregar una observación al documento.
+- **Ventas:** Venta · Fecha · Caja · Cajero · Cliente · e-NCF · Forma de pago · Total.
+- **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, el reembolso, el motivo y quién la autorizó.
+- **Cotizaciones:** cliente, quién atendió, validez y estado.
+
+**Emitir una nota de débito (E33):**
+
+1. Vaya a la pestaña **Notas de débito** y pulse **Emitir nota de débito**.
+2. En la ventana escriba el **e-NCF de la venta** que va a modificar, el **concepto**, el **monto con ITBIS**, la **tasa de ITBIS** (18 % / 16 % / exento) y el **motivo**.
+3. Pulse **Emitir**. La nota queda registrada y se envía a la cola fiscal.
+
+---
+
+## 5. Productos y precios
+
+**Menú: Productos y precios** (`/admin/productos`), permiso *Productos*. Es el catálogo de productos.
+
+En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas…), **Plantilla Excel**, **Importar desde Excel** y **Nuevo producto**. Abajo, filtros por **texto** (nombre, código, código de barras), **categoría** y **solo activos**. La tabla muestra código, producto, categoría, unidad, precio de detalle, ITBIS, versión y el interruptor de estado.
+
+**Crear un producto:**
+
+1. Pulse **Nuevo producto**: se abre la **ficha de producto**.
+2. En *Datos generales* escriba el **código**, elija la **unidad base** (no se puede cambiar después), el **nombre**, la **categoría**, la **marca** (opcional), el **ITBIS**, el **stock mínimo** y una **descripción**.
+3. En *Precios* agregue uno o varios **escalones** (botón **Agregar escalón**): lista de precios, desde qué cantidad aplica, el precio (con ITBIS), una etiqueta y verá el precio sin ITBIS y el margen. El costo promedio se muestra como referencia.
+4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
+5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.
+6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad.
+7. Pulse **Guardar**. Puede usar el **Simulador de precio** (cantidad, unidad y lista del cliente → **Calcular**) para comprobar cómo quedará el precio.
+
+**Editar un producto:** pulse el **lápiz** en la fila o el **nombre** del producto. Para desactivarlo, use su interruptor.
+
+**Importar productos desde Excel:**
+
+1. Pulse **Plantilla Excel** y llene la plantilla con sus productos.
+2. Pulse **Importar desde Excel** y elija el archivo (`.xlsx`, hasta 10 MB).
+3. Revise la **vista previa**: cuántos son nuevos, cuántos se actualizan y cuáles tienen error.
+4. Pulse **Importar N producto(s)** para confirmar.
+
+---
+
+## 6. Promociones
+
+**Menú: Promociones** (`/admin/promociones`), permiso *Productos*. Lista las promociones con su beneficio, vigencia y estado.
+
+**Crear una promoción:**
+
+1. Pulse **Nueva promoción**.
+2. Escriba el **nombre** (sale en el ticket) y elija el **tipo**: Precio especial, Porcentaje, Lleve N pague M, Segunda unidad, Paquete o Monto de factura. Los campos cambian según el tipo.
+3. Defina la **vigencia**: fechas Desde/Hasta, horas, **días de la semana**, **listas de precios** y **sucursales** donde aplica, el **tope por venta** y la **prioridad**.
+4. En *A qué aplica* elija los **productos**, **categorías** o **marcas** y complete la tabla de reglas (precio o cantidad según el tipo).
+5. Pulse **Crear**.
+
+Por cada promoción puede **Duplicar** (para crear una parecida), **Editar** o cambiar su **estado** con el interruptor.
+
+---
+
+## 7. Catálogos
+
+**Menú: Catálogos** (`/admin/catalogos`), permiso *Productos*. Son las listas que alimentan a los productos. Pestañas: **Unidades**, **Categorías**, **Marcas**, **Motivos de devolución** y **Listas de precios**.
+
+En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz** para editar y el **interruptor** para activar/desactivar.
+
+- **Unidades:** código, nombre y si **se vende en fracciones** (para vender por peso o medida con decimales).
+- **Categorías**, **Marcas**, **Motivos de devolución:** solo nombre y estado.
+- **Listas de precios:** nombre y tipo (predeterminada o por cliente). La lista predeterminada no se puede desactivar.
+
+---
+
+## 8. Inventario
+
+**Menú: Inventario** (`/admin/inventario`), permiso *Inventario*. Arriba tiene botones a **Conteos físicos** y **Transferencias**, y la alerta de bajo mínimo / negativas. Pestañas: **Existencias**, **Ajuste** y **Almacenes**.
+
+**Existencias:** filtre por texto, **almacén**, **bajo mínimo** o **negativas**. Cada fila muestra existencia, mínimo, costo promedio, valor y estado. El botón **Movimientos** abre el **kárdex** del producto (fecha, tipo, referencia, cantidad, costo, saldo y usuario de cada movimiento).
+
+**Registrar un ajuste de inventario:**
+
+1. Vaya a la pestaña **Ajuste**.
+2. Elija el **producto** y el **almacén**.
+3. Marque **Entrada (+)** o **Salida (−)** e indique la **cantidad**. En una entrada puede poner el **costo unitario**.
+4. Escriba el **motivo** y pulse **Registrar ajuste**.
+
+**Crear un almacén:** pestaña **Almacenes → Nuevo almacén**; elija la sucursal y el nombre.
+
+### 8.1 Conteos físicos
+
+**Dentro de Inventario → botón Conteos físicos** (`/admin/inventario/conteos`).
+
+1. Pulse **Nuevo conteo**: elija el **almacén**, una **categoría** (opcional) y una **descripción**. Se crea y se abre su detalle.
+2. En el detalle, escriba lo **contado** por producto (el sistema ya muestra lo que dice el sistema). Puede **Guardar conteo** para seguir después.
+3. Cuando termine, use **Guardar y aplicar** con un **motivo**: el sistema genera los ajustes por la diferencia. También puede **Cancelar conteo**.
+
+### 8.2 Transferencias entre almacenes
+
+**Dentro de Inventario → botón Transferencias** (`/admin/inventario/transferencias`).
+
+1. Pulse **Nueva transferencia**: elija **Desde** y **Hacia**, agregue productos (producto + cantidad + **Agregar**) y pulse **Enviar transferencia**. La mercancía queda **en tránsito**.
+2. Cuando llegue al destino, en la fila pulse **Recibir** y confirme la **cantidad recibida** por producto (no más de lo enviado) → **Confirmar recepción**.
+3. Si hace falta, **Anular** una transferencia en tránsito.
+
+---
+
+## 9. Compras
+
+**Menú: Compras** (`/admin/compras`), permiso *Compras*. Pestañas: **Órdenes de compra**, **Recepciones** y **Vencimientos**.
+
+**Crear una orden de compra:**
+
+1. En **Órdenes de compra** pulse **Nueva orden**.
+2. Elija el **suplidor** y el **almacén**, escriba **notas** si quiere y agregue las líneas (producto, cantidad y costo esperado).
+3. Pulse **Crear orden**. Luego puede **Ver detalle**, **Imprimir** (PDF carta/térmico), **Editar**, **Cancelar** o **Recibir mercancía** desde la fila.
+
+**Registrar una recepción de mercancía:**
+
+1. En **Recepciones** pulse **Nueva recepción** (o **Recibir mercancía** desde una orden).
+2. Elija el **suplidor**, la **orden** (opcional) y el **almacén**.
+3. Elija el **comprobante**: NCF/e-NCF del suplidor, **Emitir E41** (suplidor informal) o sin comprobante; según el caso escriba el **NCF** o el **% de ISR**.
+4. Indique la **fecha del comprobante**, la **condición** (contado o crédito, con su vencimiento) y el **tipo de bien o servicio** (606).
+5. En **Referencia** (opcional) puede anotar el número de conduce del suplidor o la nota de remisión.
+6. Agregue los artículos recibidos (producto, cantidad y costo). En los productos que vencen, llene la columna **Vence** con la fecha de vencimiento; déjela vacía en los que no vencen.
+7. Si lo recibido difiere de la orden, active **Autorizo diferencias con la orden** y escriba el **motivo**.
+8. Pulse **Registrar recepción**. Entra al inventario (recalcula el costo promedio) y, si es a crédito, crea la cuenta por pagar.
+
+**Reporte de vencimientos:** en la pestaña **Vencimientos** vea los productos recibidos con fecha de vencimiento. Filtre por **ventana** (7/15/30/60/90 días), por **almacén** e incluya o no los **ya vencidos**. Cada fila muestra el producto, la fecha, un indicador de días (en N días / vence hoy / vencido), la cantidad recibida, el suplidor y la **entrada** (número de recepción y referencia). Es una **alerta** para ir a revisar la góndola; muestra lo recibido en esa entrada, no las existencias actuales.
+
+---
+
+## 10. Clientes
+
+**Menú: Clientes** (`/admin/clientes`), permiso *Clientes*. Lista con RNC/cédula, comprobante, límite de crédito, saldo y disponible.
+
+**Crear un cliente:**
+
+1. Pulse **Nuevo cliente**.
+2. Escriba el **nombre o razón social**, el **RNC o cédula**, el **comprobante** que se le emite (E32 consumo, E31 crédito fiscal, E44 o E45), **teléfono**, **correo**, **dirección** y su **lista de precios**.
+3. Para venderle a crédito, active **Crédito habilitado** e indique el **límite** y el **plazo** en días.
+4. Pulse **Crear**.
+
+**Estado de cuenta:** el icono de la fila despliega la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
+
+---
+
+## 11. Suplidores
+
+**Menú: Suplidores** (`/admin/suplidores`), permiso *Suplidores*. Lista con RNC/cédula, tipo, plazo y saldo por pagar.
+
+**Crear un suplidor:**
+
+1. Pulse **Nuevo suplidor**.
+2. Escriba el **nombre o razón social**, el **RNC o cédula**, **teléfono**, **correo**, **dirección** y el **plazo de crédito** en días (0 = contado).
+3. Si es informal, active **Informal: se le emite E41** (la empresa le emitirá el comprobante de compra).
+4. Pulse **Crear**.
+
+---
+
+## 12. Finanzas
+
+**Menú: Finanzas** (`/admin/finanzas`), permiso *Finanzas*. Pestañas: **Cuentas por cobrar**, **Cuentas por pagar**, **Notas de suplidores** y **Gastos**.
+
+**Cuentas por cobrar:** tarjetas de antigüedad (por vencer, 1-30, 31-60, 61-90, +90 y total), la antigüedad por cliente y los abonos recientes. Es consulta; los abonos se registran en la caja.
+
+**Cuentas por pagar:** tarjetas (total, vencido, vence en 7 días), filtro por suplidor y los pagos recientes.
+
+1. Para pagar una factura, pulse **Registrar pago**.
+2. Elija el **suplidor**, el **monto**, el **método** y la **referencia**.
+3. Pulse guardar; el pago se aplica a las facturas de la más antigua a la más nueva.
+
+**Notas de suplidores:**
+
+1. Pulse **Registrar nota del suplidor**.
+2. Elija **nota de crédito** o **de débito**, el **suplidor**, el **NCF de la nota** y el **NCF que modifica**, la **fecha** y el **tipo 606**.
+3. Si devuelve mercancía, agréguela (producto, cantidad, costo y almacén); indique **subtotal**, **ITBIS** y **motivo**, y guarde.
+
+**Gastos:**
+
+1. Elija el rango **Desde/Hasta** y pulse **Consultar** para ver el resumen por categoría.
+2. Pulse **Registrar gasto**: elija la **categoría**, escriba la **descripción**, el **proveedor** y su RNC/cédula, el **comprobante** (NCF del proveedor, **Emitir E43** de gasto menor, o sin comprobante), el **NCF**, el **subtotal**, el **ITBIS** y la **forma de pago**.
+3. Los gastos que vienen de una salida de efectivo de la caja aparecen como **Por clasificar**: pulse **Clasificar** para completarlos.
+4. El botón **Categorías** abre la lista de categorías de gasto para crear nuevas (con su tipo 606).
+
+---
+
+## 13. Despachos
+
+**Menú: Despachos** (`/admin/despachos`), permiso *Despachos*. Son los **conduces**: mercancía vendida pendiente de entregar. Filtre por texto o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
+
+**Registrar una entrega:**
+
+1. En la fila pulse **Entregar** (o **Ver** si ya está cerrado).
+2. En la ventana vea, por artículo, lo vendido, lo entregado y lo pendiente. Escriba lo que **entrega ahora** (o pulse **Todo lo pendiente**).
+3. Escriba **quién recibe** y su **cédula** y pulse **Registrar entrega**.
+4. Puede imprimir el **comprobante de entrega** (PDF carta o térmico) y agregar una **observación** por entrega.
+
+---
+
+## 14. Secuencias e-NCF
+
+**Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Fiscal*. Pestañas: **Rangos autorizados**, **Asignaciones a cajas** y **Parámetros de asignación**.
+
+**Registrar un rango autorizado por la DGII:**
+
+1. En **Rangos autorizados** pulse **Registrar rango autorizado**.
+2. Elija el **tipo de comprobante** e indique **desde**, **hasta** y la **fecha de vencimiento**.
+3. Pulse guardar. La tabla muestra cuántas secuencias hay, cuántas se asignaron, cuántas se usaron y el % de consumo.
+
+Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar** (si no se asignó nada).
+
+**Asignaciones a cajas:** muestra qué bloque de números tiene cada caja, cuántos usó y los restantes. Según el estado puede **Conciliar** un bloque o **Anular ante la DGII** los números libres (ANECF).
+
+**Parámetros de asignación:** por cada tipo de comprobante configure si está **habilitado**, cuántos números se asignan por bloque y con cuántos restantes la caja pide más; **Guarde**. Abajo puede fijar un valor propio para una caja específica.
+
+---
+
+## 15. Facturación electrónica
+
+**Menú: Facturación electrónica** (`/admin/facturacion`), permiso *Fiscal*. Arriba, unos **chips** por estado filtran la lista. Pestañas: **Comprobantes**, **Anulaciones (ANECF)** y **Configuración fiscal**.
+
+**Comprobantes:** la lista de e-CF con su estado ante la DGII (firmado, enviado, aceptado, rechazado…), el TrackId y los mensajes. Filtre por texto o por **estado**.
+
+1. Para empujar los pendientes, pulse **Enviar pendientes ahora**.
+2. Si uno quedó con error no final, pulse **Reintentar** en su fila.
+
+**Anulaciones (ANECF):** la lista de anulaciones de números no usados (se originan en Secuencias). Es consulta.
+
+**Configuración fiscal:**
+
+1. Elija el **ambiente de la DGII** (pruebas, certificación o producción) y el **certificado del servidor**.
+2. Active **Enviar comprobantes a la DGII** cuando corresponda y pulse **Guardar**.
+
+---
+
+## 16. Cajas y sincronización
+
+**Menú: Cajas y sincronización** (`/admin/cajas`), permiso *Cajas*. Muestra la tabla de cajas con su versión, última sincronización, pendientes, desfase de reloj, disco libre y alertas. El estado de la **licencia** (cajas en uso y vencimiento) se ve en **Configuración**.
+
+**Registrar una caja nueva:**
+
+1. En **Registrar una caja nueva** elija la **sucursal** y pulse **Generar código de registro**.
+2. Copie el **código** que aparece (vale por un tiempo limitado) y úselo en la caja al registrarla.
+
+**Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia. Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
+
+---
+
+## 17. Cuadres de caja
+
+**Menú: Cuadres de caja** (`/admin/cuadres`), permiso *Cuadrar cajas*. La caja cierra "a ciegas" (el cajero declara, pero no ve lo esperado); aquí se hace el **cuadre**.
+
+1. Filtre por **estado** (pendientes de cuadre o cuadrados), **sucursal** y rango de fechas, y pulse **Buscar**.
+2. En el turno a cuadrar pulse **Cuadrar**.
+3. En la ventana vea, por **forma de pago**, lo esperado, lo que declaró el cajero y escriba lo **contado**; el sistema muestra la diferencia.
+4. Si la diferencia supera la tolerancia, escriba el **motivo** (obligatorio).
+5. Pulse **Cuadrar turno**. Después puede **Imprimir el cuadre** (PDF).
+
+---
+
+## 18. Reportes
+
+**Menú: Reportes** (`/admin/reportes`), permiso *Reportes*. A la izquierda, el catálogo de reportes por tema (ventas, ganancias y márgenes, compras, inventario, caja, finanzas, fiscales, sincronización) y el bloque de **formatos de la DGII**. A la derecha, los filtros.
+
+**Ver un reporte:**
+
+1. Elija el reporte en la lista de la izquierda.
+2. Ajuste los filtros de la derecha: rango **Desde/Hasta** (con atajos **Hoy / Este mes / Mes pasado**), **agrupar por** día o mes, **almacén**, **sucursal** o **código**, según el reporte.
+3. Pulse **Ver** para verlo en pantalla, o **Excel** / **PDF** para descargarlo.
+
+**Formatos de la DGII (606 / 607):** elija el **año** y el **mes** y pulse **606** o **607** para descargar el archivo del período.
+
+---
+
+## 19. Usuarios y permisos
+
+**Menú: Usuarios y permisos** (`/admin/usuarios`), permiso *Usuarios*. Pestañas: **Usuarios** y **Roles**.
+
+**Crear un usuario:**
+
+1. En **Usuarios** pulse **Nuevo usuario**.
+2. Escriba el **nombre completo**, el **usuario** (login) y la **contraseña**, y elija el **rol**.
+3. Si es supervisor, ponga su **PIN** (o marque quitarlo); fije el **descuento máximo %** que puede aplicar.
+4. Pulse **Crear**. Para cambiarle la contraseña o el rol, use el **lápiz**; para bloquearlo, el interruptor.
+
+**Crear o editar un rol:**
+
+1. En **Roles** pulse **Nuevo rol** (o el lápiz para editar).
+2. Escriba el **nombre** y la **descripción**.
+3. Marque los **permisos**, agrupados en **Caja** y **Administración (panel)**; puede usar "Marcar todos" / "Quitar todos".
+4. Pulse guardar. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador siempre conserva el permiso de "Usuarios y permisos".
+
+---
+
+## 20. Respaldos
+
+**Menú: Respaldos** (`/admin/respaldos`), permiso *Configuración*.
+
+**Configurar el respaldo automático:**
+
+1. Active **Respaldar todos los días** y elija la **hora**.
+2. Indique la **carpeta del respaldo** y una **copia en otro disco o red** (muy recomendable), y cuántos **días** conservar.
+3. Pulse **Guardar**. Puede probarlo con **Respaldar ahora**.
+
+En esta pantalla también puede **descargar** los respaldos de la base del servidor, los respaldos de las bases de las cajas, y el **archivo de e-CF** (conservación de los XML firmados) por rango de fechas en un `.zip`.
+
+---
+
+## 21. Políticas de documento
+
+**Menú: Políticas de documento** (`/admin/politicas`), permiso *Políticas*. Un recuadro de texto por tipo de documento: **factura (E31/E32)**, **cotización**, **conduce**, **devolución/nota de crédito (E34)**, **recibo de ingreso (abono)** y **comprobante de entrega**.
+
+1. Escriba en cada recuadro el texto que quiere que aparezca impreso en ese tipo de documento (por ejemplo condiciones o avisos).
+2. Pulse **Guardar políticas**.
+
+---
+
+## 22. Configuración
+
+**Menú: Configuración** (`/admin/configuracion`), permiso *Configuración*. Reúne los ajustes generales en bloques, cada uno con su botón de **Guardar**:
+
+- **Datos de la empresa:** razón social, RNC, nombre comercial, dirección y teléfono.
+- **Parámetros de las cajas:** **tolerancia del cierre** (RD$), permitir **vender con existencia negativa**, **los precios ya incluyen el ITBIS** y **mostrar el efectivo esperado al cajero** en el cierre.
+- **Sucursales:** cree sucursales con su **código** (2 dígitos), nombre y dirección.
+- **Correo saliente (SMTP):** servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
+- **Licencia:** muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.
+
+---
+
+## Permisos y notas finales
+
+- Cada módulo exige su **permiso**; a un usuario solo le aparecen en el menú los módulos para los que su rol tiene permiso. **Dashboard** y **Ventas** los ve cualquier usuario autenticado.
+- Varias pantallas comparten permiso: **Secuencias e-NCF** y **Facturación electrónica** usan *Fiscal*; **Respaldos** y **Configuración** usan *Configuración*.
+- La **impresión en PDF térmico (80 mm)** está en Compras y Despachos; **Cuadres** genera su PDF. La **exportación a Excel/PDF** y los **formatos 606/607** están en Reportes.
+- Todo lo que cambie en catálogos, productos, precios, clientes y usuarios llega a las cajas **cuando sincronizan**.
