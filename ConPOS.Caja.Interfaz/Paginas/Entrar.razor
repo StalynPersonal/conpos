@@ -5,11 +5,13 @@
 @inject NavigationManager Navegacion
 
 <MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 420px;">
-    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
-    @if (_configuracion is not null)
-    {
-        <MudText Typo="Typo.body2" Class="mb-6">@_configuracion.EmpresaNombre · Caja @_configuracion.NumeroCaja · @_configuracion.SucursalNombre</MudText>
-    }
+    <div class="d-flex flex-column align-center mb-4">
+        <img src="_content/ConPOS.Caja.Interfaz/logo-ConPOS.png" alt="ConPOS" height="120" style="height: 120px; width: auto;" />
+        @if (_configuracion is not null)
+        {
+            <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-2">@_configuracion.EmpresaNombre · Caja @_configuracion.NumeroCaja · @_configuracion.SucursalNombre</MudText>
+        }
+    </div>
 
     @if (_error is not null)
     {

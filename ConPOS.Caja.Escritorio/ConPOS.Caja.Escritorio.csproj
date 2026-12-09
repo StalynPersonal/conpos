@@ -6,6 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ConPOS.Caja.Escritorio</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Icono del ejecutable (barra de tareas, Explorador, instalador). -->
+    <ApplicationIcon>Recursos\icono-ConPOS.ico</ApplicationIcon>
     <!-- MSB3277 (WindowsBase): conflicto conocido del paquete WebView2, que trae un ensamblado WPF que no usamos. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
@@ -21,6 +23,11 @@
     <PackageReference Include="QRCoder" Version="1.8.1" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Mismo icono embebido para ponerlo en la ventana (barra de título). -->
+    <EmbeddedResource Include="Recursos\icono-ConPOS.ico" />
   </ItemGroup>
 
   <ItemGroup>

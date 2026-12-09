@@ -1,3 +1,4 @@
+using System.Reflection;
 using ConPOS.Caja.Interfaz;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 
@@ -9,6 +10,7 @@ internal sealed class FormPrincipal : Form
     public FormPrincipal(IServiceProvider servicios)
     {
         Text = "ConPOS · Caja";
+        Icon = CargarIcono();
         WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(1024, 700);
 
@@ -25,5 +27,13 @@ internal sealed class FormPrincipal : Form
         blazor.BlazorWebViewInitialized += (_, e) => e.WebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
         Controls.Add(blazor);
+    }
+
+    /// <summary>Icono de ConPOS embebido en el ensamblado; si falta, deja el icono por defecto de Windows.</summary>
+    private static Icon? CargarIcono()
+    {
+        var ensamblado = Assembly.GetExecutingAssembly();
+        using var flujo = ensamblado.GetManifestResourceStream("ConPOS.Caja.Escritorio.Recursos.icono-ConPOS.ico");
+        return flujo is null ? null : new Icon(flujo);
     }
 }

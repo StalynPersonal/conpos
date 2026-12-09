@@ -4,8 +4,10 @@
 <PageTitle>Iniciar sesión · ConPOS</PageTitle>
 
 <MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 420px;">
-    <MudText Typo="Typo.h4" Color="Color.Primary"><b>ConPOS</b></MudText>
-    <MudText Typo="Typo.body2" Class="mb-6">Administración</MudText>
+    <div class="d-flex flex-column align-center mb-2">
+        <img src="/logo-ConPOS.png" alt="ConPOS" height="160" style="height: 160px; width: auto;" />
+        @* <MudText Typo="Typo.body2" Class="mt-2">Administración</MudText> *@
+    </div>
 
     @if (Error is not null)
     {

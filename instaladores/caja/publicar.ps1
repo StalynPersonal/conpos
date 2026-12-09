@@ -37,11 +37,13 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
     throw "Velopack CLI no está instalado. Instálelo con: dotnet tool install -g vpk"
 }
 
+$icono = Join-Path $raiz "ConPOS.Caja.Escritorio\Recursos\icono-ConPOS.ico"
 $argumentos = @(
     "pack", "--packId", "ConPOS.Caja", "--packVersion", $Version, "--packDir", $publicado,
     "--mainExe", "ConPOS.Caja.Escritorio.exe", "--packTitle", "ConPOS Caja", "--packAuthors", "ConPOS",
     "--framework", "webview2", "--outputDir", $versiones
 )
+if (Test-Path $icono) { $argumentos += @("--icon", $icono) }  # icono del instalador y de los accesos directos
 if ($ParametrosFirma) {
     # Firma de código con signtool (el certificado lo aporta el proveedor; sin firma, Windows SmartScreen advierte).
     $argumentos += @("--signParams", $ParametrosFirma)
