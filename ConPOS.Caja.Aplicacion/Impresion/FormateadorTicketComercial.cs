@@ -107,6 +107,7 @@ public static partial class FormateadorTicket
         }
 
         t.Fila("Modifica e-NCF:", devolucion.ENcfOriginal);
+        t.Fila("Fecha factura:", Fecha(devolucion.FechaVenta));
         t.Fila("Venta:", devolucion.NumeroVenta);
         t.Fila("Devolución:", devolucion.NumeroTexto);
         t.Fila("Fecha:", Fecha(devolucion.Fecha));

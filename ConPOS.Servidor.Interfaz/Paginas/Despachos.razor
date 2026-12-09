@@ -123,10 +123,8 @@
                         <MudText Typo="Typo.caption">
                             <b>#@e.Secuencia</b> · @e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor@(string.IsNullOrWhiteSpace(e.Cedula) ? "" : $" (céd. {e.Cedula})") · @e.Detalle (@e.Usuario)
                         </MudText>
-                        <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf"
-                                   Href="@Comprobante(c.Id, e.Secuencia, "carta")" Target="_blank">Carta</MudButton>
-                        <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Receipt"
-                                   Href="@Comprobante(c.Id, e.Secuencia, "termico")" Target="_blank">Térmico</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Print"
+                                   Href="@Comprobante(c.Id, e.Secuencia, "termico")" Target="_blank">Imprimir (térmico 80 mm)</MudButton>
                     </MudStack>
                     <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
                         <MudTextField T="string" Value="@_comentario.GetValueOrDefault((c.Id, e.Secuencia))" ValueChanged="v => _comentario[(c.Id, e.Secuencia)] = v"

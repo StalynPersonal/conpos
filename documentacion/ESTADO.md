@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 09/12/2026 (Impresión de la caja: se quitó el formato "Carta" y la térmica pasó a 80 mm) · versión **1.0.0**
+Última actualización: 09/12/2026 (Nota de crédito de caja: el ticket muestra la fecha de la factura afectada) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -59,14 +59,16 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
-## Impresión de la caja: se quitó el formato "Carta" y la térmica pasó a 80 mm (09/12/2026)
+## Impresión: se quitó el formato "Carta" en la caja y en el panel; la térmica es de 80 mm (09/12/2026)
 - La caja ahora imprime solo en **Térmica 80 mm** (ESC/POS) o **No imprimir (guardar PDF)**. Se eliminó el formato
   "Carta 8½×11" de la venta: el PDF ya genera esa misma hoja, así que seguía siendo redundante imprimirla directo.
 - `FormatoImpresion` quedó `Termica80 = 1` y `NoImprimir = 3` (se quitó `Carta = 2`; los valores guardados no se mueven).
 - Se quitó el campo `ImpresoraCarta` de la configuración de la caja y su columna en SQLite (migración
   `QuitaImpresoraCartaDeLaCaja`). `IImpresoraPaginas` conserva el PDF y la lista de impresoras; se quitó su `ImprimirAsync`.
-- UI: en Configuración, el cobro y la reimpresión de Ventas ya no muestran "Carta"; el rótulo dice "Térmica 80 mm".
-- No afecta al **servidor**: los PDF de órdenes de compra y comprobantes de entrega (`FormatoComprobante.Carta`) siguen igual.
+- UI de la caja: en Configuración, el cobro y la reimpresión de Ventas ya no muestran "Carta"; el rótulo dice "Térmica 80 mm".
+- **Panel:** en **Compras** (órdenes y recepciones) y **Despachos** (comprobante de entrega) también se quitó la opción
+  "Carta": el icono de PDF genera directo el **Térmico (80 mm)**. El enum `FormatoComprobante` y los endpoints siguen
+  aceptando `carta` por URL, pero la UI ya no la ofrece (el comprobante de entrega firmable queda solo en 80 mm).
 - Pruebas: 89 de caja + 35 de integración en verde.
 
 ## Recepción: vencimiento por producto, referencia y reporte de próximos a vencer (08/12/2026)
