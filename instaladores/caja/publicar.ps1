@@ -37,6 +37,9 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
     throw "Velopack CLI no está instalado. Instálelo con: dotnet tool install -g vpk"
 }
 
+# Velopack mueve el instalador a este directorio al final; debe existir (si -Reemplazar lo borró, se recrea).
+New-Item -ItemType Directory -Force -Path $versiones | Out-Null
+
 $icono = Join-Path $raiz "ConPOS.Caja.Escritorio\Recursos\icono-ConPOS.ico"
 $argumentos = @(
     "pack", "--packId", "ConPOS.Caja", "--packVersion", $Version, "--packDir", $publicado,
