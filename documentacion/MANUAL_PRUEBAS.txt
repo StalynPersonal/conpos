@@ -960,10 +960,10 @@ Cómo se agrega un producto a la venta:
      comprobante para que el cliente firme." La ventana queda abierta y el
      conduce sigue abierto con 5 pendientes. Abajo, en "Entregas", aparece
      "#1 ... recibió Maestro Ramón (céd. 001-1234567-8) ..." con el botón
-     "Imprimir (PDF térmico)".
+     "Imprimir (térmico 80 mm)".
 
 11.3.1 Comprobante de entrega (lo firma el cliente)
-     - En esa entrega "#1", pulse "Imprimir (PDF térmico)".
+     - En esa entrega "#1", pulse "Imprimir (térmico 80 mm)".
      Debería ver: se abre en otra pestaña un PDF en tira angosta de 80 mm
      "COMPROBANTE DE ENTREGA · Entrega #1" con el nombre y RNC de la empresa, el
      número de conduce y la fecha, un código de barras con el número de conduce

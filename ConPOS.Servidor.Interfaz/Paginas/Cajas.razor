@@ -219,7 +219,16 @@
             return;
         }
 
-        await Terminales.DarDeBajaAsync(terminal.Id, CancellationToken.None);
+        try
+        {
+            await Terminales.DarDeBajaAsync(terminal.Id, CancellationToken.None);
+            Avisos.Add($"La Caja {terminal.Numero} quedó dada de baja.", Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
         await CargarAsync();
     }
 }
