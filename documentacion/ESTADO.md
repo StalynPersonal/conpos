@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 09/12/2026 (Nota de crédito de caja: el ticket muestra la fecha de la factura afectada) · versión **1.0.0**
+Última actualización: 09/12/2026 (Panel > Cajas: se quitó el banner de licencia; "Dar de baja" ahora es un icono que pide confirmación) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|

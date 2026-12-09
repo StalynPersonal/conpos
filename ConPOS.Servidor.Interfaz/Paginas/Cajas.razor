@@ -3,36 +3,13 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Terminales
 @inject ITerminalService Terminales
-@inject ILicenciaService Licencias
 @inject ISincronizacionService Sincronizacion
+@inject IDialogService Dialogos
 @inject ISnackbar Avisos
 
 <PageTitle>Cajas · ConPOS</PageTitle>
 
 <MudText Typo="Typo.h4" Class="mb-6">Cajas y sincronización</MudText>
-
-@if (_licencia is not null)
-{
-    <MudPaper Outlined="true" Class="pa-4 mb-4">
-        @if (_licencia.Cargada)
-        {
-            <MudText Typo="Typo.body1">
-                Licencia: <b>@_licencia.Cliente</b> · <b>@_licencia.CajasEnUso de @_licencia.Cajas</b> cajas en uso
-                @(_licencia.VenceEn is { } vence ? $" · vence {vence:dd/MM/yyyy}" : "")
-            </MudText>
-            @if (!_licencia.Vigente)
-            {
-                <MudAlert Severity="Severity.Error" Class="mt-2">La licencia está vencida.</MudAlert>
-            }
-        }
-        else
-        {
-            <MudAlert Severity="Severity.Warning">
-                No hay licencia cargada. Cárguela en <MudLink Href="/admin/configuracion">Configuración</MudLink> para registrar cajas.
-            </MudAlert>
-        }
-    </MudPaper>
-}
 
 <MudPaper Outlined="true" Class="pa-4 mb-4">
     <MudText Typo="Typo.h6" Class="mb-2">Registrar una caja nueva</MudText>
@@ -115,15 +92,9 @@
             @if (context.Estado == EstadoTerminal.Activa)
             {
                 var t = context;
-                @if (_confirmarBaja == t.Id)
-                {
-                    <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Filled" OnClick="() => DarDeBajaAsync(t.Id)">Confirmar baja</MudButton>
-                    <MudButton Size="Size.Small" OnClick="() => _confirmarBaja = null">Cancelar</MudButton>
-                }
-                else
-                {
-                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => _confirmarBaja = t.Id">Dar de baja</MudButton>
-                }
+                <MudTooltip Text="Dar de baja">
+                    <MudIconButton Icon="@Icons.Material.Filled.Block" Size="Size.Small" Color="Color.Error" OnClick="() => DarDeBajaAsync(t)" />
+                </MudTooltip>
             }
         </MudTd>
     </RowTemplate>
@@ -206,12 +177,10 @@
         return lapso.TotalHours >= 1 ? $"{(int)lapso.TotalHours} h" : $"{(int)lapso.TotalMinutes} min";
     }
 
-    private LicenciaDto? _licencia;
     private IReadOnlyList<TerminalDto> _terminales = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
     private Guid _sucursalId;
     private CodigoRegistroDto? _codigo;
-    private Guid? _confirmarBaja;
     private string? _error;
 
     protected override async Task OnInitializedAsync()
@@ -224,7 +193,6 @@
 
     private async Task CargarAsync()
     {
-        _licencia = await Licencias.ObtenerAsync(CancellationToken.None);
         _terminales = await Terminales.ListarAsync(CancellationToken.None);
     }
 
@@ -241,10 +209,17 @@
         }
     }
 
-    private async Task DarDeBajaAsync(Guid id)
+    private async Task DarDeBajaAsync(TerminalDto terminal)
     {
-        _confirmarBaja = null;
-        await Terminales.DarDeBajaAsync(id, CancellationToken.None);
+        var confirma = await Dialogos.ShowMessageBoxAsync("Dar de baja la caja",
+            $"La Caja {terminal.Numero} ({terminal.NombreEquipo}) dejará de operar y no tiene vuelta atrás: para volver a usarla habrá que registrarla de nuevo con otro código. ¿Darla de baja?",
+            yesText: "Sí, dar de baja", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        await Terminales.DarDeBajaAsync(terminal.Id, CancellationToken.None);
         await CargarAsync();
     }
 }
