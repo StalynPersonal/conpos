@@ -216,7 +216,7 @@ los códigos viejos se retiran solo en la última fase.
 > salvaguarda del Administrador. Pruebas: dominio (`SeguridadTests`) y servidor (`MigracionPermisosTests`); suite
 > completa verde (210 + 133 + 89).
 
-### Fase 2 — Splits solicitados (los que originaron esto)
+### Fase 2 — Splits solicitados (los que originaron esto) ✅ HECHA (con un remanente a Fase 3)
 Cambiar en cada pantalla el `[Authorize]` al `.ver` del módulo, mostrar botones/acciones por `.gestionar`/acción,
 y el menú lateral por `.ver`:
 - **Usuarios** y **Roles/Permisos** (dos permisos) — `Usuarios.razor`.
@@ -229,11 +229,26 @@ y el menú lateral por `.ver`:
 - Pruebas de autorización (`PanelTests`).
 - **DoD:** cada módulo responde a su permiso fino.
 
+> **Hecho.** El `[Authorize]` de las 23 páginas del panel pasa al `.ver` del módulo (la entrada queda **forzada en el
+> servidor**); los endpoints HTTP del panel (descargas de PDF/Excel/zip, plantilla, comprobantes) usan su `.ver`/acción;
+> el **menú lateral** muestra cada opción según su `.ver`. Los bloques se separaron con control por pestaña/acción:
+> Usuarios ↔ Roles (`permisos.ver`), Facturación (comprobantes/`reenviar`, anulaciones, configuración), Compras
+> (órdenes/recepciones/vencimientos), Inventario (ajustar/conteos/transferir/almacenes) y Cajas (registrar/baja/reprocesar).
+> Para que ningún rol existente se quede fuera, la autorización acepta el permiso heredado equivalente (`Permisos.Satisfacen`).
+>
+> **Remanente (se cierra en Fase 3):** el ocultamiento por `.gestionar` de los botones Nuevo/Editar/Eliminar en las
+> pantallas **CRUD de una sola superficie** (Catálogos, Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres,
+> Productos) todavía no está puesto. No hay exposición: ningún rol es "solo ver" hasta que la **pantalla de Roles (Fase 3)**
+> permita crearlos, y ese ocultamiento se añade allí —donde además es verificable— antes de habilitar esos roles.
+
 ### Fase 3 — Pantalla de Roles agrupada
-- Rediseñar la UI de Roles: lista **agrupada por módulo y plegable**, patrón Ver/Gestionar; para el rol
-  Administrador se muestra "tiene todo" (sin casillas). Se puede adelantar si hace falta para asignar los
-  permisos nuevos a roles personalizados.
-- **DoD:** los roles se arman cómodamente con ~60 permisos.
+- Rediseñar la UI de Roles: lista **agrupada por módulo y plegable** (usando `Permisos.Grupos`), patrón Ver/Gestionar;
+  para el rol Administrador se muestra "tiene todo" (sin casillas). Hoy `RolesPanel` agrupa por prefijo `caja.`/`admin.`,
+  así que **no muestra los códigos nuevos** (los conserva al editar, pero no se pueden marcar): esto se arregla aquí.
+- **Cerrar el remanente de la Fase 2:** ocultar por `.gestionar` los botones Nuevo/Editar/Eliminar de las pantallas CRUD
+  de una sola superficie (Catálogos, Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres, Productos), y
+  gatear dentro de `RolesPanel` la edición por `permisos.gestionar`. Debe quedar antes de permitir roles "solo ver".
+- **DoD:** los roles se arman cómodamente con ~60 permisos y los botones responden a Ver/Gestionar.
 
 ### Fase 4 — Dinero / riesgo
 - `productos.precios`, `clientes.credito`, Finanzas por sub-área (CxC/CxP/Gastos), `reportes.costos`

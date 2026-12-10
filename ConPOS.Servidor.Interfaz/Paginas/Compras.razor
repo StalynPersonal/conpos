@@ -1,5 +1,5 @@
 @page "/admin/compras"
-@attribute [Authorize(Policy = Permisos.AdminCompras)]
+@attribute [Authorize(Policy = Permisos.ComprasOrdenesVer)]
 @using ConPOS.Comun.Dominio.Compras
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IComprasService Servicio
@@ -29,7 +29,9 @@
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSwitch T="bool" Value="_soloAbiertas" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaOrden">Nueva orden</MudButton>
+            <AuthorizeView Policy="@Permisos.ComprasOrdenesGestionar">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaOrden">Nueva orden</MudButton>
+            </AuthorizeView>
         </MudStack>
         <MudTable T="OrdenCompraDto" Items="_ordenes" Filter="CoincideOrden" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Orden</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total esperado</MudTh><MudTh Style="text-align:right">Acciones</MudTh></HeaderContent>
@@ -49,21 +51,27 @@
                     </MudTooltip>
                     @if (context.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
                     {
-                        <MudTooltip Text="Recibir mercancía">
-                            <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Success" OnClick="() => RecibirDesdeOrden(context)" />
-                        </MudTooltip>
+                        <AuthorizeView Policy="@Permisos.ComprasRecepcionesGestionar" Context="recibir">
+                            <MudTooltip Text="Recibir mercancía">
+                                <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Success" OnClick="() => RecibirDesdeOrden(context)" />
+                            </MudTooltip>
+                        </AuthorizeView>
                     }
                     @if (context.Estado == EstadoOrdenCompra.Pendiente)
                     {
-                        <MudTooltip Text="Editar orden">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" OnClick="() => EditarOrden(context)" />
-                        </MudTooltip>
+                        <AuthorizeView Policy="@Permisos.ComprasOrdenesGestionar" Context="editarOrden">
+                            <MudTooltip Text="Editar orden">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" OnClick="() => EditarOrden(context)" />
+                            </MudTooltip>
+                        </AuthorizeView>
                     }
                     @if (context.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial)
                     {
-                        <MudTooltip Text="Cancelar orden">
-                            <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error" OnClick="() => PedirCancelar(context)" />
-                        </MudTooltip>
+                        <AuthorizeView Policy="@Permisos.ComprasOrdenesGestionar" Context="cancelarOrden">
+                            <MudTooltip Text="Cancelar orden">
+                                <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error" OnClick="() => PedirCancelar(context)" />
+                            </MudTooltip>
+                        </AuthorizeView>
                     }
                 </MudTd>
             </RowTemplate>
@@ -72,12 +80,15 @@
         </MudTable>
     </MudTabPanel>
 
+    <AuthorizeView Policy="@Permisos.ComprasRecepcionesVer" Context="recepciones">
     <MudTabPanel Text="Recepciones">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
             <MudTextField @bind-Value="_busquedaRecepcion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, suplidor, orden o NCF"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaRecepcion">Nueva recepción</MudButton>
+            <AuthorizeView Policy="@Permisos.ComprasRecepcionesGestionar" Context="nuevaRecepcion">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaRecepcion">Nueva recepción</MudButton>
+            </AuthorizeView>
         </MudStack>
         <MudTable T="RecepcionDto" Items="_recepciones" Filter="r => Coincide(_busquedaRecepcion, r.Numero, r.Suplidor, r.OrdenCompra, r.Ncf, r.ENcf)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -110,7 +121,9 @@
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
     </MudTabPanel>
+    </AuthorizeView>
 
+    <AuthorizeView Policy="@Permisos.ComprasVencimientosVer" Context="vencimientos">
     <MudTabPanel Text="Vencimientos">
         <MudText Typo="Typo.body2" Class="mb-3">
             Productos recibidos con fecha de vencimiento, para saber qué sacar primero. Muestra lo recibido por entrada (número de recepción),
@@ -164,6 +177,7 @@
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
     </MudTabPanel>
+    </AuthorizeView>
 </MudTabs>
 
 <MudDialog @bind-Visible="_dialogoOrden" Options="_opcionesDialogo">

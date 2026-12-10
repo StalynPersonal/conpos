@@ -1,5 +1,5 @@
 @page "/admin/clientes"
-@attribute [Authorize(Policy = Permisos.AdminClientes)]
+@attribute [Authorize(Policy = Permisos.ClientesVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Fiscal
 @inject IClienteService Servicio

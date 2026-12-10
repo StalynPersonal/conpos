@@ -1,5 +1,5 @@
 @page "/admin/inventario"
-@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@attribute [Authorize(Policy = Permisos.InventarioVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IInventarioService ServicioInventario
 @inject ITerminalService Terminales
@@ -10,8 +10,12 @@
 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4" Wrap="Wrap.Wrap">
     <MudText Typo="Typo.h4">Inventario</MudText>
     <MudStack Row="true" Spacing="2">
-        <MudButton Href="/admin/inventario/conteos" Variant="Variant.Outlined" Color="Color.Primary">Conteos físicos</MudButton>
-        <MudButton Href="/admin/inventario/transferencias" Variant="Variant.Outlined" Color="Color.Primary">Transferencias</MudButton>
+        <AuthorizeView Policy="@Permisos.InventarioConteos" Context="irConteos">
+            <MudButton Href="/admin/inventario/conteos" Variant="Variant.Outlined" Color="Color.Primary">Conteos físicos</MudButton>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permisos.InventarioTransferir" Context="irTransferencias">
+            <MudButton Href="/admin/inventario/transferencias" Variant="Variant.Outlined" Color="Color.Primary">Transferencias</MudButton>
+        </AuthorizeView>
     </MudStack>
 </MudStack>
 
@@ -112,6 +116,7 @@
         }
     </MudTabPanel>
 
+    <AuthorizeView Policy="@Permisos.InventarioAjustar" Context="ajuste">
     <MudTabPanel Text="Ajuste">
         <MudText Typo="Typo.body2" Class="my-3">
             Para mercancía encontrada, mermas o el inventario inicial. Cada ajuste queda en los movimientos del producto con su motivo y usuario.
@@ -140,7 +145,9 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AjustarAsync" Disabled="_ajusteProducto is null">Registrar ajuste</MudButton>
         </MudStack>
     </MudTabPanel>
+    </AuthorizeView>
 
+    <AuthorizeView Policy="@Permisos.InventarioAlmacenes" Context="almacenes">
     <MudTabPanel Text="Almacenes">
         @* Pocos por naturaleza (unos cuantos por sucursal): basta la paginación, sin buscador. *@
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
@@ -159,6 +166,7 @@
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
     </MudTabPanel>
+    </AuthorizeView>
 </MudTabs>
 
 <MudDialog @bind-Visible="_dialogoAlmacen" Options="_opcionesDialogo">

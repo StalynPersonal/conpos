@@ -1,5 +1,5 @@
 @page "/admin/inventario/transferencias"
-@attribute [Authorize(Policy = Permisos.AdminInventario)]
+@attribute [Authorize(Policy = Permisos.InventarioTransferir)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Inventario
 @inject ITransferenciaService ServicioTransferencias

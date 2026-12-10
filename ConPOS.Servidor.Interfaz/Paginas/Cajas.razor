@@ -1,5 +1,5 @@
 @page "/admin/cajas"
-@attribute [Authorize(Policy = Permisos.AdminCajas)]
+@attribute [Authorize(Policy = Permisos.CajasVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Terminales
 @inject ITerminalService Terminales
@@ -11,6 +11,7 @@
 
 <MudText Typo="Typo.h4" Class="mb-6">Cajas y sincronización</MudText>
 
+<AuthorizeView Policy="@Permisos.CajasRegistrar">
 <MudPaper Outlined="true" Class="pa-4 mb-4">
     <MudText Typo="Typo.h6" Class="mb-2">Registrar una caja nueva</MudText>
     <MudText Typo="Typo.body2" Class="mb-3">Genere un código y escríbalo en la caja al instalarla. Sirve una sola vez y vence en 24 horas.</MudText>
@@ -33,6 +34,7 @@
         </MudAlert>
     }
 </MudPaper>
+</AuthorizeView>
 
 @if (_error is not null)
 {
@@ -92,9 +94,11 @@
             @if (context.Estado == EstadoTerminal.Activa)
             {
                 var t = context;
-                <MudTooltip Text="Dar de baja">
-                    <MudIconButton Icon="@Icons.Material.Filled.Block" Size="Size.Small" Color="Color.Error" OnClick="() => DarDeBajaAsync(t)" />
-                </MudTooltip>
+                <AuthorizeView Policy="@Permisos.CajasBaja" Context="baja">
+                    <MudTooltip Text="Dar de baja">
+                        <MudIconButton Icon="@Icons.Material.Filled.Block" Size="Size.Small" Color="Color.Error" OnClick="() => DarDeBajaAsync(t)" />
+                    </MudTooltip>
+                </AuthorizeView>
             }
         </MudTd>
     </RowTemplate>
@@ -104,6 +108,7 @@
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
 </MudTable>
 
+<AuthorizeView Policy="@Permisos.CajasReprocesar" Context="repro">
 @if (_rechazadas.Count > 0)
 {
     <MudPaper Outlined="true" Class="pa-3 mt-4">
@@ -132,6 +137,7 @@
         </MudTable>
     </MudPaper>
 }
+</AuthorizeView>
 
 @code {
     private static readonly int[] Tamanos = [10, 25, 50, 100];

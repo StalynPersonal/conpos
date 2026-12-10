@@ -21,6 +21,6 @@ public sealed class DespachosEndpoints : IEndpointModule
                     ? Results.NotFound()
                     : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
-            .RequireAuthorization(Permisos.AdminDespachos)
+            .RequireAuthorization(Permisos.DespachosVer)
             .ExcludeFromDescription();
 }

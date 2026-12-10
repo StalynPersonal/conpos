@@ -79,27 +79,11 @@ public static class DependencyInjection
                 .AddAuthenticationSchemes(ReclamosConPOS.EsquemaTerminal)
                 .RequireClaim(ReclamosConPOS.Terminal));
 
-        // Mapa inverso de "gestionar ⇒ ver": qué permisos satisfacen a cada uno.
-        // Ej.: productos.ver se cumple con productos.ver, productos.gestionar o productos.precios.
-        var satisfacen = new Dictionary<string, HashSet<string>>();
+        // Una política por permiso: [Authorize(Policy = Permisos.ProductosVer)]. Se cumple si el usuario
+        // tiene el permiso exacto, alguno que lo implique ("gestionar ⇒ ver") o el heredado equivalente.
         foreach (var permiso in Permisos.Todos)
         {
-            satisfacen[permiso] = [permiso];
-        }
-
-        foreach (var (origen, implicados) in Permisos.Implica)
-        {
-            foreach (var implicado in implicados)
-            {
-                satisfacen[implicado].Add(origen);
-            }
-        }
-
-        // Una política por permiso: [Authorize(Policy = Permisos.ProductosVer)].
-        // Se cumple si el usuario tiene el permiso exacto o alguno que lo implique.
-        foreach (var permiso in Permisos.Todos)
-        {
-            var aceptados = satisfacen[permiso];
+            var aceptados = Permisos.Satisfacen[permiso];
             autorizacion.AddPolicy(permiso, politica => politica
                 .RequireAssertion(contexto => contexto.User.Claims
                     .Any(c => c.Type == ReclamosConPOS.Permiso && aceptados.Contains(c.Value))));

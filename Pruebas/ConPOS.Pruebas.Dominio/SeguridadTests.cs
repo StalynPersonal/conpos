@@ -149,6 +149,24 @@ public sealed class PermisosGranularesTests
         Assert.True(rol.TienePermiso(Permisos.ComprasOrdenesGestionar));
         Assert.True(rol.TienePermiso(Permisos.ComprasOrdenesVer));
     }
+
+    [Fact]
+    public void Un_permiso_heredado_satisface_el_fino_equivalente()
+    {
+        string[] soloViejo = [Permisos.AdminProductos];
+
+        Assert.True(Permisos.Satisface(soloViejo, Permisos.ProductosVer));
+        Assert.True(Permisos.Satisface(soloViejo, Permisos.ProductosGestionar));
+        Assert.True(Permisos.Satisface(soloViejo, Permisos.CatalogosVer));
+        Assert.False(Permisos.Satisface(soloViejo, Permisos.ClientesVer));   // otro módulo
+    }
+
+    [Fact]
+    public void Gestionar_satisface_ver_pero_solo_ver_no_satisface_gestionar()
+    {
+        Assert.True(Permisos.Satisface([Permisos.ProductosGestionar], Permisos.ProductosVer));
+        Assert.False(Permisos.Satisface([Permisos.ProductosVer], Permisos.ProductosGestionar));
+    }
 }
 
 public sealed class EmpresaTests

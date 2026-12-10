@@ -13,7 +13,7 @@ public sealed class ReportesEndpoints : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        var grupo = app.MapGroup(string.Empty).RequireAuthorization(Permisos.AdminReportes).ExcludeFromDescription();
+        var grupo = app.MapGroup(string.Empty).RequireAuthorization(Permisos.ReportesExportar).ExcludeFromDescription();
         grupo.MapGet(RutaExportar, ExportarAsync);
         grupo.MapGet(RutaDgii + "/{formato}", DgiiAsync);
     }

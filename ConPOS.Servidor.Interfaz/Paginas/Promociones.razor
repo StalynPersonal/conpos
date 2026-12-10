@@ -1,5 +1,5 @@
 @page "/admin/promociones"
-@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@attribute [Authorize(Policy = Permisos.PromocionesVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Promociones
 @inject IPromocionService Servicio

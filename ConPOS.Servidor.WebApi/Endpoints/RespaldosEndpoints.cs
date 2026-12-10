@@ -24,7 +24,7 @@ public sealed class RespaldosEndpoints : IEndpointModule
             .WithSummary("La caja sube la copia de su base SQLite (se conservan las últimas 7)");
 
         app.MapGet(RutaDescarga, DescargarAsync)
-            .RequireAuthorization(Permisos.AdminConfiguracion)
+            .RequireAuthorization(Permisos.RespaldosVer)
             .ExcludeFromDescription();
     }
 

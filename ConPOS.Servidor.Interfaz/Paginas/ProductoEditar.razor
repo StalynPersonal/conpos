@@ -1,6 +1,6 @@
 @page "/admin/productos/nuevo"
 @page "/admin/productos/{Id:guid}"
-@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@attribute [Authorize(Policy = Permisos.ProductosGestionar)]
 @using ConPOS.Comun.Dominio.Catalogo
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IProductoService Productos

@@ -1,22 +1,24 @@
+@* Cada opción se muestra según el permiso ".ver" de su módulo (ADR 0020). Dashboard y Ventas son para todo usuario del panel. *@
 <MudNavMenu Class="py-2">
     <MudNavLink Href="/admin" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
     <MudNavLink Href="/admin/ventas" Icon="@Icons.Material.Filled.PointOfSale">Ventas</MudNavLink>
-    <MudNavLink Href="/admin/productos" Icon="@Icons.Material.Filled.Inventory2">Productos y precios</MudNavLink>
-    <MudNavLink Href="/admin/promociones" Icon="@Icons.Material.Filled.LocalOffer">Promociones</MudNavLink>
-    <MudNavLink Href="/admin/catalogos" Icon="@Icons.Material.Filled.Category">Catálogos</MudNavLink>
-    <MudNavLink Href="/admin/inventario" Icon="@Icons.Material.Filled.Warehouse">Inventario</MudNavLink>
-    <MudNavLink Href="/admin/compras" Icon="@Icons.Material.Filled.ShoppingCart">Compras</MudNavLink>
-    <MudNavLink Href="/admin/clientes" Icon="@Icons.Material.Filled.People">Clientes</MudNavLink>
-    <MudNavLink Href="/admin/suplidores" Icon="@Icons.Material.Filled.LocalShipping">Suplidores</MudNavLink>
-    <MudNavLink Href="/admin/finanzas" Icon="@Icons.Material.Filled.AccountBalanceWallet">Finanzas</MudNavLink>
-    <MudNavLink Href="/admin/despachos" Icon="@Icons.Material.Filled.AssignmentTurnedIn">Despachos</MudNavLink>
-    <MudNavLink Href="/admin/secuencias" Icon="@Icons.Material.Filled.FormatListNumbered">Secuencias e-NCF</MudNavLink>
-    <MudNavLink Href="/admin/facturacion" Icon="@Icons.Material.Filled.ReceiptLong">Facturación electrónica</MudNavLink>
-    <MudNavLink Href="/admin/cajas" Icon="@Icons.Material.Filled.Sync">Cajas y sincronización</MudNavLink>
-    <MudNavLink Href="/admin/cuadres" Icon="@Icons.Material.Filled.Balance">Cuadres de caja</MudNavLink>
-    <MudNavLink Href="/admin/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
-    <MudNavLink Href="/admin/usuarios" Icon="@Icons.Material.Filled.ManageAccounts">Usuarios y permisos</MudNavLink>
-    <MudNavLink Href="/admin/respaldos" Icon="@Icons.Material.Filled.Backup">Respaldos</MudNavLink>
-    <MudNavLink Href="/admin/politicas" Icon="@Icons.Material.Filled.Policy">Políticas de documento</MudNavLink>
-    <MudNavLink Href="/admin/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+
+    <AuthorizeView Policy="@Permisos.ProductosVer"><MudNavLink Href="/admin/productos" Icon="@Icons.Material.Filled.Inventory2">Productos y precios</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.PromocionesVer"><MudNavLink Href="/admin/promociones" Icon="@Icons.Material.Filled.LocalOffer">Promociones</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.CatalogosVer"><MudNavLink Href="/admin/catalogos" Icon="@Icons.Material.Filled.Category">Catálogos</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.InventarioVer"><MudNavLink Href="/admin/inventario" Icon="@Icons.Material.Filled.Warehouse">Inventario</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.ComprasOrdenesVer"><MudNavLink Href="/admin/compras" Icon="@Icons.Material.Filled.ShoppingCart">Compras</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.ClientesVer"><MudNavLink Href="/admin/clientes" Icon="@Icons.Material.Filled.People">Clientes</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.SuplidoresVer"><MudNavLink Href="/admin/suplidores" Icon="@Icons.Material.Filled.LocalShipping">Suplidores</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.FinanzasCxcVer"><MudNavLink Href="/admin/finanzas" Icon="@Icons.Material.Filled.AccountBalanceWallet">Finanzas</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.DespachosVer"><MudNavLink Href="/admin/despachos" Icon="@Icons.Material.Filled.AssignmentTurnedIn">Despachos</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.SecuenciasVer"><MudNavLink Href="/admin/secuencias" Icon="@Icons.Material.Filled.FormatListNumbered">Secuencias e-NCF</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.FiscalComprobantesVer"><MudNavLink Href="/admin/facturacion" Icon="@Icons.Material.Filled.ReceiptLong">Facturación electrónica</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.CajasVer"><MudNavLink Href="/admin/cajas" Icon="@Icons.Material.Filled.Sync">Cajas y sincronización</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.CuadresVer"><MudNavLink Href="/admin/cuadres" Icon="@Icons.Material.Filled.Balance">Cuadres de caja</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.ReportesVer"><MudNavLink Href="/admin/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.UsuariosVer"><MudNavLink Href="/admin/usuarios" Icon="@Icons.Material.Filled.ManageAccounts">Usuarios y permisos</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.RespaldosVer"><MudNavLink Href="/admin/respaldos" Icon="@Icons.Material.Filled.Backup">Respaldos</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.PoliticasVer"><MudNavLink Href="/admin/politicas" Icon="@Icons.Material.Filled.Policy">Políticas de documento</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.ConfiguracionEmpresa"><MudNavLink Href="/admin/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink></AuthorizeView>
 </MudNavMenu>

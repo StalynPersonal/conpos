@@ -1,5 +1,5 @@
 @page "/admin/productos"
-@attribute [Authorize(Policy = Permisos.AdminProductos)]
+@attribute [Authorize(Policy = Permisos.ProductosVer)]
 @using ConPOS.Comun.Dominio.Catalogo
 @inject IProductoService ServicioProductos
 @inject ICatalogoService Catalogo

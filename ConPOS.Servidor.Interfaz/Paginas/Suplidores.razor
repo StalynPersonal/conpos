@@ -1,5 +1,5 @@
 @page "/admin/suplidores"
-@attribute [Authorize(Policy = Permisos.AdminSuplidores)]
+@attribute [Authorize(Policy = Permisos.SuplidoresVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IComprasService Servicio
 @inject ISnackbar Avisos

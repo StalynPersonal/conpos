@@ -298,6 +298,40 @@ public static class Permisos
         [AdminPoliticas] = [PoliticasVer, PoliticasGestionar],
     };
 
+    /// <summary>
+    /// Para cada permiso, el conjunto de permisos que lo satisfacen: él mismo, los que lo implican
+    /// ("gestionar ⇒ ver") y los heredados equivalentes (ej. <c>admin.productos</c> satisface
+    /// <c>productos.ver</c>). Así un rol con un código viejo sigue entrando a las pantallas migradas.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Satisfacen = ConstruirSatisfacen();
+
+    private static Dictionary<string, IReadOnlySet<string>> ConstruirSatisfacen()
+    {
+        var mapa = Todos.ToDictionary(p => p, p => new HashSet<string> { p });
+
+        foreach (var (origen, implicados) in Implica)
+        {
+            foreach (var implicado in implicados)
+            {
+                mapa[implicado].Add(origen);
+            }
+        }
+
+        foreach (var (viejo, nuevos) in EquivalenciasLegado)
+        {
+            foreach (var nuevo in nuevos)
+            {
+                mapa[nuevo].Add(viejo);
+            }
+        }
+
+        return mapa.ToDictionary(kv => kv.Key, kv => (IReadOnlySet<string>)kv.Value);
+    }
+
+    /// <summary>¿Alguno de los permisos del usuario satisface el permiso requerido?</summary>
+    public static bool Satisface(IEnumerable<string> permisosDelUsuario, string permisoRequerido) =>
+        Satisfacen.TryGetValue(permisoRequerido, out var aceptados) && permisosDelUsuario.Any(aceptados.Contains);
+
     public static bool Existe(string codigo) => Descripciones.ContainsKey(codigo);
 
     /// <summary>

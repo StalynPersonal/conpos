@@ -17,6 +17,6 @@ public sealed class CuadresEndpoints : IEndpointModule
                     ? Results.NotFound()
                     : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
-            .RequireAuthorization(Permisos.CuadrarCajas)
+            .RequireAuthorization(Permisos.CuadresVer)
             .ExcludeFromDescription();
 }

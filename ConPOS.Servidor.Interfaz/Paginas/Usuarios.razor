@@ -1,5 +1,5 @@
 @page "/admin/usuarios"
-@attribute [Authorize(Policy = Permisos.AdminUsuarios)]
+@attribute [Authorize(Policy = Permisos.UsuariosVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IUsuarioService Servicio
 @inject ISnackbar Avisos
@@ -15,7 +15,9 @@
                       Placeholder="Buscar por nombre o usuario" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
         <MudSpacer />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo usuario</MudButton>
+        <AuthorizeView Policy="@Permisos.UsuariosGestionar">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo usuario</MudButton>
+        </AuthorizeView>
     </MudStack>
     <MudTable T="UsuarioDto" Items="UsuariosFiltrados" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
         <HeaderContent><MudTh>Usuario</MudTh><MudTh>Rol</MudTh><MudTh>PIN</MudTh><MudTh>Desc. máx.</MudTh><MudTh>Creado</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
@@ -25,8 +27,17 @@
             <MudTd>@(context.TienePin ? "Sí" : "—")</MudTd>
             <MudTd>@($"{context.DescuentoMaximo ?? 0:0.##} %")</MudTd>
             <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")<br /><span style="color: #4B5563; font-size: 13px;">@context.CreadoEn.ToLocalTime().ToString("hh:mm tt")</span></MudTd>
-            <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
-            <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" /></MudTd>
+            <MudTd>
+                <AuthorizeView Policy="@Permisos.UsuariosGestionar" Context="estado">
+                    <Authorized><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></Authorized>
+                    <NotAuthorized>@(context.Activo ? "Activo" : "Inactivo")</NotAuthorized>
+                </AuthorizeView>
+            </MudTd>
+            <MudTd Style="text-align: right;">
+                <AuthorizeView Policy="@Permisos.UsuariosGestionar" Context="editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Editar usuario" title="Editar usuario" OnClick="() => Editar(context)" />
+                </AuthorizeView>
+            </MudTd>
         </RowTemplate>
         <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay usuarios." : $"Ningún usuario coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
         <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -36,9 +47,11 @@
         Los cambios llegan a las cajas en la próxima sincronización.
     </MudText>
 </MudTabPanel>
+<AuthorizeView Policy="@Permisos.PermisosVer" Context="roles">
 <MudTabPanel Text="Roles">
     <RolesPanel Usuarios="_usuarios" AlCambiar="RecargarAsync" />
 </MudTabPanel>
+</AuthorizeView>
 </MudTabs>
 
 @* Una sola ventana para crear y editar. *@

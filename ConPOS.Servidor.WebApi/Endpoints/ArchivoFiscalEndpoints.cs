@@ -11,7 +11,7 @@ public sealed class ArchivoFiscalEndpoints : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder app) =>
         app.MapGet(RutaDescarga, DescargarAsync)
-            .RequireAuthorization(Permisos.AdminConfiguracion)
+            .RequireAuthorization(Permisos.RespaldosVer)
             .ExcludeFromDescription();
 
     private static async Task<IResult> DescargarAsync(

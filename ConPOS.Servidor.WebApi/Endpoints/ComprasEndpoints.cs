@@ -18,7 +18,7 @@ public sealed class ComprasEndpoints : IEndpointModule
                 var archivo = await compras.ComprobanteOrdenAsync(ordenId, Formato(formato), cancellationToken);
                 return archivo is null ? Results.NotFound() : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
-            .RequireAuthorization(Permisos.AdminCompras)
+            .RequireAuthorization(Permisos.ComprasOrdenesVer)
             .ExcludeFromDescription();
 
         app.MapGet($"{RutaRecepcion}/{{recepcionId:guid}}",
@@ -27,7 +27,7 @@ public sealed class ComprasEndpoints : IEndpointModule
                 var archivo = await compras.ComprobanteRecepcionAsync(recepcionId, Formato(formato), cancellationToken);
                 return archivo is null ? Results.NotFound() : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
-            .RequireAuthorization(Permisos.AdminCompras)
+            .RequireAuthorization(Permisos.ComprasRecepcionesVer)
             .ExcludeFromDescription();
     }
 

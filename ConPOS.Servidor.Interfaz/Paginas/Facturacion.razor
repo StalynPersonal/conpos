@@ -1,5 +1,5 @@
 @page "/admin/facturacion"
-@attribute [Authorize(Policy = Permisos.AdminFiscal)]
+@attribute [Authorize(Policy = Permisos.FiscalComprobantesVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Fiscal
 @inject IFacturacionService Servicio
@@ -52,9 +52,11 @@
                 }
             </MudSelect>
             <MudSpacer />
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Send" OnClick="ProcesarAsync" Disabled="_procesando">
-                @(_procesando ? "Enviando…" : "Enviar pendientes ahora")
-            </MudButton>
+            <AuthorizeView Policy="@Permisos.FiscalComprobantesReenviar">
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Send" OnClick="ProcesarAsync" Disabled="_procesando">
+                    @(_procesando ? "Enviando…" : "Enviar pendientes ahora")
+                </MudButton>
+            </AuthorizeView>
         </MudStack>
         <MudTable T="ComprobanteResumenDto" Items="_comprobantes" Filter="CoincideComprobante" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
@@ -80,7 +82,9 @@
                 <MudTd Style="text-align: right;">
                     @if (!EstadosFiscales.EsFinal(context.Estado))
                     {
-                        <MudButton Size="Size.Small" OnClick="() => ReintentarAsync(context.Id)">Reintentar</MudButton>
+                        <AuthorizeView Policy="@Permisos.FiscalComprobantesReenviar" Context="reintento">
+                            <MudButton Size="Size.Small" OnClick="() => ReintentarAsync(context.Id)">Reintentar</MudButton>
+                        </AuthorizeView>
                     }
                 </MudTd>
             </RowTemplate>
@@ -94,6 +98,7 @@
         </MudText>
     </MudTabPanel>
 
+    <AuthorizeView Policy="@Permisos.FiscalAnulaciones" Context="anul">
     <MudTabPanel Text="Anulaciones (ANECF)">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
             <MudTextField @bind-Value="_busquedaAnulacion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por tipo, e-NCF, motivo o estado"
@@ -119,7 +124,9 @@
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
     </MudTabPanel>
+    </AuthorizeView>
 
+    <AuthorizeView Policy="@Permisos.FiscalConfiguracion" Context="cfg">
     <MudTabPanel Text="Configuración fiscal">
         <MudGrid>
             <MudItem xs="12" md="6">
@@ -150,6 +157,7 @@
             </MudItem>
         </MudGrid>
     </MudTabPanel>
+    </AuthorizeView>
 </MudTabs>
 
 @code {

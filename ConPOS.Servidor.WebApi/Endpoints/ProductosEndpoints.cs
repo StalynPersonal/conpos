@@ -14,6 +14,6 @@ public sealed class ProductosEndpoints : IEndpointModule
                 var archivo = await importacion.PlantillaAsync(cancellationToken);
                 return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
-            .RequireAuthorization(Permisos.AdminProductos)
+            .RequireAuthorization(Permisos.ProductosGestionar)
             .ExcludeFromDescription();
 }
