@@ -192,6 +192,55 @@ Conviene hacerlo por fases: primero el patrón y los splits pedidos (usuarios/ro
 compras, promociones, catálogos), luego los de dinero/riesgo (precios, crédito, finanzas, costos,
 configuración), y al final los opcionales.
 
+## Plan de implementación por fases
+
+Cada fase: compila, pruebas verdes, se actualiza `MANUAL_PRUEBAS.txt` y `ESTADO.md`. La migración de datos
+deja los roles con **permisos viejos + nuevos** durante la transición, así que ninguna fase rompe lo anterior;
+los códigos viejos se retiran solo en la última fase.
+
+### Fase 1 — Base de permisos (dominio + autorización)
+- `Permisos.cs`: agregar todos los códigos nuevos con **grupo/módulo**, descripciones y el mapa `Implica`
+  (`X.gestionar ⇒ X.ver`, `cajas.baja ⇒ cajas.ver`, etc.). Se conservan los códigos viejos.
+- Al **guardar un rol**, expandir los permisos con el mapa `Implica` (si tiene `X.gestionar`, se añade `X.ver`).
+- Registrar las políticas de autorización de los códigos nuevos; `AuthorizationHandler` que resuelve "implica".
+- `UsuarioService`: la salvaguarda del Administrador pasa a exigir `permisos.gestionar` (además de `AdminUsuarios`).
+- **Migración idempotente** (en el arranque, `DatosBaseService`): cada rol con un permiso viejo recibe los nuevos
+  equivalentes (tabla de migración de este ADR).
+- Pruebas: mapa `Implica`, migración, roles iniciales.
+- **DoD:** la UI no cambia todavía; la base queda lista. Entregable.
+
+### Fase 2 — Splits solicitados (los que originaron esto)
+Cambiar en cada pantalla el `[Authorize]` al `.ver` del módulo, mostrar botones/acciones por `.gestionar`/acción,
+y el menú lateral por `.ver`:
+- **Usuarios** y **Roles/Permisos** (dos permisos) — `Usuarios.razor`.
+- **Facturación electrónica**: un permiso por pestaña (comprobantes.ver/reenviar, anulaciones, configuración) —
+  `Facturacion.razor`; y **Secuencias e-NCF** aparte — `Secuencias.razor`.
+- **Inventario**: ver / ajustar / transferir / almacenes (+ conteos opc) — `Inventario`, `Conteos`,
+  `ConteoDetalle`, `Transferencias`.
+- **Compras**: órdenes / recepciones / vencimientos — `Compras.razor`.
+- **Promociones** y **Catálogos** con permiso propio (salen de `admin.productos`).
+- Pruebas de autorización (`PanelTests`).
+- **DoD:** cada módulo responde a su permiso fino.
+
+### Fase 3 — Pantalla de Roles agrupada
+- Rediseñar la UI de Roles: lista **agrupada por módulo y plegable**, patrón Ver/Gestionar; para el rol
+  Administrador se muestra "tiene todo" (sin casillas). Se puede adelantar si hace falta para asignar los
+  permisos nuevos a roles personalizados.
+- **DoD:** los roles se arman cómodamente con ~60 permisos.
+
+### Fase 4 — Dinero / riesgo
+- `productos.precios`, `clientes.credito`, Finanzas por sub-área (CxC/CxP/Gastos), `reportes.costos`
+  (+ `reportes.exportar` opc), Configuración dividida (empresa/parámetros/correo/**licencia**), `respaldos.*`,
+  `politicas.*`.
+- **DoD:** los permisos sensibles quedan separados y probados.
+
+### Fase 5 — Caja (opcionales) y limpieza
+- Caja: `caja.reimprimir` y separar consultas/soporte, **si se deciden**.
+- **Quitar los códigos viejos** y los aliases de la migración.
+- Actualizar `fuentes/servidor.md` (sección Usuarios y permisos) y **regenerar `MANUAL_SERVIDOR.docx`**;
+  revisar `MANUAL_PRUEBAS.txt` (casos de permisos).
+- **DoD:** modelo nuevo limpio, sin rastros del viejo, documentado.
+
 ## Manuales
 
 Al **implementar** esto hay que actualizar el **Manual del servidor** (fuente `documentacion/fuentes/servidor.md`,
