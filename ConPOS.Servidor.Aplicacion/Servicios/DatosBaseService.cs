@@ -69,6 +69,19 @@ public sealed class DatosBaseService(
             cambios = true;
         }
 
+        // Migración a permisos granulares (ADR 0020): cada rol con un permiso heredado recibe sus
+        // equivalentes nuevos, conservando los heredados. Idempotente. El Administrador no la necesita:
+        // toma Permisos.Todos (menos Soporte) en el bloque de abajo.
+        foreach (var rol in existentes.Where(r => r is not { EsSistema: true, Nombre: Rol.Administrador }))
+        {
+            var migrado = Permisos.Migrar(rol.Permisos);
+            if (migrado.Any(p => !rol.TienePermiso(p)))
+            {
+                rol.AsignarPermisos(migrado);
+                cambios = true;
+            }
+        }
+
         // El rol Administrador (del sistema) siempre tiene todos los permisos menos los de Soporte: si se
         // agregó un permiso nuevo en una actualización, aquí se le concede sin que nadie tenga que editarlo.
         if (existentes.FirstOrDefault(r => r is { EsSistema: true, Nombre: Rol.Administrador }) is { } admin)

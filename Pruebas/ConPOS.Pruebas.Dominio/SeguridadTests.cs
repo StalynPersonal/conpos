@@ -78,6 +78,79 @@ public sealed class RolYUsuarioTests
     }
 }
 
+public sealed class PermisosGranularesTests
+{
+    [Fact]
+    public void El_catalogo_no_tiene_codigos_repetidos()
+    {
+        Assert.Equal(Permisos.Todos.Count, Permisos.Todos.Distinct().Count());
+    }
+
+    [Fact]
+    public void Implica_y_equivalencias_solo_usan_codigos_del_catalogo()
+    {
+        foreach (var (origen, implicados) in Permisos.Implica)
+        {
+            Assert.True(Permisos.Existe(origen), $"Implica usa un origen desconocido: {origen}");
+            Assert.All(implicados, i => Assert.True(Permisos.Existe(i), $"Implica apunta a un código desconocido: {i}"));
+        }
+
+        foreach (var (viejo, nuevos) in Permisos.EquivalenciasLegado)
+        {
+            Assert.True(Permisos.Existe(viejo), $"EquivalenciasLegado usa un código desconocido: {viejo}");
+            Assert.All(nuevos, n => Assert.True(Permisos.Existe(n), $"EquivalenciasLegado apunta a un código desconocido: {n}"));
+        }
+    }
+
+    [Fact]
+    public void Gestionar_implica_ver()
+    {
+        var expandido = Permisos.Expandir([Permisos.ProductosGestionar]);
+
+        Assert.Contains(Permisos.ProductosVer, expandido);
+        Assert.Contains(Permisos.ProductosGestionar, expandido);
+    }
+
+    [Fact]
+    public void Una_accion_sensible_implica_el_ver_de_su_modulo()
+    {
+        Assert.Contains(Permisos.CajasVer, Permisos.Expandir([Permisos.CajasBaja]));
+        Assert.Contains(Permisos.ClientesVer, Permisos.Expandir([Permisos.ClientesCredito]));
+        Assert.Contains(Permisos.ReportesVer, Permisos.Expandir([Permisos.ReportesCostos]));
+    }
+
+    [Fact]
+    public void Migrar_reparte_el_permiso_heredado_y_lo_conserva()
+    {
+        var migrado = Permisos.Migrar([Permisos.AdminProductos]);
+
+        Assert.Contains(Permisos.AdminProductos, migrado);   // se conserva durante la transición
+        Assert.Contains(Permisos.ProductosVer, migrado);
+        Assert.Contains(Permisos.ProductosGestionar, migrado);
+        Assert.Contains(Permisos.ProductosPrecios, migrado);
+        Assert.Contains(Permisos.CatalogosGestionar, migrado);
+        Assert.Contains(Permisos.PromocionesGestionar, migrado);
+    }
+
+    [Fact]
+    public void Migrar_es_idempotente()
+    {
+        var unaVez = Permisos.Migrar([Permisos.AdminFiscal, Permisos.AdminCajas]);
+        var dosVeces = Permisos.Migrar(unaVez);
+
+        Assert.Equal(unaVez, dosVeces);
+    }
+
+    [Fact]
+    public void Asignar_permisos_expande_gestionar_a_ver()
+    {
+        var rol = new Rol("Compras", null, [Permisos.ComprasOrdenesGestionar]);
+
+        Assert.True(rol.TienePermiso(Permisos.ComprasOrdenesGestionar));
+        Assert.True(rol.TienePermiso(Permisos.ComprasOrdenesVer));
+    }
+}
+
 public sealed class EmpresaTests
 {
     [Theory]

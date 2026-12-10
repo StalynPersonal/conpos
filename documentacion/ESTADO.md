@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 10/12/2026 (Diseño de permisos granulares Ver/Gestionar por módulo en ADR 0020, pendiente de implementar) · versión **1.0.0**
+Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fase 1 hecha: base de dominio + autorización + migración; la UI aún no cambia) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -49,11 +49,16 @@ en fases posteriores se quitó.
   cajas o en el servidor del cliente conviene medir otra vez (`CargaCajasTests`, `RendimientoPanelTests`).
 
 ### Funciones
-- **Permisos granulares (diseño listo, sin implementar):** dividir los permisos del panel en Ver/Gestionar por
-  módulo + acciones sensibles, separar los bloques (productos/catálogos/promociones, secuencias/facturación,
-  usuarios/roles, compras, configuración) y agregar los de dinero/riesgo (precios, crédito, finanzas por sub-área,
-  costos, licencia). Diseño completo en `ADR/0020-permisos-granulares.md`. Al implementarlo hay que actualizar el
-  Manual del servidor (`fuentes/servidor.md`, sección Usuarios y permisos).
+- **Permisos granulares (ADR 0020, en curso por fases):**
+  - **Fase 1 — hecha.** Base en el dominio y la autorización, sin cambios visibles: catálogo nuevo (~60 permisos
+    Ver/Gestionar por módulo + acciones sensibles) con grupo y descripción, mapa `Implica` ("gestionar ⇒ ver"),
+    expansión al guardar un rol, política de autorización que acepta el permiso o cualquiera que lo implique, y
+    **migración idempotente** en el arranque que reparte los permisos heredados en los nuevos conservando los viejos.
+    El Administrador hereda todo automáticamente. Códigos viejos aún vigentes (se retiran en la última fase).
+  - **Pendiente (Fases 2–5):** cambiar el `[Authorize]` de las pantallas al permiso fino y mostrar botones por acción
+    (Fase 2), pantalla de Roles agrupada y plegable (Fase 3), permisos de dinero/riesgo (Fase 4), opcionales de caja,
+    limpieza de los códigos viejos y actualizar el Manual del servidor (`fuentes/servidor.md`) (Fase 5).
+  - Diseño y plan completos en `ADR/0020-permisos-granulares.md`.
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según
   `PLAN_PROMOCIONES.txt`: cupones con código, fidelidad o puntos, topes globales ("las primeras 100 unidades") y balanza.

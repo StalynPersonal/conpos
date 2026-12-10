@@ -198,7 +198,7 @@ Cada fase: compila, pruebas verdes, se actualiza `MANUAL_PRUEBAS.txt` y `ESTADO.
 deja los roles con **permisos viejos + nuevos** durante la transición, así que ninguna fase rompe lo anterior;
 los códigos viejos se retiran solo en la última fase.
 
-### Fase 1 — Base de permisos (dominio + autorización)
+### Fase 1 — Base de permisos (dominio + autorización) ✅ HECHA
 - `Permisos.cs`: agregar todos los códigos nuevos con **grupo/módulo**, descripciones y el mapa `Implica`
   (`X.gestionar ⇒ X.ver`, `cajas.baja ⇒ cajas.ver`, etc.). Se conservan los códigos viejos.
 - Al **guardar un rol**, expandir los permisos con el mapa `Implica` (si tiene `X.gestionar`, se añade `X.ver`).
@@ -208,6 +208,13 @@ los códigos viejos se retiran solo en la última fase.
   equivalentes (tabla de migración de este ADR).
 - Pruebas: mapa `Implica`, migración, roles iniciales.
 - **DoD:** la UI no cambia todavía; la base queda lista. Entregable.
+
+> **Hecho.** `Permisos.cs` tiene el catálogo nuevo (con grupo/módulo y descripción), el mapa `Implica`, la tabla
+> `EquivalenciasLegado` y las funciones `Expandir`/`Migrar`. `Rol.AsignarPermisos` expande "gestionar ⇒ ver". La
+> política de cada permiso (`DependencyInjection`) se cumple con el permiso exacto o cualquiera que lo implique.
+> `DatosBaseService` migra los roles al arrancar (idempotente). `UsuarioService` exige `permisos.gestionar` en la
+> salvaguarda del Administrador. Pruebas: dominio (`SeguridadTests`) y servidor (`MigracionPermisosTests`); suite
+> completa verde (210 + 133 + 89).
 
 ### Fase 2 — Splits solicitados (los que originaron esto)
 Cambiar en cada pantalla el `[Authorize]` al `.ver` del módulo, mostrar botones/acciones por `.gestionar`/acción,

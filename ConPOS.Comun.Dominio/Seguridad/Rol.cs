@@ -37,7 +37,8 @@ public sealed class Rol : EntidadSincronizable
             throw new DominioException($"Permisos desconocidos: {string.Join(", ", desconocidos)}.");
         }
 
-        _permisos = lista;
+        // "Gestionar implica Ver": marcar Gestionar (o una acción) concede también el Ver de su módulo.
+        _permisos = Seguridad.Permisos.Expandir(lista).ToList();
     }
 
     public bool TienePermiso(string permiso) => _permisos.Contains(permiso);
