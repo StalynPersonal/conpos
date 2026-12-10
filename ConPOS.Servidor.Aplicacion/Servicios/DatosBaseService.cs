@@ -82,15 +82,22 @@ public sealed class DatosBaseService(
             }
         }
 
-        // El rol Administrador (del sistema) siempre tiene todos los permisos menos los de Soporte: si se
+        // El rol Administrador (del sistema) siempre tiene TODOS los permisos (incluido caja.soporte): si se
         // agregó un permiso nuevo en una actualización, aquí se le concede; y si arrastraba códigos heredados,
-        // aquí se los quita (el conjunto queda exactamente Todos − Soporte).
+        // aquí se los quita (el conjunto queda exactamente Todos). También se repara su descripción si quedó
+        // la antigua ("menos configuración y reportes de la caja"), de instalaciones previas.
         if (existentes.FirstOrDefault(r => r is { EsSistema: true, Nombre: Rol.Administrador }) is { } admin)
         {
-            var todos = Permisos.Todos.Where(p => p != Permisos.SoporteCaja).ToList();
-            if (!todos.ToHashSet().SetEquals(admin.Permisos))
+            const string descripcion = "Acceso total: todos los permisos del sistema";
+            if (!Permisos.Todos.ToHashSet().SetEquals(admin.Permisos))
             {
-                admin.AsignarPermisos(todos);
+                admin.AsignarPermisos(Permisos.Todos);
+                cambios = true;
+            }
+
+            if (admin.Descripcion != descripcion)
+            {
+                admin.Actualizar(admin.Nombre, descripcion);
                 cambios = true;
             }
         }

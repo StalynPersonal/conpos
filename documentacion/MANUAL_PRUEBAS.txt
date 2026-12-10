@@ -293,10 +293,12 @@ usuario y contraseña de admin: si lo hace, bórrelos.
   super1     Luis Supervisor     Super123     Supervisor   1234
   soporte1   Técnico Soporte     Soporte123   Soporte      (vacío)
 
-El rol Soporte es el técnico que instala y configura las cajas: es el único
-que ve, en la caja, las opciones Configuración (impresora, certificado,
-respaldos) y Reportes. Ni el administrador ni el supervisor las ven. No
-vende y no tiene PIN.
+El rol Soporte es el técnico que instala y configura las cajas: trae el
+permiso "Configuración y reportes de la caja", así que en la caja ve las
+opciones Configuración (impresora, certificado, respaldos) y Reportes. Ese
+permiso también lo tiene el Administrador (tiene todos los permisos), pero no
+el Supervisor ni el Cajero. No es exclusivo de Soporte: se puede marcar en
+cualquier rol. Soporte no vende y no tiene PIN.
 
 Antes de crear super1, pruebe la regla del PIN: en la ventana llene sus
 datos con Rol "Cajero" y PIN 1234 > Crear usuario.

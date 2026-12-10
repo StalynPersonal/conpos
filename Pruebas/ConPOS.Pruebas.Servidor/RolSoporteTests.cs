@@ -19,12 +19,13 @@ public sealed class RolSoporteTests(ServidorPruebas servidor) : IClassFixture<Se
         servidor.EjecutarAsync<IUsuarioService, IReadOnlyList<RolDto>>(s => s.ListarRolesAsync(CancellationToken.None));
 
     [Fact]
-    public async Task Una_instalacion_sin_el_rol_Soporte_lo_recibe_al_arrancar_y_solo_el_tiene_el_permiso()
+    public async Task Una_instalacion_sin_el_rol_Soporte_lo_recibe_al_arrancar()
     {
         // Instalación nueva: viene con la configuración inicial.
         var soporte = Assert.Single(await RolesAsync(), r => r.Nombre == Rol.Soporte);
         Assert.Equal([Permisos.SoporteCaja], soporte.Permisos);
-        Assert.DoesNotContain(await RolesAsync(), r => r.Nombre != Rol.Soporte && r.Permisos.Contains(Permisos.SoporteCaja));
+        // caja.soporte no es exclusivo de Soporte: el Administrador también lo tiene (tiene todos los permisos).
+        Assert.Contains(await RolesAsync(), r => r.Nombre == Rol.Administrador && r.Permisos.Contains(Permisos.SoporteCaja));
 
         // Instalación anterior (sin el rol): se quita y el arranque lo vuelve a crear, una sola vez.
         await using (var alcance = servidor.Services.CreateAsyncScope())

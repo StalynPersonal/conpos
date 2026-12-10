@@ -15,7 +15,10 @@ public static class Permisos
     public const string RecibirAbonos = "caja.abonos";
     public const string Autorizar = "caja.autorizar";
 
-    /// <summary>Configuración y reportes de la caja: solo el rol Soporte (ni el administrador lo trae).</summary>
+    /// <summary>
+    /// Configuración y reportes de la caja (soporte técnico). Es un permiso normal del catálogo: lo trae el rol Soporte
+    /// y el Administrador, pero se puede asignar a cualquier rol (no es exclusivo de Soporte).
+    /// </summary>
     public const string SoporteCaja = "caja.soporte";
 
     // ──────────── Administración (servidor) — códigos heredados ────────────

@@ -67,8 +67,8 @@ public sealed class Rol : EntidadSincronizable
     private Rol(Guid id) : base(id) { }
 
     /// <summary>
-    /// Soporte técnico: configura las cajas (impresora, certificado, respaldos) y ve sus reportes. Es el único con ese
-    /// permiso; no vende ni entra a la administración.
+    /// Soporte técnico: configura las cajas (impresora, certificado, respaldos) y ve sus reportes; no vende ni entra a
+    /// la administración. Trae el permiso <c>caja.soporte</c>, que no es exclusivo: se puede asignar a cualquier rol.
     /// </summary>
     public static Rol CrearSoporte() =>
         new(Soporte, "Configuración y reportes de las cajas (soporte técnico)", [Seguridad.Permisos.SoporteCaja], esSistema: true);
@@ -76,8 +76,8 @@ public sealed class Rol : EntidadSincronizable
     /// <summary>Roles iniciales de toda instalación nueva.</summary>
     public static IReadOnlyList<Rol> CrearRolesIniciales() =>
     [
-        new(Administrador, "Acceso total (menos configuración y reportes de la caja, que son de Soporte)",
-            Seguridad.Permisos.Todos.Where(p => p != Seguridad.Permisos.SoporteCaja), esSistema: true),
+        new(Administrador, "Acceso total: todos los permisos del sistema",
+            Seguridad.Permisos.Todos, esSistema: true),
         new(Supervisor, "Opera la caja y autoriza operaciones", [
             Seguridad.Permisos.Vender, Seguridad.Permisos.Cotizar, Seguridad.Permisos.VenderACredito,
             Seguridad.Permisos.AplicarDescuento, Seguridad.Permisos.Devoluciones, Seguridad.Permisos.AbrirCerrarTurno,

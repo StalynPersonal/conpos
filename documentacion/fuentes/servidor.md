@@ -330,7 +330,8 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 - **Gestionar incluye Ver**: si marca una acción, el sistema concede solo el *Ver* del mismo módulo (sale marcado y deshabilitado, no se puede quitar por separado).
 - Permisos de **dinero o riesgo** van separados para poder darlos aparte: **Editar precios** (distinto de editar el producto), **Habilitar crédito** del cliente, **Ver costos y márgenes** en los reportes, **Descargar** reportes (Excel/PDF y 606/607), y la **Configuración** dividida en Empresa, Parámetros, Correo y Licencia.
 - **Finanzas** y **Configuración** se abren si el usuario tiene **cualquiera** de sus sub-áreas, y dentro solo ve las pestañas o secciones de las que tiene permiso.
-- El **Administrador** tiene todos los permisos del panel y la caja automáticamente (menos los de Soporte): su rol no muestra casillas, solo un aviso de "tiene todo", y hereda cualquier permiso nuevo al actualizar.
+- El **Administrador** tiene **todos** los permisos del panel y de la caja automáticamente (incluidos los de configuración y reportes de la caja): su rol no muestra casillas, solo un aviso de "tiene todo", y hereda cualquier permiso nuevo al actualizar.
+- **Configuración y reportes de la caja** (el permiso que trae el rol **Soporte**) **no es exclusivo**: es una casilla más del grupo *Caja* y puede marcarla en cualquier rol (por ejemplo, un cajero al que quiera darle también esa opción).
 
 **Crear un usuario** (necesita *Gestionar usuarios*)**:**
 
