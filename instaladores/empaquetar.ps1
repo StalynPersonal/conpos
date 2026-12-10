@@ -3,6 +3,7 @@
 #
 #   ConPOS-1.0.0\
 #     Instalar-Servidor.cmd        instalador del servidor (pide permisos de administrador)
+#     Desinstalar-Servidor.cmd     detiene y elimina el servicio (pide permisos de administrador)
 #     LEEME.txt
 #     scripts\                     instalar-servidor, instalar-servicio, desinstalar-servicio, restaurar-respaldo
 #     servidor\                    servidor publicado (incluye .NET)
@@ -35,6 +36,7 @@ if (Test-Path $carpeta) { Remove-Item $carpeta -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $carpeta "scripts"), (Join-Path $carpeta "caja\versiones"), (Join-Path $carpeta "documentacion") | Out-Null
 
 Copy-Item (Join-Path $PSScriptRoot "Instalar-Servidor.cmd") $carpeta
+Copy-Item (Join-Path $PSScriptRoot "Desinstalar-Servidor.cmd") $carpeta
 Copy-Item (Join-Path $PSScriptRoot "servidor\*.ps1") -Exclude "publicar.ps1" -Destination (Join-Path $carpeta "scripts")
 Copy-Item (Join-Path $PSScriptRoot "salida\servidor") (Join-Path $carpeta "servidor") -Recurse
 $versiones = Join-Path $PSScriptRoot "salida\caja\versiones"
@@ -52,6 +54,9 @@ ConPOS $Version
 1. Servidor: ejecute Instalar-Servidor.cmd en el equipo servidor (pide permisos de administrador).
    Si PostgreSQL no está instalado, arrastre su instalador (postgresql-xx-windows-x64.exe) sobre Instalar-Servidor.cmd.
 2. Cajas: ejecute caja\ConPOS.Caja-win-Setup.exe en cada caja y regístrela con un código del panel.
+
+Para desinstalar el servicio del servidor: ejecute Desinstalar-Servidor.cmd (pide permisos de administrador).
+No borra archivos, base de datos ni logs.
 
 Manuales en la carpeta documentacion:
 - MANUAL_INSTALACION.docx: cómo instalar el servidor y las cajas.
