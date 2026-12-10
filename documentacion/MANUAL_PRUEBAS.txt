@@ -402,6 +402,24 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
   persona con la sesión abierta conserva los permisos con que entró: los
   nuevos le aplican cuando vuelve a entrar.
 
+3.2 Mi cuenta (su nombre en la barra de arriba)
+    Pulse su nombre (arriba a la derecha, junto a "Salir"). Se abre "Mi
+    cuenta". Arriba ve su Usuario y su Rol en gris (no se cambian aquí).
+  a) En "Mis datos" cambie el Nombre completo a "Administrador ConPOS" >
+     "Guardar datos".
+     Debería ver: el aviso verde "Datos actualizados..." (el nombre nuevo
+     aparece en la barra la próxima vez que entre).
+  b) En "Cambiar contraseña" ponga una contraseña actual equivocada, una
+     nueva y su repetición > "Cambiar contraseña".
+     Debería ver: "La contraseña actual no es correcta."
+  c) Ponga la nueva y una repetición distintas > "Cambiar contraseña".
+     Debería ver: "La contraseña nueva y su repetición no coinciden."
+  d) Ponga la contraseña actual correcta, una nueva de al menos 6 caracteres
+     y su repetición igual > "Cambiar contraseña".
+     Debería ver: "Contraseña cambiada." Cierre, salga y vuelva a entrar con
+     la contraseña nueva para comprobarlo (luego puede volver a cambiarla a
+     la original con los mismos pasos).
+
 
 --------------------------------------------------------------------------------
  4. CATÁLOGOS

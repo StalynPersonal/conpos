@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IConfiguracionInicialService, ConfiguracionInicialService>();
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
+        services.AddScoped<IMiCuentaService, MiCuentaService>();
         services.AddScoped<ITerminalService, TerminalService>();
         services.AddScoped<ILicenciaService, LicenciaService>();
         services.AddScoped<IDatosBaseService, DatosBaseService>();

@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject IDialogService Dialogos
 
 <MudThemeProvider Theme="TemaConPOS.Tema" />
 <MudPopoverProvider />
@@ -14,7 +15,11 @@
         <MudSpacer />
         <AuthorizeView>
             <Authorized>
-                <MudText Typo="Typo.body2" Class="mr-3">@(context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</MudText>
+                <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="mr-2" Style="text-transform: none;"
+                           StartIcon="@Icons.Material.Filled.AccountCircle" OnClick="AbrirMiCuenta"
+                           title="Mi cuenta: cambiar mis datos o mi contraseña">
+                    @(context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)
+                </MudButton>
                 <MudButton Href="/cuenta/salir" Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary">Salir</MudButton>
             </Authorized>
         </AuthorizeView>
@@ -33,4 +38,7 @@
 
 @code {
     private bool _menuAbierto = true;
+
+    private Task AbrirMiCuenta() =>
+        Dialogos.ShowAsync<MiCuentaDialog>("Mi cuenta", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
 }

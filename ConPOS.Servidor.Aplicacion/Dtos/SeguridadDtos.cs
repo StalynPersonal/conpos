@@ -58,3 +58,10 @@ public sealed record CrearUsuarioDto(
     Guid RolId,
     string? Pin,
     decimal? DescuentoMaximo = null);
+
+/// <summary>Datos del usuario con la sesión abierta en el panel (su usuario no se puede cambiar).</summary>
+public sealed record MiCuentaDto(string NombreUsuario, string NombreCompleto, string Rol);
+
+public sealed record CambiarMisDatosDto(string NombreCompleto);
+
+public sealed record CambiarMiContrasenaDto(string ContrasenaActual, string ContrasenaNueva);

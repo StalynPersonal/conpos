@@ -47,6 +47,24 @@ public sealed class EditarUsuarioDtoValidator : AbstractValidator<EditarUsuarioD
     }
 }
 
+public sealed class CambiarMisDatosDtoValidator : AbstractValidator<CambiarMisDatosDto>
+{
+    public CambiarMisDatosDtoValidator()
+    {
+        RuleFor(x => x.NombreCompleto).NotEmpty().WithMessage("Indique su nombre completo.").MaximumLength(150);
+    }
+}
+
+public sealed class CambiarMiContrasenaDtoValidator : AbstractValidator<CambiarMiContrasenaDto>
+{
+    public CambiarMiContrasenaDtoValidator()
+    {
+        RuleFor(x => x.ContrasenaActual).NotEmpty().WithMessage("Escriba su contraseña actual.");
+        RuleFor(x => x.ContrasenaNueva).NotEmpty().MinimumLength(6)
+            .WithMessage("La contraseña nueva debe tener al menos 6 caracteres.");
+    }
+}
+
 public sealed class GuardarRolDtoValidator : AbstractValidator<GuardarRolDto>
 {
     public GuardarRolDtoValidator()

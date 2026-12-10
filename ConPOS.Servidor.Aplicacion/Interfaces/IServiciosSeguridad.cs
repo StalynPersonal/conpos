@@ -56,6 +56,21 @@ public interface IUsuarioService
     Task EliminarRolAsync(Guid rolId, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Autoservicio del usuario con la sesión abierta en el panel: consulta y edita sus propios datos (nombre completo)
+/// y cambia su contraseña (pidiendo la actual). Nunca cambia su usuario (login) ni su rol.
+/// </summary>
+public interface IMiCuentaService
+{
+    Task<MiCuentaDto> ObtenerAsync(CancellationToken cancellationToken);
+
+    /// <summary>Cambia el nombre completo del usuario actual.</summary>
+    Task<MiCuentaDto> CambiarDatosAsync(CambiarMisDatosDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Cambia la contraseña del usuario actual tras verificar la actual.</summary>
+    Task CambiarContrasenaAsync(CambiarMiContrasenaDto dto, CancellationToken cancellationToken);
+}
+
 public interface ITerminalService
 {
     Task<IReadOnlyList<TerminalDto>> ListarAsync(CancellationToken cancellationToken);

@@ -91,6 +91,19 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## "Mi cuenta" en el panel: cambiar mis datos y mi contraseña (10/12/2026)
+- Al pulsar el **nombre del usuario** en la barra superior del panel (`AdminLayout`) se abre el diálogo **Mi cuenta**
+  (`ConPOS.Servidor.Interfaz/Componentes/MiCuentaDialog.razor`). Muestra usuario y rol (solo lectura) y permite al
+  propio usuario, sin permiso especial, **cambiar su nombre completo** y **cambiar su contraseña** (pide la actual,
+  verifica, y la nueva ≥ 6). No cambia su usuario ni su rol.
+- Nuevo servicio de aplicación `IMiCuentaService`/`MiCuentaService` (autoservicio por `IUsuarioActual`): `ObtenerAsync`,
+  `CambiarDatosAsync`, `CambiarContrasenaAsync` (usa `HasherContrasena.Verificar`/`Hash`). DTOs `MiCuentaDto`,
+  `CambiarMisDatosDto`, `CambiarMiContrasenaDto` con sus validadores. El cambio de nombre llega a las cajas por
+  sincronización como cualquier edición de usuario; el nombre en la barra se actualiza al volver a entrar (es un claim).
+- Pruebas en `MiCuentaTests` (3, verdes): cambia el nombre sin tocar el usuario, rechaza la contraseña actual
+  incorrecta, y con la actual correcta cambia y la nueva autentica. Manuales actualizados (servidor.md §19 + docx;
+  MANUAL_PRUEBAS.txt paso 3.2).
+
 ## Impresión: se quitó el formato "Carta" en la caja y en el panel; la térmica es de 80 mm (09/12/2026)
 - La caja ahora imprime solo en **Térmica 80 mm** (ESC/POS) o **No imprimir (guardar PDF)**. Se eliminó el formato
   "Carta 8½×11" de la venta: el PDF ya genera esa misma hoja, así que seguía siendo redundante imprimirla directo.

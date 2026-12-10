@@ -347,6 +347,11 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 3. Marque los **permisos**: aparecen en **paneles plegables por módulo** (Caja, Productos, Inventario, Compras, Clientes, Finanzas, etc.). Dentro de cada módulo marque *Ver* y las acciones que correspondan; las que se incluyen solas (por la regla "Gestionar incluye Ver") salen marcadas y en gris.
 4. Pulse guardar. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador no puede perder **Gestionar roles y permisos** (si no, nadie podría volver a editar los roles).
 
+**Mi cuenta (cambiar mis datos y mi contraseña).** Cualquier usuario, sin importar sus permisos, puede pulsar **su nombre** en la barra de arriba (arriba a la derecha) para abrir **Mi cuenta**. Ahí ve su **usuario** y su **rol** (que no se cambian desde aquí) y puede:
+
+- **Guardar datos:** cambiar su **nombre completo**. El nombre nuevo aparece en la barra la próxima vez que entre.
+- **Cambiar contraseña:** escribir la **contraseña actual** y la **nueva** (al menos 6 caracteres) y repetirla. Si la actual no es correcta, no se cambia.
+
 ---
 
 ## 20. Respaldos

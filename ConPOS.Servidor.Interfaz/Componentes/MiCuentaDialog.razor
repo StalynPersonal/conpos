@@ -1,0 +1,126 @@
+@* Autoservicio del usuario con la sesión abierta: ver/editar sus datos (no el usuario) y cambiar su contraseña. *@
+@using ConPOS.Comun.Dominio.Excepciones
+@inject IMiCuentaService Servicio
+@inject ISnackbar Avisos
+
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">Mi cuenta</MudText></TitleContent>
+    <DialogContent>
+        @if (_cuenta is null)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="pa-6"><MudProgressCircular Indeterminate="true" /></MudStack>
+        }
+        else
+        {
+            <MudStack Spacing="4" Style="min-width: 420px;">
+                <MudStack Row="true" Spacing="4">
+                    <MudField Label="Usuario" Variant="Variant.Text" Disabled="true">@_cuenta.NombreUsuario</MudField>
+                    <MudField Label="Rol" Variant="Variant.Text" Disabled="true">@_cuenta.Rol</MudField>
+                </MudStack>
+                <MudText Typo="Typo.caption">El usuario y el rol no se cambian desde aquí.</MudText>
+
+                @* ── Mis datos ── *@
+                <MudPaper Elevation="0" Outlined="true" Class="pa-4">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Mis datos</b></MudText>
+                    @if (_errorDatos is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3" Style="white-space: pre-line;">@_errorDatos</MudAlert>
+                    }
+                    <MudTextField @bind-Value="_nombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" MaxLength="150" />
+                    <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-3">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarDatosAsync" Disabled="_ocupado">Guardar datos</MudButton>
+                    </MudStack>
+                </MudPaper>
+
+                @* ── Cambiar contraseña ── *@
+                <MudPaper Elevation="0" Outlined="true" Class="pa-4">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Cambiar contraseña</b></MudText>
+                    @if (_errorClave is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3" Style="white-space: pre-line;">@_errorClave</MudAlert>
+                    }
+                    <MudStack Spacing="3">
+                        <MudTextField @bind-Value="_actual" Label="Contraseña actual" Variant="Variant.Outlined" InputType="InputType.Password" />
+                        <MudTextField @bind-Value="_nueva" Label="Contraseña nueva" Variant="Variant.Outlined" InputType="InputType.Password"
+                                      HelperText="Al menos 6 caracteres" />
+                        <MudTextField @bind-Value="_confirmar" Label="Repetir la contraseña nueva" Variant="Variant.Outlined" InputType="InputType.Password" />
+                    </MudStack>
+                    <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-3">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CambiarContrasenaAsync" Disabled="_ocupado">Cambiar contraseña</MudButton>
+                    </MudStack>
+                </MudPaper>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Close()">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private MiCuentaDto? _cuenta;
+    private string _nombreCompleto = "";
+    private string? _actual, _nueva, _confirmar, _errorDatos, _errorClave;
+    private bool _ocupado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cuenta = await Servicio.ObtenerAsync(CancellationToken.None);
+        _nombreCompleto = _cuenta.NombreCompleto;
+    }
+
+    private async Task GuardarDatosAsync()
+    {
+        _errorDatos = null;
+        _ocupado = true;
+        try
+        {
+            _cuenta = await Servicio.CambiarDatosAsync(new CambiarMisDatosDto(_nombreCompleto), CancellationToken.None);
+            Avisos.Add("Datos actualizados. El nombre nuevo aparece en la barra al volver a entrar.", Severity.Success);
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _errorDatos = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _errorDatos = ex.Message;
+        }
+        finally
+        {
+            _ocupado = false;
+        }
+    }
+
+    private async Task CambiarContrasenaAsync()
+    {
+        _errorClave = null;
+        if (_nueva != _confirmar)
+        {
+            _errorClave = "La contraseña nueva y su repetición no coinciden.";
+            return;
+        }
+
+        _ocupado = true;
+        try
+        {
+            await Servicio.CambiarContrasenaAsync(new CambiarMiContrasenaDto(_actual ?? "", _nueva ?? ""), CancellationToken.None);
+            _actual = _nueva = _confirmar = null;
+            Avisos.Add("Contraseña cambiada.", Severity.Success);
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _errorClave = string.Join("\n", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+        }
+        catch (DominioException ex)
+        {
+            _errorClave = ex.Message;
+        }
+        finally
+        {
+            _ocupado = false;
+        }
+    }
+}
