@@ -167,6 +167,23 @@ public sealed class PermisosGranularesTests
         Assert.True(Permisos.Satisface([Permisos.ProductosGestionar], Permisos.ProductosVer));
         Assert.False(Permisos.Satisface([Permisos.ProductosVer], Permisos.ProductosGestionar));
     }
+
+    [Fact]
+    public void Las_politicas_de_entrada_compuestas_no_son_asignables_y_usan_codigos_del_catalogo()
+    {
+        foreach (var (politica, miembros) in Permisos.Grupo.Miembros)
+        {
+            // La política compuesta no es un permiso del catálogo (no se asigna a roles).
+            Assert.False(Permisos.Existe(politica), $"La política de entrada {politica} no debe estar en el catálogo.");
+            Assert.NotEmpty(miembros);
+            Assert.All(miembros, m => Assert.True(Permisos.Existe(m), $"{politica} apunta a un código desconocido: {m}"));
+        }
+
+        Assert.Equal(
+            [Permisos.FinanzasCxcVer, Permisos.FinanzasCxpVer, Permisos.FinanzasGastosVer],
+            Permisos.Grupo.Miembros[Permisos.Grupo.FinanzasVer]);
+        Assert.Contains(Permisos.ConfiguracionLicencia, Permisos.Grupo.Miembros[Permisos.Grupo.ConfiguracionVer]);
+    }
 }
 
 public sealed class EmpresaTests

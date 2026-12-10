@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fases 1, 2 y 3 hechas: base + autorización por `.ver` en páginas, endpoints y menú + pantalla de Roles agrupada/plegable y ocultamiento por `.gestionar` en las pantallas CRUD) · versión **1.0.0**
+Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fases 1 a 4 hechas: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo: precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -66,9 +66,14 @@ en fases posteriores se quitó.
     `permisos.gestionar`. Se cerró el **remanente de la Fase 2**: las pantallas CRUD de una sola superficie (Catálogos,
     Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres, Productos) resuelven su `.gestionar`/acción y ocultan
     o deshabilitan los botones Nuevo/Editar/Eliminar, interruptores y campos de captura cuando el usuario solo tiene `.ver`.
-  - **Pendiente (Fases 4–5):** permisos de dinero/riesgo —precios, crédito, finanzas por sub-área, costos, configuración
-    dividida, licencia— (Fase 4), opcionales de caja, limpieza de los códigos viejos y actualizar el Manual del servidor
-    (`fuentes/servidor.md`) (Fase 5).
+  - **Fase 4 — hecha.** Permisos de dinero/riesgo separados: `productos.precios` (precios solo lectura sin el permiso; la
+    importación Excel lo pide), `clientes.credito` (crédito y límite del cliente), Finanzas por sub-área CxC/CxP/Gastos con
+    una política de entrada compuesta y cada pestaña/acción por su permiso, `reportes.costos` (las columnas de costo,
+    ganancia y margen se quitan en el servidor al ver y exportar) con `reportes.exportar` ocultando los botones de descarga,
+    Configuración dividida en empresa/parámetros/correo/licencia (otra política de entrada compuesta), `respaldos.ejecutar`
+    (configurar y respaldar ahora) y `politicas.gestionar` (editar las políticas de documento).
+  - **Pendiente (Fase 5):** opcionales de caja, limpieza de los códigos viejos y actualizar el Manual del servidor
+    (`fuentes/servidor.md`).
   - Diseño y plan completos en `ADR/0020-permisos-granulares.md`.
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según

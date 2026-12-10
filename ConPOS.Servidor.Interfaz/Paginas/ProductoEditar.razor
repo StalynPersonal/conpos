@@ -6,6 +6,7 @@
 @inject IProductoService Productos
 @inject ICatalogoService Catalogo
 @inject IPromocionService PromocionesServicio
+@inject IAuthorizationService Autorizacion
 @inject NavigationManager Navegacion
 
 <PageTitle>@(EsNuevo ? "Nuevo producto" : _nombre) · ConPOS</PageTitle>
@@ -84,8 +85,15 @@
         <MudPaper Outlined="true" Class="pa-4 mb-4">
             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
                 <MudText Typo="Typo.h6">Precios (con ITBIS, por unidad base)</MudText>
-                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarPrecio">Agregar escalón</MudButton>
+                @if (_puedePrecios)
+                {
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarPrecio">Agregar escalón</MudButton>
+                }
             </MudStack>
+            @if (!_puedePrecios)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">Solo lectura: se necesita el permiso de precios para editarlos.</MudText>
+            }
             <MudText Typo="Typo.body2" Class="mb-3">
                 En cada lista se aplica el escalón con la mayor "desde cantidad" que no supere lo vendido (en unidad base).
                 La lista predeterminada necesita un precio desde 0.
@@ -106,34 +114,56 @@
                 .tabla-precios table { table-layout: fixed; width: 100%; }
                 .tabla-precios th, .tabla-precios td { padding-left: 6px !important; padding-right: 6px !important; }
             </style>
-            <MudSimpleTable Dense="true" Class="tabla-precios">
-                <colgroup>
-                    <col style="width: 21%;" /><col style="width: 12%;" /><col style="width: 17%;" /><col style="width: 18%;" />
-                    <col style="width: 12%;" /><col style="width: 12%;" /><col style="width: 8%;" />
-                </colgroup>
-                <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var p in _precios)
-                    {
-                        <tr>
-                            <td>
-                                <MudSelect T="Guid" @bind-Value="p.ListaPrecioId" Variant="Variant.Text" Dense="true">
-                                    @foreach (var l in _listas)
-                                    {
-                                        <MudSelectItem T="Guid" Value="@l.Id">@l.Nombre</MudSelectItem>
-                                    }
-                                </MudSelect>
-                            </td>
-                            <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
-                            <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
-                            <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
-                            <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
-                            <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
-                            <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
+            @if (_puedePrecios)
+            {
+                <MudSimpleTable Dense="true" Class="tabla-precios">
+                    <colgroup>
+                        <col style="width: 21%;" /><col style="width: 12%;" /><col style="width: 17%;" /><col style="width: 18%;" />
+                        <col style="width: 12%;" /><col style="width: 12%;" /><col style="width: 8%;" />
+                    </colgroup>
+                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in _precios)
+                        {
+                            <tr>
+                                <td>
+                                    <MudSelect T="Guid" @bind-Value="p.ListaPrecioId" Variant="Variant.Text" Dense="true">
+                                        @foreach (var l in _listas)
+                                        {
+                                            <MudSelectItem T="Guid" Value="@l.Id">@l.Nombre</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </td>
+                                <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
+                                <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
+                                <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
+                                <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
+                                <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
+                                <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true" Class="tabla-precios">
+                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in _precios)
+                        {
+                            <tr>
+                                <td>@(_listas.FirstOrDefault(l => l.Id == p.ListaPrecioId)?.Nombre ?? "—")</td>
+                                <td>@p.CantidadMinima.ToString("0.####")</td>
+                                <td>@p.Precio.ToString("N2")</td>
+                                <td>@(p.Etiqueta ?? "")</td>
+                                <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
+                                <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
         </MudPaper>
 
         <MudPaper Outlined="true" Class="pa-4">
@@ -429,12 +459,18 @@
     private List<FilaConversion> _conversiones = [];
     private bool _guardando;
 
+    /// <summary>Si el usuario puede editar los precios (ADR 0020: productos.precios). Sin él, la tabla de precios es solo lectura.</summary>
+    private bool _puedePrecios;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
     private decimal _simCantidad = 1;
     private Guid _simUnidadId;
     private ResultadoPrecioDto? _simulacion;
 
     protected override async Task OnInitializedAsync()
     {
+        _puedePrecios = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ProductosPrecios)).Succeeded;
         _unidades = await Catalogo.ListarUnidadesAsync(true, CancellationToken.None);
         _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
         _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);

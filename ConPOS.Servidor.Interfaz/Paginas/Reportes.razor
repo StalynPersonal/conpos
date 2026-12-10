@@ -5,6 +5,7 @@
 @inject ITerminalService Terminales
 @inject IReportesService Servicio
 @inject IInventarioService Inventario
+@inject IAuthorizationService Autorizacion
 
 <PageTitle>Reportes · ConPOS</PageTitle>
 
@@ -28,6 +29,8 @@
             }
         </MudPaper>
 
+        @if (_exportar)
+        {
         <MudPaper Outlined="true" Class="pa-3 mt-3">
             <MudText Typo="Typo.subtitle1"><b>Formatos de la DGII</b></MudText>
             <MudText Typo="Typo.caption" Class="d-block mb-2">
@@ -53,6 +56,7 @@
                 <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/607?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">607</MudButton>
             </MudStack>
         </MudPaper>
+        }
     </MudItem>
 
     <MudItem xs="12" md="9">
@@ -101,8 +105,11 @@
                                   Clearable="true" Style="max-width:200px" />
                 }
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerAsync" StartIcon="@Icons.Material.Filled.PlayArrow">Ver</MudButton>
-                <MudButton Variant="Variant.Outlined" Href="@Descarga("xlsx")" Target="_blank" StartIcon="@Icons.Material.Filled.TableView">Excel</MudButton>
-                <MudButton Variant="Variant.Outlined" Href="@Descarga("pdf")" Target="_blank" StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
+                @if (_exportar)
+                {
+                    <MudButton Variant="Variant.Outlined" Href="@Descarga("xlsx")" Target="_blank" StartIcon="@Icons.Material.Filled.TableView">Excel</MudButton>
+                    <MudButton Variant="Variant.Outlined" Href="@Descarga("pdf")" Target="_blank" StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
+                }
             </MudStack>
         </MudPaper>
 
@@ -133,11 +140,16 @@
     private Guid? _almacen;
     private string? _codigo;
     private int _anio = DateTime.Today.AddMonths(-1).Year, _mes = DateTime.Today.AddMonths(-1).Month;
-    private bool _cargando;
+    private bool _cargando, _costos, _exportar;
     private string? _error;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
+        var usuario = (await EstadoAutenticacion).User;
+        _costos = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ReportesCostos)).Succeeded;
+        _exportar = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ReportesExportar)).Succeeded;
         _definicion = Servicio.Catalogo[0];
         _seleccion = Solicitud();
         _almacenes = await Inventario.ListarAlmacenesAsync(CancellationToken.None);
@@ -146,7 +158,7 @@
 
     private SolicitudReporteDto Solicitud() => new(
         _definicion.Tipo, DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), _agrupacion, _almacen,
-        _definicion.UsaSucursal ? _sucursal : null, _definicion.UsaFiltroCodigo ? _codigo : null);
+        _definicion.UsaSucursal ? _sucursal : null, _definicion.UsaFiltroCodigo ? _codigo : null, _costos);
 
     private void Elegir(DefinicionReporteDto definicion)
     {

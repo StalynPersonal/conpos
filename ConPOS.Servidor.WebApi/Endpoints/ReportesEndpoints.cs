@@ -2,6 +2,7 @@ using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
+using ConPOS.Servidor.WebApi.Seguridad;
 
 namespace ConPOS.Servidor.WebApi.Endpoints;
 
@@ -19,15 +20,18 @@ public sealed class ReportesEndpoints : IEndpointModule
     }
 
     private static async Task<IResult> ExportarAsync(
-        IReportesService reportes, int tipo, string? formato, DateOnly desde, DateOnly hasta, int? agrupacion, Guid? almacen, Guid? sucursal,
-        string? codigo, CancellationToken cancellationToken)
+        HttpContext contexto, IReportesService reportes, int tipo, string? formato, DateOnly desde, DateOnly hasta, int? agrupacion, Guid? almacen,
+        Guid? sucursal, string? codigo, CancellationToken cancellationToken)
     {
         if (!Enum.IsDefined((TipoReporte)tipo))
         {
             return Results.NotFound();
         }
 
-        var solicitud = new SolicitudReporteDto((TipoReporte)tipo, desde, hasta, (AgrupacionPeriodo)(agrupacion ?? 1), almacen, sucursal, codigo);
+        // Los costos y márgenes solo salen a quien tiene reportes.costos (autoritativo: del usuario, no de la URL).
+        var permisos = contexto.User.Claims.Where(c => c.Type == ReclamosConPOS.Permiso).Select(c => c.Value);
+        var incluirCostos = Permisos.Satisface(permisos, Permisos.ReportesCostos);
+        var solicitud = new SolicitudReporteDto((TipoReporte)tipo, desde, hasta, (AgrupacionPeriodo)(agrupacion ?? 1), almacen, sucursal, codigo, incluirCostos);
         try
         {
             var archivo = await reportes.ExportarAsync(solicitud, formato == "pdf" ? FormatoExportacion.Pdf : FormatoExportacion.Excel, cancellationToken);

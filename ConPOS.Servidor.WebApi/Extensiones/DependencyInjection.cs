@@ -88,6 +88,16 @@ public static class DependencyInjection
                 .RequireAssertion(contexto => contexto.User.Claims
                     .Any(c => c.Type == ReclamosConPOS.Permiso && aceptados.Contains(c.Value))));
         }
+
+        // Políticas de entrada compuestas (Finanzas, Configuración): se cumplen si el usuario tiene cualquiera
+        // de sus sub-áreas (o algo que la satisfaga). Cada pantalla gatea después cada sección por su permiso fino.
+        foreach (var (politica, miembros) in Permisos.Grupo.Miembros)
+        {
+            var aceptados = miembros.SelectMany(m => Permisos.Satisfacen[m]).ToHashSet();
+            autorizacion.AddPolicy(politica, p => p
+                .RequireAssertion(contexto => contexto.User.Claims
+                    .Any(c => c.Type == ReclamosConPOS.Permiso && aceptados.Contains(c.Value))));
+        }
     }
 
     private static Task ResponderSiEsApi(Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions> contexto, int estado)

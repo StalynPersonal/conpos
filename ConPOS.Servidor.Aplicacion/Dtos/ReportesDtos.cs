@@ -47,9 +47,13 @@ public sealed record DefinicionReporteDto(
 /// <param name="Desde">Primer día (incluido), en hora dominicana.</param>
 /// <param name="Hasta">Último día (incluido).</param>
 /// <param name="CodigoProducto">Filtra "Ventas por producto" por código (contiene, sin distinguir mayúsculas). Vacío = todos.</param>
+/// <param name="IncluirCostos">
+/// Si el reporte muestra las columnas de costo, ganancia y margen. Lo fija quien pide el reporte según el permiso
+/// <c>reportes.costos</c>; si es <c>false</c>, esas columnas se quitan en el servidor (al ver y al exportar).
+/// </param>
 public sealed record SolicitudReporteDto(
     TipoReporte Tipo, DateOnly Desde, DateOnly Hasta, AgrupacionPeriodo Agrupacion = AgrupacionPeriodo.Dia, Guid? AlmacenId = null,
-    Guid? SucursalId = null, string? CodigoProducto = null);
+    Guid? SucursalId = null, string? CodigoProducto = null, bool IncluirCostos = true);
 
 public sealed record ArchivoDto(string Nombre, string TipoContenido, byte[] Contenido);
 

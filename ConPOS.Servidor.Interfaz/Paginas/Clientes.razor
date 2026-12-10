@@ -136,11 +136,23 @@
                 }
             </MudSelect>
             <MudDivider />
-            <MudSwitch T="bool" @bind-Value="_f.Credito" Color="Color.Primary" Label="Crédito habilitado" />
-            @if (_f.Credito)
+            @if (_credito)
             {
-                <MudNumericField T="decimal" @bind-Value="_f.Limite" Label="Límite de crédito" Variant="Variant.Outlined" Format="N2" Min="0" />
-                <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo (días)" Variant="Variant.Outlined" Min="0" Max="365" />
+                <MudSwitch T="bool" @bind-Value="_f.Credito" Color="Color.Primary" Label="Crédito habilitado" />
+                @if (_f.Credito)
+                {
+                    <MudNumericField T="decimal" @bind-Value="_f.Limite" Label="Límite de crédito" Variant="Variant.Outlined" Format="N2" Min="0" />
+                    <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo (días)" Variant="Variant.Outlined" Min="0" Max="365" />
+                }
+            }
+            else
+            {
+                <MudText Typo="Typo.caption">
+                    @(_f.Credito
+                        ? $"Crédito habilitado · límite {_f.Limite:N2} · {_f.Dias} días."
+                        : "Sin crédito.")
+                    Se necesita el permiso de crédito para cambiarlo.
+                </MudText>
             }
             @if (_editandoId is not null)
             {
@@ -182,7 +194,7 @@
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
-    private bool _dialogoVisible, _gestionar;
+    private bool _dialogoVisible, _gestionar, _credito;
 
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
@@ -191,7 +203,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ClientesGestionar)).Succeeded;
+        var usuario = (await EstadoAutenticacion).User;
+        _gestionar = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ClientesGestionar)).Succeeded;
+        _credito = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ClientesCredito)).Succeeded;
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
         await CargarAsync();
         _hayMas = _clientes.Count >= Maximo;

@@ -15,9 +15,13 @@
         <MudButton Href="/admin/catalogos" Variant="Variant.Outlined" Color="Color.Primary">Catálogos</MudButton>
         @if (_gestionar)
         {
-            <MudButton Href="/admin/productos/plantilla" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.TableView">Plantilla Excel</MudButton>
-            <MudButton HtmlTag="label" for="importar-excel" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile">Importar desde Excel</MudButton>
-            <InputFile id="importar-excel" OnChange="AnalizarAsync" accept=".xlsx" hidden />
+            @* Importar crea y actualiza productos CON sus precios: pide también el permiso de precios. *@
+            @if (_puedePrecios)
+            {
+                <MudButton Href="/admin/productos/plantilla" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.TableView">Plantilla Excel</MudButton>
+                <MudButton HtmlTag="label" for="importar-excel" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile">Importar desde Excel</MudButton>
+                <InputFile id="importar-excel" OnChange="AnalizarAsync" accept=".xlsx" hidden />
+            }
             <MudButton Href="/admin/productos/nuevo" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Nuevo producto</MudButton>
         }
     </MudStack>
@@ -128,7 +132,7 @@
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private MudTable<ProductoResumenDto> _tabla = null!;
     private IReadOnlyList<CategoriaDto> _categorias = [];
-    private bool _gestionar;
+    private bool _gestionar, _puedePrecios;
     private string? _texto;
     private Guid? _categoriaId;
     private bool _soloActivos;
@@ -171,7 +175,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ProductosGestionar)).Succeeded;
+        var usuario = (await EstadoAutenticacion).User;
+        _gestionar = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ProductosGestionar)).Succeeded;
+        _puedePrecios = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ProductosPrecios)).Succeeded;
         _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
     }
 

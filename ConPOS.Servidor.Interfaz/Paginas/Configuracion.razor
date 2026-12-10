@@ -1,5 +1,5 @@
 @page "/admin/configuracion"
-@attribute [Authorize(Policy = Permisos.ConfiguracionEmpresa)]
+@attribute [Authorize(Policy = Permisos.Grupo.ConfiguracionVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject ILicenciaService Licencias
 @inject IEmpresaService Empresas
@@ -13,6 +13,7 @@
 @if (_empresa is not null)
 {
     <MudGrid Class="mb-4">
+        <AuthorizeView Policy="@Permisos.ConfiguracionEmpresa" Context="empresaCtx">
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.h6" Class="mb-3">Datos de la empresa</MudText>
@@ -27,6 +28,8 @@
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarEmpresaAsync">Guardar datos</MudButton>
             </MudPaper>
         </MudItem>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permisos.ConfiguracionParametros" Context="parametrosCtx">
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.h6" Class="mb-3">Parámetros de las cajas</MudText>
@@ -55,8 +58,10 @@
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarParametrosAsync">Guardar parámetros</MudButton>
             </MudPaper>
         </MudItem>
+        </AuthorizeView>
     </MudGrid>
 
+    <AuthorizeView Policy="@Permisos.ConfiguracionEmpresa" Context="sucursalesCtx">
     <MudPaper Outlined="true" Class="pa-4 mb-4" Style="max-width: 980px;">
         <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
             <MudText Typo="Typo.h6">Sucursales</MudText>
@@ -79,6 +84,7 @@
             Cada sucursal nueva se crea con su almacén principal. Para registrar una caja en ella, genere el código en Cajas y sincronización.
         </MudText>
     </MudPaper>
+    </AuthorizeView>
 
     <MudDialog @bind-Visible="_dialogoSucursal" Options="_opcionesDialogo">
         <TitleContent><MudText Typo="Typo.h6">@(_sucursal.Id == Guid.Empty ? "Nueva sucursal" : "Editar sucursal")</MudText></TitleContent>
@@ -107,6 +113,7 @@
 
 @if (_correo is not null)
 {
+    <AuthorizeView Policy="@Permisos.ConfiguracionCorreo" Context="correoCtx">
     <MudPaper Outlined="true" Class="pa-4 mb-4" Style="max-width: 980px;">
         <MudText Typo="Typo.h6" Class="mb-1">Correo saliente (SMTP)</MudText>
         <MudText Typo="Typo.body2" Class="mb-3">
@@ -131,8 +138,10 @@
             <MudButton Variant="Variant.Outlined" OnClick="ProbarCorreoAsync" Disabled="_enviandoPrueba">Enviar prueba</MudButton>
         </MudStack>
     </MudPaper>
+    </AuthorizeView>
 }
 
+<AuthorizeView Policy="@Permisos.ConfiguracionLicencia" Context="licenciaCtx">
 <MudPaper Outlined="true" Class="pa-4" Style="max-width: 720px;">
     <MudText Typo="Typo.h6" Class="mb-3">Licencia</MudText>
 
@@ -167,6 +176,7 @@
         <MudAlert Severity="@(_ok ? Severity.Success : Severity.Error)" Class="mt-4">@_mensaje</MudAlert>
     }
 </MudPaper>
+</AuthorizeView>
 
 @code {
     private const long TamanoMaximo = 64 * 1024;

@@ -234,6 +234,23 @@ public static class Permisos
     public static IReadOnlyCollection<string> Todos { get; } = Catalogo.Select(i => i.Codigo).ToList();
 
     /// <summary>
+    /// Políticas de "entrada" compuestas: una pantalla con varias sub-áreas se abre si el usuario tiene
+    /// <b>cualquiera</b> de los permisos miembros. No son permisos asignables (no están en el catálogo ni en
+    /// <see cref="Todos"/>); se registran como políticas propias y las usan la página y el menú de esos módulos.
+    /// </summary>
+    public static class Grupo
+    {
+        public const string FinanzasVer = "finanzas.ver";
+        public const string ConfiguracionVer = "configuracion.ver";
+
+        public static readonly IReadOnlyDictionary<string, string[]> Miembros = new Dictionary<string, string[]>
+        {
+            [FinanzasVer] = [FinanzasCxcVer, FinanzasCxpVer, FinanzasGastosVer],
+            [ConfiguracionVer] = [ConfiguracionEmpresa, ConfiguracionParametros, ConfiguracionCorreo, ConfiguracionLicencia],
+        };
+    }
+
+    /// <summary>
     /// "Gestionar implica Ver" (y las acciones implican el Ver de su pantalla): marcar el permiso de la
     /// izquierda concede también los de la derecha. Lo expande <see cref="Expandir"/> al guardar un rol.
     /// </summary>

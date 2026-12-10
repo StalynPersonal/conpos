@@ -95,6 +95,11 @@ public sealed class ReportesService(
             consultas = todasLasConsultas;
         }
 
+        if (!solicitud.IncluirCostos)
+        {
+            secciones = QuitarColumnasDeCosto(secciones);
+        }
+
         var empresa = await empresas.ObtenerAsync(cancellationToken);
         var periodo = definicion.UsaPeriodo
             ? solicitud.Desde == solicitud.Hasta ? $"{solicitud.Desde:dd/MM/yyyy}" : $"{solicitud.Desde:dd/MM/yyyy} al {solicitud.Hasta:dd/MM/yyyy}"
@@ -131,6 +136,35 @@ public sealed class ReportesService(
             TipoReporte.Sincronizacion => await SincronizacionAsync(cancellationToken),
             _ => throw new DominioException("El reporte no existe."),
         };
+
+    /// <summary>Columnas que revelan el costo, la ganancia o el margen: se quitan a quien no tiene <c>reportes.costos</c>.</summary>
+    private static readonly HashSet<string> ColumnasDeCosto =
+        new(StringComparer.Ordinal) { "Costo", "Ganancia", "Margen", "Costo promedio", "Valor", "Valor al costo", "Costo por kit" };
+
+    /// <summary>Devuelve las secciones sin las columnas de costo/ganancia/margen (quita también su celda en cada fila y en el total).</summary>
+    private static IReadOnlyList<SeccionReporte> QuitarColumnasDeCosto(IReadOnlyList<SeccionReporte> secciones)
+    {
+        var resultado = new List<SeccionReporte>(secciones.Count);
+        foreach (var s in secciones)
+        {
+            var mantener = Enumerable.Range(0, s.Columnas.Count).Where(i => !ColumnasDeCosto.Contains(s.Columnas[i].Titulo)).ToArray();
+            if (mantener.Length == s.Columnas.Count)
+            {
+                resultado.Add(s);
+                continue;
+            }
+
+            IReadOnlyList<object?> Filtrar(IReadOnlyList<object?> fila) => mantener.Select(i => i < fila.Count ? fila[i] : null).ToList();
+            resultado.Add(s with
+            {
+                Columnas = mantener.Select(i => s.Columnas[i]).ToList(),
+                Filas = s.Filas.Select(Filtrar).ToList(),
+                Totales = s.Totales is null ? null : Filtrar(s.Totales),
+            });
+        }
+
+        return resultado;
+    }
 
     public async Task<ArchivoDto> ExportarAsync(SolicitudReporteDto solicitud, FormatoExportacion formato, CancellationToken cancellationToken)
     {

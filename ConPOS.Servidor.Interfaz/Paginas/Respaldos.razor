@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permisos.RespaldosVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IRespaldoService Servicio
+@inject IAuthorizationService Autorizacion
 
 <PageTitle>Respaldos · ConPOS</PageTitle>
 
@@ -35,6 +36,8 @@
     }
 
     <MudGrid>
+        @if (_ejecutar)
+        {
         <MudItem xs="12" lg="5">
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.h6" Class="mb-3">Respaldo automático</MudText>
@@ -61,6 +64,7 @@
                 </MudStack>
             </MudPaper>
         </MudItem>
+        }
         <MudItem xs="12" lg="7">
             <MudPaper Outlined="true" Class="pa-3 mb-3">
                 <MudText Typo="Typo.h6" Class="mb-2">Base del servidor</MudText>
@@ -129,15 +133,21 @@
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private ResumenRespaldosDto? _resumen;
     private Formulario _f = new();
-    private bool _trabajando;
+    private bool _trabajando, _ejecutar;
     private string? _mensaje, _error, _busquedaCaja;
     private DateTime? _desde = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     private DateTime? _hasta = DateTime.Today;
 
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
     private string DescargaEcf() =>
         _desde is { } d && _hasta is { } h ? $"/archivo-ecf/descargar?desde={d:yyyy-MM-dd}&hasta={h:yyyy-MM-dd}" : string.Empty;
 
-    protected override Task OnInitializedAsync() => CargarAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _ejecutar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.RespaldosEjecutar)).Succeeded;
+        await CargarAsync();
+    }
 
     private async Task CargarAsync()
     {

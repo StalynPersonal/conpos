@@ -1,11 +1,12 @@
 @page "/admin/finanzas"
-@attribute [Authorize(Policy = Permisos.FinanzasCxcVer)]
+@attribute [Authorize(Policy = Permisos.Grupo.FinanzasVer)]
 @using ConPOS.Comun.Dominio.Compras
 @using ConPOS.Comun.Dominio.Documentos
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IClienteService Clientes
 @inject IFinanzasService Servicio
 @inject IComprasService Compras
+@inject IAuthorizationService Autorizacion
 
 <PageTitle>Finanzas · ConPOS</PageTitle>
 
@@ -25,6 +26,8 @@
 }
 
 <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-3">
+    @if (_verCxc)
+    {
     <MudTabPanel Text="Cuentas por cobrar">
         @if (_cxc is { } r)
         {
@@ -87,7 +90,10 @@
             </MudGrid>
         }
     </MudTabPanel>
+    }
 
+    @if (_verCxp)
+    {
     <MudTabPanel Text="Cuentas por pagar">
         @if (_cxp is { } p)
         {
@@ -113,7 +119,10 @@
                 <MudTextField @bind-Value="_busquedaCxp" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por suplidor, documento u origen"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
                 <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoPago">Registrar pago</MudButton>
+                @if (_gestionarCxp)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoPago">Registrar pago</MudButton>
+                }
             </MudStack>
             <MudTable T="CuentaPorPagarDto" Items="p.Pendientes" Filter="c => Coincide(_busquedaCxp, c.Suplidor, c.Documento, c.Origen.ToString())"
                       Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -155,11 +164,17 @@
             </MudTable>
         }
     </MudTabPanel>
+    }
 
+    @if (_gestionarCxp)
+    {
     <MudTabPanel Text="Notas de suplidores">
         <NotasSuplidorPanel Suplidores="_suplidores" AlRegistrar="CargarCxpAsync" />
     </MudTabPanel>
+    }
 
+    @if (_verGastos)
+    {
     <MudTabPanel Text="Gastos">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
             <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" />
@@ -182,8 +197,11 @@
                 <MudTextField @bind-Value="_busquedaGasto" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, categoría, descripción, proveedor o NCF"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
                 <MudSpacer />
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Category" OnClick="() => _dialogoCategorias = true">Categorías</MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoGasto">Registrar gasto</MudButton>
+                @if (_gestionarGastos)
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Category" OnClick="() => _dialogoCategorias = true">Categorías</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoGasto">Registrar gasto</MudButton>
+                }
             </MudStack>
             <MudTable T="GastoDto" Items="gs.Gastos" Filter="g => Coincide(_busquedaGasto, g.Numero, g.Categoria ?? SinCategoria,g.Descripcion, g.Proveedor, g.Ncf, g.ENcf)"
                       RowStyleFunc="@((g, _) => g.PorClasificar ? "background:#FEF3C7" : "")" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -200,7 +218,7 @@
                     <MudTd>@(context.NumeroCaja > 0 ? $"Caja {context.NumeroCaja}" : context.Metodo.ToString())</MudTd>
                     <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
                     <MudTd Style="text-align:right">
-                        @if (context.PorClasificar)
+                        @if (context.PorClasificar && _gestionarGastos)
                         {
                             <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => EmpezarClasificar(context)">Clasificar</MudButton>
                         }
@@ -211,6 +229,7 @@
             </MudTable>
         }
     </MudTabPanel>
+    }
 </MudTabs>
 
 @* Registrar pago a suplidor. *@
@@ -393,12 +412,35 @@
     private bool _dialogoPago, _dialogoGasto, _dialogoCategorias;
     private string? _errorDialogo, _errorCategoria;
 
+    // Permisos por sub-área (ADR 0020 Fase 4): ver cada pestaña y gestionar sus acciones.
+    private bool _verCxc, _verCxp, _gestionarCxp, _verGastos, _gestionarGastos;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
     protected override async Task OnInitializedAsync()
     {
-        _cxc = await Clientes.ResumirCuentasCobrarAsync(CancellationToken.None);
-        _categorias = await Servicio.ListarCategoriasGastoAsync(CancellationToken.None);
-        await CargarCxpAsync();
-        await CargarGastosAsync();
+        var usuario = (await EstadoAutenticacion).User;
+        _verCxc = (await Autorizacion.AuthorizeAsync(usuario, Permisos.FinanzasCxcVer)).Succeeded;
+        _verCxp = (await Autorizacion.AuthorizeAsync(usuario, Permisos.FinanzasCxpVer)).Succeeded;
+        _gestionarCxp = (await Autorizacion.AuthorizeAsync(usuario, Permisos.FinanzasCxpGestionar)).Succeeded;
+        _verGastos = (await Autorizacion.AuthorizeAsync(usuario, Permisos.FinanzasGastosVer)).Succeeded;
+        _gestionarGastos = (await Autorizacion.AuthorizeAsync(usuario, Permisos.FinanzasGastosGestionar)).Succeeded;
+
+        if (_verCxc)
+        {
+            _cxc = await Clientes.ResumirCuentasCobrarAsync(CancellationToken.None);
+        }
+
+        if (_verCxp || _verGastos)
+        {
+            _categorias = await Servicio.ListarCategoriasGastoAsync(CancellationToken.None);
+            await CargarCxpAsync();
+        }
+
+        if (_verGastos)
+        {
+            await CargarGastosAsync();
+        }
     }
 
     private async Task CargarCxpAsync()

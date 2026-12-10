@@ -10,7 +10,7 @@
     <AuthorizeView Policy="@Permisos.ComprasOrdenesVer"><MudNavLink Href="/admin/compras" Icon="@Icons.Material.Filled.ShoppingCart">Compras</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.ClientesVer"><MudNavLink Href="/admin/clientes" Icon="@Icons.Material.Filled.People">Clientes</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.SuplidoresVer"><MudNavLink Href="/admin/suplidores" Icon="@Icons.Material.Filled.LocalShipping">Suplidores</MudNavLink></AuthorizeView>
-    <AuthorizeView Policy="@Permisos.FinanzasCxcVer"><MudNavLink Href="/admin/finanzas" Icon="@Icons.Material.Filled.AccountBalanceWallet">Finanzas</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.Grupo.FinanzasVer"><MudNavLink Href="/admin/finanzas" Icon="@Icons.Material.Filled.AccountBalanceWallet">Finanzas</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.DespachosVer"><MudNavLink Href="/admin/despachos" Icon="@Icons.Material.Filled.AssignmentTurnedIn">Despachos</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.SecuenciasVer"><MudNavLink Href="/admin/secuencias" Icon="@Icons.Material.Filled.FormatListNumbered">Secuencias e-NCF</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.FiscalComprobantesVer"><MudNavLink Href="/admin/facturacion" Icon="@Icons.Material.Filled.ReceiptLong">Facturación electrónica</MudNavLink></AuthorizeView>
@@ -20,5 +20,5 @@
     <AuthorizeView Policy="@Permisos.UsuariosVer"><MudNavLink Href="/admin/usuarios" Icon="@Icons.Material.Filled.ManageAccounts">Usuarios y permisos</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.RespaldosVer"><MudNavLink Href="/admin/respaldos" Icon="@Icons.Material.Filled.Backup">Respaldos</MudNavLink></AuthorizeView>
     <AuthorizeView Policy="@Permisos.PoliticasVer"><MudNavLink Href="/admin/politicas" Icon="@Icons.Material.Filled.Policy">Políticas de documento</MudNavLink></AuthorizeView>
-    <AuthorizeView Policy="@Permisos.ConfiguracionEmpresa"><MudNavLink Href="/admin/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink></AuthorizeView>
+    <AuthorizeView Policy="@Permisos.Grupo.ConfiguracionVer"><MudNavLink Href="/admin/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink></AuthorizeView>
 </MudNavMenu>

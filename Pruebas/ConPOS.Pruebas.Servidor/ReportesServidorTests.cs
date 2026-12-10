@@ -132,6 +132,37 @@ public sealed class ReportesServidorTests(ServidorPruebas servidor) : IClassFixt
     }
 
     [Fact]
+    public async Task Sin_el_permiso_de_costos_el_reporte_quita_costo_ganancia_y_margen()
+    {
+        var producto = await ProductoAsync("REP-COST", existencia: 50, costo: 60m);
+        var caja = await CajaAsync();
+        var encf = NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, caja.ProximoE32);
+        var venta = new VentaSync(Guid.CreateVersion7(), caja.Turno, 1, DateTimeOffset.UtcNow, Guid.CreateVersion7(), "cajera", "Consumidor final", null,
+            (int)TipoComprobanteFiscal.Consumo,
+            [new LineaVentaSync(Guid.CreateVersion7(), producto, "REP-COST", "Producto REP-COST", _und, "UND", 2, 2, 118m, 236m, 0, 18, null, null, _detalle.Id)],
+            [new PagoVentaSync((int)MetodoPago.Efectivo, 236m, null)], 236m, encf);
+        await EnviarAsync(caja.Http, new OperacionSyncRequest(Guid.CreateVersion7(), 2, TiposOperacion.Venta, DateTimeOffset.UtcNow, Venta: venta));
+
+        var conCostos = await servidor.EjecutarAsync<IReportesService, DocumentoReporte>(s =>
+            s.GenerarAsync(new SolicitudReporteDto(TipoReporte.VentasPorProducto, Hoy, Hoy, IncluirCostos: true), CancellationToken.None));
+        var sinCostos = await servidor.EjecutarAsync<IReportesService, DocumentoReporte>(s =>
+            s.GenerarAsync(new SolicitudReporteDto(TipoReporte.VentasPorProducto, Hoy, Hoy, IncluirCostos: false), CancellationToken.None));
+
+        var seccion = sinCostos.Secciones[0];
+        Assert.DoesNotContain(seccion.Columnas, c => c.Titulo is "Costo" or "Ganancia" or "Margen");
+        Assert.Contains(seccion.Columnas, c => c.Titulo == "Venta neta");
+        Assert.True(conCostos.Secciones[0].Columnas.Count > seccion.Columnas.Count);
+        // Cada fila y el total siguen alineados con sus columnas tras quitar las celdas de costo.
+        Assert.All(seccion.Filas, f => Assert.Equal(seccion.Columnas.Count, f.Count));
+        Assert.Equal(seccion.Columnas.Count, seccion.Totales!.Count);
+
+        // El inventario valorizado pierde "Costo promedio" y "Valor".
+        var valorizado = await servidor.EjecutarAsync<IReportesService, DocumentoReporte>(s =>
+            s.GenerarAsync(new SolicitudReporteDto(TipoReporte.InventarioValorizado, Hoy, Hoy, AlmacenId: _almacen, IncluirCostos: false), CancellationToken.None));
+        Assert.DoesNotContain(valorizado.Secciones[0].Columnas, c => c.Titulo is "Costo promedio" or "Valor");
+    }
+
+    [Fact]
     public async Task Todos_los_reportes_se_generan_y_se_exportan_a_excel_y_pdf()
     {
         await ProductoAsync("REP-2", existencia: 5, costo: 10m);

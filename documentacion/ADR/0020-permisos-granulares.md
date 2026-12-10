@@ -258,11 +258,33 @@ y el menú lateral por `.ver`:
 > Productos) resuelven su `.gestionar`/acción con `IAuthorizationService` en `OnInitializedAsync` y ocultan o deshabilitan
 > los botones Nuevo/Editar/Eliminar, interruptores de estado y campos de captura cuando el usuario solo tiene `.ver`.
 
-### Fase 4 — Dinero / riesgo
+### Fase 4 — Dinero / riesgo ✅ HECHA
 - `productos.precios`, `clientes.credito`, Finanzas por sub-área (CxC/CxP/Gastos), `reportes.costos`
   (+ `reportes.exportar` opc), Configuración dividida (empresa/parámetros/correo/**licencia**), `respaldos.*`,
   `politicas.*`.
 - **DoD:** los permisos sensibles quedan separados y probados.
+
+> **Hecho.**
+> - **productos.precios:** la ficha de producto (`ProductoEditar`) muestra la tabla de precios **solo lectura** a quien
+>   no lo tiene (los demás datos del producto los edita con `productos.gestionar`); en el listado (`Productos`) la
+>   **importación desde Excel** —que trae precios— pide además `productos.precios`.
+> - **clientes.credito:** el interruptor de crédito y el límite/plazo del cliente solo se editan con el permiso; sin él
+>   la sección es informativa y se conserva lo que tenía al guardar.
+> - **Finanzas por sub-área:** la página usa una **política de entrada compuesta** (`Permisos.Grupo.FinanzasVer`, se abre
+>   con cualquiera de CxC/CxP/Gastos) y cada pestaña se muestra por su `.ver`; Registrar pago/notas por `finanzas.cxp.gestionar`
+>   y Registrar/Clasificar gasto y Categorías por `finanzas.gastos.gestionar`.
+> - **reportes.costos:** las columnas de **costo, ganancia y margen** (y el valor al costo del inventario) se **quitan en el
+>   servidor** al generar y al exportar cuando el usuario no tiene el permiso (`SolicitudReporteDto.IncluirCostos`, autoritativo
+>   desde el usuario, nunca desde la URL). `reportes.exportar` oculta además los botones Excel/PDF y 606/607.
+> - **Configuración dividida:** otra política de entrada compuesta (`Permisos.Grupo.ConfiguracionVer`) y cada sección por su
+>   permiso: datos de empresa y sucursales (`configuracion.empresa`), parámetros (`configuracion.parametros`), correo
+>   (`configuracion.correo`) y licencia (`configuracion.licencia`).
+> - **respaldos.ejecutar:** la configuración del respaldo automático y "Respaldar ahora" piden `respaldos.ejecutar`; ver y
+>   descargar respaldos y el .zip de e-CF basta con `respaldos.ver`.
+> - **politicas.gestionar:** las políticas de documento se editan con el permiso; sin él, solo lectura.
+>
+> Las dos políticas de entrada compuestas (`Permisos.Grupo`) no son permisos asignables: se registran aparte en la DI.
+> Probado: stripper de columnas de costo (reportes) y validación de las políticas compuestas.
 
 ### Fase 5 — Caja (opcionales) y limpieza
 - Caja: `caja.reimprimir` y separar consultas/soporte, **si se deciden**.
