@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permisos.SuplidoresVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IComprasService Servicio
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Suplidores · ConPOS</PageTitle>
@@ -16,7 +17,9 @@
     <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o RNC/cédula"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo suplidor</MudButton>
+    <AuthorizeView Policy="@Permisos.SuplidoresGestionar">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo suplidor</MudButton>
+    </AuthorizeView>
 </MudStack>
 
 <MudTable T="SuplidorDto" Items="_suplidores" Filter="s => Coincide(_busqueda, s.Nombre, s.Documento ?? string.Empty)" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -30,8 +33,22 @@
         <MudTd>@(context.Informal ? "Informal (E41)" : "Formal")</MudTd>
         <MudTd>@(context.DiasCredito > 0 ? $"{context.DiasCredito} días" : "Contado")</MudTd>
         <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
-        <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
-        <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+        <MudTd>
+            @if (_gestionar)
+            {
+                <InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" />
+            }
+            else
+            {
+                <span>@(context.Activo ? "Activo" : "Inactivo")</span>
+            }
+        </MudTd>
+        <MudTd Style="text-align: right;">
+            @if (_gestionar)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+            }
+        </MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay suplidores." : $"Ningún suplidor coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -84,9 +101,15 @@
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
-    private bool _dialogoVisible;
+    private bool _dialogoVisible, _gestionar;
 
-    protected override Task OnInitializedAsync() => CargarAsync();
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.SuplidoresGestionar)).Succeeded;
+        await CargarAsync();
+    }
 
     private async Task CargarAsync() => _suplidores = await Servicio.ListarSuplidoresAsync(null, CancellationToken.None);
 

@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fases 1 y 2 hechas: base + autorización por `.ver` en páginas, endpoints y menú, con los bloques separados por pestaña/acción) · versión **1.0.0**
+Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fases 1, 2 y 3 hechas: base + autorización por `.ver` en páginas, endpoints y menú + pantalla de Roles agrupada/plegable y ocultamiento por `.gestionar` en las pantallas CRUD) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -60,11 +60,15 @@ en fases posteriores se quitó.
     quedaron separados por pestaña/acción: Usuarios↔Roles, Facturación (comprobantes/reenviar, anulaciones, configuración),
     Compras (órdenes/recepciones/vencimientos), Inventario (ajustar/conteos/transferir/almacenes) y Cajas
     (registrar/baja/reprocesar). La autorización acepta el permiso heredado equivalente, así ningún rol actual se queda fuera.
-    Queda un remanente para la Fase 3 (ocultar por `.gestionar` los botones de las pantallas CRUD simples; sin exposición
-    porque aún no hay roles "solo ver").
-  - **Pendiente (Fases 3–5):** pantalla de Roles agrupada y plegable + cerrar el remanente de Fase 2 (Fase 3), permisos de
-    dinero/riesgo —precios, crédito, finanzas por sub-área, costos, configuración dividida, licencia— (Fase 4), opcionales de
-    caja, limpieza de los códigos viejos y actualizar el Manual del servidor (`fuentes/servidor.md`) (Fase 5).
+  - **Fase 3 — hecha.** La pantalla de Roles (`RolesPanel`) se reescribió: paneles **plegables por módulo** (grupos de
+    `Permisos.Catalogo`, sin los códigos heredados) con casillas Ver/Gestionar; las implicadas salen marcadas y
+    deshabilitadas, y el Administrador se muestra con un aviso "tiene todo". Crear/Editar/Eliminar rol se gatean por
+    `permisos.gestionar`. Se cerró el **remanente de la Fase 2**: las pantallas CRUD de una sola superficie (Catálogos,
+    Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres, Productos) resuelven su `.gestionar`/acción y ocultan
+    o deshabilitan los botones Nuevo/Editar/Eliminar, interruptores y campos de captura cuando el usuario solo tiene `.ver`.
+  - **Pendiente (Fases 4–5):** permisos de dinero/riesgo —precios, crédito, finanzas por sub-área, costos, configuración
+    dividida, licencia— (Fase 4), opcionales de caja, limpieza de los códigos viejos y actualizar el Manual del servidor
+    (`fuentes/servidor.md`) (Fase 5).
   - Diseño y plan completos en `ADR/0020-permisos-granulares.md`.
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según

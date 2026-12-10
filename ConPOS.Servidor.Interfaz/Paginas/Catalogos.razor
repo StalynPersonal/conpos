@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permisos.CatalogosVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject ICatalogoService Catalogo
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Catálogos · ConPOS</PageTitle>
@@ -15,7 +16,10 @@
             <MudTextField @bind-Value="_busquedaUnidad" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por código o nombre"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Unidad)">Nueva unidad</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Unidad)">Nueva unidad</MudButton>
+            }
         </MudStack>
         <MudTable T="UnidadDto" Items="_unidades" Filter="u => Coincide(_busquedaUnidad, u.Codigo, u.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Código</MudTh><MudTh>Nombre</MudTh><MudTh>Se vende en fracciones</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
@@ -23,8 +27,8 @@
                 <MudTd Style="font-family: monospace;"><b>@context.Codigo</b></MudTd>
                 <MudTd>@context.Nombre</MudTd>
                 <MudTd>@(context.PermiteDecimales ? "Sí" : "No")</MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarUnidadAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
-                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarUnidadAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaUnidad)</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -36,14 +40,17 @@
             <MudTextField @bind-Value="_busquedaCategoria" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Categoria)">Nueva categoría</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Categoria)">Nueva categoría</MudButton>
+            }
         </MudStack>
         <MudTable T="CategoriaDto" Items="_categorias" Filter="c => Coincide(_busquedaCategoria, c.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Nombre</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd>@context.Nombre</MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarCategoriaAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
-                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarCategoriaAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaCategoria)</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -55,14 +62,17 @@
             <MudTextField @bind-Value="_busquedaMarca" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Marca)">Nueva marca</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Marca)">Nueva marca</MudButton>
+            }
         </MudStack>
         <MudTable T="MarcaDto" Items="_marcas" Filter="m => Coincide(_busquedaMarca, m.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Nombre</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd>@context.Nombre</MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarMarcaAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
-                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarMarcaAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaMarca)</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -75,14 +85,17 @@
             <MudTextField @bind-Value="_busquedaMotivo" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Motivo)">Nuevo motivo</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Motivo)">Nuevo motivo</MudButton>
+            }
         </MudStack>
         <MudTable T="MotivoDevolucionDto" Items="_motivos" Filter="m => Coincide(_busquedaMotivo, m.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Nombre</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd>@context.Nombre</MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activo, () => Catalogo.GuardarMotivoDevolucionAsync(context with { Activo = !context.Activo }, CancellationToken.None))" /></MudTd>
-                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activo" Deshabilitado="!_gestionar" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activo, () => Catalogo.GuardarMotivoDevolucionAsync(context with { Activo = !context.Activo }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaMotivo)</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -95,17 +108,20 @@
             <MudTextField @bind-Value="_busquedaLista" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Lista)">Nueva lista</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Lista)">Nueva lista</MudButton>
+            }
         </MudStack>
         <MudTable T="ListaPrecioDto" Items="_listas" Filter="l => Coincide(_busquedaLista, l.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent><MudTh>Nombre</MudTh><MudTh>Tipo</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd>@context.Nombre</MudTd>
                 <MudTd>@(context.EsPredeterminada ? "Predeterminada" : "Por cliente")</MudTd>
-                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="context.EsPredeterminada"
+                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar || context.EsPredeterminada"
                                           MotivoDeshabilitado="La lista predeterminada siempre está activa"
                                           AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarListaPrecioAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
-                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaLista)</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -156,6 +172,9 @@
     private IReadOnlyList<ListaPrecioDto> _listas = [];
     private string? _busquedaUnidad, _busquedaCategoria, _busquedaMarca, _busquedaMotivo, _busquedaLista;
     private int _pestana;
+    private bool _gestionar;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
     // Estado del modal.
     private bool _dialogoVisible;
@@ -165,7 +184,11 @@
     private string _codigo = "", _nombre = "";
     private string? _errorDialogo;
 
-    protected override Task OnInitializedAsync() => CargarAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.CatalogosGestionar)).Succeeded;
+        await CargarAsync();
+    }
 
     private async Task CargarAsync()
     {

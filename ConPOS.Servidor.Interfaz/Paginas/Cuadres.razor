@@ -7,6 +7,7 @@
 @using System.Security.Claims
 @inject ICuadreService Servicio
 @inject ITerminalService Terminales
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Cuadres de caja · ConPOS</PageTitle>
@@ -64,7 +65,7 @@
                 </MudTooltip>
             }
             <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" OnClick="() => AbrirAsync(context.TurnoId)">
-                @(context.Estado == EstadoTurno.Cuadrado ? "Ver" : "Cuadrar")
+                @(context.Estado == EstadoTurno.Cuadrado || !_cuadrar ? "Ver" : "Cuadrar")
             </MudButton>
         </MudTd>
     </RowTemplate>
@@ -115,10 +116,14 @@
                                 {
                                     <span>@((m.Contado ?? 0).ToString("N2"))</span>
                                 }
-                                else
+                                else if (_cuadrar)
                                 {
                                     <MudNumericField T="decimal" Value="_conteos.GetValueOrDefault(metodo)" ValueChanged="v => _conteos[metodo] = v"
                                                      Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" HideSpinButtons="true" />
+                                }
+                                else
+                                {
+                                    <span>—</span>
                                 }
                             </td>
                             <td style="text-align:right; @(dif != 0 ? "color:#B91C1C" : "")">@dif.ToString("N2")</td>
@@ -134,7 +139,7 @@
                     <MudText Typo="Typo.body2" Class="mt-3"><b>Motivo:</b> @motivo</MudText>
                 }
             }
-            else
+            else if (_cuadrar)
             {
                 <MudTextField @bind-Value="_motivo" Label="Motivo (obligatorio si hay diferencias sobre la tolerancia)" Variant="Variant.Outlined" Lines="2" Class="mt-3" />
                 @if (_errorDialogo is not null)
@@ -151,7 +156,7 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
                        Href="@Comprobante(visto.TurnoId)" Target="_blank">Imprimir cuadre</MudButton>
         }
-        @if (_detalle is { Estado: EstadoTurno.Cerrado })
+        @if (_detalle is { Estado: EstadoTurno.Cerrado } && _cuadrar)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CuadrarAsync" Disabled="_guardando">Cuadrar turno</MudButton>
         }
@@ -170,13 +175,18 @@
     private Guid? _sucursal;
     private DateTime? _desde = DateTime.Today.AddDays(-7), _hasta = DateTime.Today;
 
-    private bool _dialogo, _guardando;
+    private bool _dialogo, _guardando, _cuadrar;
     private CuadreDetalleDto? _detalle;
     private readonly Dictionary<MetodoPago, decimal> _conteos = [];
     private string? _motivo, _errorDialogo;
 
     protected override async Task OnInitializedAsync()
     {
+        if (EstadoAutenticacion is not null)
+        {
+            _cuadrar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.CuadresCuadrar)).Succeeded;
+        }
+
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
         await CargarAsync();
     }

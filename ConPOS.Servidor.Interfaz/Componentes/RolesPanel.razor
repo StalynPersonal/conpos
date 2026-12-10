@@ -1,18 +1,20 @@
-@* Pestaña "Roles" de Usuarios y permisos: crear, editar y borrar roles, marcando cada permiso del sistema. *@
+@* Pestaña "Roles" de Usuarios y permisos: crear, editar y borrar roles, marcando cada permiso por módulo (ADR 0020). *@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IUsuarioService Servicio
 @inject ISnackbar Avisos
 
 <MudText Typo="Typo.body2" Class="my-3">
-    Cada rol es un grupo de permisos y cada usuario tiene un rol. Los cambios llegan a las cajas al sincronizar; en el panel,
-    cuando el usuario vuelve a entrar.
+    Cada rol es un grupo de permisos y cada usuario tiene un rol. Marcar <b>Gestionar</b> incluye automáticamente <b>Ver</b>.
+    Los cambios llegan a las cajas al sincronizar; en el panel, cuando el usuario vuelve a entrar.
 </MudText>
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
     <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o descripción"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo rol</MudButton>
+    <AuthorizeView Policy="@Permisos.PermisosGestionar">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo rol</MudButton>
+    </AuthorizeView>
 </MudStack>
 
 <MudTable T="RolDto" Items="_roles" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
@@ -22,10 +24,17 @@
     <RowTemplate>
         <MudTd><b>@context.Nombre</b><br /><span style="color: #4B5563; font-size: 13px;">@context.Descripcion</span></MudTd>
         <MudTd Style="white-space: nowrap;">
-            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-                <MudProgressLinear Value="@(100.0 * context.Permisos.Count / Total)" Color="Color.Primary" Style="width: 110px;" />
-                <span>@context.Permisos.Count de @Total</span>
-            </MudStack>
+            @if (context.Nombre == Rol.Administrador)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">Todos</MudChip>
+            }
+            else
+            {
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                    <MudProgressLinear Value="@(100.0 * PermisosVisibles(context) / Total)" Color="Color.Primary" Style="width: 110px;" />
+                    <span>@PermisosVisibles(context) de @Total</span>
+                </MudStack>
+            }
         </MudTd>
         <MudTd Style="text-align: right;">@context.Usuarios</MudTd>
         <MudTd>
@@ -34,9 +43,11 @@
             </MudChip>
         </MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="@($"Editar {context.Nombre}")" OnClick="() => Editar(context)" />
-            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="@(context.EsSistema || context.Usuarios > 0)"
-                           title="@MotivoBorrar(context)" aria-label="@($"Borrar {context.Nombre}")" OnClick="() => BorrarAsync(context)" />
+            <AuthorizeView Policy="@Permisos.PermisosGestionar" Context="acciones">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="@($"Editar {context.Nombre}")" OnClick="() => Editar(context)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="@(context.EsSistema || context.Usuarios > 0)"
+                               title="@MotivoBorrar(context)" aria-label="@($"Borrar {context.Nombre}")" OnClick="() => BorrarAsync(context)" />
+            </AuthorizeView>
         </MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay roles." : $"Nada coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
@@ -57,37 +68,49 @@
             <MudTextField @bind-Value="_nombre" Label="Nombre" Variant="Variant.Outlined" MaxLength="80" Disabled="_esSistema"
                           HelperText="@(_esSistema ? "Rol del sistema: el nombre no se cambia" : null)" />
             <MudTextField @bind-Value="_descripcion" Label="Descripción" Variant="Variant.Outlined" MaxLength="250" />
-            <MudText Typo="Typo.subtitle2">Permisos: @_marcados.Count de @Total marcados</MudText>
 
-            @foreach (var grupo in Grupos)
-            {
-                <div>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-1">
-                        <MudText Typo="Typo.subtitle1"><b>@grupo.Titulo</b></MudText>
-                        <MudSpacer />
-                        <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, true)">Marcar todos</MudButton>
-                        <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, false)">Quitar todos</MudButton>
-                    </MudStack>
-                    <MudDivider Class="mb-2" />
-                    <MudGrid Spacing="0">
-                        @foreach (var permiso in grupo.Permisos)
-                        {
-                            <MudItem xs="12" sm="@(grupo.DosColumnas ? 6 : 12)">
-                                <MudCheckBox T="bool" Value="_marcados.Contains(permiso)" ValueChanged="v => Cambiar(permiso, v)" Dense="true"
-                                             Disabled="Bloqueado(permiso)" Color="Color.Primary"
-                                             Label="@(Permisos.Descripciones[permiso] + (Bloqueado(permiso) ? " 🔒" : ""))" />
-                            </MudItem>
-                        }
-                    </MudGrid>
-                    @if (grupo.Titulo == "Caja" && AvisoPin is { } aviso)
-                    {
-                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">@aviso</MudAlert>
-                    }
-                </div>
-            }
             @if (_nombreOriginal == Rol.Administrador)
             {
-                <MudText Typo="Typo.caption">El Administrador no puede perder "Usuarios y permisos" (🔒): si no, nadie podría volver a editar los roles.</MudText>
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    El Administrador tiene <b>todos los permisos</b> y se mantiene al día solo (hereda cada permiso nuevo). No se editan sus casillas.
+                </MudAlert>
+            }
+            else
+            {
+                <MudText Typo="Typo.subtitle2">Permisos: @MarcadosVisibles de @Total marcados</MudText>
+                <MudExpansionPanels MultiExpansion="true" Dense="true" Elevation="0">
+                    @foreach (var grupo in Grupos)
+                    {
+                        <MudExpansionPanel Expanded="false">
+                            <TitleContent>
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                    <MudText Typo="Typo.subtitle1"><b>@grupo.Titulo</b></MudText>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Color="@(MarcadosDe(grupo) > 0 ? Color.Primary : Color.Default)">@MarcadosDe(grupo) / @grupo.Permisos.Count</MudChip>
+                                </MudStack>
+                            </TitleContent>
+                            <ChildContent>
+                                <MudStack Row="true" Spacing="2" Class="mb-1">
+                                    <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, true)">Marcar todos</MudButton>
+                                    <MudButton Size="Size.Small" OnClick="() => MarcarGrupo(grupo, false)">Quitar todos</MudButton>
+                                </MudStack>
+                                <MudGrid Spacing="0">
+                                    @foreach (var permiso in grupo.Permisos)
+                                    {
+                                        <MudItem xs="12" sm="6">
+                                            <MudCheckBox T="bool" Value="Marcado(permiso)" ValueChanged="v => Cambiar(permiso, v)" Dense="true"
+                                                         Disabled="Bloqueado(permiso) || Forzado(permiso)" Color="Color.Primary" Label="@Etiqueta(permiso)" />
+                                        </MudItem>
+                                    }
+                                </MudGrid>
+                                @if (grupo.Titulo == GrupoCaja && AvisoPin is { } aviso)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">@aviso</MudAlert>
+                                }
+                            </ChildContent>
+                        </MudExpansionPanel>
+                    }
+                </MudExpansionPanels>
             }
             <MudText Typo="Typo.caption">Los cambios llegan a las cajas al sincronizar; en el panel, cuando cada usuario vuelve a entrar.</MudText>
         </MudStack>
@@ -105,15 +128,22 @@
     /// <summary>Usuarios con PIN por rol (para avisar antes de quitar "Autorizar").</summary>
     [Parameter] public IReadOnlyList<UsuarioDto> Usuarios { get; set; } = [];
 
-    private sealed record Grupo(string Titulo, IReadOnlyList<string> Permisos, bool DosColumnas);
+    private const string GrupoCaja = "Caja";
+
+    private sealed record Grupo(string Titulo, IReadOnlyList<string> Permisos);
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
+
+    /// <summary>Grupos visibles (sin los códigos heredados, que solo existen durante la transición), en orden del catálogo.</summary>
     private static readonly IReadOnlyList<Grupo> Grupos =
-    [
-        new("Caja", Permisos.Todos.Where(p => p.StartsWith("caja.", StringComparison.Ordinal)).ToList(), DosColumnas: false),
-        new("Administración (panel)", Permisos.Todos.Where(p => p.StartsWith("admin.", StringComparison.Ordinal)).ToList(), DosColumnas: true),
-    ];
-    private static int Total => Permisos.Todos.Count;
+        Permisos.Catalogo
+            .Where(i => !Permisos.EquivalenciasLegado.ContainsKey(i.Codigo))
+            .GroupBy(i => i.Grupo)
+            .Select(g => new Grupo(g.Key, g.Select(i => i.Codigo).ToList()))
+            .ToList();
+
+    private static readonly HashSet<string> Visibles = Grupos.SelectMany(g => g.Permisos).ToHashSet();
+    private static int Total => Visibles.Count;
 
     private readonly DialogOptions _opciones = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
     private IReadOnlyList<RolDto> _roles = [];
@@ -126,6 +156,12 @@
     protected override Task OnInitializedAsync() => CargarAsync();
 
     private async Task CargarAsync() => _roles = await Servicio.ListarRolesAsync(CancellationToken.None);
+
+    private static int PermisosVisibles(RolDto r) => r.Permisos.Count(Visibles.Contains);
+
+    private int MarcadosVisibles => Visibles.Count(Marcado);
+
+    private int MarcadosDe(Grupo grupo) => grupo.Permisos.Count(Marcado);
 
     private bool Coincide(RolDto r)
     {
@@ -143,8 +179,17 @@
     private static string MotivoBorrar(RolDto r) =>
         r.EsSistema ? "Los roles del sistema no se borran" : r.Usuarios > 0 ? $"{r.Usuarios} usuario(s) lo tienen" : "Borrar";
 
-    /// <summary>El Administrador no puede quedarse sin "Usuarios y permisos".</summary>
-    private bool Bloqueado(string permiso) => _nombreOriginal == Rol.Administrador && permiso == Permisos.AdminUsuarios;
+    /// <summary>El Administrador no puede quedarse sin "Gestionar roles y permisos".</summary>
+    private bool Bloqueado(string permiso) => _nombreOriginal == Rol.Administrador && permiso == Permisos.PermisosGestionar;
+
+    /// <summary>Un permiso está "incluido" cuando otro permiso marcado lo implica (ej. Ver cuando está marcado Gestionar).</summary>
+    private bool Forzado(string permiso) =>
+        Permisos.Implica.Any(kv => kv.Value.Contains(permiso) && _marcados.Contains(kv.Key));
+
+    private bool Marcado(string permiso) => _marcados.Contains(permiso) || Forzado(permiso);
+
+    private string Etiqueta(string permiso) =>
+        Permisos.Descripciones[permiso] + (Bloqueado(permiso) ? " 🔒" : Forzado(permiso) && !_marcados.Contains(permiso) ? " (incluido)" : "");
 
     private string? AvisoPin
     {
@@ -170,7 +215,7 @@
     private void Abrir(Guid id, string nombre, string? descripcion, IEnumerable<string> permisos, bool esSistema)
     {
         (_id, _nombre, _nombreOriginal, _descripcion, _esSistema) = (id, nombre, nombre, descripcion, esSistema);
-        _marcados = permisos.ToHashSet();
+        _marcados = permisos.ToHashSet();   // conserva los heredados aunque no se muestren
         _error = null;
         _dialogo = true;
     }
@@ -180,8 +225,15 @@
         if (marcado)
         {
             _marcados.Add(permiso);
+            if (Permisos.Implica.TryGetValue(permiso, out var implicados))
+            {
+                foreach (var implicado in implicados)
+                {
+                    _marcados.Add(implicado);   // "Gestionar incluye Ver"
+                }
+            }
         }
-        else if (!Bloqueado(permiso))
+        else if (!Bloqueado(permiso) && !Forzado(permiso))
         {
             _marcados.Remove(permiso);
         }

@@ -4,6 +4,7 @@
 @using ConPOS.Comun.Dominio.Fiscal
 @inject IClienteService Servicio
 @inject ICatalogoService Catalogo
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Clientes · ConPOS</PageTitle>
@@ -19,7 +20,9 @@
                   Placeholder="Buscar por nombre o RNC/cédula" Variant="Variant.Outlined" Margin="Margin.Dense"
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo cliente</MudButton>
+    <AuthorizeView Policy="@Permisos.ClientesGestionar">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nuevo">Nuevo cliente</MudButton>
+    </AuthorizeView>
 </MudStack>
 
 <MudTable T="ClienteDto" Items="_clientes" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -34,12 +37,24 @@
         <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.LimiteCredito.ToString("N2") : "—")</MudTd>
         <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
         <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.Disponible.ToString("N2") : "—")</MudTd>
-        <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+        <MudTd>
+            @if (_gestionar)
+            {
+                <InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" />
+            }
+            else
+            {
+                <span>@(context.Activo ? "Activo" : "Inactivo")</span>
+            }
+        </MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
             <MudTooltip Text="Estado de cuenta">
                 <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Size="Size.Small" aria-label="Estado de cuenta" OnClick="() => EstadoCuentaAsync(context.Id)" />
             </MudTooltip>
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+            @if (_gestionar)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+            }
         </MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay clientes." : $"Ningún cliente coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
@@ -167,13 +182,16 @@
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
-    private bool _dialogoVisible;
+    private bool _dialogoVisible, _gestionar;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
     /// <summary>Si la primera carga llegó al máximo, hay más clientes de los que se tienen en memoria y la búsqueda va al servidor.</summary>
     private bool _hayMas;
 
     protected override async Task OnInitializedAsync()
     {
+        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ClientesGestionar)).Succeeded;
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
         await CargarAsync();
         _hayMas = _clientes.Count >= Maximo;

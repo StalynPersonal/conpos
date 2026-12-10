@@ -5,6 +5,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IDespachoService Servicio
 @inject IComentarioDocumentoService Comentarios
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Despachos · ConPOS</PageTitle>
@@ -45,7 +46,7 @@
         <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip></MudTd>
         <MudTd Style="text-align: right;">
             <BotonObservacion Tipo="TipoDocumento.Conduce" DocumentoId="context.Id" Titulo="@($"Conduce {context.Numero}")" />
-            @if (context.Estado == EstadoConduce.Cerrado)
+            @if (context.Estado == EstadoConduce.Cerrado || !_entregar)
             {
                 <MudButton Size="Size.Small" OnClick="() => Abrir(context)">Ver</MudButton>
             }
@@ -96,17 +97,21 @@
                             <td style="text-align:right">@l.Entregada.ToString("0.####")</td>
                             <td style="text-align:right"><b>@l.Pendiente.ToString("0.####")</b></td>
                             <td>
-                                @if (l.Pendiente > 0)
+                                @if (l.Pendiente > 0 && _entregar)
                                 {
                                     <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="l.Pendiente"
                                                      Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                                }
+                                else if (l.Pendiente > 0)
+                                {
+                                    <span>@l.Pendiente.ToString("0.####")</span>
                                 }
                             </td>
                         </tr>
                     }
                 </tbody>
             </MudSimpleTable>
-            @if (c.Estado != EstadoConduce.Cerrado)
+            @if (c.Estado != EstadoConduce.Cerrado && _entregar)
             {
                 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-3" Wrap="Wrap.Wrap">
                     <MudTextField T="string" Value="@_recibe.GetValueOrDefault(c.Id)" ValueChanged="v => _recibe[c.Id] = v" Label="Quién recibe" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -129,8 +134,11 @@
                     <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
                         <MudTextField T="string" Value="@_comentario.GetValueOrDefault((c.Id, e.Secuencia))" ValueChanged="v => _comentario[(c.Id, e.Secuencia)] = v"
                                       Label="Observaciones (salen impresas en el comprobante)" Placeholder="Ej.: entregado en obra; falta coordinar el resto; cliente revisó y conforme"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Style="flex: 1 1 320px;" />
-                        <MudButton Size="Size.Small" OnClick="() => GuardarComentarioAsync(c.Id, e.Secuencia)">Guardar nota</MudButton>
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Style="flex: 1 1 320px;" ReadOnly="!_entregar" />
+                        @if (_entregar)
+                        {
+                            <MudButton Size="Size.Small" OnClick="() => GuardarComentarioAsync(c.Id, e.Secuencia)">Guardar nota</MudButton>
+                        }
                     </MudStack>
                 }
             }
@@ -138,7 +146,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoVisible = false">@(_actual?.Estado == EstadoConduce.Cerrado ? "Cerrar" : "Cancelar")</MudButton>
-        @if (_actual is { } a && a.Estado != EstadoConduce.Cerrado)
+        @if (_actual is { } a && a.Estado != EstadoConduce.Cerrado && _entregar)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => EntregarAsync(a)" Disabled="_guardando">Registrar entrega</MudButton>
         }
@@ -158,11 +166,17 @@
     private readonly Dictionary<(Guid, int), string?> _comentario = [];
 
     // Estado del modal.
-    private bool _dialogoVisible, _guardando;
+    private bool _dialogoVisible, _guardando, _entregar;
     private ConduceDto? _actual;
     private string? _errorDialogo;
 
-    protected override async Task OnInitializedAsync() => await CargarAsync();
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _entregar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.DespachosEntregar)).Succeeded;
+        await CargarAsync();
+    }
 
     private async Task CargarAsync() => _conduces = await Servicio.ListarAsync(_soloPendientes, CancellationToken.None);
 

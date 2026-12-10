@@ -4,6 +4,7 @@
 @inject IProductoService ServicioProductos
 @inject ICatalogoService Catalogo
 @inject IImportacionProductosService Importacion
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 
 <PageTitle>Productos · ConPOS</PageTitle>
@@ -12,10 +13,13 @@
     <MudText Typo="Typo.h4">Productos y precios</MudText>
     <MudStack Row="true" Spacing="2">
         <MudButton Href="/admin/catalogos" Variant="Variant.Outlined" Color="Color.Primary">Catálogos</MudButton>
-        <MudButton Href="/admin/productos/plantilla" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.TableView">Plantilla Excel</MudButton>
-        <MudButton HtmlTag="label" for="importar-excel" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile">Importar desde Excel</MudButton>
-        <InputFile id="importar-excel" OnChange="AnalizarAsync" accept=".xlsx" hidden />
-        <MudButton Href="/admin/productos/nuevo" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Nuevo producto</MudButton>
+        @if (_gestionar)
+        {
+            <MudButton Href="/admin/productos/plantilla" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.TableView">Plantilla Excel</MudButton>
+            <MudButton HtmlTag="label" for="importar-excel" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile">Importar desde Excel</MudButton>
+            <InputFile id="importar-excel" OnChange="AnalizarAsync" accept=".xlsx" hidden />
+            <MudButton Href="/admin/productos/nuevo" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Nuevo producto</MudButton>
+        }
     </MudStack>
 </MudStack>
 
@@ -94,9 +98,21 @@
         <MudTd Style="text-align: right;">@(context.PrecioDetalle?.ToString("N2") ?? "—")</MudTd>
         <MudTd>@((int)context.TasaItbis)%</MudTd>
         <MudTd Style="text-align: right; font-family: monospace; color: #4B5563;">@context.ChangeVersion</MudTd>
-        <MudTd><InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+        <MudTd>
+            @if (_gestionar)
+            {
+                <InterruptorEstado Activo="context.Activo" AlCambiar="() => CambiarEstadoAsync(context)" />
+            }
+            else
+            {
+                <span>@(context.Activo ? "Activo" : "Inactivo")</span>
+            }
+        </MudTd>
         <MudTd Style="text-align: right;">
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Href="@($"/admin/productos/{context.Id}")" title="Editar" aria-label="Editar" />
+            @if (_gestionar)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Href="@($"/admin/productos/{context.Id}")" title="Editar" aria-label="Editar" />
+            }
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>
@@ -107,9 +123,12 @@
 </MudTable>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private MudTable<ProductoResumenDto> _tabla = null!;
     private IReadOnlyList<CategoriaDto> _categorias = [];
+    private bool _gestionar;
     private string? _texto;
     private Guid? _categoriaId;
     private bool _soloActivos;
@@ -150,8 +169,11 @@
     private static IEnumerable<FilaImportacionDto> FilasImportacion(ResultadoImportacionDto imp) =>
         imp.Filas.OrderBy(f => f.Accion == AccionImportacion.Error ? 0 : 1).ThenBy(f => f.Fila);
 
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
+        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ProductosGestionar)).Succeeded;
         _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
+    }
 
     /// <summary>Paginado en el servidor: con 50,000 productos solo viaja la página que se ve.</summary>
     private async Task<TableData<ProductoResumenDto>> CargarAsync(TableState estado, CancellationToken cancellationToken)

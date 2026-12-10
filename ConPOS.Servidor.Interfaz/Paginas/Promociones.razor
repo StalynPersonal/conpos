@@ -5,6 +5,7 @@
 @inject IPromocionService Servicio
 @inject ICatalogoService Catalogo
 @inject ITerminalService Terminales
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 @inject IDialogService Dialogos
 
@@ -20,7 +21,9 @@
     <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o beneficio"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nueva">Nueva promoción</MudButton>
+    <AuthorizeView Policy="@Permisos.PromocionesGestionar">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Nueva">Nueva promoción</MudButton>
+    </AuthorizeView>
 </MudStack>
 
 <MudTable T="PromocionDto" Items="_lista" Filter="p => Coincide(_busqueda, p.Nombre, p.Resumen)" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -42,10 +45,22 @@
                 }
             }
         </MudTd>
-        <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context)" /></MudTd>
+        <MudTd>
+            @if (_gestionar)
+            {
+                <InterruptorEstado Activo="context.Activa" Femenino="true" AlCambiar="() => CambiarEstadoAsync(context)" />
+            }
+            else
+            {
+                <span>@(context.Activa ? "Activa" : "Inactiva")</span>
+            }
+        </MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
-            <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplicar" aria-label="Duplicar" OnClick="() => DuplicarAsync(context)" />
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+            @if (_gestionar)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplicar" aria-label="Duplicar" OnClick="() => DuplicarAsync(context)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
+            }
         </MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay promociones." : $"Ninguna promoción coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
@@ -241,13 +256,16 @@
     private Guid? _editandoId, _categoria, _marca;
     private ProductoResumenDto? _producto;
     private string? _busqueda, _error;
-    private bool _dialogoVisible;
+    private bool _dialogoVisible, _gestionar;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true };
 
     protected override async Task OnInitializedAsync()
     {
+        _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.PromocionesGestionar)).Succeeded;
         _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
         _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);

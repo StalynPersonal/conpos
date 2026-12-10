@@ -6,6 +6,7 @@
 @inject ISecuenciaService Servicio
 @inject ITerminalService Terminales
 @inject IFacturacionService Facturacion
+@inject IAuthorizationService Autorizacion
 
 <PageTitle>Secuencias e-NCF · ConPOS</PageTitle>
 
@@ -35,7 +36,10 @@
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
             <MudText Typo="Typo.body2">Copie los datos tal como aparecen en la autorización de la DGII. Los rangos de un mismo tipo no pueden solaparse.</MudText>
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoRango">Registrar rango autorizado</MudButton>
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoRango">Registrar rango autorizado</MudButton>
+            }
         </MudStack>
         <MudTable T="RangoDto" Items="_rangos" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent>
@@ -61,11 +65,11 @@
                 </MudTd>
                 <MudTd>
                     @{ var r = context; }
-                    @if (r.Estado == "Vencido" && r.Disponibles > 0)
+                    @if (_gestionar && r.Estado == "Vencido" && r.Disponibles > 0)
                     {
                         <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => AnularRangoAsync(r.Id)">Anular no asignados</MudButton>
                     }
-                    @if (r.Asignadas == 0)
+                    @if (_gestionar && r.Asignadas == 0)
                     {
                         <MudTooltip Text="Eliminar (todavía no se asignó nada)">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Eliminar rango" OnClick="() => EliminarRangoAsync(r.Id)" />
@@ -101,7 +105,7 @@
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@NombreEstado(context.Estado)</MudChip></MudTd>
                 <MudTd>
                     @{ var a = context; }
-                    @if (a.Estado == EstadoAsignacion.Congelada)
+                    @if (_gestionar && a.Estado == EstadoAsignacion.Congelada)
                     {
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => ConciliarAsync(a.Id)">Conciliar</MudButton>
                     }
@@ -112,7 +116,7 @@
                             @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
                             {
                                 <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
-                                @if (a.AnulacionId is null)
+                                @if (a.AnulacionId is null && _gestionar)
                                 {
                                     <br />
                                     <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
@@ -156,14 +160,17 @@
                     <tr>
                         <td>@TiposComprobante.Codigo(p.Tipo) · @TiposComprobante.Nombre(p.Tipo)</td>
                         <td>@(p.TerminalId is null ? "Todas las cajas" : $"Solo Caja {p.NumeroCaja}")@(p.EsPredeterminado ? " (valor de fábrica)" : "")</td>
-                        <td><MudSwitch T="bool" @bind-Value="p.Habilitado" Color="Color.Primary" /></td>
-                        <td><MudNumericField T="int" @bind-Value="p.Cantidad" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Style="max-width: 140px;" /></td>
-                        <td><MudNumericField T="int" @bind-Value="p.Umbral" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Style="max-width: 140px;" /></td>
+                        <td><MudSwitch T="bool" @bind-Value="p.Habilitado" Color="Color.Primary" Disabled="!_gestionar" /></td>
+                        <td><MudNumericField T="int" @bind-Value="p.Cantidad" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Style="max-width: 140px;" ReadOnly="!_gestionar" /></td>
+                        <td><MudNumericField T="int" @bind-Value="p.Umbral" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Style="max-width: 140px;" ReadOnly="!_gestionar" /></td>
                         <td>
-                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => GuardarParametroAsync(p)">Guardar</MudButton>
-                            @if (p.TerminalId is { } terminal)
+                            @if (_gestionar)
                             {
-                                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => QuitarParametroCajaAsync(p.Tipo, terminal)">Quitar</MudButton>
+                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => GuardarParametroAsync(p)">Guardar</MudButton>
+                                @if (p.TerminalId is { } terminal)
+                                {
+                                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => QuitarParametroCajaAsync(p.Tipo, terminal)">Quitar</MudButton>
+                                }
                             }
                         </td>
                     </tr>
@@ -171,6 +178,8 @@
             </tbody>
         </MudSimpleTable>
 
+        @if (_gestionar)
+        {
         <MudPaper Outlined="true" Class="pa-4 mt-4">
             <MudText Typo="Typo.h6" Class="mb-3">Valor propio para una caja</MudText>
             <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
@@ -190,6 +199,7 @@
             </MudStack>
             <MudText Typo="Typo.caption" Class="mt-2">Ejemplo: una caja que vende poco puede recibir bloques más pequeños que las demás.</MudText>
         </MudPaper>
+        }
     </MudTabPanel>
 </MudTabs>
 
@@ -251,8 +261,17 @@
     private TipoComprobanteFiscal _cajaTipo = TipoComprobanteFiscal.Consumo;
     private Guid _cajaId;
 
+    private bool _gestionar;
+
+    [CascadingParameter] private Task<AuthenticationState>? EstadoAutenticacion { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
+        if (EstadoAutenticacion is not null)
+        {
+            _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.SecuenciasGestionar)).Succeeded;
+        }
+
         _cajas = (await Terminales.ListarAsync(CancellationToken.None)).Where(t => t.Estado == EstadoTerminal.Activa).OrderBy(t => t.Numero).ToList();
         _cajaId = _cajas.FirstOrDefault()?.Id ?? Guid.Empty;
         await CargarAsync();

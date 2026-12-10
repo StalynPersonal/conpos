@@ -236,12 +236,12 @@ y el menú lateral por `.ver`:
 > (órdenes/recepciones/vencimientos), Inventario (ajustar/conteos/transferir/almacenes) y Cajas (registrar/baja/reprocesar).
 > Para que ningún rol existente se quede fuera, la autorización acepta el permiso heredado equivalente (`Permisos.Satisfacen`).
 >
-> **Remanente (se cierra en Fase 3):** el ocultamiento por `.gestionar` de los botones Nuevo/Editar/Eliminar en las
+> **Remanente (cerrado en Fase 3):** el ocultamiento por `.gestionar` de los botones Nuevo/Editar/Eliminar en las
 > pantallas **CRUD de una sola superficie** (Catálogos, Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres,
-> Productos) todavía no está puesto. No hay exposición: ningún rol es "solo ver" hasta que la **pantalla de Roles (Fase 3)**
-> permita crearlos, y ese ocultamiento se añade allí —donde además es verificable— antes de habilitar esos roles.
+> Productos) se completó en la Fase 3 (ver más abajo). No hubo exposición en el intervalo: ningún rol es "solo ver" hasta
+> que la **pantalla de Roles (Fase 3)** permite crearlos, y ese ocultamiento se añadió junto con ella.
 
-### Fase 3 — Pantalla de Roles agrupada
+### Fase 3 — Pantalla de Roles agrupada ✅ HECHA
 - Rediseñar la UI de Roles: lista **agrupada por módulo y plegable** (usando `Permisos.Grupos`), patrón Ver/Gestionar;
   para el rol Administrador se muestra "tiene todo" (sin casillas). Hoy `RolesPanel` agrupa por prefijo `caja.`/`admin.`,
   así que **no muestra los códigos nuevos** (los conserva al editar, pero no se pueden marcar): esto se arregla aquí.
@@ -249,6 +249,14 @@ y el menú lateral por `.ver`:
   de una sola superficie (Catálogos, Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres, Productos), y
   gatear dentro de `RolesPanel` la edición por `permisos.gestionar`. Debe quedar antes de permitir roles "solo ver".
 - **DoD:** los roles se arman cómodamente con ~60 permisos y los botones responden a Ver/Gestionar.
+
+> **Hecho.** `RolesPanel` se reescribió: toma los grupos de `Permisos.Catalogo` (excluyendo los códigos heredados),
+> los muestra en **paneles plegables por `Grupo`** con casillas Ver/Gestionar; las implicadas (`Permisos.Implica`) salen
+> **marcadas y deshabilitadas**, y el rol Administrador se presenta con un aviso "tiene todo" (sin casillas). Crear rol y
+> los iconos Editar/Eliminar se gatean por `permisos.gestionar` (`AuthorizeView`). Se cerró el **remanente de la Fase 2**:
+> las pantallas CRUD de una sola superficie (Catálogos, Clientes, Suplidores, Promociones, Secuencias, Despachos, Cuadres,
+> Productos) resuelven su `.gestionar`/acción con `IAuthorizationService` en `OnInitializedAsync` y ocultan o deshabilitan
+> los botones Nuevo/Editar/Eliminar, interruptores de estado y campos de captura cuando el usuario solo tiene `.ver`.
 
 ### Fase 4 — Dinero / riesgo
 - `productos.precios`, `clientes.credito`, Finanzas por sub-área (CxC/CxP/Gastos), `reportes.costos`
