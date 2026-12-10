@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — Fases 1 a 4 hechas: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo: precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) · versión **1.0.0**
+Última actualización: 10/12/2026 (Permisos granulares ADR 0020 — **Fases 1 a 5 hechas (ADR completo)**: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo (precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) + limpieza de los códigos heredados y manuales al día) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -54,7 +54,7 @@ en fases posteriores se quitó.
     Ver/Gestionar por módulo + acciones sensibles) con grupo y descripción, mapa `Implica` ("gestionar ⇒ ver"),
     expansión al guardar un rol, política de autorización que acepta el permiso o cualquiera que lo implique, y
     **migración idempotente** en el arranque que reparte los permisos heredados en los nuevos conservando los viejos.
-    El Administrador hereda todo automáticamente. Códigos viejos aún vigentes (se retiran en la última fase).
+    El Administrador hereda todo automáticamente. (Los códigos viejos se retiraron en la Fase 5.)
   - **Fase 2 — hecha.** El `[Authorize]` de las 23 páginas pasa al `.ver` del módulo (entrada forzada en el servidor),
     los endpoints HTTP del panel usan su `.ver`/acción, y el menú lateral muestra cada opción según su `.ver`. Los bloques
     quedaron separados por pestaña/acción: Usuarios↔Roles, Facturación (comprobantes/reenviar, anulaciones, configuración),
@@ -72,8 +72,14 @@ en fases posteriores se quitó.
     ganancia y margen se quitan en el servidor al ver y exportar) con `reportes.exportar` ocultando los botones de descarga,
     Configuración dividida en empresa/parámetros/correo/licencia (otra política de entrada compuesta), `respaldos.ejecutar`
     (configurar y respaldar ahora) y `politicas.gestionar` (editar las políticas de documento).
-  - **Pendiente (Fase 5):** opcionales de caja, limpieza de los códigos viejos y actualizar el Manual del servidor
-    (`fuentes/servidor.md`).
+  - **Fase 5 — hecha.** Limpieza final. Los opcionales de caja (`caja.reimprimir`, separar consultas/soporte) se
+    descartaron: la caja queda igual. Los códigos heredados `admin.*` salieron del catálogo, de `Todos` y de
+    `Satisfacen` (se quitó el "folding" legado), por lo que la autorización ya no los contempla. Sobreviven solo como
+    claves de `EquivalenciasLegado` para la **limpieza de arranque**: `Migrar` convierte un rol que todavía los tenga a
+    los granulares **y los quita** (porque `Ordenar` filtra por `Todos`), y `DatosBaseService` reasigna el rol cuando su
+    conjunto migrado difiere del guardado (`SetEquals`), sin perder acceso. Los presets de `Rol` ya usan los granulares.
+    Se actualizó `fuentes/servidor.md`, se regeneró `MANUAL_SERVIDOR.docx` y se revisó `MANUAL_PRUEBAS.txt` (sección 3.1
+    Roles) al modelo granular. **ADR 0020 completo.**
   - Diseño y plan completos en `ADR/0020-permisos-granulares.md`.
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según

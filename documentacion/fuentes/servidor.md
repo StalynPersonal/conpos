@@ -67,7 +67,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 
 ## 5. Productos y precios
 
-**Menú: Productos y precios** (`/admin/productos`), permiso *Productos*. Es el catálogo de productos.
+**Menú: Productos y precios** (`/admin/productos`), permiso *Ver productos* (crear/editar necesita *Crear y editar productos*; cambiar precios o importar desde Excel, *Editar precios*). Es el catálogo de productos.
 
 En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas…), **Plantilla Excel**, **Importar desde Excel** y **Nuevo producto**. Abajo, filtros por **texto** (nombre, código, código de barras), **categoría** y **solo activos**. La tabla muestra código, producto, categoría, unidad, precio de detalle, ITBIS, versión y el interruptor de estado.
 
@@ -94,7 +94,7 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 
 ## 6. Promociones
 
-**Menú: Promociones** (`/admin/promociones`), permiso *Productos*. Lista las promociones con su beneficio, vigencia y estado.
+**Menú: Promociones** (`/admin/promociones`), permiso *Ver promociones* (crear/editar necesita *Crear y editar promociones*). Lista las promociones con su beneficio, vigencia y estado.
 
 **Crear una promoción:**
 
@@ -110,7 +110,7 @@ Por cada promoción puede **Duplicar** (para crear una parecida), **Editar** o c
 
 ## 7. Catálogos
 
-**Menú: Catálogos** (`/admin/catalogos`), permiso *Productos*. Son las listas que alimentan a los productos. Pestañas: **Unidades**, **Categorías**, **Marcas**, **Motivos de devolución** y **Listas de precios**.
+**Menú: Catálogos** (`/admin/catalogos`), permiso *Ver catálogos* (crear/editar necesita *Crear y editar catálogos*). Son las listas que alimentan a los productos. Pestañas: **Unidades**, **Categorías**, **Marcas**, **Motivos de devolución** y **Listas de precios**.
 
 En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz** para editar y el **interruptor** para activar/desactivar.
 
@@ -122,7 +122,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 8. Inventario
 
-**Menú: Inventario** (`/admin/inventario`), permiso *Inventario*. Arriba tiene botones a **Conteos físicos** y **Transferencias**, y la alerta de bajo mínimo / negativas. Pestañas: **Existencias**, **Ajuste** y **Almacenes**.
+**Menú: Inventario** (`/admin/inventario`), permiso *Ver existencias* (cada acción tiene su permiso: *Ajustar inventario*, *Conteos físicos*, *Transferencias entre almacenes* y *Crear y editar almacenes*). Arriba tiene botones a **Conteos físicos** y **Transferencias**, y la alerta de bajo mínimo / negativas. Pestañas: **Existencias**, **Ajuste** y **Almacenes**.
 
 **Existencias:** filtre por texto, **almacén**, **bajo mínimo** o **negativas**. Cada fila muestra existencia, mínimo, costo promedio, valor y estado. El botón **Movimientos** abre el **kárdex** del producto (fecha, tipo, referencia, cantidad, costo, saldo y usuario de cada movimiento).
 
@@ -155,7 +155,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 9. Compras
 
-**Menú: Compras** (`/admin/compras`), permiso *Compras*. Pestañas: **Órdenes de compra**, **Recepciones** y **Vencimientos**.
+**Menú: Compras** (`/admin/compras`), permiso *Ver órdenes de compra* (gestionar órdenes, recibir mercancía y ver vencimientos tienen cada uno su permiso). Pestañas: **Órdenes de compra**, **Recepciones** y **Vencimientos**.
 
 **Crear una orden de compra:**
 
@@ -180,7 +180,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 10. Clientes
 
-**Menú: Clientes** (`/admin/clientes`), permiso *Clientes*. Lista con RNC/cédula, comprobante, límite de crédito, saldo y disponible.
+**Menú: Clientes** (`/admin/clientes`), permiso *Ver clientes* (crear/editar necesita *Crear y editar clientes*; habilitar crédito y fijar el tope, *Habilitar crédito*). Lista con RNC/cédula, comprobante, límite de crédito, saldo y disponible.
 
 **Crear un cliente:**
 
@@ -195,7 +195,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 11. Suplidores
 
-**Menú: Suplidores** (`/admin/suplidores`), permiso *Suplidores*. Lista con RNC/cédula, tipo, plazo y saldo por pagar.
+**Menú: Suplidores** (`/admin/suplidores`), permiso *Ver suplidores* (crear/editar necesita *Crear y editar suplidores*). Lista con RNC/cédula, tipo, plazo y saldo por pagar.
 
 **Crear un suplidor:**
 
@@ -208,7 +208,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 12. Finanzas
 
-**Menú: Finanzas** (`/admin/finanzas`), permiso *Finanzas*. Pestañas: **Cuentas por cobrar**, **Cuentas por pagar**, **Notas de suplidores** y **Gastos**.
+**Menú: Finanzas** (`/admin/finanzas`), se abre con cualquier permiso de Finanzas (*Ver cuentas por cobrar*, *Ver cuentas por pagar* o *Ver gastos*); cada pestaña se muestra según su permiso y registrar pagos o gastos necesita el *Gestionar* correspondiente. Pestañas: **Cuentas por cobrar**, **Cuentas por pagar**, **Notas de suplidores** y **Gastos**.
 
 **Cuentas por cobrar:** tarjetas de antigüedad (por vencer, 1-30, 31-60, 61-90, +90 y total), la antigüedad por cliente y los abonos recientes. Es consulta; los abonos se registran en la caja.
 
@@ -235,7 +235,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 13. Despachos
 
-**Menú: Despachos** (`/admin/despachos`), permiso *Despachos*. Son los **conduces**: mercancía vendida pendiente de entregar. Filtre por texto o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
+**Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (registrar entregas necesita *Registrar entregas*). Son los **conduces**: mercancía vendida pendiente de entregar. Filtre por texto o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
 
 **Registrar una entrega:**
 
@@ -248,7 +248,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 14. Secuencias e-NCF
 
-**Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Fiscal*. Pestañas: **Rangos autorizados**, **Asignaciones a cajas** y **Parámetros de asignación**.
+**Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Ver secuencias e-NCF* (registrar rangos, asignaciones y conciliación necesita *Gestionar secuencias*). Pestañas: **Rangos autorizados**, **Asignaciones a cajas** y **Parámetros de asignación**.
 
 **Registrar un rango autorizado por la DGII:**
 
@@ -266,7 +266,7 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 15. Facturación electrónica
 
-**Menú: Facturación electrónica** (`/admin/facturacion`), permiso *Fiscal*. Arriba, unos **chips** por estado filtran la lista. Pestañas: **Comprobantes**, **Anulaciones (ANECF)** y **Configuración fiscal**.
+**Menú: Facturación electrónica** (`/admin/facturacion`), permiso *Ver comprobantes* (reenviar/reprocesar, enviar anulaciones y la configuración fiscal tienen cada uno su permiso). Arriba, unos **chips** por estado filtran la lista. Pestañas: **Comprobantes**, **Anulaciones (ANECF)** y **Configuración fiscal**.
 
 **Comprobantes:** la lista de e-CF con su estado ante la DGII (firmado, enviado, aceptado, rechazado…), el TrackId y los mensajes. Filtre por texto o por **estado**.
 
@@ -284,7 +284,7 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 16. Cajas y sincronización
 
-**Menú: Cajas y sincronización** (`/admin/cajas`), permiso *Cajas*. Muestra la tabla de cajas con su versión, última sincronización, pendientes, desfase de reloj, disco libre y alertas. El estado de la **licencia** (cajas en uso y vencimiento) se ve en **Configuración**.
+**Menú: Cajas y sincronización** (`/admin/cajas`), permiso *Ver cajas* (registrar una caja, darla de baja y reprocesar rechazos tienen cada uno su permiso). Muestra la tabla de cajas con su versión, última sincronización, pendientes, desfase de reloj, disco libre y alertas. El estado de la **licencia** (cajas en uso y vencimiento) se ve en **Configuración**.
 
 **Registrar una caja nueva:**
 
@@ -297,7 +297,7 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 17. Cuadres de caja
 
-**Menú: Cuadres de caja** (`/admin/cuadres`), permiso *Cuadrar cajas*. La caja cierra "a ciegas" (el cajero declara, pero no ve lo esperado); aquí se hace el **cuadre**.
+**Menú: Cuadres de caja** (`/admin/cuadres`), permiso *Ver cuadres* (hacer el cuadre necesita *Cuadrar los cierres de caja*). La caja cierra "a ciegas" (el cajero declara, pero no ve lo esperado); aquí se hace el **cuadre**.
 
 1. Filtre por **estado** (pendientes de cuadre o cuadrados), **sucursal** y rango de fechas, y pulse **Buscar**.
 2. En el turno a cuadrar pulse **Cuadrar**.
@@ -309,7 +309,7 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 18. Reportes
 
-**Menú: Reportes** (`/admin/reportes`), permiso *Reportes*. A la izquierda, el catálogo de reportes por tema (ventas, ganancias y márgenes, compras, inventario, caja, finanzas, fiscales, sincronización) y el bloque de **formatos de la DGII**. A la derecha, los filtros.
+**Menú: Reportes** (`/admin/reportes`), permiso *Ver reportes*. Sin *Ver costos y márgenes*, los reportes se muestran y exportan sin las columnas de costo, ganancia y margen; sin *Descargar reportes* no aparecen los botones Excel/PDF ni los formatos 606/607. A la izquierda, el catálogo de reportes por tema (ventas, ganancias y márgenes, compras, inventario, caja, finanzas, fiscales, sincronización) y el bloque de **formatos de la DGII**. A la derecha, los filtros.
 
 **Ver un reporte:**
 
@@ -323,27 +323,34 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 19. Usuarios y permisos
 
-**Menú: Usuarios y permisos** (`/admin/usuarios`), permiso *Usuarios*. Pestañas: **Usuarios** y **Roles**.
+**Menú: Usuarios y permisos** (`/admin/usuarios`), permiso *Ver usuarios*. Pestañas: **Usuarios** y **Roles** (esta última necesita *Ver roles y permisos*).
 
-**Crear un usuario:**
+**Cómo funcionan los permisos.** Cada módulo tiene un permiso **Ver** (entrar a la pantalla y consultar) y uno o más permisos de acción, normalmente **Gestionar** (crear, editar, eliminar) más acciones sensibles aparte. Reglas:
+
+- **Gestionar incluye Ver**: si marca una acción, el sistema concede solo el *Ver* del mismo módulo (sale marcado y deshabilitado, no se puede quitar por separado).
+- Permisos de **dinero o riesgo** van separados para poder darlos aparte: **Editar precios** (distinto de editar el producto), **Habilitar crédito** del cliente, **Ver costos y márgenes** en los reportes, **Descargar** reportes (Excel/PDF y 606/607), y la **Configuración** dividida en Empresa, Parámetros, Correo y Licencia.
+- **Finanzas** y **Configuración** se abren si el usuario tiene **cualquiera** de sus sub-áreas, y dentro solo ve las pestañas o secciones de las que tiene permiso.
+- El **Administrador** tiene todos los permisos del panel y la caja automáticamente (menos los de Soporte): su rol no muestra casillas, solo un aviso de "tiene todo", y hereda cualquier permiso nuevo al actualizar.
+
+**Crear un usuario** (necesita *Gestionar usuarios*)**:**
 
 1. En **Usuarios** pulse **Nuevo usuario**.
 2. Escriba el **nombre completo**, el **usuario** (login) y la **contraseña**, y elija el **rol**.
 3. Si es supervisor, ponga su **PIN** (o marque quitarlo); fije el **descuento máximo %** que puede aplicar.
 4. Pulse **Crear**. Para cambiarle la contraseña o el rol, use el **lápiz**; para bloquearlo, el interruptor.
 
-**Crear o editar un rol:**
+**Crear o editar un rol** (necesita *Gestionar roles y permisos*)**:**
 
 1. En **Roles** pulse **Nuevo rol** (o el lápiz para editar).
 2. Escriba el **nombre** y la **descripción**.
-3. Marque los **permisos**, agrupados en **Caja** y **Administración (panel)**; puede usar "Marcar todos" / "Quitar todos".
-4. Pulse guardar. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador siempre conserva el permiso de "Usuarios y permisos".
+3. Marque los **permisos**: aparecen en **paneles plegables por módulo** (Caja, Productos, Inventario, Compras, Clientes, Finanzas, etc.). Dentro de cada módulo marque *Ver* y las acciones que correspondan; las que se incluyen solas (por la regla "Gestionar incluye Ver") salen marcadas y en gris.
+4. Pulse guardar. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador no puede perder **Gestionar roles y permisos** (si no, nadie podría volver a editar los roles).
 
 ---
 
 ## 20. Respaldos
 
-**Menú: Respaldos** (`/admin/respaldos`), permiso *Configuración*.
+**Menú: Respaldos** (`/admin/respaldos`), permiso *Ver respaldos* (configurar el respaldo automático y "Respaldar ahora" necesita *Respaldar y restaurar*).
 
 **Configurar el respaldo automático:**
 
@@ -357,7 +364,7 @@ En esta pantalla también puede **descargar** los respaldos de la base del servi
 
 ## 21. Políticas de documento
 
-**Menú: Políticas de documento** (`/admin/politicas`), permiso *Políticas*. Un recuadro de texto por tipo de documento: **factura (E31/E32)**, **cotización**, **conduce**, **devolución/nota de crédito (E34)**, **recibo de ingreso (abono)** y **comprobante de entrega**.
+**Menú: Políticas de documento** (`/admin/politicas`), permiso *Ver políticas de documento* (editarlas necesita *Editar las políticas*). Un recuadro de texto por tipo de documento: **factura (E31/E32)**, **cotización**, **conduce**, **devolución/nota de crédito (E34)**, **recibo de ingreso (abono)** y **comprobante de entrega**.
 
 1. Escriba en cada recuadro el texto que quiere que aparezca impreso en ese tipo de documento (por ejemplo condiciones o avisos).
 2. Pulse **Guardar políticas**.
@@ -366,19 +373,18 @@ En esta pantalla también puede **descargar** los respaldos de la base del servi
 
 ## 22. Configuración
 
-**Menú: Configuración** (`/admin/configuracion`), permiso *Configuración*. Reúne los ajustes generales en bloques, cada uno con su botón de **Guardar**:
+**Menú: Configuración** (`/admin/configuracion`), se abre con cualquier permiso de Configuración. Reúne los ajustes generales en bloques, cada uno con su permiso y su botón de **Guardar**; solo ve los bloques para los que su rol tiene permiso:
 
-- **Datos de la empresa:** razón social, RNC, nombre comercial, dirección y teléfono.
-- **Parámetros de las cajas:** **tolerancia del cierre** (RD$), permitir **vender con existencia negativa**, **los precios ya incluyen el ITBIS** y **mostrar el efectivo esperado al cajero** en el cierre.
-- **Sucursales:** cree sucursales con su **código** (2 dígitos), nombre y dirección.
-- **Correo saliente (SMTP):** servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
-- **Licencia:** muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.
+- **Datos de la empresa** y **Sucursales** (permiso *Datos de la empresa y sucursales*): razón social, RNC, nombre comercial, dirección y teléfono; y las sucursales con su **código** (2 dígitos), nombre y dirección.
+- **Parámetros de las cajas** (permiso *Parámetros y tolerancias*): **tolerancia del cierre** (RD$), permitir **vender con existencia negativa**, **los precios ya incluyen el ITBIS** y **mostrar el efectivo esperado al cajero** en el cierre.
+- **Correo saliente (SMTP)** (permiso *Correo saliente*): servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
+- **Licencia** (permiso *Cargar o cambiar la licencia*): muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.
 
 ---
 
 ## Permisos y notas finales
 
-- Cada módulo exige su **permiso**; a un usuario solo le aparecen en el menú los módulos para los que su rol tiene permiso. **Dashboard** y **Ventas** los ve cualquier usuario autenticado.
-- Varias pantallas comparten permiso: **Secuencias e-NCF** y **Facturación electrónica** usan *Fiscal*; **Respaldos** y **Configuración** usan *Configuración*.
-- La **impresión en PDF térmico (80 mm)** está en Compras y Despachos; **Cuadres** genera su PDF. La **exportación a Excel/PDF** y los **formatos 606/607** están en Reportes.
+- Cada módulo exige su **permiso de Ver**; a un usuario solo le aparecen en el menú los módulos para los que su rol tiene ese permiso. **Dashboard** y **Ventas** los ve cualquier usuario autenticado.
+- Dentro de cada pantalla, los botones de crear/editar/eliminar y las acciones sensibles aparecen solo si el rol tiene el permiso de **acción** correspondiente (por ejemplo *Crear y editar productos*, *Editar precios*, *Cuadrar los cierres de caja*). Si solo tiene *Ver*, la pantalla es de consulta.
+- La **impresión en PDF térmico (80 mm)** está en Compras y Despachos; **Cuadres** genera su PDF. La **exportación a Excel/PDF** y los **formatos 606/607** están en Reportes (necesitan *Descargar reportes*).
 - Todo lo que cambie en catálogos, productos, precios, clientes y usuarios llega a las cajas **cuando sincronizan**.

@@ -349,23 +349,41 @@ supervisor descuenta y autoriza sin límite (se prueba en el paso 16.19).
 
 3.1 Roles (pestaña Roles)
     Debería ver: Administrador, Almacén, Cajero, Soporte y Supervisor, todos
-    "Del sistema", con cuántos permisos tienen ("24 de 25", "11 de 25"...) y
-    cuántos usuarios. Su papelera está deshabilitada (no se borran).
+    "Del sistema", con cuántos permisos tienen sobre el total de 68 (una barra
+    y, por ejemplo, "26 de 68"). El Administrador muestra "Todos" en vez de un
+    número. También se ve cuántos usuarios tiene cada uno; su papelera está
+    deshabilitada (los roles del sistema no se borran).
+    Los permisos se agrupan por módulo en paneles plegables (Caja, Productos,
+    Catálogos, Promociones, Inventario, Compras, Clientes, Suplidores,
+    Finanzas, Despachos, Secuencias e-NCF, Facturación electrónica, Cajas y
+    sincronización, Cuadres, Reportes, Usuarios y permisos, Configuración,
+    Respaldos, Políticas de documento). Casi todos los módulos tienen un
+    permiso "Ver" y uno o más de acción (Gestionar, Precios, Ajustar,
+    Entregar...). Marcar una acción marca también su "Ver", que queda en gris
+    con la etiqueta "(incluido)" y no se puede desmarcar por separado.
   a) "Nuevo rol" (abre una ventana): nombre "Encargado de tienda",
-     descripción "Supervisa la tienda". En "Caja" pulse "Marcar todos" y
-     desmarque "Configuración y reportes de la caja"; en "Administración
-     (panel)" marque Productos y precios, Inventario, Clientes, Despachos y
-     Reportes. Arriba dice cuántos van marcados. > "Crear".
+     descripción "Supervisa la tienda". Cada panel de módulo tiene "Marcar
+     todos" / "Quitar todos" y, a la derecha de su título, un contador
+     "marcados / total del grupo". Abra "Caja" > "Marcar todos" y luego
+     desmarque "Configuración y reportes de la caja (soporte técnico)"; abra
+     "Productos" > "Marcar todos"; igual en "Inventario", "Clientes",
+     "Despachos" y "Reportes". Arriba dice "Permisos: 26 de 68 marcados".
+     > "Crear".
      Debería ver: "Rol Encargado de tienda creado..." y el rol "Creado" con
-     15 de 25 permisos y 0 usuarios.
-  b) "Nuevo rol" > nombre "encargado DE TIENDA", marque Vender > Crear.
+     26 de 68 permisos y 0 usuarios.
+  b) "Nuevo rol" > nombre "encargado DE TIENDA", en "Caja" marque "Vender y
+     cobrar" > Crear.
      Debería ver en la ventana: "Ya existe el rol 'encargado DE TIENDA'."
      Cambie el nombre a "Prueba" y desmarque Vender (ningún permiso) > Crear.
      Debería ver: "El rol necesita al menos un permiso." Cancelar.
-  c) Lápiz de Administrador: el nombre está bloqueado y "Usuarios y
-     permisos" tiene un candado (🔒) y no se desmarca. Cancelar.
-  d) Lápiz de Supervisor: desmarque "Autorizar operaciones con PIN de
-     supervisor".
+  c) Lápiz de Administrador: el nombre está bloqueado y aparece un aviso azul
+     "El Administrador tiene todos los permisos y se mantiene al día solo..."
+     en vez de las casillas (no se editan sus permisos). Cancelar.
+     (Si algún día se editara un rol que sí lleva "Gestionar roles y
+     permisos" siendo Administrador, ese permiso saldría con un candado 🔒 y
+     no se podría quitar: el Administrador nunca se queda sin él.)
+  d) Lápiz de Supervisor: abra el panel "Caja" y desmarque "Autorizar
+     operaciones con PIN de supervisor".
      Debería ver: el aviso amarillo "super1 tiene(n) PIN: quíteselo antes de
      quitar "Autorizar"...". Pulse "Guardar cambios".
      Debería ver en la ventana: "Hay 1 usuario(s) con PIN en este rol

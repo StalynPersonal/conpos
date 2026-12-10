@@ -82,14 +82,17 @@ public sealed class Rol : EntidadSincronizable
             Seguridad.Permisos.Vender, Seguridad.Permisos.Cotizar, Seguridad.Permisos.VenderACredito,
             Seguridad.Permisos.AplicarDescuento, Seguridad.Permisos.Devoluciones, Seguridad.Permisos.AbrirCerrarTurno,
             Seguridad.Permisos.MovimientosDeCaja, Seguridad.Permisos.CerrarConDiferencia, Seguridad.Permisos.RecibirAbonos,
-            Seguridad.Permisos.Autorizar, Seguridad.Permisos.AdminReportes,
+            Seguridad.Permisos.Autorizar,
+            Seguridad.Permisos.ReportesVer, Seguridad.Permisos.ReportesCostos, Seguridad.Permisos.ReportesExportar,
         ], esSistema: true),
         new(Cajero, "Vende y cobra", [
             Seguridad.Permisos.Vender, Seguridad.Permisos.Cotizar, Seguridad.Permisos.VenderACredito,
             Seguridad.Permisos.AbrirCerrarTurno, Seguridad.Permisos.RecibirAbonos,
         ], esSistema: true),
         new(Almacen, "Despachos e inventario", [
-            Seguridad.Permisos.AdminDespachos, Seguridad.Permisos.AdminInventario,
+            Seguridad.Permisos.DespachosVer, Seguridad.Permisos.DespachosEntregar,
+            Seguridad.Permisos.InventarioVer, Seguridad.Permisos.InventarioAjustar, Seguridad.Permisos.InventarioConteos,
+            Seguridad.Permisos.InventarioTransferir, Seguridad.Permisos.InventarioAlmacenes,
         ], esSistema: true),
         CrearSoporte(),
     ];

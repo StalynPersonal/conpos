@@ -19,8 +19,9 @@ public static class Permisos
     public const string SoporteCaja = "caja.soporte";
 
     // ──────────── Administración (servidor) — códigos heredados ────────────
-    // Se conservan durante la transición a los permisos granulares (ADR 0020).
-    // La migración reparte cada uno en sus equivalentes nuevos; se retiran en la última fase.
+    // Ya NO forman parte del catálogo ni de la autorización: no se asignan a roles ni satisfacen ninguna
+    // política. Se conservan solo como claves de EquivalenciasLegado para la migración de limpieza (ADR 0020
+    // Fase 5), que convierte cualquier rol que todavía los tenga a los permisos granulares y los quita.
     public const string AdminProductos = "admin.productos";
     public const string AdminInventario = "admin.inventario";
     public const string AdminCompras = "admin.compras";
@@ -115,7 +116,6 @@ public static class Permisos
     public sealed record Info(string Codigo, string Grupo, string Descripcion);
 
     private const string GrupoCaja = "Caja";
-    private const string GrupoHeredado = "Administración (heredado)";
 
     /// <summary>
     /// Catálogo completo en orden de presentación. Es la fuente de verdad: de aquí salen
@@ -206,22 +206,6 @@ public static class Permisos
         new(RespaldosEjecutar, "Respaldos", "Respaldar y restaurar"),
         new(PoliticasVer, "Políticas de documento", "Ver políticas de documento"),
         new(PoliticasGestionar, "Políticas de documento", "Editar las políticas que se imprimen por tipo de documento"),
-
-        // Administración (códigos heredados, a retirar en la última fase)
-        new(AdminProductos, GrupoHeredado, "Productos y precios (heredado)"),
-        new(AdminInventario, GrupoHeredado, "Inventario (heredado)"),
-        new(AdminCompras, GrupoHeredado, "Compras (heredado)"),
-        new(AdminClientes, GrupoHeredado, "Clientes (heredado)"),
-        new(AdminSuplidores, GrupoHeredado, "Suplidores (heredado)"),
-        new(AdminFinanzas, GrupoHeredado, "Finanzas (heredado)"),
-        new(AdminDespachos, GrupoHeredado, "Despachos (heredado)"),
-        new(AdminFiscal, GrupoHeredado, "Secuencias e-NCF y facturación electrónica (heredado)"),
-        new(AdminCajas, GrupoHeredado, "Cajas y sincronización (heredado)"),
-        new(CuadrarCajas, GrupoHeredado, "Cuadrar cierres de caja (heredado)"),
-        new(AdminReportes, GrupoHeredado, "Reportes (heredado)"),
-        new(AdminUsuarios, GrupoHeredado, "Usuarios y permisos (heredado)"),
-        new(AdminConfiguracion, GrupoHeredado, "Configuración (heredado)"),
-        new(AdminPoliticas, GrupoHeredado, "Políticas de documento (heredado)"),
     ];
 
     public static readonly IReadOnlyDictionary<string, string> Descripciones =
@@ -294,8 +278,9 @@ public static class Permisos
     };
 
     /// <summary>
-    /// Equivalencias de migración: cada permiso heredado se reparte en los granulares nuevos.
-    /// Idempotente — <see cref="Migrar"/> solo añade los que falten y conserva los heredados.
+    /// Equivalencias de migración: cada permiso heredado se reparte en los granulares nuevos. Solo lo usa
+    /// <see cref="Migrar"/> para la limpieza de arranque (los heredados ya no están en el catálogo ni en la
+    /// autorización). Idempotente.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string[]> EquivalenciasLegado = new Dictionary<string, string[]>
     {
@@ -316,9 +301,9 @@ public static class Permisos
     };
 
     /// <summary>
-    /// Para cada permiso, el conjunto de permisos que lo satisfacen: él mismo, los que lo implican
-    /// ("gestionar ⇒ ver") y los heredados equivalentes (ej. <c>admin.productos</c> satisface
-    /// <c>productos.ver</c>). Así un rol con un código viejo sigue entrando a las pantallas migradas.
+    /// Para cada permiso, el conjunto de permisos que lo satisfacen: él mismo y los que lo implican
+    /// ("gestionar ⇒ ver"). Los roles ya no guardan códigos heredados (se migran al arrancar), por lo que
+    /// la autorización no los contempla.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Satisfacen = ConstruirSatisfacen();
 
@@ -331,14 +316,6 @@ public static class Permisos
             foreach (var implicado in implicados)
             {
                 mapa[implicado].Add(origen);
-            }
-        }
-
-        foreach (var (viejo, nuevos) in EquivalenciasLegado)
-        {
-            foreach (var nuevo in nuevos)
-            {
-                mapa[nuevo].Add(viejo);
             }
         }
 
@@ -373,8 +350,8 @@ public static class Permisos
     }
 
     /// <summary>
-    /// Reparte los permisos heredados en sus equivalentes granulares, conservando los heredados.
-    /// Idempotente: si ya tiene los nuevos, no cambia nada.
+    /// Reparte los permisos heredados en sus equivalentes granulares y <b>quita</b> los heredados (quedan
+    /// solo códigos del catálogo, porque <see cref="Ordenar"/> filtra por <see cref="Todos"/>). Idempotente.
     /// </summary>
     public static IReadOnlyList<string> Migrar(IEnumerable<string> permisos)
     {

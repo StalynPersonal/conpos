@@ -92,7 +92,7 @@ public sealed class RegistroYSesionTests
         Assert.True(correcto.Exitoso);
         Assert.Equal("Cajero Uno", sesion.Actual!.NombreCompleto);
         Assert.True(sesion.TienePermiso(Permisos.Vender));
-        Assert.False(sesion.TienePermiso(Permisos.AdminUsuarios));
+        Assert.False(sesion.TienePermiso(Permisos.UsuariosVer));
 
         await autenticacion.CerrarSesionAsync(CancellationToken.None);
         Assert.False(sesion.HaySesion);

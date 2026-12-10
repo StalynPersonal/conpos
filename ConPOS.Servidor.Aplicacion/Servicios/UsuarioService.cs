@@ -48,9 +48,7 @@ public sealed class UsuarioService(
         await RechazarNombreRepetidoAsync(dto.Nombre, rol.Id, cancellationToken);
 
         // Si el Administrador pierde "Gestionar roles y permisos", nadie podría volver a arreglar los roles.
-        // Durante la transición se exige tanto el permiso heredado como el nuevo granular (ADR 0020).
-        if (rol.Nombre == Rol.Administrador
-            && (!dto.Permisos.Contains(Permisos.AdminUsuarios) || !dto.Permisos.Contains(Permisos.PermisosGestionar)))
+        if (rol.Nombre == Rol.Administrador && !dto.Permisos.Contains(Permisos.PermisosGestionar))
         {
             throw new DominioException("El rol Administrador no puede perder el permiso \"Usuarios y permisos\": nadie podría volver a editar los roles.");
         }

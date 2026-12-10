@@ -286,12 +286,21 @@ y el menú lateral por `.ver`:
 > Las dos políticas de entrada compuestas (`Permisos.Grupo`) no son permisos asignables: se registran aparte en la DI.
 > Probado: stripper de columnas de costo (reportes) y validación de las políticas compuestas.
 
-### Fase 5 — Caja (opcionales) y limpieza
-- Caja: `caja.reimprimir` y separar consultas/soporte, **si se deciden**.
-- **Quitar los códigos viejos** y los aliases de la migración.
-- Actualizar `fuentes/servidor.md` (sección Usuarios y permisos) y **regenerar `MANUAL_SERVIDOR.docx`**;
-  revisar `MANUAL_PRUEBAS.txt` (casos de permisos).
-- **DoD:** modelo nuevo limpio, sin rastros del viejo, documentado.
+### Fase 5 — Caja (opcionales) y limpieza ✅ HECHA
+- Caja: `caja.reimprimir` y separar consultas/soporte **descartados** (se decidió "solo limpieza y manual"):
+  los permisos de la caja quedan como están.
+- **Quitados los códigos viejos del catálogo y de la autorización**: los `admin.*` ya no están en
+  `Catalogo`, `Todos` ni `Satisfacen` (se quitó el "folding" legado). Solo sobreviven como constantes y
+  como claves de `EquivalenciasLegado`, que `Migrar` usa para la **limpieza de arranque**: convierte
+  cualquier rol que todavía los tenga a los permisos granulares **y los quita** (porque `Ordenar` filtra
+  por `Todos`, que ya no los contiene). `DatosBaseService` reasigna un rol cuando su conjunto migrado
+  difiere del guardado (`SetEquals`), de modo que un rol con códigos viejos se limpia al arrancar sin
+  perder acceso. Los presets de `Rol` (Supervisor, Almacén) ya usan los códigos granulares.
+- Actualizado `fuentes/servidor.md` (sección Usuarios y permisos + menciones por módulo + Configuración)
+  y **regenerado `MANUAL_SERVIDOR.docx`**; revisado `MANUAL_PRUEBAS.txt` (sección 3.1 Roles) al modelo
+  granular (paneles plegables por módulo, Ver/Gestionar, total de 68, candado en "Gestionar roles y
+  permisos").
+- **DoD:** modelo nuevo limpio, sin rastros del viejo en catálogo/autorización, documentado. ✅
 
 ## Manuales
 

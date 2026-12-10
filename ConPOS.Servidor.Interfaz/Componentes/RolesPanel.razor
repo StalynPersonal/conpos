@@ -134,10 +134,9 @@
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
 
-    /// <summary>Grupos visibles (sin los códigos heredados, que solo existen durante la transición), en orden del catálogo.</summary>
+    /// <summary>Grupos de permisos en orden del catálogo (el catálogo ya no incluye códigos heredados).</summary>
     private static readonly IReadOnlyList<Grupo> Grupos =
         Permisos.Catalogo
-            .Where(i => !Permisos.EquivalenciasLegado.ContainsKey(i.Codigo))
             .GroupBy(i => i.Grupo)
             .Select(g => new Grupo(g.Key, g.Select(i => i.Codigo).ToList()))
             .ToList();

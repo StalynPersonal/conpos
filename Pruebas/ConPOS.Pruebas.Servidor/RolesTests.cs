@@ -22,16 +22,16 @@ public sealed class RolesTests(ServidorPruebas servidor) : IClassFixture<Servido
     public async Task Se_crea_edita_y_borra_un_rol_y_el_nombre_borrado_se_puede_reusar()
     {
         var creado = await Usuarios(s => s.CrearRolAsync(new GuardarRolDto("Encargado de tienda", "Supervisa la tienda",
-            [Permisos.Vender, Permisos.AdminProductos, Permisos.AdminInventario]), CancellationToken.None));
+            [Permisos.Vender, Permisos.ProductosVer, Permisos.InventarioVer]), CancellationToken.None));
         Assert.Equal((false, 0, 3), (creado.EsSistema, creado.Usuarios, creado.Permisos.Count));
 
         // Repetido (sin importar mayúsculas) y sin permisos: rechazados.
         await Assert.ThrowsAsync<DominioException>(() => Usuarios(s => s.CrearRolAsync(new GuardarRolDto("encargado DE tienda", null, [Permisos.Vender]), CancellationToken.None)));
         await Assert.ThrowsAsync<ValidationException>(() => Usuarios(s => s.CrearRolAsync(new GuardarRolDto("Vacío", null, []), CancellationToken.None)));
 
-        var editado = await Usuarios(s => s.EditarRolAsync(creado.Id, new GuardarRolDto("Encargado", "Tienda", [Permisos.Vender, Permisos.AdminReportes]), CancellationToken.None));
+        var editado = await Usuarios(s => s.EditarRolAsync(creado.Id, new GuardarRolDto("Encargado", "Tienda", [Permisos.Vender, Permisos.ReportesVer]), CancellationToken.None));
         Assert.Equal(("Encargado", "Tienda"), (editado.Nombre, editado.Descripcion));
-        Assert.Equal([Permisos.Vender, Permisos.AdminReportes], editado.Permisos);
+        Assert.Equal([Permisos.Vender, Permisos.ReportesVer], editado.Permisos);
 
         // Con un usuario no se borra; sin usuarios, sí. Después el nombre queda libre.
         var cajero = (await RolAsync(Rol.Cajero)).Id;
@@ -49,7 +49,7 @@ public sealed class RolesTests(ServidorPruebas servidor) : IClassFixture<Servido
     {
         var admin = await RolAsync(Rol.Administrador);
         var error = await Assert.ThrowsAsync<DominioException>(() => Usuarios(s => s.EditarRolAsync(admin.Id,
-            new GuardarRolDto(Rol.Administrador, admin.Descripcion, admin.Permisos.Where(p => p != Permisos.AdminUsuarios).ToList()), CancellationToken.None)));
+            new GuardarRolDto(Rol.Administrador, admin.Descripcion, admin.Permisos.Where(p => p != Permisos.PermisosGestionar).ToList()), CancellationToken.None)));
         Assert.Contains("Usuarios y permisos", error.Message);
 
         var almacen = await RolAsync(Rol.Almacen);
@@ -57,8 +57,8 @@ public sealed class RolesTests(ServidorPruebas servidor) : IClassFixture<Servido
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IUsuarioService>(s => s.EliminarRolAsync(almacen.Id, CancellationToken.None)));
 
         // Editar permisos de un rol del sistema sí se puede (y se puede volver atrás).
-        var conCompras = await Usuarios(s => s.EditarRolAsync(almacen.Id, new GuardarRolDto(Rol.Almacen, "Bodega", [.. almacen.Permisos, Permisos.AdminCompras]), CancellationToken.None));
-        Assert.Contains(Permisos.AdminCompras, conCompras.Permisos);
+        var conCompras = await Usuarios(s => s.EditarRolAsync(almacen.Id, new GuardarRolDto(Rol.Almacen, "Bodega", [.. almacen.Permisos, Permisos.ComprasOrdenesVer]), CancellationToken.None));
+        Assert.Contains(Permisos.ComprasOrdenesVer, conCompras.Permisos);
         await Usuarios(s => s.EditarRolAsync(almacen.Id, new GuardarRolDto(Rol.Almacen, almacen.Descripcion, almacen.Permisos), CancellationToken.None));
     }
 

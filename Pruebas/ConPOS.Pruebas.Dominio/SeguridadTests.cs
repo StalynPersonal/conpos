@@ -95,9 +95,10 @@ public sealed class PermisosGranularesTests
             Assert.All(implicados, i => Assert.True(Permisos.Existe(i), $"Implica apunta a un código desconocido: {i}"));
         }
 
+        // Los códigos heredados (claves) ya NO están en el catálogo; sus equivalentes (valores) sí.
         foreach (var (viejo, nuevos) in Permisos.EquivalenciasLegado)
         {
-            Assert.True(Permisos.Existe(viejo), $"EquivalenciasLegado usa un código desconocido: {viejo}");
+            Assert.False(Permisos.Existe(viejo), $"El código heredado {viejo} no debe estar en el catálogo.");
             Assert.All(nuevos, n => Assert.True(Permisos.Existe(n), $"EquivalenciasLegado apunta a un código desconocido: {n}"));
         }
     }
@@ -120,16 +121,17 @@ public sealed class PermisosGranularesTests
     }
 
     [Fact]
-    public void Migrar_reparte_el_permiso_heredado_y_lo_conserva()
+    public void Migrar_reparte_el_permiso_heredado_y_lo_quita()
     {
         var migrado = Permisos.Migrar([Permisos.AdminProductos]);
 
-        Assert.Contains(Permisos.AdminProductos, migrado);   // se conserva durante la transición
+        Assert.DoesNotContain(Permisos.AdminProductos, migrado);   // el heredado se quita
         Assert.Contains(Permisos.ProductosVer, migrado);
         Assert.Contains(Permisos.ProductosGestionar, migrado);
         Assert.Contains(Permisos.ProductosPrecios, migrado);
         Assert.Contains(Permisos.CatalogosGestionar, migrado);
         Assert.Contains(Permisos.PromocionesGestionar, migrado);
+        Assert.All(migrado, p => Assert.True(Permisos.Existe(p)));   // solo quedan códigos del catálogo
     }
 
     [Fact]
@@ -151,14 +153,13 @@ public sealed class PermisosGranularesTests
     }
 
     [Fact]
-    public void Un_permiso_heredado_satisface_el_fino_equivalente()
+    public void Un_permiso_heredado_ya_no_satisface_porque_los_roles_se_migran()
     {
+        // Tras la Fase 5 la autorización no contempla los heredados: los roles se convierten al arrancar.
         string[] soloViejo = [Permisos.AdminProductos];
 
-        Assert.True(Permisos.Satisface(soloViejo, Permisos.ProductosVer));
-        Assert.True(Permisos.Satisface(soloViejo, Permisos.ProductosGestionar));
-        Assert.True(Permisos.Satisface(soloViejo, Permisos.CatalogosVer));
-        Assert.False(Permisos.Satisface(soloViejo, Permisos.ClientesVer));   // otro módulo
+        Assert.False(Permisos.Satisface(soloViejo, Permisos.ProductosVer));
+        Assert.False(Permisos.Satisface(soloViejo, Permisos.ProductosGestionar));
     }
 
     [Fact]
