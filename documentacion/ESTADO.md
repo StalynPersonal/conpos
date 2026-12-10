@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 09/12/2026 (Manuales: el de instalación se divide en Manual de instalación (cliente) y Guía del proveedor; el paquete lleva solo los tres manuales de usuario; fuentes .md en documentacion/fuentes) · versión **1.0.0**
+Última actualización: 10/12/2026 (Diseño de permisos granulares Ver/Gestionar por módulo en ADR 0020, pendiente de implementar) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -49,6 +49,11 @@ en fases posteriores se quitó.
   cajas o en el servidor del cliente conviene medir otra vez (`CargaCajasTests`, `RendimientoPanelTests`).
 
 ### Funciones
+- **Permisos granulares (diseño listo, sin implementar):** dividir los permisos del panel en Ver/Gestionar por
+  módulo + acciones sensibles, separar los bloques (productos/catálogos/promociones, secuencias/facturación,
+  usuarios/roles, compras, configuración) y agregar los de dinero/riesgo (precios, crédito, finanzas por sub-área,
+  costos, licencia). Diseño completo en `ADR/0020-permisos-granulares.md`. Al implementarlo hay que actualizar el
+  Manual del servidor (`fuentes/servidor.md`, sección Usuarios y permisos).
 - La lista de funciones pendientes quedó resuelta (tandas 1 a 4, abajo; decisiones en ADR 0019).
 - **Promociones y kits:** los pendientes de las fases 15 y 16 quedaron resueltos (ver abajo). Fuera de alcance, según
   `PLAN_PROMOCIONES.txt`: cupones con código, fidelidad o puntos, topes globales ("las primeras 100 unidades") y balanza.

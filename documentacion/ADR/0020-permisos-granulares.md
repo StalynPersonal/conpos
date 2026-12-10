@@ -1,0 +1,200 @@
+# ADR 0020 — Permisos granulares (Ver / Gestionar por módulo)
+
+**Estado:** propuesta (pendiente de implementar)
+
+## Contexto / problema
+
+Hoy el panel usa **un permiso por módulo**, casi siempre con acceso total (ver + crear + editar), y
+varios módulos van en bloque:
+
+- `admin.productos` cubre **Productos, Catálogos y Promociones** a la vez (Catálogos y Promociones no
+  tienen permiso propio).
+- `admin.fiscal` cubre **Secuencias e-NCF y Facturación electrónica** juntas.
+- `admin.usuarios` cubre **Usuarios y Roles/Permisos** juntos.
+- `admin.inventario` cubre existencias, ajustes, transferencias, conteos y almacenes.
+- `admin.compras` cubre órdenes de compra, recepciones y vencimientos.
+- `admin.configuracion` cubre empresa, sucursales, parámetros de caja, correo SMTP y **licencia**.
+- No existe el "solo ver": quien entra a un módulo puede editar.
+
+Esto impide roles realistas como "ver productos sin cambiar precios", "registrar gastos sin tocar cobros"
+o "ver reportes sin ver los márgenes".
+
+## Decisión
+
+Dividir los permisos del panel siguiendo tres reglas uniformes:
+
+1. **Ver / Gestionar por módulo.** Cada módulo tiene un permiso **Ver** (solo lectura, entra a la pantalla)
+   y un **Gestionar** (crear, editar, eliminar). **Gestionar implica Ver.**
+2. **Acciones sensibles = permiso propio.** Lo irreversible o delicado no va dentro de "Gestionar":
+   dar de baja una caja, ajustar inventario, reenviar/anular e-CF, cargar la licencia, restaurar respaldos.
+3. **Separar lo que hoy va en bloque:** Productos ↔ Catálogos ↔ Promociones; Secuencias ↔ Facturación;
+   Usuarios ↔ Roles/Permisos; Compras por sub-área; Configuración por sub-área.
+
+El rol **Administrador sigue teniendo todos los permisos de forma dinámica** (`Permisos.Todos`, ya
+re-sincronizado en cada arranque en `DatosBaseService`), así que **hereda automáticamente** cada permiso
+nuevo sin que haya que editar su rol.
+
+## Catálogo de permisos propuesto
+
+Leyenda: **(opc)** = opcional, solo si se quiere el máximo detalle. Los códigos son tentativos.
+
+### Caja (sin cambios)
+Ya son por acción; se mantienen tal cual: `caja.vender`, `caja.cotizar`, `caja.credito`,
+`caja.descuento`, `caja.devoluciones`, `caja.turno`, `caja.movimientos`, `caja.cierre-diferencia`,
+`caja.abonos`, `caja.autorizar`, `caja.soporte`.
+- **(opc)** `caja.reimprimir` — reimprimir un comprobante (marca COPIA).
+- **(opc)** separar `caja.consultas` (ver reportes/consultas locales) de `caja.soporte` (configuración).
+
+### Panel — Catálogo comercial
+
+| Módulo | Permiso | Qué cubre |
+|---|---|---|
+| Productos | `productos.ver` | Ver productos y precios |
+| | `productos.gestionar` | Crear y editar la ficha del producto |
+| | `productos.precios` | Editar precios y listas de precio (toca márgenes) |
+| Catálogos | `catalogos.ver` / `catalogos.gestionar` | Unidades, categorías, marcas, motivos de devolución, listas |
+| Promociones | `promociones.ver` / `promociones.gestionar` | Ver / crear y editar promociones y kits |
+
+### Panel — Inventario
+
+| Permiso | Qué cubre |
+|---|---|
+| `inventario.ver` | Ver existencias |
+| `inventario.ajustar` | Ajustes de inventario |
+| `inventario.conteos` **(opc)** | Conteos físicos (si no, van dentro de `inventario.ajustar`) |
+| `inventario.transferir` | Transferencias entre almacenes |
+| `inventario.almacenes` | Crear y editar almacenes (**dueño único** del permiso; Configuración no lo duplica) |
+
+### Panel — Compras
+
+| Permiso | Qué cubre |
+|---|---|
+| `compras.ordenes.ver` / `compras.ordenes.gestionar` | Órdenes de compra: ver / crear, editar, cancelar |
+| `compras.recepciones.ver` / `compras.recepciones.gestionar` | Recepciones: ver / recibir mercancía y registrar factura del suplidor |
+| `compras.vencimientos.ver` | Pestaña Vencimientos (solo lectura) |
+
+### Panel — Comercial y finanzas
+
+| Módulo | Permiso | Qué cubre |
+|---|---|---|
+| Clientes | `clientes.ver` / `clientes.gestionar` | Ver / crear y editar clientes |
+| | `clientes.credito` | Habilitar crédito y fijar el tope del cliente (riesgo financiero) |
+| Suplidores | `suplidores.ver` / `suplidores.gestionar` | Ver / crear y editar suplidores |
+| Finanzas — CxC | `finanzas.cxc.ver` / `finanzas.cxc.gestionar` | Cuentas por cobrar: ver / registrar cobros |
+| Finanzas — CxP | `finanzas.cxp.ver` / `finanzas.cxp.gestionar` | Cuentas por pagar: ver / registrar pagos a suplidores |
+| Finanzas — Gastos | `finanzas.gastos.ver` / `finanzas.gastos.gestionar` | Gastos: ver / registrar gastos |
+| Despachos | `despachos.ver` / `despachos.entregar` | Ver conduces / registrar entregas y su comprobante firmado |
+
+> Los tres `*.ver` de Finanzas podrían unirse en un solo `finanzas.ver` si se prefiere menos casillas.
+
+### Panel — Fiscal
+
+| Módulo | Permiso | Qué cubre |
+|---|---|---|
+| Secuencias e-NCF | `secuencias.ver` / `secuencias.gestionar` | Ver / registrar rangos, asignaciones, conciliación, ANECF |
+| Facturación — Comprobantes | `fiscal.comprobantes.ver` | Ver estados de los e-CF ante la DGII |
+| | `fiscal.comprobantes.reenviar` | Reenviar / reprocesar comprobantes rechazados |
+| Facturación — Anulaciones | `fiscal.anulaciones` | Enviar anulaciones (ANECF) a la DGII |
+| Facturación — Configuración | `fiscal.configuracion` | Certificado, ambiente DGII y envío automático |
+
+### Panel — Operación y administración
+
+| Módulo | Permiso | Qué cubre |
+|---|---|---|
+| Cajas y sincronización | `cajas.ver` | Ver cajas, estado y sincronización |
+| | `cajas.registrar` | Generar código y registrar una caja |
+| | `cajas.baja` | Dar de baja una caja (irreversible) |
+| | `cajas.reprocesar` | Reprocesar operaciones rechazadas |
+| Cuadres | `cuadres.ver` / `cuadres.cuadrar` | Ver / cuadrar los cierres de caja |
+| Reportes | `reportes.ver` | Ver reportes |
+| | `reportes.costos` | Ver costos y márgenes (si no, los reportes se muestran sin margen) |
+| | `reportes.exportar` **(opc)** | Descargar Excel / PDF |
+| Usuarios | `usuarios.ver` / `usuarios.gestionar` | Ver / crear y editar usuarios, resetear clave y PIN |
+| Roles y permisos | `permisos.ver` / `permisos.gestionar` | Ver / crear y editar roles y sus permisos |
+
+### Panel — Configuración (dividida)
+
+| Permiso | Qué cubre |
+|---|---|
+| `configuracion.empresa` | Datos de la empresa y sucursales |
+| `configuracion.parametros` | Parámetros y tolerancias de las cajas |
+| `configuracion.correo` | Correo saliente (SMTP) |
+| `configuracion.licencia` | Cargar / cambiar la licencia (muy sensible) |
+| `respaldos.ver` / `respaldos.ejecutar` | Ver / respaldar y restaurar |
+| `politicas.ver` / `politicas.gestionar` | Políticas fijas que se imprimen por tipo de documento |
+
+### Pendiente futuro
+- **Auditoría:** aún no hay pantalla. Cuando se agregue, su propio `auditoria.ver` (ver el rastro de
+  auditoría es sensible).
+
+Total aproximado: **~60 permisos** con los recomendados; los **(opc)** suman unos pocos más.
+
+## "Gestionar implica Ver"
+
+Cada código es una política de autorización (hoy se registra una por `Permisos.Todos` en
+`DependencyInjection`). Para que marcar **Gestionar** active **Ver** sin tener que marcar las dos:
+
+- Se define un mapa **`Implica`** en `Permisos` (p. ej. `productos.gestionar → productos.ver`,
+  `cajas.baja → cajas.ver`, etc.).
+- Al **guardar un rol**, se expanden los permisos: si tiene `X.gestionar` se añade `X.ver`.
+- La política de `X.ver` se cumple si el usuario tiene `X.ver` **o** `X.gestionar` (lo resuelve un
+  `AuthorizationHandler` que consulta el mapa).
+
+## Impacto en la UI
+
+- **Cada pantalla:** el `[Authorize]` pasa a exigir el `.ver` del módulo (para **entrar**). Dentro de la
+  página, los botones **Nuevo / Editar / Eliminar** se muestran solo con el `.gestionar`, y cada acción
+  sensible con su permiso propio (ej. el botón "Dar de baja" solo con `cajas.baja`, la pestaña
+  "Configuración fiscal" solo con `fiscal.configuracion`).
+- **Pantalla de Roles:** con ~60 permisos, la lista debe mostrarse **agrupada por módulo y plegable**,
+  con el patrón *Ver arriba / acciones debajo*. Para el rol Administrador no se muestran casillas: se
+  indica "tiene todo".
+- **Menú lateral:** cada opción se muestra según el `.ver` correspondiente.
+
+## Migración (sin romper los roles actuales)
+
+Al desplegar, cada rol que tenga un permiso viejo recibe los nuevos equivalentes y sigue igual:
+
+| Permiso viejo | Se convierte en |
+|---|---|
+| `admin.productos` | `productos.*` + `catalogos.*` + `promociones.*` |
+| `admin.inventario` | `inventario.ver/ajustar/transferir/almacenes` (+ `conteos` si se usa) |
+| `admin.compras` | `compras.ordenes.*` + `compras.recepciones.*` + `compras.vencimientos.ver` |
+| `admin.clientes` | `clientes.ver/gestionar/credito` |
+| `admin.finanzas` | `finanzas.cxc.*` + `finanzas.cxp.*` + `finanzas.gastos.*` |
+| `admin.fiscal` | `secuencias.*` + `fiscal.comprobantes.*` + `fiscal.anulaciones` + `fiscal.configuracion` |
+| `admin.cajas` | `cajas.ver/registrar/baja/reprocesar` |
+| `admin.reportes` | `reportes.ver` (+ `costos`/`exportar` según se decida) |
+| `admin.usuarios` | `usuarios.*` + `permisos.*` |
+| `admin.configuracion` | `configuracion.empresa/parametros/correo/licencia` + `respaldos.*` |
+| `admin.despachos` | `despachos.ver/entregar` |
+| `admin.politicas` | `politicas.ver/gestionar` |
+
+- El rol **Administrador** no necesita migración: toma `Permisos.Todos` en el arranque.
+- **Ojo con la salvaguarda existente:** `UsuarioService` impide que el Administrador pierda
+  "Usuarios y permisos" para que nadie quede sin poder editar roles. Esa comprobación debe pasar a
+  referirse a `permisos.gestionar`.
+
+## Alcance / archivos a tocar
+
+- `ConPOS.Comun.Dominio/Seguridad/Permisos.cs` — nuevos códigos, descripciones, **grupo/módulo** y mapa
+  `Implica`.
+- `Rol.cs` / `DatosBaseService` — roles iniciales y la expansión "gestionar ⇒ ver" al guardar.
+- Política de autorización (`DependencyInjection`) + un `AuthorizationHandler` para "implica".
+- `UsuarioService` — actualizar la salvaguarda del Administrador (`AdminUsuarios` → `permisos.gestionar`).
+- `[Authorize]` de ~20 páginas → el `.ver` del módulo; y mostrar/ocultar botones por `.gestionar`/acción.
+- Pantalla de **Roles** agrupada y plegable.
+- **Migración** de datos que reparte los permisos viejos (una vez, idempotente).
+- Replicación a la caja: los roles ya se replican con su lista de permisos; no cambia el mecanismo.
+
+Esfuerzo estimado: **mediano**. El grueso es repetitivo (ver/gestionar por pantalla), no complejo.
+Conviene hacerlo por fases: primero el patrón y los splits pedidos (usuarios/roles, fiscal, inventario,
+compras, promociones, catálogos), luego los de dinero/riesgo (precios, crédito, finanzas, costos,
+configuración), y al final los opcionales.
+
+## Manuales
+
+Al **implementar** esto hay que actualizar el **Manual del servidor** (fuente `documentacion/fuentes/servidor.md`,
+sección "Usuarios y permisos"): describir los permisos agrupados por módulo y la regla Ver/Gestionar.
+**No se toca ahora** porque el manual debe describir lo que el sistema hace hoy; se actualiza junto con el
+código. El Manual de la caja no cambia (sus permisos siguen igual).
