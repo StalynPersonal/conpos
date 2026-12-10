@@ -1,4 +1,5 @@
 @page "/admin"
+@using ConPOS.Comun.Dominio.Fiscal
 @inject ISistemaService SistemaService
 @inject IInventarioService Inventario
 @inject IVentaService Ventas
@@ -8,45 +9,27 @@
 
 <PageTitle>Dashboard · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-6">Dashboard</MudText>
-
 @if (_estado is null)
 {
     <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
 }
 else
 {
-    <MudGrid>
-        <MudItem xs="12" sm="6" md="3">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.body2">Versión del servidor</MudText>
-                <MudText Typo="Typo.h5">@_estado.Version</MudText>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.body2">Versión mínima de caja</MudText>
-                <MudText Typo="Typo.h5">@_estado.VersionMinimaCaja</MudText>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.body2">Ambiente</MudText>
-                <MudText Typo="Typo.h5">@_estado.Ambiente</MudText>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.body2">Hora del servidor</MudText>
-                <MudText Typo="Typo.h5">@_estado.HoraServidor.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudText>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
+    @* ───────── Encabezado con saludo ───────── *@
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-6" Wrap="Wrap.Wrap">
+        <div>
+            <MudText Typo="Typo.h4">@Saludo@(string.IsNullOrWhiteSpace(_nombre) ? "" : $", {_nombre}")</MudText>
+            <MudText Typo="Typo.body1" Class="mud-text-secondary" Style="text-transform: capitalize;">@FechaLarga</MudText>
+        </div>
+        <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" Color="Color.Primary" OnClick="RecargarAsync" Disabled="_cargando">
+            Actualizar
+        </MudButton>
+    </MudStack>
 
     @if (_ventas is { } v)
     {
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-6 mb-2">
-            <MudText Typo="Typo.h6">Ventas de hoy (recibidas de las cajas)</MudText>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-3" Wrap="Wrap.Wrap">
+            <MudText Typo="Typo.h6">Hoy <MudText Typo="Typo.body2" Inline="true" Class="mud-text-secondary">(ventas recibidas de las cajas)</MudText></MudText>
             @if (_sucursales.Count > 1)
             {
                 <MudSelect T="Guid?" Value="_sucursal" ValueChanged="CambiarSucursalAsync" Label="Sucursal" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -58,57 +41,73 @@ else
                 </MudSelect>
             }
         </MudStack>
-        <MudGrid>
-            <MudItem xs="12" sm="6" md="3">
-                <MudPaper Outlined="true" Class="pa-4">
-                    <MudText Typo="Typo.body2">Total vendido</MudText>
-                    <MudText Typo="Typo.h5">RD$ @v.Total.ToString("N2")</MudText>
-                    <MudText Typo="Typo.caption">@v.Cantidad venta(s) · <MudLink Href="/admin/ventas">Ver ventas</MudLink></MudText>
-                </MudPaper>
-            </MudItem>
-            @foreach (var caja in v.PorCaja)
-            {
-                <MudItem xs="12" sm="6" md="3">
-                    <MudPaper Outlined="true" Class="pa-4">
-                        <MudText Typo="Typo.body2">Caja @caja.NumeroCaja</MudText>
-                        <MudText Typo="Typo.h5">RD$ @caja.Total.ToString("N2")</MudText>
-                        <MudText Typo="Typo.caption">@caja.Cantidad venta(s)</MudText>
-                    </MudPaper>
-                </MudItem>
-            }
-        </MudGrid>
-        <MudText Typo="Typo.caption">Las ventas hechas sin conexión aparecen cuando la caja sincroniza. Ver el estado en <MudLink Href="/admin/cajas">Cajas y sincronización</MudLink>.</MudText>
 
+        @* ───────── Indicadores de hoy ───────── *@
+        <MudGrid>
+            @Kpi(Icons.Material.Filled.Paid, Color.Primary, "Total vendido", $"RD$ {v.Total:N2}", $"{v.Cantidad} venta(s)")
+            @Kpi(Icons.Material.Filled.ReceiptLong, Color.Info, "Ventas", v.Cantidad.ToString("N0"), "comprobantes de hoy")
+            @Kpi(Icons.Material.Filled.ShoppingCartCheckout, Color.Tertiary, "Ticket promedio", $"RD$ {TicketPromedio:N2}", "por venta")
+            @Kpi(Icons.Material.Filled.PointOfSale, Color.Success, "Cajas con ventas", v.PorCaja.Count.ToString("N0"), $"de {_sucursales.Count} sucursal(es)")
+        </MudGrid>
+
+        @* ───────── Gráficos ───────── *@
         <MudGrid Class="mt-2">
             <MudItem xs="12" md="8">
-                <MudPaper Outlined="true" Class="pa-3">
-                    <MudText Typo="Typo.subtitle2">Ventas de los últimos @Dias días (RD$)</MudText>
-                    <Grafico Etiquetas="EtiquetasDias()" Valores="_dias.Select(d => d.Total).ToList()" Serie="Ventas" />
+                <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Baseline">
+                        <MudText Typo="Typo.subtitle1"><b>Ventas de los últimos @Dias días</b></MudText>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Primary">RD$ @Total14.ToString("N2")</MudText>
+                    </MudStack>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@Cantidad14 venta(s) en el período</MudText>
+                    <Grafico Etiquetas="EtiquetasDias()" Valores="_dias.Select(d => d.Total).ToList()" Serie="Ventas" Tipo="ChartType.Line" Alto="280px" />
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" md="4">
-                <MudPaper Outlined="true" Class="pa-3">
-                    <MudText Typo="Typo.subtitle2">Hoy por caja</MudText>
+                <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
+                    <MudText Typo="Typo.subtitle1" Class="mb-1"><b>Hoy por caja</b></MudText>
                     @if (v.PorCaja.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" Class="mt-4">Todavía no hay ventas hoy.</MudText>
+                        <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Class="py-8">
+                            <MudIcon Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Large" Class="mud-text-secondary" />
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Todavía no hay ventas hoy.</MudText>
+                        </MudStack>
                     }
                     else
                     {
-                        <Grafico Etiquetas="EtiquetasCajas(v)" Valores="v.PorCaja.Select(c => c.Total).ToList()"
-                                 Serie="Ventas" Tipo="ChartType.Donut" />
+                        <Grafico Etiquetas="EtiquetasCajas(v)" Valores="v.PorCaja.Select(c => c.Total).ToList()" Serie="Ventas" Tipo="ChartType.Donut" Alto="280px" />
                     }
                 </MudPaper>
             </MudItem>
         </MudGrid>
     }
 
+    @* ───────── Facturación electrónica (e-CF) ───────── *@
+    <AuthorizeView Policy="@Permisos.FiscalComprobantesVer">
+        @if (TotalEcf > 0)
+        {
+            <MudText Typo="Typo.h6" Class="mt-8 mb-2">Facturación electrónica</MudText>
+            <MudGrid>
+                @KpiEcf(Icons.Material.Filled.CheckCircle, Color.Success, "Aceptados", Aceptados)
+                @KpiEcf(Icons.Material.Filled.HourglassTop, Color.Warning, "En proceso / pendientes", Pendientes)
+                @KpiEcf(Icons.Material.Filled.Cancel, Color.Error, "Rechazados", Rechazados)
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Acción</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-2">@(_fact?.PendienteMasAntiguo is { } p ? $"Pendiente más antiguo: {p.ToLocalTime():dd/MM HH:mm}" : "Sin pendientes atrasados")</MudText>
+                        <MudLink Href="/admin/facturacion">Ver facturación electrónica</MudLink>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        }
+    </AuthorizeView>
+
+    @* ───────── Alertas ───────── *@
     @if (_alertas is { } a)
     {
-        <MudText Typo="Typo.h6" Class="mt-6 mb-2">Alertas</MudText>
-        @if (a.BajoMinimo == 0 && a.Negativas == 0)
+        <MudText Typo="Typo.h6" Class="mt-8 mb-2">Alertas</MudText>
+        @if (a.BajoMinimo == 0 && a.Negativas == 0 && _alertasSecuencias.Count == 0 && _alertasFiscales.Count == 0)
         {
-            <MudAlert Severity="Severity.Success">Inventario sin alertas.</MudAlert>
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined">Todo en orden: sin alertas de inventario, secuencias ni facturación.</MudAlert>
         }
         @if (a.BajoMinimo > 0)
         {
@@ -135,25 +134,115 @@ else
             </MudAlert>
         }
     }
+
+    @* ───────── Accesos rápidos ───────── *@
+    <MudText Typo="Typo.h6" Class="mt-8 mb-2">Accesos rápidos</MudText>
+    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+        @Acceso("/admin/ventas", Icons.Material.Filled.PointOfSale, "Ventas")
+        <AuthorizeView Policy="@Permisos.ProductosVer" Context="qa">@Acceso("/admin/productos", Icons.Material.Filled.Inventory2, "Productos")</AuthorizeView>
+        <AuthorizeView Policy="@Permisos.InventarioVer" Context="qa">@Acceso("/admin/inventario", Icons.Material.Filled.Warehouse, "Inventario")</AuthorizeView>
+        <AuthorizeView Policy="@Permisos.ComprasOrdenesVer" Context="qa">@Acceso("/admin/compras", Icons.Material.Filled.ShoppingCart, "Compras")</AuthorizeView>
+        <AuthorizeView Policy="@Permisos.Grupo.FinanzasVer" Context="qa">@Acceso("/admin/finanzas", Icons.Material.Filled.AccountBalanceWallet, "Finanzas")</AuthorizeView>
+        <AuthorizeView Policy="@Permisos.CajasVer" Context="qa">@Acceso("/admin/cajas", Icons.Material.Filled.Sync, "Cajas")</AuthorizeView>
+        <AuthorizeView Policy="@Permisos.ReportesVer" Context="qa">@Acceso("/admin/reportes", Icons.Material.Filled.BarChart, "Reportes")</AuthorizeView>
+    </MudStack>
+
+    @* ───────── Estado del sistema (al final) ───────── *@
+    <MudDivider Class="mt-8 mb-3" />
+    <MudText Typo="Typo.overline" Class="mud-text-secondary mb-2" Style="display:block;">Estado del sistema</MudText>
+    <MudGrid>
+        @Tecnico(Icons.Material.Filled.Dns, "Versión del servidor", _estado.Version)
+        @Tecnico(Icons.Material.Filled.Smartphone, "Versión mínima de caja", _estado.VersionMinimaCaja)
+        @Tecnico(Icons.Material.Filled.Public, "Ambiente", _estado.Ambiente)
+        @Tecnico(Icons.Material.Filled.Schedule, "Hora del servidor", _estado.HoraServidor.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+    </MudGrid>
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? EstadoAutenticacion { get; set; }
+
     private EstadoSistemaDto? _estado;
     private AlertasInventarioDto? _alertas;
     private ResumenVentasDto? _ventas;
+    private ResumenFacturacionDto? _fact;
     private IReadOnlyList<AlertaSecuenciaDto> _alertasSecuencias = [];
     private IReadOnlyList<AlertaSecuenciaDto> _alertasFiscales = [];
     private IReadOnlyList<VentasDiaDto> _dias = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
     private Guid? _sucursal;
+    private string? _nombre;
+    private bool _cargando;
 
     private const int Dias = 14;
+
+    private static readonly System.Globalization.CultureInfo Cultura = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+
+    private decimal TicketPromedio => _ventas is { Cantidad: > 0 } v ? v.Total / v.Cantidad : 0m;
+    private decimal Total14 => _dias.Sum(d => d.Total);
+    private int Cantidad14 => _dias.Sum(d => d.Cantidad);
+
+    private int Ecf(EstadoFiscal e) => _fact?.PorEstado.GetValueOrDefault(e) ?? 0;
+    private int Aceptados => Ecf(EstadoFiscal.Aceptado) + Ecf(EstadoFiscal.AceptadoCondicional);
+    private int Pendientes => Ecf(EstadoFiscal.PendienteFirma) + Ecf(EstadoFiscal.Firmado) + Ecf(EstadoFiscal.PendienteEnvio) + Ecf(EstadoFiscal.EnProceso);
+    private int Rechazados => Ecf(EstadoFiscal.Rechazado);
+    private int TotalEcf => Aceptados + Pendientes + Rechazados;
+
+    private string Saludo => _estado is null ? "Bienvenido" : _estado.HoraServidor.ToLocalTime().Hour switch
+    {
+        < 12 => "Buenos días",
+        < 19 => "Buenas tardes",
+        _ => "Buenas noches",
+    };
+
+    private string FechaLarga => (_estado?.HoraServidor ?? DateTimeOffset.UtcNow).ToLocalTime().ToString("dddd, dd 'de' MMMM yyyy", Cultura);
 
     private IReadOnlyList<string> EtiquetasDias() => _dias.Select(d => d.Dia.ToString("dd/MM")).ToList();
 
     private static IReadOnlyList<string> EtiquetasCajas(ResumenVentasDto v) => v.PorCaja.Select(c => $"Caja {c.NumeroCaja}").ToList();
 
     private static DateOnly Hoy => ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow);
+
+    private RenderFragment Kpi(string icono, Color color, string titulo, string valor, string? pie) =>@<MudItem xs="12" sm="6" md="3">
+        <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudAvatar Color="@color" Variant="Variant.Filled"><MudIcon Icon="@icono" /></MudAvatar>
+                <div style="min-width:0;">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@titulo</MudText>
+                    <MudText Typo="Typo.h5">@valor</MudText>
+                    @if (!string.IsNullOrEmpty(pie))
+                    {
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@pie</MudText>
+                    }
+                </div>
+            </MudStack>
+        </MudPaper>
+    </MudItem>;
+
+    private RenderFragment KpiEcf(string icono, Color color, string titulo, int valor) =>@<MudItem xs="12" sm="6" md="3">
+        <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudIcon Icon="@icono" Color="@color" Size="Size.Large" />
+                <div>
+                    <MudText Typo="Typo.h5">@valor.ToString("N0")</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@titulo</MudText>
+                </div>
+            </MudStack>
+        </MudPaper>
+    </MudItem>;
+
+    private RenderFragment Acceso(string href, string icono, string texto) =>@<MudButton Href="@href" StartIcon="@icono" Variant="Variant.Outlined" Color="Color.Default">@texto</MudButton>;
+
+    private RenderFragment Tecnico(string icono, string titulo, string valor) =>@<MudItem xs="6" sm="6" md="3">
+        <MudPaper Outlined="true" Class="pa-3">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@icono" Class="mud-text-secondary" />
+                <div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@titulo</MudText>
+                    <MudText Typo="Typo.body1"><b>@valor</b></MudText>
+                </div>
+            </MudStack>
+        </MudPaper>
+    </MudItem>;
 
     private async Task CambiarSucursalAsync(Guid? sucursal)
     {
@@ -167,13 +256,32 @@ else
         _dias = await Ventas.VentasPorDiaAsync(Hoy, Dias, _sucursal, CancellationToken.None);
     }
 
-    protected override async Task OnInitializedAsync()
+    private async Task RecargarAsync()
+    {
+        _cargando = true;
+        await CargarTodoAsync();
+        _cargando = false;
+    }
+
+    private async Task CargarTodoAsync()
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
         await CargarVentasAsync();
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
         _alertasSecuencias = await Secuencias.ObtenerAlertasAsync(CancellationToken.None);
-        _alertasFiscales = (await Facturacion.ResumirAsync(CancellationToken.None)).Alertas.Where(a => a.Nivel == NivelAlerta.Error).ToList();
+        _fact = await Facturacion.ResumirAsync(CancellationToken.None);
+        _alertasFiscales = _fact.Alertas.Where(a => a.Nivel == NivelAlerta.Error).ToList();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (EstadoAutenticacion is not null)
+        {
+            var usuario = (await EstadoAutenticacion).User;
+            _nombre = usuario.FindFirst(ClaimTypes.GivenName)?.Value ?? usuario.Identity?.Name;
+        }
+
+        await CargarTodoAsync();
     }
 }

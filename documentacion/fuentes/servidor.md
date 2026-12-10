@@ -36,13 +36,15 @@ Casi todos los módulos siguen las mismas reglas. Apréndalas una vez y le sirve
 
 **Menú: Dashboard** (`/admin`). Es la pantalla de inicio; solo muestra información, no se edita nada.
 
-Verá:
+Verá, de arriba abajo:
 
-- Tarjetas de estado del servidor: **versión**, **versión mínima de caja**, **ambiente** (pruebas/producción) y **hora del servidor**.
-- **Ventas de hoy** recibidas de las cajas: el total y una tarjeta por cada caja.
-- Gráficos de **ventas de los últimos 14 días** y de **hoy por caja**.
+- Un **saludo** con su nombre y la fecha, y un botón **Actualizar** para recargar los datos.
+- **Indicadores de hoy** (tarjetas con icono): **total vendido**, **cantidad de ventas**, **ticket promedio** y **cajas con ventas**. Si hay más de una sucursal, un selector filtra por sucursal.
+- Gráficos de **ventas de los últimos 14 días** (con el total del período) y de **hoy por caja**.
+- **Facturación electrónica**: cuántos e-CF están **aceptados**, **en proceso/pendientes** y **rechazados**, y el pendiente más antiguo (si tiene el permiso *Ver estados de los e-CF*).
 - **Alertas** con enlaces directos: productos bajo mínimo o con existencia negativa, secuencias e-NCF por agotarse y temas fiscales pendientes.
-- Si hay más de una sucursal, un selector para ver los datos de una sucursal.
+- **Accesos rápidos** a los módulos de uso frecuente (solo los que su rol puede ver).
+- Al final, **Estado del sistema**: **versión del servidor**, **versión mínima de caja**, **ambiente** (pruebas/producción) y **hora del servidor**.
 
 Use las alertas como punto de partida del día: cada una lo lleva al módulo donde se resuelve.
 

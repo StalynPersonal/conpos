@@ -91,6 +91,19 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Dashboard rediseñado (10/12/2026)
+- `Dashboard.razor` reorganizado por completo. Arriba: **saludo** con el nombre del usuario (claim `GivenName`) y la
+  **fecha larga** (cultura es-DO) + botón **Actualizar** (recarga todo). Luego **indicadores de hoy** con icono
+  (total vendido, nº de ventas, **ticket promedio** = total/cantidad, **cajas con ventas**), **gráfico de línea** de 14
+  días con el total del período, **dona** por caja, una franja de **facturación electrónica** (e-CF aceptados /
+  en proceso-pendientes / rechazados + pendiente más antiguo, bajo `AuthorizeView` de *FiscalComprobantesVer*),
+  **alertas** reestilizadas y **accesos rápidos** (cada uno bajo el permiso del módulo).
+- Las **4 tarjetas técnicas** (versión del servidor, versión mínima de caja, ambiente, hora) se movieron **al final**
+  bajo "Estado del sistema" (antes estaban arriba).
+- Datos nuevos usados sin tocar backend: `Facturacion.ResumirAsync().PorEstado`/`PendienteMasAntiguo` y el `Cantidad`
+  de `VentasDiaDto`. Las tarjetas e-CF e indicadores se calculan en la página. `PanelTests` (GET /admin) en verde.
+- Manuales: servidor.md §3 + MANUAL_SERVIDOR.docx regenerado; MANUAL_PRUEBAS.txt paso 15.1.
+
 ## "Mi cuenta" en el panel: cambiar mis datos y mi contraseña (10/12/2026)
 - Al pulsar el **nombre del usuario** en la barra superior del panel (`AdminLayout`) se abre el diálogo **Mi cuenta**
   (`ConPOS.Servidor.Interfaz/Componentes/MiCuentaDialog.razor`). Muestra usuario y rol (solo lectura) y permite al

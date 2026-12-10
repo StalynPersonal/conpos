@@ -1396,11 +1396,20 @@ su lista y la oferta).
 Siga con el turno abierto en el paso 14 (cajero1).
 
 15.1 Dashboard (panel > Dashboard)
-     Debería ver:
-       - La versión del servidor y la mínima de caja, el ambiente y la hora.
-       - Ventas de hoy: 9 ventas por RD$ 23,725.00, todas de la Caja 1.
-         Son las 6 del paso 10 (17,575.00) y las 3 del paso 14 (6,150.00).
+     Debería ver (de arriba abajo):
+       - Un saludo con su nombre ("Buenos días/tardes/noches, Stalyn...") y la
+         fecha, con un botón "Actualizar".
+       - Indicadores de hoy: Total vendido RD$ 23,725.00, Ventas 9, Ticket
+         promedio (23,725.00 / 9) y "Cajas con ventas" = 1. Son las 6 del paso
+         10 (17,575.00) y las 3 del paso 14 (6,150.00).
+       - Gráficos: ventas de los últimos 14 días (con el total del período) y
+         "Hoy por caja".
+       - Facturación electrónica: tarjetas de e-CF Aceptados / En proceso /
+         Rechazados (según el estado ante la DGII).
        - Alertas: "1 producto(s) bajo el stock mínimo" (BOM-01, que quedó en 0).
+       - Accesos rápidos a los módulos.
+       - Al final, "Estado del sistema": versión del servidor y mínima de caja,
+         ambiente y hora.
 
 15.2 Estado de la caja y reimpresión
      - En la caja, menú Estado.
