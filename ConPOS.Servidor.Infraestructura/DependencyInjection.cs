@@ -63,6 +63,9 @@ public static class DependencyInjection
         services.AddScoped<IListaPrecioRepository, ListaPrecioRepository>();
         services.AddScoped<IProductoRepository, ProductoRepository>();
         services.AddScoped<IProductoImagenRepository, ProductoImagenRepository>();
+#pragma warning disable CA1416 // El servidor es un servicio de Windows: GDI+ (System.Drawing) siempre está disponible.
+        services.AddSingleton<ConPOS.Servidor.Aplicacion.Interfaces.IProcesadorImagen, ProcesadorImagenGdi>();
+#pragma warning restore CA1416
         services.AddScoped<ITransaccion, Transaccion>();
         services.AddScoped<IInventarioRepository, InventarioRepository>();
         services.AddScoped<IConteoRepository, ConteoRepository>();

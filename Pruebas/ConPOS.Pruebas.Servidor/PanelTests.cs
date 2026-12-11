@@ -57,7 +57,7 @@ public sealed class PanelTests(ServidorPruebas servidor) : IClassFixture<Servido
         var html = await cliente.GetStringAsync($"/admin/productos/{id}");
 
         Assert.Contains("Brocha 2 pulgadas", html);
-        Assert.Contains("Simulador de precio", html);
+        Assert.Contains("Subir imagen", html);                     // la tarjeta de imagen del producto (POS táctil)
         Assert.Contains("mud-switch", html);                       // el interruptor verde/rojo, no un botón
         Assert.DoesNotContain(">Desactivar<", html);
     }

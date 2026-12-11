@@ -3,8 +3,10 @@
 @attribute [Authorize(Policy = Permisos.ProductosGestionar)]
 @using ConPOS.Comun.Dominio.Catalogo
 @using ConPOS.Comun.Dominio.Excepciones
+@using Microsoft.AspNetCore.Components.Forms
 @inject IProductoService Productos
 @inject ICatalogoService Catalogo
+@inject IProductoImagenService Imagenes
 @inject IPromocionService PromocionesServicio
 @inject IAuthorizationService Autorizacion
 @inject NavigationManager Navegacion
@@ -248,48 +250,40 @@
 
     <MudItem xs="12" lg="5">
         <MudPaper Outlined="true" Class="pa-4">
-            <MudText Typo="Typo.h6" Class="mb-1">Simulador de precio</MudText>
-            <MudText Typo="Typo.body2" Class="mb-3">Calcula con los precios guardados, igual que la caja.</MudText>
+            <MudText Typo="Typo.h6" Class="mb-1">Imagen</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">Una imagen por producto para la pantalla táctil. Se reduce a 400 px al subirla y baja a todas las cajas.</MudText>
             @if (EsNuevo)
             {
-                <MudAlert Severity="Severity.Info" Dense="true">Guarde el producto para simular precios.</MudAlert>
+                <MudAlert Severity="Severity.Info" Dense="true">Guarde el producto para agregarle una imagen.</MudAlert>
             }
             else
             {
-                <MudStack Spacing="3">
+                <MudStack Spacing="3" AlignItems="AlignItems.Center">
+                    @if (_imagenUrl is not null)
+                    {
+                        <MudImage Src="@_imagenUrl" Alt="Imagen del producto" Width="200" Height="200" ObjectFit="ObjectFit.Contain" Class="rounded border" />
+                    }
+                    else
+                    {
+                        <MudPaper Outlined="true" Class="d-flex align-center justify-center" Style="width:200px;height:200px;">
+                            <MudIcon Icon="@Icons.Material.Filled.Image" Size="Size.Large" />
+                        </MudPaper>
+                    }
+                    @if (_imgError is not null)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true">@_imgError</MudAlert>
+                    }
                     <MudStack Row="true" Spacing="2">
-                        <MudNumericField @bind-Value="_simCantidad" Label="Cantidad" Variant="Variant.Outlined" Min="0" />
-                        <MudSelect T="Guid" @bind-Value="_simUnidadId" Label="Unidad" Variant="Variant.Outlined">
-                            @foreach (var u in UnidadesDelProducto())
-                            {
-                                <MudSelectItem T="Guid" Value="@u.Id">@u.Codigo</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudStack>
-                    <MudSelect T="Guid?" @bind-Value="_simListaId" Label="Lista del cliente (opcional)" Variant="Variant.Outlined" Clearable="true">
-                        @foreach (var l in _listas.Where(l => !l.EsPredeterminada))
+                        <MudButton HtmlTag="label" for="subir-imagen" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" Disabled="_subiendoImagen">
+                            @(_imagenUrl is null ? "Subir imagen" : "Reemplazar")
+                        </MudButton>
+                        <InputFile id="subir-imagen" OnChange="SubirImagenAsync" accept=".png,.jpg,.jpeg" hidden />
+                        @if (_imagenUrl is not null)
                         {
-                            <MudSelectItem T="Guid?" Value="@l.Id">@l.Nombre</MudSelectItem>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="QuitarImagenAsync" Disabled="_subiendoImagen">Quitar</MudButton>
                         }
-                    </MudSelect>
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SimularAsync">Calcular</MudButton>
-                    @if (_simError is not null)
-                    {
-                        <MudAlert Severity="Severity.Warning" Dense="true">@_simError</MudAlert>
-                    }
-                    @if (_simulacion is { } s)
-                    {
-                        <MudSimpleTable Dense="true">
-                            <tbody>
-                                <tr><td>Lista aplicada</td><td><b>@s.Lista</b>@(s.Etiqueta is null ? "" : $" · {s.Etiqueta}")@(s.CantidadMinimaAplicada > 0 ? $" (desde {s.CantidadMinimaAplicada:0.##})" : "")</td></tr>
-                                <tr><td>Cantidad en unidad base</td><td>@s.CantidadBase.ToString("0.####")</td></tr>
-                                <tr><td>Precio por unidad vendida</td><td>@s.PrecioUnidadVendida.ToString("N2")</td></tr>
-                                <tr><td>Base imponible</td><td>@s.BaseImponible.ToString("N2")</td></tr>
-                                <tr><td>ITBIS</td><td>@s.Itbis.ToString("N2")</td></tr>
-                                <tr><td><b>Total</b></td><td><b>RD$ @s.Total.ToString("N2")</b></td></tr>
-                            </tbody>
-                        </MudSimpleTable>
-                    }
+                    </MudStack>
+                    <MudText Typo="Typo.caption">JPG o PNG. Se guarda optimizada para que pese poco.</MudText>
                 </MudStack>
             }
         </MudPaper>
@@ -409,7 +403,9 @@
     private ProductoDetalleDto? _detalle;
 
     private string _codigo = "", _nombre = "";
-    private string? _descripcion, _error, _ok, _simError;
+    private string? _descripcion, _error, _ok;
+    private string? _imagenUrl, _imgError;
+    private bool _subiendoImagen;
     /// <summary>
     /// Todos los códigos de barras de la unidad base. El primero es el principal (Producto.CodigoBarras: el que muestran las listas
     /// y la caja) y los demás son los alternos.
@@ -452,7 +448,7 @@
     }
 
     private Guid _unidadBaseId, _categoriaId;
-    private Guid? _marcaId, _simListaId;
+    private Guid? _marcaId;
     private TasaItbis _tasaItbis = TasaItbis.General;
     private decimal _stockMinimo;
     private List<FilaPrecio> _precios = [];
@@ -463,10 +459,6 @@
     private bool _puedePrecios;
 
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
-
-    private decimal _simCantidad = 1;
-    private Guid _simUnidadId;
-    private ResultadoPrecioDto? _simulacion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -527,11 +519,46 @@
         {
             ProductoId = c.ProductoId, Nombre = $"{c.Codigo} · {c.Nombre}", Unidad = c.Unidad, Cantidad = c.Cantidad, Existencia = c.Existencia,
         }).ToList();
-        _simUnidadId = _unidadBaseId;
+        await CargarImagenAsync();
     }
 
-    private IEnumerable<UnidadDto> UnidadesDelProducto() =>
-        _unidades.Where(u => u.Id == _unidadBaseId || (_detalle?.Conversiones.Any(c => c.UnidadId == u.Id) ?? false));
+    private async Task CargarImagenAsync()
+    {
+        var imagen = await Imagenes.ObtenerAsync(Id!.Value, CancellationToken.None);
+        _imagenUrl = imagen is null ? null : $"data:{imagen.ContentType};base64,{Convert.ToBase64String(imagen.Datos)}";
+    }
+
+    private async Task SubirImagenAsync(InputFileChangeEventArgs e)
+    {
+        _imgError = null;
+        _subiendoImagen = true;
+        try
+        {
+            using var memoria = new MemoryStream();
+            await e.File.OpenReadStream(10 * 1024 * 1024).CopyToAsync(memoria);
+            await Imagenes.EstablecerDesdeArchivoAsync(Id!.Value, memoria.ToArray(), CancellationToken.None);
+            await CargarImagenAsync();
+        }
+        catch (IOException)
+        {
+            _imgError = "El archivo es demasiado grande (máximo 10 MB).";
+        }
+        catch (DominioException ex)
+        {
+            _imgError = ex.Message;
+        }
+        finally
+        {
+            _subiendoImagen = false;
+        }
+    }
+
+    private async Task QuitarImagenAsync()
+    {
+        _imgError = null;
+        await Imagenes.QuitarAsync(Id!.Value, CancellationToken.None);
+        _imagenUrl = null;
+    }
 
     private void AgregarPrecio() =>
         _precios.Add(new FilaPrecio { ListaPrecioId = _listas.FirstOrDefault(l => l.EsPredeterminada)?.Id ?? Guid.Empty, CantidadMinima = 10 });
@@ -600,19 +627,5 @@
     {
         await Productos.CambiarEstadoAsync(Id!.Value, !_detalle!.Activo, CancellationToken.None);
         await CargarAsync();
-    }
-
-    private async Task SimularAsync()
-    {
-        _simError = null;
-        _simulacion = null;
-        try
-        {
-            _simulacion = await Productos.SimularPrecioAsync(new SimularPrecioDto(Id!.Value, _simCantidad, _simUnidadId, _simListaId), CancellationToken.None);
-        }
-        catch (DominioException ex)
-        {
-            _simError = ex.Message;
-        }
     }
 }
