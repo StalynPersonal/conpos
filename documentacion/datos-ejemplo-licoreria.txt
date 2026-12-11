@@ -65,8 +65,8 @@ ITBIS:                      tres tasas de ley: General 18 %, Reducida 16 %,
                             Exento 0 %. No hay "tasa general de empresa": la
                             tasa se marca POR PRODUCTO al crearlo/editarlo.
 Redondeo:                   a 2 decimales, el 0.005 sube (redondeo comercial).
-Formato del número de factura: {códigoSucursal}{nCaja}-{secuencia}
-                            Ej.: 0101-000001 (sucursal 01, caja 1, consecutivo).
+Formato del número de factura: FAC-{códigoSucursal}{nCaja}-{secuencia}
+                            Ej.: FAC-0101-000001 (sucursal 01, caja 1, consecutivo).
                             El formato es fijo; lo que se define es el código de
                             cada sucursal (2 dígitos) y el número de cada caja.
 Regla de descuentos:        cualquier descuento pide PIN de supervisor; cada
@@ -353,7 +353,7 @@ Orden de compra OC-000046 — Suplidor: Distribuidora Importadora Premium
 Todos los montos de línea son con la BASE sin ITBIS; el ITBIS (18%) se suma.
 
 VENTA 1 — Consumidor final, efectivo (E32)
-  Caja: 0101 (Centro, caja 1) | Cajero: ana | Número: 0101-000001
+  Caja: 0101 (Centro, caja 1) | Cajero: ana | Número: FAC-0101-000001
   2  Cerveza Presidente 650ml   @ 110.00 = 220.00
   1  Papas Pringles             @ 180.00 = 180.00
   1  Hielo funda 5 lb           @  55.00 =  55.00
