@@ -65,13 +65,23 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 ## 5. Vender
 
-**Vender** (menú o atajos) es la pantalla principal. A la izquierda está el buscador y la tabla de la venta; a la derecha, el cliente, los totales y los botones.
+**Vender** (menú o atajos) es la pantalla principal. A la izquierda está el buscador (o la cuadrícula táctil) y la tabla de la venta; a la derecha, el cliente, los totales y los botones.
+
+> **Dos modos de POS:** el administrador decide desde el panel si esta caja usa el modo **clásico** (buscador por código) o el **táctil** (cuadrícula de productos con imagen). El carrito, los descuentos y el cobro son iguales en ambos; solo cambia **cómo se elige el producto**. Si cambia el modo en el panel, la caja lo aplica tras sincronizar.
 
 ### 5.1 Agregar productos
+
+**Modo clásico (buscador):**
 
 - **Con el lector o el código:** el cursor está en el campo **Código o código de barras**. Escanee o escriba el código y pulse Enter: se agrega al instante. Puede escribir `3*CODIGO` para 3 unidades.
 - **Buscando (F2):** pulse **F2**, escriba parte del código o del nombre, muévase con **↑ ↓** y pulse **Enter** para elegir. El producto queda "seleccionado".
 - Con un producto seleccionado, ajuste la **cantidad** y la **unidad** (si tiene varias presentaciones, por ejemplo M o ROLLO) y pulse **Agregar**. Con **Esc** quita la selección.
+
+**Modo táctil (cuadrícula):**
+
+- Arriba hay un **buscador** y los botones de **categoría** (toque **Todas** o una categoría para filtrar).
+- Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio. **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (o ajuste la cantidad en la tabla de la venta).
+- Si un producto no tiene imagen, el mosaico muestra un icono gris; la imagen se le pone desde el panel (ficha del producto).
 
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento).
 

@@ -518,11 +518,8 @@ Además:
 
 Debería ver:
   - Al pulsar Guardar en un producto nuevo: "Producto creado." y la página
-    pasa a ser su ficha, con el interruptor verde "Activo" junto a Guardar y,
-    en el Simulador de precio, la unidad del producto (por ejemplo UND).
+    pasa a ser su ficha, con el interruptor verde "Activo" junto a Guardar.
   - Los 9 productos en la lista.
-  - En la ficha de CEM-425, el botón "Calcular": 12 fundas a Detalle dan
-    620 x 12 = 7,440.00 (precio por volumen).
 
 5.1 Varios códigos de barras (otros códigos de la MISMA unidad: otro
     distribuidor, etiqueta vieja y nueva, código de origen y local)
@@ -558,6 +555,26 @@ Debería ver:
       vuelva a activar CIN-MT con el interruptor (verde "Activo").
     - En la ficha de un producto, el estado también es un interruptor
       (arriba, junto a Guardar).
+
+5.3 Imagen del producto (para la pantalla táctil de la caja)
+    - Abra MAR-16. En la columna derecha de la ficha está el recuadro
+      "Imagen" (donde antes estaba el simulador de precio). Pulse
+      "Subir imagen" y elija un archivo JPG o PNG (una foto cualquiera de
+      un martillo sirve).
+      Debería ver: la imagen aparece en el recuadro (reducida), y el botón
+      ahora dice "Reemplazar" junto a "Quitar".
+    - Suba la imagen a BOM-01 y a CEM-425 también (sirven para la prueba
+      táctil del punto 10).
+    - Intente subir un archivo que NO sea imagen (por ejemplo un .txt
+      renombrado a .png).
+      Debería ver: un aviso amarillo "El archivo no es una imagen válida.
+      Use JPG o PNG." y la imagen no cambia.
+    - Vuelva a la lista de productos (Productos y precios).
+      Debería ver: MAR-16, BOM-01 y CEM-425 muestran una MINIATURA en la
+      primera columna; los demás, sin miniatura.
+    - Abra BOM-01 y pulse "Quitar".
+      Debería ver: el recuadro vuelve al icono gris y, en la lista, BOM-01
+      ya no tiene miniatura. (Vuelva a subirle una imagen para el punto 10.)
 
 
 --------------------------------------------------------------------------------
@@ -930,6 +947,30 @@ Cómo se agrega un producto a la venta:
       efectivo 1,197.50 + venta 4 1,062.50 + cotización 900 + venta sin
       conexión 95 + abono 3,000 − reembolso 450 − salida 500 − retiro 2,000.
       Como se contó 5,200, el panel mostrará un faltante de 105.00 al cuadrar.)
+
+10.14 MODO TÁCTIL DEL POS (cuadrícula con imágenes)
+     Requisito: que algunos productos tengan imagen (paso 5.3). Antes puso
+     imagen a MAR-16, BOM-01 y CEM-425.
+     - Como admin, en el panel: Cajas y sincronización. En la fila de la
+       Caja 1, columna "Modo POS", cambie de "Clásico" a "Táctil".
+       Debería ver: el aviso "La Caja 1 ahora usa el POS táctil. La caja lo
+       aplica al sincronizar."
+     - En la caja (como cajero1), pulse sincronizar y vuelva a entrar a
+       Vender (o salga y entre otra vez).
+       Debería ver: en vez del buscador, arriba hay un buscador y botones de
+       categoría (Todas, Herramientas, Construcción, Electricidad...) y abajo
+       los productos como MOSAICOS. Los que tienen imagen la muestran; los
+       demás, un icono gris. Cada mosaico trae el nombre y el precio.
+     - Toque la categoría "Herramientas": quedan solo esos productos. Toque
+       "Todas": vuelven todos. Escriba "cemento" en el buscador: queda CEM-425.
+     - Toque el mosaico de MAR-16 dos veces.
+       Debería ver: en la tabla "Venta en curso" (derecha) una línea de
+       Martillo con cantidad 2. Toque CEM-425 una vez: se agrega otra línea.
+     - A la derecha, el cliente, los totales, el descuento y el botón COBRAR
+       funcionan igual que en el modo clásico. Cobre en efectivo (abra antes
+       un turno si hiciera falta) y confirme que la venta se registra normal.
+     - Vuelva al panel y deje la Caja 1 otra vez en "Clásico" (sincronice en
+       la caja): la pantalla vuelve al buscador de siempre.
 
 
 --------------------------------------------------------------------------------

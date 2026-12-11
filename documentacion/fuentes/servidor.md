@@ -71,7 +71,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 
 **Menú: Productos y precios** (`/admin/productos`), permiso *Ver productos* (crear/editar necesita *Crear y editar productos*; cambiar precios o importar desde Excel, *Editar precios*). Es el catálogo de productos.
 
-En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas…), **Plantilla Excel**, **Importar desde Excel** y **Nuevo producto**. Abajo, filtros por **texto** (nombre, código, código de barras), **categoría** y **solo activos**. La tabla muestra código, producto, categoría, unidad, precio de detalle, ITBIS, versión y el interruptor de estado.
+En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas…), **Plantilla Excel**, **Importar desde Excel** y **Nuevo producto**. Abajo, filtros por **texto** (nombre, código, código de barras), **categoría** y **solo activos**. La tabla muestra una **miniatura** de la imagen (si el producto tiene), código, producto, categoría, unidad, precio de detalle, ITBIS, versión y el interruptor de estado.
 
 **Crear un producto:**
 
@@ -81,7 +81,9 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
 5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.
 6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad.
-7. Pulse **Guardar**. Puede usar el **Simulador de precio** (cantidad, unidad y lista del cliente → **Calcular**) para comprobar cómo quedará el precio.
+7. Pulse **Guardar**.
+
+**Imagen del producto (para la pantalla táctil de la caja):** en la ficha, el recuadro **Imagen** permite ponerle una foto al producto. Guarde primero el producto, luego pulse **Subir imagen** y elija un archivo **JPG o PNG**. El sistema la **reduce a 400 px** y la guarda optimizada para que pese poco. Con **Reemplazar** cambia la imagen y con **Quitar** la elimina. Es **una sola imagen por producto** y baja a **todas las cajas** (la usa el modo táctil del POS; ver §16). En el listado de productos la imagen aparece como miniatura.
 
 **Editar un producto:** pulse el **lápiz** en la fila o el **nombre** del producto. Para desactivarlo, use su interruptor.
 
@@ -288,7 +290,14 @@ Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar**
 
 ## 16. Cajas y sincronización
 
-**Menú: Cajas y sincronización** (`/admin/cajas`), permiso *Ver cajas* (registrar una caja, darla de baja y reprocesar rechazos tienen cada uno su permiso). Muestra la tabla de cajas con su versión, última sincronización, pendientes, desfase de reloj, disco libre y alertas. El estado de la **licencia** (cajas en uso y vencimiento) se ve en **Configuración**.
+**Menú: Cajas y sincronización** (`/admin/cajas`), permiso *Ver cajas* (registrar una caja, darla de baja y reprocesar rechazos tienen cada uno su permiso). Muestra la tabla de cajas con su versión, **modo del POS**, última sincronización, pendientes, desfase de reloj, disco libre y alertas. El estado de la **licencia** (cajas en uso y vencimiento) se ve en **Configuración**.
+
+**Modo del POS por caja (Clásico / Táctil):** en la columna **Modo POS** elija cómo se ve el punto de venta de cada caja (necesita el permiso de registrar cajas):
+
+- **Clásico:** la pantalla de siempre, con búsqueda por código o código de barras (ideal con lector y teclado).
+- **Táctil:** una **cuadrícula de productos con su imagen**, para tocar en una pantalla táctil; filtra por categoría y por nombre, y al tocar un producto se agrega a la venta. El carrito, los descuentos y el cobro son los mismos que en el modo clásico.
+
+La caja aplica el cambio en su **próxima sincronización**. Para que el modo táctil luzca bien, póngales **imagen** a los productos desde su ficha (ver §5).
 
 **Registrar una caja nueva:**
 
