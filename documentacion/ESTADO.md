@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 11/12/2026 (**Documentación de la base de datos**: diccionario de datos completo (`documentacion/fuentes/basedatos.md` → `MANUAL_BASEDATOS.docx`) con una ficha por tabla —propósito y campos— de las dos bases: servidor PostgreSQL (70 tablas) y caja SQLite (44 tablas), con campos comunes de sync/auditoría explicados una vez, enums con sus valores y FKs marcadas · antes: **Imagen de producto y POS táctil**: cada producto puede tener una **imagen** (tabla propia `ProductoImagen` con su **versión** independiente, así baja a las cajas solo cuando se gestiona; se sube/reemplaza/quita en la **ficha**, se reduce a 400 px con System.Drawing y aparece como **miniatura** en el listado) y cada caja se configura desde el panel (**Cajas → Modo POS**) en modo **Clásico** o **Táctil** (cuadrícula de productos con imagen, filtros por categoría/texto, que reutiliza el carrito y el cobro actuales) · antes: **Editar almacén** (renombrar) desde Inventario → Almacenes · Empresa con **correo**; cada **sucursal** con su **teléfono** y **correo** propios, que salen en tickets, facturas y el Emisor del e-CF de sus cajas, con reserva a los de la empresa si están vacíos · antes: Permisos granulares ADR 0020 — **Fases 1 a 5 hechas (ADR completo)**: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo (precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) + limpieza de los códigos heredados y manuales al día) · versión **1.0.0**
+Última actualización: 11/12/2026 (**ITBIS por fuera: ficha de producto y promociones**: la pantalla de precios de la ficha (`ProductoEditar.razor`) ahora lee `PrecioIncluyeItbis` y ajusta el título del recuadro, la etiqueta del campo ITBIS y la columna de referencia (muestra "Sin ITBIS" si los precios lo incluyen, o "Con ITBIS" si van por fuera); y las **promociones** siguen la misma regla: el precio de oferta (precio especial y precio del paquete) se captura con o sin ITBIS según el ajuste, el motor compartido (`MotorPromociones`) le suma el impuesto antes de comparar cuando va por fuera (lo usan caja y servidor) y el aviso de costo lo trata igual; antes todo estaba fijo en "con ITBIS" e ignoraba el ajuste · antes: **Documentación de la base de datos**: diccionario de datos completo (`documentacion/fuentes/basedatos.md` → `MANUAL_BASEDATOS.docx`) con una ficha por tabla —propósito y campos— de las dos bases: servidor PostgreSQL (70 tablas) y caja SQLite (44 tablas), con campos comunes de sync/auditoría explicados una vez, enums con sus valores y FKs marcadas · antes: **Imagen de producto y POS táctil**: cada producto puede tener una **imagen** (tabla propia `ProductoImagen` con su **versión** independiente, así baja a las cajas solo cuando se gestiona; se sube/reemplaza/quita en la **ficha**, se reduce a 400 px con System.Drawing y aparece como **miniatura** en el listado) y cada caja se configura desde el panel (**Cajas → Modo POS**) en modo **Clásico** o **Táctil** (cuadrícula de productos con imagen, filtros por categoría/texto, que reutiliza el carrito y el cobro actuales) · antes: **Editar almacén** (renombrar) desde Inventario → Almacenes · Empresa con **correo**; cada **sucursal** con su **teléfono** y **correo** propios, que salen en tickets, facturas y el Emisor del e-CF de sus cajas, con reserva a los de la empresa si están vacíos · antes: Permisos granulares ADR 0020 — **Fases 1 a 5 hechas (ADR completo)**: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo (precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) + limpieza de los códigos heredados y manuales al día) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|
@@ -90,6 +90,27 @@ en fases posteriores se quitó.
   certificado de la DGII en el almacén del equipo (ADR 0016).
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
+
+## ITBIS por fuera: ficha de producto y promociones (11/12/2026)
+- La pantalla de **Precios** de la ficha del producto (`ProductoEditar.razor`) estaba **fija en "con ITBIS"**:
+  el título decía "Precios (con ITBIS…)", la etiqueta del campo era "ITBIS (incluido en el precio)" y la columna
+  "Sin ITBIS" **siempre** dividía el precio entre 1.18, **sin mirar** `PrecioIncluyeItbis`. En una empresa con
+  precios **por fuera** (sin ITBIS) eso mostraba una etiqueta y una base equivocadas (la venta en la caja sí
+  respetaba el ajuste, así que la ficha y la venta interpretaban el precio distinto).
+- Ahora la ficha inyecta `IEmpresaService`, lee `PrecioIncluyeItbis` y ajusta: el **título** ("con ITBIS" / "sin
+  ITBIS"), la **etiqueta** del campo ITBIS ("incluido en el precio" / "se suma al precio") y la **columna de
+  referencia** (muestra "Sin ITBIS" = base si los precios lo incluyen; "Con ITBIS" = precio × (1+tasa) si van por
+  fuera). El **margen** se calcula siempre sobre la base correcta en ambos modos.
+- **Promociones** tenían el mismo supuesto fijo: las etiquetas del precio de oferta (precio especial, precio del
+  paquete) decían "con ITBIS" y el motor comparaba el precio de la oferta contra el importe de la línea (que siempre
+  es con ITBIS) **sin** convertir. Ahora el precio de oferta sigue el ajuste: `ContextoPromociones` lleva
+  `PrecioIncluyeItbis` y `LineaPromocionable` la tasa del producto; el motor compartido `MotorPromociones` (lo usan la
+  caja sin conexión y el servidor) **grava el precio de oferta** (precio especial y precio del paquete) con la tasa
+  del producto antes de compararlo cuando el ITBIS va por fuera. La caja lo recibe en `PromocionesCajaDto`, el
+  verificador del servidor (`VerificadorPromociones`) y el aviso de costo al crear la promoción (`PromocionService`)
+  lo tratan igual, y la pantalla (`Promociones.razor`) rotula el campo "con ITBIS" / "sin ITBIS" según el ajuste.
+- Compila; pruebas de promociones del dominio, servidor, caja e integración en verde (dos casos nuevos en el dominio
+  cubren precio especial y paquete con el ITBIS por fuera). Manuales: servidor.md §5 y §6, MANUAL_PRUEBAS §14.1 y §16.2.
 
 ## Documentación de la base de datos (11/12/2026)
 - Nuevo manual técnico: **diccionario de datos** de las dos bases. Fuente `documentacion/fuentes/basedatos.md` →

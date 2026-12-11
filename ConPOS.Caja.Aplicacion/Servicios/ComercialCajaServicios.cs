@@ -469,7 +469,7 @@ public sealed class CotizacionService(
                     ? (await catalogo.CalcularPrecioAsync(producto.Id, linea.Cantidad, linea.UnidadId, null, cancellationToken)).Total
                     : null;
                 calculadas.Add((new LineaPromocionable(Guid.NewGuid(), producto.Id, producto.CategoriaId, producto.MarcaId, precio.CantidadBase, precio.Total,
-                    precio.ListaPrecioId, detalle), producto.CategoriaId, producto.MarcaId, linea.DescuentoPorcentaje));
+                    precio.ListaPrecioId, detalle, PrecioFijo: false, TasaItbis: producto.TasaItbis), producto.CategoriaId, producto.MarcaId, linea.DescuentoPorcentaje));
             }
             catch (DominioException)
             {
@@ -480,7 +480,7 @@ public sealed class CotizacionService(
 
         if (actual >= 0)
         {
-            var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId);
+            var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId, promociones.PrecioIncluyeItbis);
             var deLinea = MotorPromociones.AplicarALineas(calculadas.Select(c => c.Linea).ToList(), promociones.Promociones, contexto).ToDictionary(d => d.LineaId);
             var netas = calculadas.Select(c =>
             {

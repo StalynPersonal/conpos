@@ -1347,6 +1347,15 @@ su lista y la oferta).
      Busque "bombillo" en el buscador: quedan la original y, si la duplicó,
      su copia.
 
+     ITBIS por fuera: si en Configuración desactiva "los precios ya incluyen
+     el ITBIS", vuelva a crear/editar una promoción de Precio especial o de
+     Paquete.
+       Debería ver: la etiqueta del precio cambia a "Precio (sin ITBIS)" y
+       "Precio del paquete (sin ITBIS)". El precio que escriba se toma SIN
+       ITBIS y el sistema le suma el impuesto al vender (una oferta de 900 en
+       un producto al 18 % descuenta como 1,062 con ITBIS, no como 900). El
+       aviso de costo también compara contra ese precio sin ITBIS directo.
+
 14.2 Kit (combo)
      Productos y precios > Nuevo producto:
        Código KIT-PLOM - Nombre "Kit de plomería" - Categoría Plomería -
@@ -1613,6 +1622,13 @@ con fondo 500.00.
            se suma encima al vender.
        Para probar "por fuera": apague el interruptor > Guardar parámetros, y
        sincronice la caja (ciérrela y vuélvala a abrir para cargar el cambio).
+         - En el panel, abra la ficha de un producto (Productos y precios >
+           cualquier producto). El recuadro de precios ahora se titula
+           "Precios (sin ITBIS, por unidad base)", el campo ITBIS dice "ITBIS
+           (se suma al precio)" y la columna de referencia es "Con ITBIS" (el
+           precio x 1.18). Con el interruptor encendido vuelve a decir "con
+           ITBIS" y la columna "Sin ITBIS". (La ficha respeta el ajuste de la
+           empresa; antes mostraba siempre "con ITBIS".)
          - Venda un producto de precio 100.00: la línea muestra Precio 100.00,
            Total 100.00 y una columna ITBIS de 18.00; el pie muestra Subtotal
            (sin ITBIS) 100.00, ITBIS 18.00 y Total 118.00. El encabezado de la

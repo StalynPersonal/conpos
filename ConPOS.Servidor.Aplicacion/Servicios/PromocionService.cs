@@ -16,6 +16,7 @@ public sealed class PromocionService(
     IMarcaRepository marcas,
     IListaPrecioRepository listas,
     IInventarioRepository inventario,
+    IEmpresaService empresas,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IPromocionService
 {
@@ -153,6 +154,10 @@ public sealed class PromocionService(
 
         var predeterminada = (await listas.ObtenerPredeterminadaAsync(cancellationToken))?.Id;
         var costos = await inventario.ObtenerCostosPromedioAsync(deProducto.Select(r => r.ReferenciaId).ToList(), cancellationToken);
+        var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken)).PrecioIncluyeItbis;
+        // Precio neto (sin ITBIS) con el que comparar contra el costo: si el ITBIS va por fuera, el precio ya es la base.
+        decimal BaseDe(decimal precio, TasaItbis tasa) =>
+            incluyeItbis ? Itbis.Desglosar(Montos.Redondear(precio), tasa).BaseImponible : Montos.Redondear(precio);
         var avisos = new List<string>();
         var paqueteCosto = 0m;
         Producto? primero = null;
@@ -174,16 +179,15 @@ public sealed class PromocionService(
                 _ => null,
             };
             paqueteCosto += regla.Cantidad * costo;
-            if (conOferta is { } precio && Itbis.Desglosar(Montos.Redondear(precio), producto.TasaItbis).BaseImponible < costo)
+            if (conOferta is { } precio && BaseDe(precio, producto.TasaItbis) is var sinItbis && sinItbis < costo)
             {
-                var sinItbis = Itbis.Desglosar(Montos.Redondear(precio), producto.TasaItbis).BaseImponible;
                 avisos.Add($"{producto.Nombre} quedaría a {sinItbis.ToString("N2", Cultura)} sin ITBIS, por debajo de su costo promedio de {costo.ToString("N2", Cultura)}.");
             }
         }
 
         if (p.Tipo == TipoPromocion.Paquete && primero is not null)
         {
-            var sinItbis = Itbis.Desglosar(p.PrecioPaquete!.Value, primero.TasaItbis).BaseImponible;
+            var sinItbis = BaseDe(p.PrecioPaquete!.Value, primero.TasaItbis);
             if (sinItbis < paqueteCosto)
             {
                 avisos.Add($"El paquete quedaría a {sinItbis.ToString("N2", Cultura)} sin ITBIS, por debajo del costo de sus productos ({paqueteCosto.ToString("N2", Cultura)}).");

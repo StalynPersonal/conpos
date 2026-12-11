@@ -20,7 +20,8 @@ public sealed class PromocionesTests
     /// <summary>Viernes 20/11/2026 a las 15:30 en la República Dominicana.</summary>
     private static readonly DateTimeOffset Viernes = new(2026, 11, 20, 15, 30, 0, TimeSpan.FromHours(-4));
 
-    private static ContextoPromociones Contexto(DateTimeOffset? momento = null, Guid? sucursal = null) => new(momento ?? Viernes, Detalle, sucursal);
+    private static ContextoPromociones Contexto(DateTimeOffset? momento = null, Guid? sucursal = null, bool incluyeItbis = true) =>
+        new(momento ?? Viernes, Detalle, sucursal, incluyeItbis);
 
     private static Promocion Crear(TipoPromocion tipo, IReadOnlyList<ReglaPromocion> reglas, decimal? porcentaje = null, int? n = null, int? m = null,
         decimal? precioPaquete = null, decimal? minimo = null, decimal? monto = null, decimal? tope = null, int prioridad = 0, string nombre = "Oferta",
@@ -130,6 +131,35 @@ public sealed class PromocionesTests
 
         var sinClavos = MotorPromociones.AplicarALineas([Linea(Martillo, Herramientas, 1, 450m), Linea(Clavo, Herramientas, 9, 85m)], [paquete], Contexto());
         Assert.Empty(sinClavos); // con 9 libras no se forma
+    }
+
+    [Fact]
+    public void Con_itbis_por_fuera_el_precio_de_oferta_se_grava_antes_de_comparar()
+    {
+        // Pintura con importe 1,180 con ITBIS (base 1,000 + 18 %). La oferta de 900 se captura SIN ITBIS.
+        var linea = new LineaPromocionable(Guid.CreateVersion7(), Pintura, Pinturas, null, 1, 1180m, Detalle, TasaItbis: TasaItbis.General);
+        var especial = Crear(TipoPromocion.PrecioEspecial, [Producto(Pintura, precio: 900m)], nombre: "Pintura a 900");
+
+        // Con ITBIS incluido: 900 es el total que paga el cliente → ahorra 280.
+        Assert.Equal(280m, Descuento(MotorPromociones.AplicarALineas([linea], [especial], Contexto()), linea));
+        // Con ITBIS por fuera: 900 + 18 % = 1,062 → ahorra 118.
+        Assert.Equal(118m, Descuento(MotorPromociones.AplicarALineas([linea], [especial], Contexto(incluyeItbis: false)), linea));
+    }
+
+    [Fact]
+    public void El_precio_del_paquete_tambien_se_grava_cuando_el_itbis_va_por_fuera()
+    {
+        // Martillo 1,180 + 1 clavo 1,180 = 2,360 normal (con ITBIS); el paquete cuesta 1,800 capturado sin ITBIS.
+        var paquete = Crear(TipoPromocion.Paquete, [Producto(Martillo), Producto(Clavo)], precioPaquete: 1800m);
+        LineaPromocionable Linea18(Guid producto) =>
+            new(Guid.CreateVersion7(), producto, Herramientas, null, 1, 1180m, Detalle, TasaItbis: TasaItbis.General);
+
+        // Con ITBIS incluido: 2,360 − 1,800 = 560 de ahorro.
+        var incluido = MotorPromociones.AplicarALineas([Linea18(Martillo), Linea18(Clavo)], [paquete], Contexto());
+        Assert.Equal(560m, incluido.Sum(d => d.Descuento));
+        // Con ITBIS por fuera: 1,800 + 18 % = 2,124 → 2,360 − 2,124 = 236 de ahorro.
+        var porFuera = MotorPromociones.AplicarALineas([Linea18(Martillo), Linea18(Clavo)], [paquete], Contexto(incluyeItbis: false));
+        Assert.Equal(236m, porFuera.Sum(d => d.Descuento));
     }
 
     [Fact]

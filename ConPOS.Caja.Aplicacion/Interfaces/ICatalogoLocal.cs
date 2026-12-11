@@ -33,7 +33,9 @@ public sealed record ProductoVentaDto(
     Guid? MarcaId = null);
 
 /// <summary>Promociones activas replicadas en la caja y el contexto para evaluarlas (fase 15).</summary>
-public sealed record PromocionesCajaDto(IReadOnlyList<Promocion> Promociones, Guid ListaPredeterminadaId, Guid? SucursalId)
+/// <param name="PrecioIncluyeItbis">Si la empresa factura con el ITBIS incluido; si no, los precios de oferta van sin ITBIS.</param>
+public sealed record PromocionesCajaDto(
+    IReadOnlyList<Promocion> Promociones, Guid ListaPredeterminadaId, Guid? SucursalId, bool PrecioIncluyeItbis = true)
 {
     public static readonly PromocionesCajaDto Ninguna = new([], Guid.Empty, null);
 }

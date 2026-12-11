@@ -4,6 +4,7 @@
 @using ConPOS.Comun.Dominio.Promociones
 @inject IPromocionService Servicio
 @inject ICatalogoService Catalogo
+@inject IEmpresaService Empresas
 @inject ITerminalService Terminales
 @inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
@@ -102,7 +103,7 @@
                         <MudItem xs="6" md="3"><MudNumericField T="decimal?" @bind-Value="_f.Porcentaje" Label="% de descuento" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
                         break;
                     case TipoPromocion.Paquete:
-                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.PrecioPaquete" Label="Precio del paquete (con ITBIS)" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
+                        <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.PrecioPaquete" Label="@(_incluyeItbis ? "Precio del paquete (con ITBIS)" : "Precio del paquete (sin ITBIS)")" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
                         break;
                     case TipoPromocion.MontoFactura:
                         <MudItem xs="6" md="4"><MudNumericField T="decimal?" @bind-Value="_f.MontoMinimo" Label="Desde (total de la factura)" Variant="Variant.Outlined" Format="N2" Min="0" /></MudItem>
@@ -178,7 +179,7 @@
                 <thead>
                     <tr>
                         <th>Aplica a</th>
-                        @if (_f.Tipo == TipoPromocion.PrecioEspecial) { <th style="width:160px">Precio (con ITBIS)</th> }
+                        @if (_f.Tipo == TipoPromocion.PrecioEspecial) { <th style="width:160px">@(_incluyeItbis ? "Precio (con ITBIS)" : "Precio (sin ITBIS)")</th> }
                         @if (_f.Tipo == TipoPromocion.Paquete) { <th style="width:140px">Cantidad</th> }
                         @if (_f.Tipo is not (TipoPromocion.PrecioEspecial or TipoPromocion.Paquete)) { <th>Excluir</th> }
                         <th></th>
@@ -258,6 +259,9 @@
     private string? _busqueda, _error;
     private bool _dialogoVisible, _gestionar;
 
+    /// <summary>Si la empresa factura con el ITBIS incluido en el precio; define si los precios de oferta se capturan con o sin ITBIS.</summary>
+    private bool _incluyeItbis = true;
+
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
@@ -270,6 +274,7 @@
         _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        _incluyeItbis = (await Empresas.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
         await CargarAsync();
     }
 

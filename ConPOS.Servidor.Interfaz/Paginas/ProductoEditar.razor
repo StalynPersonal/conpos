@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject IProductoService Productos
 @inject ICatalogoService Catalogo
+@inject IEmpresaService Empresas
 @inject IProductoImagenService Imagenes
 @inject IPromocionService PromocionesServicio
 @inject IAuthorizationService Autorizacion
@@ -73,7 +74,7 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="TasaItbis" @bind-Value="_tasaItbis" Label="ITBIS (incluido en el precio)" Variant="Variant.Outlined">
+                    <MudSelect T="TasaItbis" @bind-Value="_tasaItbis" Label="@(_incluyeItbis ? "ITBIS (incluido en el precio)" : "ITBIS (se suma al precio)")" Variant="Variant.Outlined">
                         <MudSelectItem T="TasaItbis" Value="TasaItbis.General">18%</MudSelectItem>
                         <MudSelectItem T="TasaItbis" Value="TasaItbis.Reducida">16%</MudSelectItem>
                         <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
@@ -86,7 +87,7 @@
 
         <MudPaper Outlined="true" Class="pa-4 mb-4">
             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
-                <MudText Typo="Typo.h6">Precios (con ITBIS, por unidad base)</MudText>
+                <MudText Typo="Typo.h6">Precios (@(_incluyeItbis ? "con ITBIS" : "sin ITBIS"), por unidad base)</MudText>
                 @if (_puedePrecios)
                 {
                     <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarPrecio">Agregar escalón</MudButton>
@@ -123,7 +124,7 @@
                         <col style="width: 21%;" /><col style="width: 12%;" /><col style="width: 17%;" /><col style="width: 18%;" />
                         <col style="width: 12%;" /><col style="width: 12%;" /><col style="width: 8%;" />
                     </colgroup>
-                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th><th></th></tr></thead>
+                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">@(_incluyeItbis ? "Sin ITBIS" : "Con ITBIS")</th><th style="text-align:right">Margen</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var p in _precios)
                         {
@@ -139,7 +140,7 @@
                                 <td><MudNumericField @bind-Value="p.CantidadMinima" Variant="Variant.Text" Min="0" HideSpinButtons="true" /></td>
                                 <td><MudNumericField @bind-Value="p.Precio" Variant="Variant.Text" Min="0" Format="N2" HideSpinButtons="true" /></td>
                                 <td><MudTextField @bind-Value="p.Etiqueta" Variant="Variant.Text" Placeholder="Ej. Mayorista" /></td>
-                                <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
+                                <td style="text-align:right">@Referencia(p.Precio).ToString("N2")</td>
                                 <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
                                 <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar escalón" OnClick="() => _precios.Remove(p)" /></td>
                             </tr>
@@ -150,7 +151,7 @@
             else
             {
                 <MudSimpleTable Dense="true" Class="tabla-precios">
-                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">Sin ITBIS</th><th style="text-align:right">Margen</th></tr></thead>
+                    <thead><tr><th>Lista</th><th>Desde cantidad</th><th>Precio</th><th>Etiqueta</th><th style="text-align:right">@(_incluyeItbis ? "Sin ITBIS" : "Con ITBIS")</th><th style="text-align:right">Margen</th></tr></thead>
                     <tbody>
                         @foreach (var p in _precios)
                         {
@@ -159,7 +160,7 @@
                                 <td>@p.CantidadMinima.ToString("0.####")</td>
                                 <td>@p.Precio.ToString("N2")</td>
                                 <td>@(p.Etiqueta ?? "")</td>
-                                <td style="text-align:right">@SinItbis(p.Precio).ToString("N2")</td>
+                                <td style="text-align:right">@Referencia(p.Precio).ToString("N2")</td>
                                 <td style="text-align:right; color:@(Margen(p.Precio) is < 0 ? "#B91C1C" : "inherit")">@(Margen(p.Precio) is { } m ? m.ToString("0.0") + " %" : "—")</td>
                             </tr>
                         }
@@ -357,12 +358,18 @@
     [Parameter]
     public Guid? Id { get; set; }
 
-    private decimal SinItbis(decimal precio) => Itbis.Desglosar(precio, _tasaItbis).BaseImponible;
+    /// <summary>Base sin ITBIS del precio capturado: si la empresa captura con ITBIS incluido se desglosa; si es por fuera, el precio ya es la base.</summary>
+    private decimal Neto(decimal precio) => _incluyeItbis ? Itbis.Desglosar(precio, _tasaItbis).BaseImponible : precio;
+
+    /// <summary>Columna de referencia: con ITBIS incluido muestra la base (sin ITBIS); por fuera muestra el total con ITBIS.</summary>
+    private decimal Referencia(decimal precio) => _incluyeItbis
+        ? Itbis.Desglosar(precio, _tasaItbis).BaseImponible
+        : Montos.Redondear(precio * (1 + Itbis.Porcentaje(_tasaItbis) / 100m));
 
     /// <summary>(precio sin ITBIS - costo) / precio sin ITBIS, en %.</summary>
     private decimal? Margen(decimal precio)
     {
-        var neto = SinItbis(precio);
+        var neto = Neto(precio);
         return _detalle?.CostoPromedio is { } costo && neto > 0 ? decimal.Round((neto - costo) / neto * 100, 1) : null;
     }
 
@@ -451,6 +458,8 @@
     private Guid? _marcaId;
     private TasaItbis _tasaItbis = TasaItbis.General;
     private decimal _stockMinimo;
+    /// <summary>Si la empresa captura los precios con el ITBIS incluido (ADR 0006) o por fuera (se suma al vender). Cambia las etiquetas y la columna de referencia.</summary>
+    private bool _incluyeItbis = true;
     private List<FilaPrecio> _precios = [];
     private List<FilaConversion> _conversiones = [];
     private bool _guardando;
@@ -467,6 +476,7 @@
         _categorias = await Catalogo.ListarCategoriasAsync(true, CancellationToken.None);
         _marcas = await Catalogo.ListarMarcasAsync(true, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(true, CancellationToken.None);
+        _incluyeItbis = (await Empresas.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
     }
 
     private Guid? _idCargado;

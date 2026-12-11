@@ -63,7 +63,7 @@ public sealed class VerificadorPromociones(
 
         var predeterminada = (await listas.ObtenerPredeterminadaAsync(cancellationToken))?.Id ?? Guid.Empty;
         var incluyeItbis = (await empresas.ObtenerAsync(cancellationToken))?.PrecioIncluyeItbis ?? true;
-        var contexto = new ContextoPromociones(venta.Fecha, predeterminada, sucursalId);
+        var contexto = new ContextoPromociones(venta.Fecha, predeterminada, sucursalId, incluyeItbis);
         foreach (var p in verificables.Where(p => !p.EstaVigente(venta.Fecha, sucursalId)))
         {
             throw new DominioException($"La promoción \"{p.Nombre}\" no estaba vigente a la hora de la venta {venta.NumeroTexto}.");
@@ -90,7 +90,7 @@ public sealed class VerificadorPromociones(
             }
 
             lineas.Add(new LineaPromocionable(l.Id, producto.Id, producto.CategoriaId, producto.MarcaId, l.CantidadBase, l.Importe, l.ListaPrecioId,
-                detalle, cotizada));
+                detalle, cotizada, producto.TasaItbis));
             netas.Add(new LineaNeta(l.Id, producto.Id, producto.CategoriaId, producto.MarcaId, l.Importe - l.DescuentoPromocion - l.DescuentoManual,
                 l.ListaPrecioId, cotizada));
         }

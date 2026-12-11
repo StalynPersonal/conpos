@@ -77,7 +77,7 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 
 1. Pulse **Nuevo producto**: se abre la **ficha de producto**.
 2. En *Datos generales* escriba el **código**, elija la **unidad base** (no se puede cambiar después), el **nombre**, la **categoría**, la **marca** (opcional), el **ITBIS**, el **stock mínimo** y una **descripción**.
-3. En *Precios* agregue uno o varios **escalones** (botón **Agregar escalón**): lista de precios, desde qué cantidad aplica, el precio (con ITBIS), una etiqueta y verá el precio sin ITBIS y el margen. El costo promedio se muestra como referencia.
+3. En *Precios* agregue uno o varios **escalones** (botón **Agregar escalón**): lista de precios, desde qué cantidad aplica, el **precio** (con el ITBIS incluido o sin él, **según cómo esté configurada la empresa** en Configuración → Parámetros de las cajas), una etiqueta y verá una columna de referencia (el precio **sin ITBIS** si los precios lo incluyen, o **con ITBIS** si van por fuera) y el margen. El título del recuadro y la etiqueta del campo ITBIS indican el modo activo. El costo promedio se muestra como referencia.
 4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
 5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.
 6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad.
@@ -105,7 +105,7 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 1. Pulse **Nueva promoción**.
 2. Escriba el **nombre** (sale en el ticket) y elija el **tipo**: Precio especial, Porcentaje, Lleve N pague M, Segunda unidad, Paquete o Monto de factura. Los campos cambian según el tipo.
 3. Defina la **vigencia**: fechas Desde/Hasta, horas, **días de la semana**, **listas de precios** y **sucursales** donde aplica, el **tope por venta** y la **prioridad**.
-4. En *A qué aplica* elija los **productos**, **categorías** o **marcas** y complete la tabla de reglas (precio o cantidad según el tipo).
+4. En *A qué aplica* elija los **productos**, **categorías** o **marcas** y complete la tabla de reglas (precio o cantidad según el tipo). El **precio de la oferta** (precio especial o precio del paquete) se captura en la misma base que los precios de los productos: dirá **con ITBIS** o **sin ITBIS** según la configuración de la empresa (*Configuración → los precios ya incluyen el ITBIS*). Si el ITBIS va **por fuera**, escriba el precio **sin** ITBIS y el sistema le suma el impuesto al vender.
 5. Pulse **Crear**.
 
 Por cada promoción puede **Duplicar** (para crear una parecida), **Editar** o cambiar su **estado** con el interruptor.

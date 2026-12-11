@@ -8,12 +8,17 @@ namespace ConPOS.Comun.Dominio.Promociones;
 /// <param name="ImporteDetalle">Importe con la lista predeterminada cuando la línea se calculó con otra lista (cliente con
 /// lista propia). Sirve para comparar: el cliente paga el menor entre su lista y la oferta de Detalle.</param>
 /// <param name="PrecioFijo">Precio respetado de una cotización: no le aplican promociones.</param>
+/// <param name="TasaItbis">Tasa de ITBIS del producto. Solo se usa cuando la empresa factura el ITBIS por fuera, para
+/// llevar el precio de oferta (capturado sin ITBIS) a la misma base que <paramref name="Importe"/> (con ITBIS).</param>
 public sealed record LineaPromocionable(
     Guid LineaId, Guid ProductoId, Guid CategoriaId, Guid? MarcaId, decimal CantidadBase, decimal Importe, Guid? ListaPrecioId,
-    decimal? ImporteDetalle = null, bool PrecioFijo = false);
+    decimal? ImporteDetalle = null, bool PrecioFijo = false, TasaItbis TasaItbis = TasaItbis.Exento);
 
 /// <param name="Momento">Hora de la venta (se evalúa en hora dominicana).</param>
-public sealed record ContextoPromociones(DateTimeOffset Momento, Guid ListaPredeterminadaId, Guid? SucursalId);
+/// <param name="PrecioIncluyeItbis">Si la empresa factura con el ITBIS incluido en el precio. Cuando es false (ITBIS por
+/// fuera) los precios de oferta se capturan sin ITBIS y el motor les suma el impuesto antes de comparar con el importe.</param>
+public sealed record ContextoPromociones(
+    DateTimeOffset Momento, Guid ListaPredeterminadaId, Guid? SucursalId, bool PrecioIncluyeItbis = true);
 
 /// <summary>Descuento de una promoción de línea sobre el importe de la línea.</summary>
 public sealed record DescuentoPromocionLinea(Guid LineaId, decimal Descuento, Guid PromocionId, string Nombre);
@@ -144,7 +149,9 @@ public static class MotorPromociones
             case TipoPromocion.PrecioEspecial:
                 foreach (var a in aplicables)
                 {
-                    var precio = p.Reglas.First(r => !r.Excluir && r.Alcance == AlcancePromocion.Producto && r.ReferenciaId == a.Linea.ProductoId).Precio!.Value;
+                    var precio = PrecioOferta(
+                        p.Reglas.First(r => !r.Excluir && r.Alcance == AlcancePromocion.Producto && r.ReferenciaId == a.Linea.ProductoId).Precio!.Value,
+                        a.Linea.TasaItbis, contexto);
                     var cantidad = Math.Min(a.Linea.CantidadBase, restante);
                     restante -= cantidad;
                     Agregar(candidato, a, Montos.Redondear(precio * cantidad + a.Unitario * (a.Linea.CantidadBase - cantidad)));
@@ -203,7 +210,9 @@ public static class MotorPromociones
 
                 var paquetes = Math.Min(porRegla.Min(x => Math.Floor(x.Lineas.Sum(a => a.Linea.CantidadBase) / x.Regla.Cantidad)), restante);
                 var normales = porRegla.Select(x => x.Regla.Cantidad * x.Lineas.Sum(a => a.Base) / x.Lineas.Sum(a => a.Linea.CantidadBase)).ToList();
-                var ahorro = Montos.Redondear(paquetes * (normales.Sum() - p.PrecioPaquete!.Value));
+                // El precio del paquete es uno solo para varios productos; si el ITBIS va por fuera se grava con la tasa del primer producto.
+                var precioPaquete = PrecioOferta(p.PrecioPaquete!.Value, porRegla.SelectMany(x => x.Lineas).First().Linea.TasaItbis, contexto);
+                var ahorro = Montos.Redondear(paquetes * (normales.Sum() - precioPaquete));
                 if (paquetes <= 0 || ahorro <= 0)
                 {
                     return null;
@@ -248,6 +257,13 @@ public static class MotorPromociones
 
         return l.ImporteDetalle is { } detalle && AplicaALista(p, contexto.ListaPredeterminadaId, contexto) ? detalle : null;
     }
+
+    /// <summary>
+    /// Precio de oferta en la misma base que el importe de la línea (con ITBIS). Si la empresa factura el ITBIS por
+    /// fuera, el precio se captura sin ITBIS, así que se le suma el impuesto antes de compararlo con el importe.
+    /// </summary>
+    private static decimal PrecioOferta(decimal precio, TasaItbis tasa, ContextoPromociones contexto) =>
+        contexto.PrecioIncluyeItbis ? precio : Montos.Redondear(precio * (1 + Itbis.Porcentaje(tasa) / 100m));
 
     private static bool AplicaALista(Promocion p, Guid? lista, ContextoPromociones contexto) =>
         lista is { } id && (p.ListasPrecio.Count == 0 ? id == contexto.ListaPredeterminadaId : p.ListasPrecio.Contains(id));

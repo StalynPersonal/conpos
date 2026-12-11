@@ -288,10 +288,10 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
     private void AplicarPromociones()
     {
         var promociones = _promociones;
-        var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId);
+        var contexto = new ContextoPromociones(reloj.GetUtcNow(), promociones.ListaPredeterminadaId, promociones.SucursalId, promociones.PrecioIncluyeItbis);
         var deLinea = MotorPromociones.AplicarALineas(
                 _lineas.Select(l => new LineaPromocionable(l.Id, l.Producto.Id, l.Producto.CategoriaId, l.Producto.MarcaId, l.Precio.CantidadBase,
-                    l.Importe, Lista(l), l.ImporteDetalle, l.PrecioCotizado)).ToList(),
+                    l.Importe, Lista(l), l.ImporteDetalle, l.PrecioCotizado, l.Producto.TasaItbis)).ToList(),
                 promociones.Promociones, contexto)
             .ToDictionary(d => d.LineaId);
 
