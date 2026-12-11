@@ -5,6 +5,9 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ConPOS.Caja.Escritorio</RootNamespace>
+    <!-- Nombre visible del proceso en el Administrador de tareas (FileDescription); el .exe sigue siendo ConPOS.Caja.Escritorio.exe. -->
+    <AssemblyTitle>ConPOS.Caja</AssemblyTitle>
+    <Product>ConPOS.Caja</Product>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Icono del ejecutable (barra de tareas, Explorador, instalador). -->
     <ApplicationIcon>Recursos\icono-ConPOS.ico</ApplicationIcon>
