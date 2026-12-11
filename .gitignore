@@ -495,3 +495,8 @@ documentacion/certificados/
 *.db
 *.db-shm
 *.db-wal
+
+# Archivos temporales de bloqueo de Office (Word/Excel al abrir un documento)
+~$*.docx
+~$*.xlsx
+~$*.pptx
