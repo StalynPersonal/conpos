@@ -328,17 +328,18 @@
             {
                 <SelectorProducto Valor="_nuevoComponente" ValorChanged="AgregarComponente" Etiqueta="Agregar componente" LimpiarAlSeleccionar="true" ExcluirKits="true" />
                 <MudSimpleTable Dense="true" Class="mt-2">
-                    <thead><tr><th>Componente</th><th style="width:120px">Cantidad</th><th style="text-align:right">Existencia</th><th></th></tr></thead>
+                    <thead><tr><th>Componente</th><th style="width:100px">Cantidad</th><th style="width:70px">Unidad</th><th style="text-align:right">Existencia</th><th></th></tr></thead>
                     <tbody>
                         @if (_componentes.Count == 0)
                         {
-                            <tr><td colspan="4">Agregue los productos que forman el kit.</td></tr>
+                            <tr><td colspan="5">Agregue los productos que forman el kit.</td></tr>
                         }
                         @foreach (var c in _componentes)
                         {
                             <tr>
                                 <td>@c.Nombre</td>
-                                <td><MudNumericField T="decimal" @bind-Value="c.Cantidad" Variant="Variant.Text" Min="0" Adornment="Adornment.End" AdornmentText="@c.Unidad" /></td>
+                                <td><MudNumericField T="decimal" @bind-Value="c.Cantidad" Variant="Variant.Text" Min="0" /></td>
+                                <td>@c.Unidad</td>
                                 <td style="text-align:right">@(c.Existencia?.ToString("0.##") ?? "—")</td>
                                 <td><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Quitar componente" OnClick="() => _componentes.Remove(c)" /></td>
                             </tr>
