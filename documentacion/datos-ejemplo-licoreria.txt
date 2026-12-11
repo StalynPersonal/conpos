@@ -273,9 +273,15 @@ Promociones (precios de referencia, SIN ITBIS):
   Precio especial   | Martes de Presidente        | Presidente 650ml a 95.00 (de 110.00)    | Todos los martes
   2x1               | 2x1 Corona (happy hour)     | 2 Corona 355ml por 135.00               | Lun-Vie 5-7 pm
   % descuento       | -10% en vinos               | 10% en categoría Vino                   | Dic 1 - Dic 31
-  Precio por volumen| Caja de Presidente          | Desde 24 UND: 95.00 c/u                 | Permanente
   Combo (kit)       | Combo Fiesta                | Ver kit abajo                           | Permanente
   Combo (kit)       | Combo Ron & Cola            | Ver kit abajo                           | Permanente
+
+Nota: el "precio por volumen" (ej.: Presidente 650ml a 95.00 c/u desde 24 UND)
+NO es una promoción. Es un escalón de la lista de precios: se configura en la
+ficha del producto > Precios (botón "Agregar escalón", con "desde qué cantidad"),
+no en el módulo Promociones. Los tipos de promoción del sistema son: Precio
+especial, % descuento, Lleve N pague M (2x1/3x2), Segunda unidad, Paquete y
+Descuento por monto de factura.
 
 Kits (descuentan sus componentes del inventario):
 
