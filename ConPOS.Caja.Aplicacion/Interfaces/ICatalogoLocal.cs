@@ -15,6 +15,12 @@ public sealed record ProductoEncontradoDto(
 
 public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre, decimal Factor, bool PermiteDecimales, string? CodigoBarras);
 
+/// <summary>Categoría replicada en la caja, para filtrar la cuadrícula táctil.</summary>
+public sealed record CategoriaCajaDto(Guid Id, string Nombre);
+
+/// <summary>Un producto como mosaico de la pantalla táctil: nombre, precio e imagen (data URL) si tiene.</summary>
+public sealed record ProductoTactilDto(Guid Id, string Codigo, string Nombre, decimal? PrecioDetalle, string? ImagenUrl);
+
 /// <param name="UnidadSugeridaId">La unidad del código escaneado (ej. el código de la CAJA sugiere vender por caja).</param>
 public sealed record ProductoVentaDto(
     Guid Id,
@@ -47,6 +53,15 @@ public interface ICatalogoLocal
 
     /// <summary>Lo que escanea o escribe el cajero: código del producto, su código de barras o el de una presentación.</summary>
     Task<ProductoVentaDto?> ObtenerParaVentaAsync(string codigo, CancellationToken cancellationToken);
+
+    /// <summary>Categorías activas, para los filtros de la pantalla táctil.</summary>
+    Task<IReadOnlyList<CategoriaCajaDto>> ListarCategoriasAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Productos para la cuadrícula táctil: activos, filtrados por categoría o texto, con su imagen. Limitado a
+    /// <paramref name="maximo"/> para no cargar miles de imágenes.
+    /// </summary>
+    Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken);
 
     /// <summary>Precio con la misma regla que el servidor (CalculadoraPrecio).</summary>
     Task<ResultadoPrecio> CalcularPrecioAsync(Guid productoId, decimal cantidad, Guid unidadId, Guid? listaClienteId, CancellationToken cancellationToken);

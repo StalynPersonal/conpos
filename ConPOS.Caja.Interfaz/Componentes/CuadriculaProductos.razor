@@ -1,0 +1,96 @@
+@inject ICatalogoLocal Catalogo
+
+@* Pantalla táctil: filtros por categoría, buscador y mosaicos con imagen. Tocar un mosaico agrega el producto a la venta. *@
+<MudPaper Class="pa-3 mb-3" Elevation="1">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <MudTextField T="string" @bind-Value="_texto" Immediate="true" DebounceInterval="250" OnDebounceIntervalElapsed="RecargarAsync"
+                      Placeholder="Buscar por nombre o código" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="flex:1 1 260px;" />
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        <MudChip T="string" Size="Size.Large" Variant="@(_categoriaId is null ? Variant.Filled : Variant.Outlined)"
+                 Color="Color.Primary" OnClick="() => FiltrarCategoriaAsync(null)">Todas</MudChip>
+        @foreach (var categoria in _categorias)
+        {
+            var c = categoria;
+            <MudChip T="string" Size="Size.Large" Variant="@(_categoriaId == c.Id ? Variant.Filled : Variant.Outlined)"
+                     Color="Color.Primary" OnClick="() => FiltrarCategoriaAsync(c.Id)">@c.Nombre</MudChip>
+        }
+    </div>
+</MudPaper>
+
+<MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px;">
+    @if (_cargando)
+    {
+        <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">Cargando productos…</MudText>
+    }
+    else if (_productos.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">Ningún producto coincide con el filtro.</MudText>
+    }
+    else
+    {
+        <div class="pos-cuadricula">
+            @foreach (var producto in _productos)
+            {
+                var p = producto;
+                <button type="button" class="pos-mosaico" @onclick="() => AlElegir.InvokeAsync(p.Codigo)">
+                    @if (p.ImagenUrl is not null)
+                    {
+                        <img src="@p.ImagenUrl" alt="" class="pos-mosaico-img" />
+                    }
+                    else
+                    {
+                        <div class="pos-mosaico-img pos-mosaico-sinimg">
+                            <MudIcon Icon="@Icons.Material.Filled.Image" Size="Size.Large" />
+                        </div>
+                    }
+                    <div class="pos-mosaico-nombre">@p.Nombre</div>
+                    <div class="pos-mosaico-precio">@(p.PrecioDetalle is { } precio ? $"RD$ {precio:N2}" : "—")</div>
+                </button>
+            }
+        </div>
+        @if (_hayMas)
+        {
+            <MudText Typo="Typo.caption" Class="mt-2" Align="Align.Center" Style="display:block;">
+                Se muestran los primeros @Maximo. Use una categoría o el buscador para acotar.
+            </MudText>
+        }
+    }
+</MudPaper>
+
+@code {
+    private const int Maximo = 60;
+
+    /// <summary>Se llama con el código del producto tocado (lo agrega la pantalla del POS).</summary>
+    [Parameter] public EventCallback<string> AlElegir { get; set; }
+
+    private IReadOnlyList<CategoriaCajaDto> _categorias = [];
+    private IReadOnlyList<ProductoTactilDto> _productos = [];
+    private Guid? _categoriaId;
+    private string? _texto;
+    private bool _cargando = true;
+    private bool _hayMas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categorias = await Catalogo.ListarCategoriasAsync(CancellationToken.None);
+        await RecargarAsync();
+    }
+
+    private async Task FiltrarCategoriaAsync(Guid? categoriaId)
+    {
+        _categoriaId = categoriaId;
+        await RecargarAsync();
+    }
+
+    private async Task RecargarAsync()
+    {
+        _cargando = true;
+        StateHasChanged();
+        _productos = await Catalogo.ListarParaTactilAsync(_texto, _categoriaId, Maximo, CancellationToken.None);
+        _hayMas = _productos.Count >= Maximo;
+        _cargando = false;
+        StateHasChanged();
+    }
+}

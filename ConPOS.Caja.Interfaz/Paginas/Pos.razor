@@ -5,6 +5,7 @@
 @inject ICotizacionService Cotizaciones
 @inject ITurnoService Turnos
 @inject IParametrosLocales Parametros
+@inject IAlmacenLocal AlmacenLocal
 @inject IPuntoVentaService PuntoVenta
 @inject IVentasSuspendidasService Suspendidas
 @inject IGuardiaReloj GuardiaReloj
@@ -25,6 +26,12 @@ else if (_listo)
 {
     <MudGrid Spacing="3">
         <MudItem xs="12" md="8">
+            @if (_tactil)
+            {
+                <CuadriculaProductos AlElegir="AgregarPorCodigoAsync" />
+            }
+            else
+            {
             <MudPaper Class="pa-3 mb-3" Elevation="1">
                 @* Solo el buscador crece; Cantidad, Unidad y Agregar tienen ancho fijo y quedan juntos a la derecha
                    (antes cada campo se estiraba y quedaban huecos grandes entre ellos). *@
@@ -72,6 +79,7 @@ else if (_listo)
                     </MudStack>
                 }
             </MudPaper>
+            }
 
             <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-2">
@@ -81,7 +89,9 @@ else if (_listo)
 
                 @if (Venta.EstaVacia)
                 {
-                    <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">Escanee o escriba un código, o pulse F2 para buscar un producto.</MudText>
+                    <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">
+                        @(_tactil ? "Toque un producto de arriba para agregarlo a la venta." : "Escanee o escriba un código, o pulse F2 para buscar un producto.")
+                    </MudText>
                 }
                 else
                 {
@@ -249,6 +259,7 @@ else if (_listo)
     private string? _bloqueo;
     private bool _listo, _dialogoAbierto;
     private bool _incluyeItbis = true;
+    private bool _tactil;
 
     /// <summary>Base e ITBIS de la línea (ya con el descuento), para el modo "precios sin ITBIS".</summary>
     private static (decimal Base, decimal Itbis) DesgloseLinea(LineaEnCurso l)
@@ -289,6 +300,7 @@ else if (_listo)
         Venta.Cambio += AlCambiarVenta;
         _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
         _incluyeItbis = (await Parametros.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
+        _tactil = (await AlmacenLocal.ObtenerConfiguracionAsync(CancellationToken.None))?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
         _listo = true;
     }
 
@@ -427,6 +439,19 @@ else if (_listo)
         {
             await AgregarAsync(_seleccionado, _cantidad, _unidadId);
         }
+    }
+
+    /// <summary>Pantalla táctil: al tocar un mosaico se agrega una unidad del producto (en su unidad base).</summary>
+    private async Task AgregarPorCodigoAsync(string codigo)
+    {
+        var producto = await Catalogo.ObtenerParaVentaAsync(codigo, CancellationToken.None);
+        if (producto is null)
+        {
+            Avisos.Add($"El producto con código \"{codigo}\" no está disponible en esta caja.", Severity.Warning);
+            return;
+        }
+
+        await AgregarAsync(producto, 1, producto.UnidadSugeridaId);
     }
 
     private async Task AgregarAsync(ProductoVentaDto producto, decimal cantidad, Guid unidadId)

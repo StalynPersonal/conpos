@@ -1,3 +1,4 @@
+using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Fiscal;
@@ -101,5 +102,34 @@ public sealed class ImagenProductoCajaServidorTests(ServidorPruebas servidor) : 
         Assert.True((await caja.SincronizarAsync()).Exitosa);
         var tombstone = (await ImagenEnCajaAsync(caja, producto))!;
         Assert.True(tombstone.Eliminado);
+    }
+
+    [Fact]
+    public async Task La_pantalla_tactil_lista_los_productos_con_imagen_categoria_y_busqueda()
+    {
+        var (conImagen, _) = await Entorno.ProductoAsync("TAC-IMG", precio: 125m, cantidad: 5);
+        await Entorno.ProductoAsync("TAC-SIN", precio: 75m, cantidad: 5);
+        await EstablecerImagenAsync(conImagen, Png(0x33), ancho: 300, alto: 200);
+        var categoriaId = (await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(conImagen, CancellationToken.None)))!.CategoriaId;
+
+        await using var caja = await Entorno.CajaListaParaVenderAsync();
+        var catalogo = caja.Obtener<ICatalogoLocal>();
+
+        // Mosaicos: el que tiene imagen trae su data URL y su precio; el otro, sin imagen.
+        var tiles = await catalogo.ListarParaTactilAsync(null, null, 100, CancellationToken.None);
+        var conImg = tiles.Single(t => t.Codigo == "TAC-IMG");
+        Assert.StartsWith("data:image/png;base64,", conImg.ImagenUrl);
+        Assert.Equal(125m, conImg.PrecioDetalle);
+        Assert.Null(tiles.Single(t => t.Codigo == "TAC-SIN").ImagenUrl);
+
+        // Las categorías existen y filtrar por la del producto lo incluye.
+        var categorias = await catalogo.ListarCategoriasAsync(CancellationToken.None);
+        Assert.Contains(categorias, c => c.Id == categoriaId);
+        var deCategoria = await catalogo.ListarParaTactilAsync(null, categoriaId, 100, CancellationToken.None);
+        Assert.Contains(deCategoria, t => t.Codigo == "TAC-IMG");
+
+        // La búsqueda por texto acota a un producto.
+        var buscados = await catalogo.ListarParaTactilAsync("TAC-IMG", null, 100, CancellationToken.None);
+        Assert.Equal("TAC-IMG", Assert.Single(buscados).Codigo);
     }
 }

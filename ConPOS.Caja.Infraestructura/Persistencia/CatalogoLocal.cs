@@ -134,6 +134,47 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             producto.CategoriaId, producto.MarcaId);
     }
 
+    public async Task<IReadOnlyList<CategoriaCajaDto>> ListarCategoriasAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Categorias.AsNoTracking().Where(c => c.Activa && !c.Eliminado)
+            .OrderBy(c => c.Nombre).Select(c => new CategoriaCajaDto(c.Id, c.Nombre)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var listaDetalle = await ListaPredeterminadaAsync(db, cancellationToken);
+
+        var consulta = db.Productos.AsNoTracking().Where(p => p.Activo && !p.Eliminado);
+        if (categoriaId is { } categoria)
+        {
+            consulta = consulta.Where(p => p.CategoriaId == categoria);
+        }
+
+        var limpio = (texto ?? string.Empty).Trim();
+        if (limpio.Length > 0)
+        {
+            consulta = PorPalabras(consulta, limpio);
+        }
+
+        var productos = await consulta
+            .Include(p => p.Precios.Where(x => !x.Eliminado && x.ListaPrecioId == listaDetalle && x.CantidadMinima == 0))
+            .OrderBy(p => p.Nombre + "")
+            .Take(Math.Clamp(maximo, 1, 120))
+            .ToListAsync(cancellationToken);
+
+        var ids = productos.Select(p => p.Id).ToList();
+        var imagenes = await db.ProductoImagenes.AsNoTracking()
+            .Where(i => !i.Eliminado && ids.Contains(i.ProductoId))
+            .Select(i => new { i.ProductoId, i.Datos, i.ContentType })
+            .ToDictionaryAsync(i => i.ProductoId, cancellationToken);
+
+        return productos.Select(p => new ProductoTactilDto(
+            p.Id, p.Codigo, p.Nombre, p.Precios.FirstOrDefault()?.Precio,
+            imagenes.TryGetValue(p.Id, out var imagen) ? $"data:{imagen.ContentType};base64,{Convert.ToBase64String(imagen.Datos)}" : null)).ToList();
+    }
+
     public async Task<ResultadoPrecio> CalcularPrecioAsync(
         Guid productoId, decimal cantidad, Guid unidadId, Guid? listaClienteId, CancellationToken cancellationToken)
     {
