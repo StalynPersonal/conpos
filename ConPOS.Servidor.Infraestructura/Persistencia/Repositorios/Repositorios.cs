@@ -37,6 +37,9 @@ internal sealed class SucursalRepository(ConPOSDbContext db) : ISucursalReposito
 
 internal sealed class AlmacenRepository(ConPOSDbContext db) : IAlmacenRepository
 {
+    public Task<Almacen?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Almacenes.FirstOrDefaultAsync(a => a.Id == id && !a.Eliminado, cancellationToken);
+
     public void Agregar(Almacen almacen) => db.Almacenes.Add(almacen);
 }
 

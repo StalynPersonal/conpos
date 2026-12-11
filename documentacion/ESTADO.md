@@ -1,6 +1,6 @@
 # Estado del proyecto ConPOS
 
-Última actualización: 10/12/2026 (Empresa con **correo**; cada **sucursal** con su **teléfono** y **correo** propios, que salen en tickets, facturas y el Emisor del e-CF de sus cajas, con reserva a los de la empresa si están vacíos · antes: Permisos granulares ADR 0020 — **Fases 1 a 5 hechas (ADR completo)**: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo (precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) + limpieza de los códigos heredados y manuales al día) · versión **1.0.0**
+Última actualización: 10/12/2026 (**Editar almacén** (renombrar) desde Inventario → Almacenes · Empresa con **correo**; cada **sucursal** con su **teléfono** y **correo** propios, que salen en tickets, facturas y el Emisor del e-CF de sus cajas, con reserva a los de la empresa si están vacíos · antes: Permisos granulares ADR 0020 — **Fases 1 a 5 hechas (ADR completo)**: base + autorización por `.ver` + pantalla de Roles agrupada + permisos de dinero/riesgo (precios, crédito, finanzas por sub-área, costos en reportes, configuración dividida, respaldos y políticas) + limpieza de los códigos heredados y manuales al día) · versión **1.0.0**
 
 | Fase | Descripción | Estado |
 |---|---|---|

@@ -36,6 +36,15 @@ public sealed class InventarioService(
         return new AlmacenDto(almacen.Id, almacen.Nombre, sucursal.Id, sucursal.Nombre, false);
     }
 
+    public async Task<AlmacenDto> ActualizarAlmacenAsync(Guid id, string nombre, CancellationToken cancellationToken)
+    {
+        var almacen = await almacenesEscritura.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("El almacén no existe.");
+        almacen.Renombrar(nombre);
+        await transaccion.EjecutarAsync(_ => Task.FromResult(0), cancellationToken);
+        var sucursal = await sucursales.ObtenerPorIdAsync(almacen.SucursalId, cancellationToken);
+        return new AlmacenDto(almacen.Id, almacen.Nombre, almacen.SucursalId, sucursal?.Nombre ?? "—", almacen.EsPrincipal);
+    }
+
     public async Task<PaginaDto<ExistenciaDto>> BuscarExistenciasAsync(FiltroExistenciasDto filtro, CancellationToken cancellationToken)
     {
         var pagina = Math.Max(1, filtro.Pagina);

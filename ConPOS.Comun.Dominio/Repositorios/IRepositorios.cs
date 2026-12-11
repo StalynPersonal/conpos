@@ -26,6 +26,7 @@ public interface ISucursalRepository
 
 public interface IAlmacenRepository
 {
+    Task<Almacen?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
     void Agregar(Almacen almacen);
 }
 

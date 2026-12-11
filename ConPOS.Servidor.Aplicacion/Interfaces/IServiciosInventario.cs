@@ -6,6 +6,9 @@ public interface IInventarioService
 {
     Task<IReadOnlyList<AlmacenDto>> ListarAlmacenesAsync(CancellationToken cancellationToken);
     Task<AlmacenDto> CrearAlmacenAsync(Guid sucursalId, string nombre, CancellationToken cancellationToken);
+
+    /// <summary>Renombra un almacén (no cambia su sucursal ni su tipo).</summary>
+    Task<AlmacenDto> ActualizarAlmacenAsync(Guid id, string nombre, CancellationToken cancellationToken);
     Task<PaginaDto<ExistenciaDto>> BuscarExistenciasAsync(FiltroExistenciasDto filtro, CancellationToken cancellationToken);
     Task<IReadOnlyList<MovimientoDto>> KardexAsync(Guid productoId, Guid? almacenId, CancellationToken cancellationToken);
 

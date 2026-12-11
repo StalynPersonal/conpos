@@ -137,6 +137,8 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Crear un almacén:** pestaña **Almacenes → Nuevo almacén**; elija la sucursal y el nombre.
 
+**Editar un almacén:** en la tabla de **Almacenes**, pulse el **lápiz** de la fila. Solo se cambia el **nombre**; la sucursal y el tipo (principal o secundario) no se modifican.
+
 ### 8.1 Conteos físicos
 
 **Dentro de Inventario → botón Conteos físicos** (`/admin/inventario/conteos`).

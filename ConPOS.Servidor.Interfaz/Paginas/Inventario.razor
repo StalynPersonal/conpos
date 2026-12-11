@@ -156,11 +156,12 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoAlmacen">Nuevo almacén</MudButton>
         </MudStack>
         <MudTable T="AlmacenDto" Items="_almacenes" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent><MudTh>Almacén</MudTh><MudTh>Sucursal</MudTh><MudTh>Tipo</MudTh></HeaderContent>
+            <HeaderContent><MudTh>Almacén</MudTh><MudTh>Sucursal</MudTh><MudTh>Tipo</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
-                <MudTd>@context.Nombre</MudTd>
-                <MudTd>@context.Sucursal</MudTd>
-                <MudTd>@(context.EsPrincipal ? "Principal (vende la caja)" : "Secundario")</MudTd>
+                <MudTd DataLabel="Almacén">@context.Nombre</MudTd>
+                <MudTd DataLabel="Sucursal">@context.Sucursal</MudTd>
+                <MudTd DataLabel="Tipo">@(context.EsPrincipal ? "Principal (vende la caja)" : "Secundario")</MudTd>
+                <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => EditarAlmacen(context)" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">No hay almacenes.</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -170,25 +171,29 @@
 </MudTabs>
 
 <MudDialog @bind-Visible="_dialogoAlmacen" Options="_opcionesDialogo">
-    <TitleContent><MudText Typo="Typo.h6">Nuevo almacén</MudText></TitleContent>
+    <TitleContent><MudText Typo="Typo.h6">@(_almacenEditarId is null ? "Nuevo almacén" : "Editar almacén")</MudText></TitleContent>
     <DialogContent>
         @if (_errorAlmacen is not null)
         {
             <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorAlmacen</MudAlert>
         }
         <MudStack Spacing="3" Class="pb-2">
-            <MudSelect T="Guid" @bind-Value="_nuevoAlmacenSucursal" Label="Sucursal" Variant="Variant.Outlined">
+            <MudSelect T="Guid" @bind-Value="_nuevoAlmacenSucursal" Label="Sucursal" Variant="Variant.Outlined" Disabled="_almacenEditarId is not null">
                 @foreach (var s in _sucursales)
                 {
                     <MudSelectItem T="Guid" Value="@s.Id">@s.Nombre</MudSelectItem>
                 }
             </MudSelect>
             <MudTextField @bind-Value="_nuevoAlmacenNombre" Label="Nombre del almacén (ej. Patio)" Variant="Variant.Outlined" AutoFocus="true" />
+            @if (_almacenEditarId is not null)
+            {
+                <MudText Typo="Typo.caption">Solo se cambia el nombre; la sucursal y el tipo no se modifican.</MudText>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoAlmacen = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAlmacenAsync">Crear</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAlmacenAsync">@(_almacenEditarId is null ? "Crear" : "Guardar cambios")</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -218,6 +223,7 @@
     private Guid _nuevoAlmacenSucursal;
     private string _nuevoAlmacenNombre = "";
     private string? _errorAlmacen;
+    private Guid? _almacenEditarId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -317,18 +323,38 @@
 
     private void NuevoAlmacen()
     {
+        _almacenEditarId = null;
+        _nuevoAlmacenSucursal = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
         _nuevoAlmacenNombre = "";
         _errorAlmacen = null;
         _dialogoAlmacen = true;
     }
 
-    private async Task CrearAlmacenAsync()
+    private void EditarAlmacen(AlmacenDto almacen)
+    {
+        _almacenEditarId = almacen.Id;
+        _nuevoAlmacenSucursal = almacen.SucursalId;
+        _nuevoAlmacenNombre = almacen.Nombre;
+        _errorAlmacen = null;
+        _dialogoAlmacen = true;
+    }
+
+    private async Task GuardarAlmacenAsync()
     {
         _errorAlmacen = null;
         try
         {
-            var almacen = await ServicioInventario.CrearAlmacenAsync(_nuevoAlmacenSucursal, _nuevoAlmacenNombre, CancellationToken.None);
-            Avisos.Add($"Almacén {almacen.Nombre} creado en {almacen.Sucursal}.", Severity.Success);
+            if (_almacenEditarId is { } id)
+            {
+                var almacen = await ServicioInventario.ActualizarAlmacenAsync(id, _nuevoAlmacenNombre, CancellationToken.None);
+                Avisos.Add($"Almacén {almacen.Nombre} guardado.", Severity.Success);
+            }
+            else
+            {
+                var almacen = await ServicioInventario.CrearAlmacenAsync(_nuevoAlmacenSucursal, _nuevoAlmacenNombre, CancellationToken.None);
+                Avisos.Add($"Almacén {almacen.Nombre} creado en {almacen.Sucursal}.", Severity.Success);
+            }
+
             _dialogoAlmacen = false;
             await CargarAsync();
         }

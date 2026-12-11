@@ -1455,11 +1455,17 @@ Siga con el turno abierto en el paso 14 (cajero1).
 15.5 Almacenes y transferencias (panel > Inventario)
      - Pestaña Almacenes > botón "Nuevo almacén" (ventana): sucursal
        Principal, nombre "Depósito" > "Crear".
-       Debería ver: el aviso "Almacén Depósito creado en Principal." 
+       Debería ver: el aviso "Almacén Depósito creado en Principal." La tabla
+       muestra Almacén, Sucursal, Tipo y un lápiz por fila.
+     - Lápiz del "Depósito" (ventana "Editar almacén"): la sucursal sale
+       deshabilitada; cambie el nombre a "Depósito Norte" > "Guardar cambios".
+       Debería ver: el aviso "Almacén Depósito Norte guardado." y el nombre
+       nuevo en la tabla. (El almacén principal también se puede renombrar;
+       sigue siendo el principal.)
      - Botón Transferencias > la pantalla muestra el listado de transferencias
        (vacío al principio) con su buscador y el botón "Nueva transferencia".
      - Botón "Nueva transferencia" (abre una ventana):
-         Desde el almacén principal, hacia Depósito.
+         Desde el almacén principal, hacia Depósito Norte.
          La tabla de productos aparece vacía con el texto "Aún no hay productos.
          Elija uno, indique la cantidad y pulse Agregar. Puede agregar varios."
          VAR-38 cantidad 20 > Agregar.
@@ -1475,7 +1481,7 @@ Siga con el turno abierto en el paso 14 (cajero1).
        recepción.
        Debería ver:
          - en Existencias, VAR-38 con 160 en el almacén principal y 20 en
-           Depósito;
+           Depósito Norte;
          - en Movimientos, "Transferencia enviada" y "Transferencia recibida".
      - La caja vende del almacén principal: después de sincronizar, pulse F2 y
        escriba "corr": en la fila de VAR-38 se ve "Exist.: 160".

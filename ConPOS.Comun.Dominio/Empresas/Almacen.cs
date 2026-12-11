@@ -16,4 +16,6 @@ public sealed class Almacen : EntidadSincronizable
     public Guid SucursalId { get; private set; }
     public string Nombre { get; private set; } = string.Empty;
     public bool EsPrincipal { get; private set; }
+
+    public void Renombrar(string nombre) => Nombre = Guardia.Texto(nombre, "El nombre del almacén", 150);
 }

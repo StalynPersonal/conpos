@@ -119,6 +119,21 @@ public sealed class InventarioServidorTests(ServidorPruebas servidor) : IClassFi
     }
 
     [Fact]
+    public async Task Renombrar_un_almacen_cambia_solo_el_nombre()
+    {
+        var sucursal = (await servidor.EjecutarAsync<ITerminalService, IReadOnlyList<SucursalDto>>(s => s.ListarSucursalesAsync(CancellationToken.None))).First();
+        var almacen = await servidor.EjecutarAsync<IInventarioService, AlmacenDto>(s => s.CrearAlmacenAsync(sucursal.Id, "Deposito", CancellationToken.None));
+
+        var renombrado = await servidor.EjecutarAsync<IInventarioService, AlmacenDto>(s => s.ActualizarAlmacenAsync(almacen.Id, "Deposito Norte", CancellationToken.None));
+        Assert.Equal("Deposito Norte", renombrado.Nombre);
+        Assert.Equal(almacen.SucursalId, renombrado.SucursalId);
+        Assert.False(renombrado.EsPrincipal);
+
+        var listado = await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None));
+        Assert.Contains(listado, a => a.Id == almacen.Id && a.Nombre == "Deposito Norte");
+    }
+
+    [Fact]
     public async Task Transferencia_sale_del_origen_y_entra_lo_recibido_al_destino()
     {
         var producto = await CrearProductoAsync("INV-TRANS");
