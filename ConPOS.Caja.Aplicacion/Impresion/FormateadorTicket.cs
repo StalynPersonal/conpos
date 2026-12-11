@@ -273,6 +273,11 @@ public static partial class FormateadorTicket
             t.Centro($"Tel. {telefono}");
         }
 
+        if (e.Correo is { Length: > 0 } correo)
+        {
+            t.Centro(correo);
+        }
+
         t.Centro($"{e.Sucursal} · Caja {e.NumeroCaja}");
     }
 

@@ -2482,6 +2482,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Correo")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("correo");
+
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -2570,6 +2575,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(2)")
                         .HasColumnName("codigo");
 
+                    b.Property<string>("Correo")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("correo");
+
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -2602,6 +2612,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nombre");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("telefono");
 
                     b.HasKey("Id")
                         .HasName("pk_sucursales");

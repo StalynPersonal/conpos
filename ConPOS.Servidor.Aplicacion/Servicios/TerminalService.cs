@@ -40,7 +40,7 @@ public sealed class TerminalService(
     public async Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(CancellationToken cancellationToken)
     {
         var lista = await sucursales.ListarActivasAsync(cancellationToken);
-        return lista.Select(s => new SucursalDto(s.Id, s.Nombre, s.Direccion)).ToList();
+        return lista.Select(s => new SucursalDto(s.Id, s.Nombre, s.Direccion, s.Telefono, s.Correo)).ToList();
     }
 
     public async Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, CancellationToken cancellationToken)
@@ -159,8 +159,8 @@ public sealed class TerminalService(
         var listaUsuarios = await usuarios.ListarAsync(cancellationToken);
 
         return new ConfiguracionTerminalDto(
-            new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono),
-            new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion),
+            new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono, empresa.Correo),
+            new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Telefono, sucursal.Correo),
             terminal.Numero,
             $"{sucursal.Codigo}{terminal.NumeroEnSucursal:D2}",
             almacen.Id,

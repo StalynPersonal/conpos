@@ -291,7 +291,7 @@ internal sealed class DibujoVenta(DocumentoVentaDto venta) : IDibujoPagina
         float y = area.Top;
         g.DrawString(e.Empresa, _empresa, Brushes.Black, area.Left, y);
         y += _empresa.GetHeight(g);
-        foreach (var texto in new[] { $"RNC {e.Rnc}", e.Direccion, e.Telefono is { Length: > 0 } t ? $"Tel. {t}" : null, $"{e.Sucursal} · Caja {e.NumeroCaja}" })
+        foreach (var texto in new[] { $"RNC {e.Rnc}", e.Direccion, e.Telefono is { Length: > 0 } t ? $"Tel. {t}" : null, e.Correo, $"{e.Sucursal} · Caja {e.NumeroCaja}" })
         {
             if (!string.IsNullOrWhiteSpace(texto))
             {

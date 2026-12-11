@@ -21,9 +21,9 @@ public sealed record TerminalDto(
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, DateTimeOffset ExpiraEn);
 
-public sealed record SucursalDto(Guid Id, string Nombre, string? Direccion);
+public sealed record SucursalDto(Guid Id, string Nombre, string? Direccion, string? Telefono = null, string? Correo = null);
 
-public sealed record EmpresaDto(string Nombre, string Rnc, string? NombreComercial, string? Direccion, string? Telefono);
+public sealed record EmpresaDto(string Nombre, string Rnc, string? NombreComercial, string? Direccion, string? Telefono, string? Correo = null);
 
 public sealed record RegistrarTerminalDto(Guid TerminalId, string CodigoRegistro, string NombreEquipo, string VersionApp);
 

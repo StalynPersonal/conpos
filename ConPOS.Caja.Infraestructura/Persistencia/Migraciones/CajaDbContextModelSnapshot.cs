@@ -95,6 +95,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(4)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("EmpresaCorreo")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("EmpresaDireccion")
                         .HasColumnType("TEXT");
 
@@ -124,6 +127,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .IsRequired()
                         .HasColumnType("BLOB");
 
+                    b.Property<string>("SucursalCorreo")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SucursalDireccion")
                         .HasColumnType("TEXT");
 
@@ -133,6 +139,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("SucursalNombre")
                         .IsRequired()
                         .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SucursalTelefono")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("TerminalId")

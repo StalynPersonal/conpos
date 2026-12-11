@@ -1518,20 +1518,25 @@ Como admin en el panel. En la caja, entre con cajero1 y abra un turno nuevo
 con fondo 500.00.
 
 16.1 Datos de la empresa y sucursales (panel > Configuración)
-     - "Datos de la empresa": cambie el teléfono a 809-555-0111 > Guardar
-       datos.
+     - "Datos de la empresa": cambie el teléfono a 809-555-0111 y el correo a
+       "ventas@ferreteria.do" > Guardar datos.
      - "Sucursales" > lápiz de Principal (ventana "Editar sucursal"):
-       dirección "Av. Duarte 100" > "Guardar cambios".
+       dirección "Av. Duarte 100", teléfono "809-555-0122" y correo
+       "principal@ferreteria.do" > "Guardar cambios".
      - Botón "Nueva sucursal" (ventana): "Sucursal Norte", dirección
-       "Santiago" > "Crear".
+       "Santiago" (deje teléfono y correo vacíos) > "Crear".
        Debería ver:
          - Sucursal Norte con 0 cajas, y Principal con 1.
          - En Inventario > Almacenes, el almacén "Principal" de Sucursal
            Norte, creado solo.
-     - En la caja, sincronice.
+     - En la caja (que está en la sucursal Principal), sincronice.
        Debería ver: el siguiente ticket o PDF de la caja ya sale con el
-       teléfono 809-555-0111 (lo verá en 16.3). Antes, los cambios de la
-       empresa solo llegaban al registrar la caja.
+       teléfono 809-555-0122 y el correo principal@ferreteria.do de la
+       sucursal (lo verá en 16.3), NO con los de la empresa. Si la sucursal
+       no tuviera teléfono o correo propios, saldrían los de la empresa
+       (809-555-0111 / ventas@ferreteria.do). El mismo teléfono y correo van
+       en el Emisor del e-CF. Antes, los cambios de la empresa solo llegaban
+       al registrar la caja.
 
 16.2 Parámetros de las cajas (panel > Configuración)
      - Tolerancia 50.00 y apague "Permitir vender con existencia negativa" >

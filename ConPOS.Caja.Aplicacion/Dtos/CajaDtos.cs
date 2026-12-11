@@ -12,7 +12,10 @@ public sealed record ConfiguracionCajaDto(
     Guid AlmacenId,
     string? EmpresaDireccion = null,
     string? EmpresaTelefono = null,
+    string? EmpresaCorreo = null,
     string? SucursalDireccion = null,
+    string? SucursalTelefono = null,
+    string? SucursalCorreo = null,
     DateTimeOffset? RestauradaEn = null,
     string CodigoCaja = "");
 

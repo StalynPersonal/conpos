@@ -282,7 +282,8 @@ public sealed class ServicioImpresion(
         var c = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken);
         return c is null
             ? new EncabezadoDocumento("ConPOS", "-", null, null, "-", 0)
-            : new EncabezadoDocumento(c.EmpresaNombre, c.EmpresaRnc, c.SucursalDireccion ?? c.EmpresaDireccion, c.EmpresaTelefono, c.SucursalNombre, c.NumeroCaja);
+            : new EncabezadoDocumento(c.EmpresaNombre, c.EmpresaRnc, c.SucursalDireccion ?? c.EmpresaDireccion,
+                c.SucursalTelefono ?? c.EmpresaTelefono, c.SucursalNombre, c.NumeroCaja, c.SucursalCorreo ?? c.EmpresaCorreo);
     }
 
     public static DocumentoVentaDto CrearDocumento(

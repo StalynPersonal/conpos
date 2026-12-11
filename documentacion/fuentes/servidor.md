@@ -383,7 +383,7 @@ En esta pantalla también puede **descargar** los respaldos de la base del servi
 
 **Menú: Configuración** (`/admin/configuracion`), se abre con cualquier permiso de Configuración. Reúne los ajustes generales en bloques, cada uno con su permiso y su botón de **Guardar**; solo ve los bloques para los que su rol tiene permiso:
 
-- **Datos de la empresa** y **Sucursales** (permiso *Datos de la empresa y sucursales*): razón social, RNC, nombre comercial, dirección y teléfono; y las sucursales con su **código** (2 dígitos), nombre y dirección.
+- **Datos de la empresa** y **Sucursales** (permiso *Datos de la empresa y sucursales*): razón social, RNC, nombre comercial, dirección, teléfono y **correo**; y las sucursales con su **código** (2 dígitos), nombre, dirección, **teléfono** y **correo** propios. El teléfono y el correo de la sucursal salen en los tickets, las facturas y los e-CF de las cajas de esa sucursal; si se dejan vacíos se usan los de la empresa.
 - **Parámetros de las cajas** (permiso *Parámetros y tolerancias*): **tolerancia del cierre** (RD$), permitir **vender con existencia negativa**, **los precios ya incluyen el ITBIS** y **mostrar el efectivo esperado al cajero** en el cierre.
 - **Correo saliente (SMTP)** (permiso *Correo saliente*): servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
 - **Licencia** (permiso *Cargar o cambiar la licencia*): muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.

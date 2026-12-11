@@ -68,7 +68,7 @@ public sealed record SupervisorLocalDto(Guid Id, string NombreUsuario, string No
 // ---------- Documentos para imprimir ----------
 
 public sealed record EncabezadoDocumento(
-    string Empresa, string Rnc, string? Direccion, string? Telefono, string Sucursal, int NumeroCaja);
+    string Empresa, string Rnc, string? Direccion, string? Telefono, string Sucursal, int NumeroCaja, string? Correo = null);
 
 public sealed record LineaDocumentoDto(
     string Codigo, string Descripcion, decimal Cantidad, string Unidad, decimal Precio,

@@ -38,9 +38,10 @@ public sealed record EmpresaResponse(
     string Rnc,
     string? NombreComercial,
     string? Direccion,
-    string? Telefono);
+    string? Telefono,
+    string? Correo = null);
 
-public sealed record SucursalResponse(Guid Id, string Nombre, string? Direccion);
+public sealed record SucursalResponse(Guid Id, string Nombre, string? Direccion, string? Telefono = null, string? Correo = null);
 
 public sealed record RolCajaResponse(
     Guid Id,

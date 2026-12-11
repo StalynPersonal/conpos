@@ -15,6 +15,7 @@ internal sealed class EmpresaConfiguracion : IEntityTypeConfiguration<Empresa>
         builder.Property(e => e.NombreComercial).HasMaxLength(200);
         builder.Property(e => e.Direccion).HasMaxLength(300);
         builder.Property(e => e.Telefono).HasMaxLength(30);
+        builder.Property(e => e.Correo).HasMaxLength(150);
         builder.Property(e => e.ToleranciaCierre).HasPrecision(18, 2);
     }
 }
@@ -28,6 +29,8 @@ internal sealed class SucursalConfiguracion : IEntityTypeConfiguration<Sucursal>
         builder.Property(e => e.Codigo).HasMaxLength(2).IsRequired();
         builder.Property(e => e.Nombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.Direccion).HasMaxLength(300);
+        builder.Property(e => e.Telefono).HasMaxLength(30);
+        builder.Property(e => e.Correo).HasMaxLength(150);
     }
 }
 

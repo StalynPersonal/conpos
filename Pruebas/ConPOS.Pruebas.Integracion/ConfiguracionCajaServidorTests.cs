@@ -38,7 +38,7 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
         Assert.Equal((50m, true), (empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa));
         await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarAsync(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, "Ferretería Renovada", "Av. Nueva 1", "809-555-0101"), CancellationToken.None));
-        await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.ActualizarSucursalAsync(sucursal.Id, "01", "Principal Centro", "Calle 2", CancellationToken.None));
+        await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.ActualizarSucursalAsync(sucursal.Id, "01", "Principal Centro", "Calle 2", "809-555-0202", "centro@ferreteria.do", CancellationToken.None));
         await servidor.EjecutarAsync<IEmpresaService, DatosEmpresaDto>(s => s.ActualizarParametrosAsync(new ParametrosCajasDto(20m, true), CancellationToken.None));
 
         var sincronizacion = await caja.SincronizarAsync();
@@ -112,11 +112,11 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
     [Fact]
     public async Task Una_sucursal_nueva_se_crea_con_su_almacen_principal_y_sin_nombre_repetido()
     {
-        var nueva = await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("02", "Zona Norte", "Santiago", CancellationToken.None));
+        var nueva = await servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("02", "Zona Norte", "Santiago", null, null, CancellationToken.None));
         var almacenes = await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None));
         Assert.Contains(almacenes, a => a.SucursalId == nueva.Id && a.EsPrincipal);
 
         await Assert.ThrowsAsync<DominioException>(() =>
-            servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("03", "zona norte", null, CancellationToken.None)));
+            servidor.EjecutarAsync<IEmpresaService, SucursalDetalleDto>(s => s.CrearSucursalAsync("03", "zona norte", null, null, null, CancellationToken.None)));
     }
 }

@@ -272,7 +272,8 @@ internal sealed class ComprobantesFiscalesLocal(
         certificados.Listar().Select(c => new CertificadoCajaDto(c.Huella, c.Sujeto, c.Emisor, c.VenceEn, c.Almacen)).ToList();
 
     private static EmisorFiscal Emisor(ConfiguracionLocal c) => new(
-        c.EmpresaRnc, c.EmpresaNombre, null, c.SucursalNombre, c.SucursalDireccion ?? c.EmpresaDireccion ?? "N/A", c.EmpresaTelefono, null);
+        c.EmpresaRnc, c.EmpresaNombre, null, c.SucursalNombre, c.SucursalDireccion ?? c.EmpresaDireccion ?? "N/A",
+        c.SucursalTelefono ?? c.EmpresaTelefono, c.SucursalCorreo ?? c.EmpresaCorreo);
 
     private static Task<string?> HuellaAsync(CajaDbContext db, CancellationToken cancellationToken) =>
         db.Parametros.AsNoTracking().Where(p => p.Id == ParametrosLocales.IdUnico).Select(p => p.CertificadoHuella).FirstOrDefaultAsync(cancellationToken);

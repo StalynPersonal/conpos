@@ -8,9 +8,9 @@ public sealed class Empresa : EntidadAuditable
 {
     private Empresa() { }
 
-    public Empresa(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono)
+    public Empresa(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono, string? correo = null)
     {
-        Actualizar(nombre, rnc, nombreComercial, direccion, telefono);
+        Actualizar(nombre, rnc, nombreComercial, direccion, telefono, correo);
     }
 
     public string Nombre { get; private set; } = string.Empty;
@@ -18,6 +18,7 @@ public sealed class Empresa : EntidadAuditable
     public string? NombreComercial { get; private set; }
     public string? Direccion { get; private set; }
     public string? Telefono { get; private set; }
+    public string? Correo { get; private set; }
 
     // ---- Parámetros de operación de las cajas (llegan a todas en cada sincronización) ----
 
@@ -52,13 +53,14 @@ public sealed class Empresa : EntidadAuditable
         MostrarEsperadoCierre = mostrarEsperadoCierre;
     }
 
-    public void Actualizar(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono)
+    public void Actualizar(string nombre, string rnc, string? nombreComercial, string? direccion, string? telefono, string? correo = null)
     {
         Nombre = Guardia.Texto(nombre, "El nombre de la empresa", 200);
         Rnc = NormalizarRnc(rnc);
         NombreComercial = Guardia.TextoOpcional(nombreComercial, "El nombre comercial", 200);
         Direccion = Guardia.TextoOpcional(direccion, "La dirección", 300);
         Telefono = Guardia.TextoOpcional(telefono, "El teléfono", 30);
+        Correo = Guardia.TextoOpcional(correo, "El correo", 150);
     }
 
     /// <summary>RNC (9 dígitos) o cédula (11 dígitos), sin guiones.</summary>

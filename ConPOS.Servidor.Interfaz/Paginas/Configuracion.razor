@@ -22,6 +22,8 @@
                 <MudTextField @bind-Value="_empresa.NombreComercial" Label="Nombre comercial" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                 <MudTextField @bind-Value="_empresa.Direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                 <MudTextField @bind-Value="_empresa.Telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                <MudTextField @bind-Value="_empresa.Correo" Label="Correo" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
+                              HelperText="Cada sucursal puede tener el suyo; si no, se usa este." />
                 <MudText Typo="Typo.caption" Class="d-block mb-2">
                     Salen en los tickets, las facturas y los e-CF. Las cajas registradas los reciben en su próxima sincronización.
                 </MudText>
@@ -70,11 +72,14 @@
         </MudStack>
         @* Pocas por naturaleza: basta la paginación, sin buscador. *@
         <MudTable T="SucursalDetalleDto" Items="_sucursales" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent><MudTh>Nombre</MudTh><MudTh>Dirección</MudTh><MudTh>Cajas</MudTh><MudTh></MudTh></HeaderContent>
+            <HeaderContent><MudTh>Código</MudTh><MudTh>Nombre</MudTh><MudTh>Dirección</MudTh><MudTh>Teléfono</MudTh><MudTh>Correo</MudTh><MudTh>Cajas</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
-                <MudTd>@context.Nombre</MudTd>
-                <MudTd>@context.Direccion</MudTd>
-                <MudTd>@context.Cajas</MudTd>
+                <MudTd DataLabel="Código">@context.Codigo</MudTd>
+                <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+                <MudTd DataLabel="Dirección">@context.Direccion</MudTd>
+                <MudTd DataLabel="Teléfono">@(string.IsNullOrWhiteSpace(context.Telefono) ? "—" : context.Telefono)</MudTd>
+                <MudTd DataLabel="Correo">@(string.IsNullOrWhiteSpace(context.Correo) ? "—" : context.Correo)</MudTd>
+                <MudTd DataLabel="Cajas">@context.Cajas</MudTd>
                 <MudTd Style="text-align: right;"><MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">No hay sucursales.</MudText></NoRecordsContent>
@@ -98,6 +103,10 @@
                               HelperText="Encabeza el número de factura: 01 → 0101-000001" />
                 <MudTextField @bind-Value="_sucursal.Nombre" Label="Nombre" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_sucursal.Direccion" Label="Dirección" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_sucursal.Telefono" Label="Teléfono" Variant="Variant.Outlined"
+                              HelperText="Si se deja vacío se usa el de la empresa." />
+                <MudTextField @bind-Value="_sucursal.Correo" Label="Correo" Variant="Variant.Outlined"
+                              HelperText="Si se deja vacío se usa el de la empresa." />
                 @if (_sucursal.Id == Guid.Empty)
                 {
                     <MudText Typo="Typo.caption">Se crea con su almacén principal.</MudText>
@@ -250,7 +259,7 @@
     private Task GuardarEmpresaAsync() => EjecutarAsync(async () =>
     {
         _empresa = EmpresaEditable.Desde(await Empresas.ActualizarAsync(
-            new EmpresaDto(_empresa!.Nombre, _empresa.Rnc, _empresa.NombreComercial, _empresa.Direccion, _empresa.Telefono), CancellationToken.None));
+            new EmpresaDto(_empresa!.Nombre, _empresa.Rnc, _empresa.NombreComercial, _empresa.Direccion, _empresa.Telefono, _empresa.Correo), CancellationToken.None));
         Avisos.Add("Datos de la empresa guardados. Las cajas los reciben al sincronizar.", Severity.Success);
     });
 
@@ -263,7 +272,7 @@
 
     private void NuevaSucursal() => AbrirSucursal(new SucursalEditable());
 
-    private void Editar(SucursalDetalleDto s) => AbrirSucursal(new SucursalEditable { Id = s.Id, Codigo = s.Codigo, Nombre = s.Nombre, Direccion = s.Direccion });
+    private void Editar(SucursalDetalleDto s) => AbrirSucursal(new SucursalEditable { Id = s.Id, Codigo = s.Codigo, Nombre = s.Nombre, Direccion = s.Direccion, Telefono = s.Telefono, Correo = s.Correo });
 
     private void AbrirSucursal(SucursalEditable sucursal)
     {
@@ -280,12 +289,12 @@
         {
             if (_sucursal.Id == Guid.Empty)
             {
-                await Empresas.CrearSucursalAsync(_sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
+                await Empresas.CrearSucursalAsync(_sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, _sucursal.Telefono, _sucursal.Correo, CancellationToken.None);
                 Avisos.Add("Sucursal creada con su almacén principal.", Severity.Success);
             }
             else
             {
-                await Empresas.ActualizarSucursalAsync(_sucursal.Id, _sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, CancellationToken.None);
+                await Empresas.ActualizarSucursalAsync(_sucursal.Id, _sucursal.Codigo, _sucursal.Nombre, _sucursal.Direccion, _sucursal.Telefono, _sucursal.Correo, CancellationToken.None);
                 Avisos.Add("Sucursal guardada.", Severity.Success);
             }
 
@@ -321,6 +330,7 @@
         public string? NombreComercial { get; set; }
         public string? Direccion { get; set; }
         public string? Telefono { get; set; }
+        public string? Correo { get; set; }
         public decimal Tolerancia { get; set; }
         public bool PermitirNegativa { get; set; }
         public bool PrecioIncluyeItbis { get; set; } = true;
@@ -328,7 +338,7 @@
 
         public static EmpresaEditable Desde(DatosEmpresaDto d) => new()
         {
-            Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono,
+            Nombre = d.Nombre, Rnc = d.Rnc, NombreComercial = d.NombreComercial, Direccion = d.Direccion, Telefono = d.Telefono, Correo = d.Correo,
             Tolerancia = d.ToleranciaCierre, PermitirNegativa = d.PermitirExistenciaNegativa,
             PrecioIncluyeItbis = d.PrecioIncluyeItbis, MostrarEsperadoCierre = d.MostrarEsperadoCierre,
         };
@@ -340,6 +350,8 @@
         public string Codigo { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public string? Direccion { get; set; }
+        public string? Telefono { get; set; }
+        public string? Correo { get; set; }
     }
 
     private async Task CargarAsync(InputFileChangeEventArgs e)

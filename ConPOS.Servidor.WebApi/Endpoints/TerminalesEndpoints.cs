@@ -60,8 +60,8 @@ public sealed class TerminalesEndpoints : IEndpointModule
     }
 
     private static ConfiguracionTerminalResponse Mapear(ConfiguracionTerminalDto c) => new(
-        new EmpresaResponse(c.Empresa.Nombre, c.Empresa.Rnc, c.Empresa.NombreComercial, c.Empresa.Direccion, c.Empresa.Telefono),
-        new SucursalResponse(c.Sucursal.Id, c.Sucursal.Nombre, c.Sucursal.Direccion),
+        new EmpresaResponse(c.Empresa.Nombre, c.Empresa.Rnc, c.Empresa.NombreComercial, c.Empresa.Direccion, c.Empresa.Telefono, c.Empresa.Correo),
+        new SucursalResponse(c.Sucursal.Id, c.Sucursal.Nombre, c.Sucursal.Direccion, c.Sucursal.Telefono, c.Sucursal.Correo),
         c.NumeroCaja,
         c.CodigoCaja,
         c.AlmacenId,
