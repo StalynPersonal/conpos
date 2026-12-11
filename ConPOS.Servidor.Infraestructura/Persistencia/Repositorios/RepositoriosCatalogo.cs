@@ -19,6 +19,15 @@ internal sealed class UnidadRepository(ConPOSDbContext db) : IUnidadRepository
     public void Agregar(Unidad unidad) => db.Unidades.Add(unidad);
 }
 
+internal sealed class ProductoImagenRepository(ConPOSDbContext db) : IProductoImagenRepository
+{
+    // Incluye la quitada (sin filtro de Eliminado) para poder reactivarla al volver a poner una imagen.
+    public Task<ProductoImagen?> ObtenerPorProductoAsync(Guid productoId, CancellationToken cancellationToken) =>
+        db.ProductoImagenes.FirstOrDefaultAsync(i => i.ProductoId == productoId, cancellationToken);
+
+    public void Agregar(ProductoImagen imagen) => db.ProductoImagenes.Add(imagen);
+}
+
 internal sealed class CategoriaRepository(ConPOSDbContext db) : ICategoriaRepository
 {
     public async Task<IReadOnlyList<Categoria>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>

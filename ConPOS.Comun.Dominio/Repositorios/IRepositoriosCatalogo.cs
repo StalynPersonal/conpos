@@ -41,6 +41,14 @@ public interface IListaPrecioRepository
 
 public sealed record FiltroProductos(string? Texto, Guid? CategoriaId, bool SoloActivos, int Pagina, int TamanoPagina);
 
+public interface IProductoImagenRepository
+{
+    /// <summary>La imagen del producto si existe (incluye la marcada como quitada, para poder reactivarla). Rastreada.</summary>
+    Task<ProductoImagen?> ObtenerPorProductoAsync(Guid productoId, CancellationToken cancellationToken);
+
+    void Agregar(ProductoImagen imagen);
+}
+
 public interface IProductoRepository
 {
     Task<(IReadOnlyList<Producto> Elementos, int Total)> BuscarAsync(FiltroProductos filtro, CancellationToken cancellationToken);

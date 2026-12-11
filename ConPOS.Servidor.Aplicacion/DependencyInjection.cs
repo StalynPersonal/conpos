@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IDatosBaseService, DatosBaseService>();
         services.AddScoped<ICatalogoService, CatalogoService>();
         services.AddScoped<IProductoService, ProductoService>();
+        services.AddScoped<IProductoImagenService, ProductoImagenService>();
         services.AddScoped<MotorInventario>();
         services.AddScoped<VerificadorPromociones>();
         services.AddScoped<IInventarioService, InventarioService>();

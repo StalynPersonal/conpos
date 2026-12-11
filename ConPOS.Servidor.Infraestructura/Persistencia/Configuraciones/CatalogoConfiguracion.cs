@@ -102,6 +102,19 @@ internal sealed class CodigoBarrasAlternoConfiguracion : IEntityTypeConfiguratio
     }
 }
 
+internal sealed class ProductoImagenConfiguracion : IEntityTypeConfiguration<ProductoImagen>
+{
+    public void Configure(EntityTypeBuilder<ProductoImagen> builder)
+    {
+        builder.ToTable("producto_imagenes");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Datos).IsRequired();
+        builder.Property(e => e.ContentType).HasMaxLength(30).IsRequired();
+        // Una imagen por producto (vigente): el índice filtra las quitadas para permitir reponerla.
+        builder.HasIndex(e => e.ProductoId).IsUnique().HasFilter("eliminado = false");
+    }
+}
+
 internal sealed class ComponenteKitConfiguracion : IEntityTypeConfiguration<ComponenteKit>
 {
     public void Configure(EntityTypeBuilder<ComponenteKit> builder)

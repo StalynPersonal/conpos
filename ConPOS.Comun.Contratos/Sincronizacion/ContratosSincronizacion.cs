@@ -204,6 +204,10 @@ public sealed record ComponenteKitSync(Guid Id, Guid KitId, Guid ComponenteId, d
 /// <summary>Código de barras alterno de la unidad base de un producto.</summary>
 public sealed record CodigoBarrasSync(Guid Id, Guid ProductoId, string Codigo, long ChangeVersion, bool Eliminado);
 
+/// <summary>Imagen del producto (para el POS táctil). Viaja con su propia versión, aparte del producto.</summary>
+public sealed record ImagenProductoSync(
+    Guid Id, Guid ProductoId, byte[] Datos, string ContentType, int Ancho, int Alto, long ChangeVersion, bool Eliminado);
+
 public sealed record ConversionSync(Guid Id, Guid ProductoId, Guid UnidadId, decimal Factor, string? CodigoBarras, long ChangeVersion, bool Eliminado);
 
 public sealed record PrecioSync(

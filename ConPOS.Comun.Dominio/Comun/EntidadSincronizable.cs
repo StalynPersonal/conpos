@@ -15,6 +15,9 @@ public abstract class EntidadSincronizable : EntidadAuditable, ISincronizable
 
     public void MarcarEliminado() => Eliminado = true;
 
+    /// <summary>Reactiva una entidad que estaba marcada como eliminada (p. ej. volver a poner una imagen quitada).</summary>
+    protected void Restaurar() => Eliminado = false;
+
     /// <summary>Lo usa la caja al guardar una copia recibida del servidor.</summary>
     protected void EstablecerVersionReplicada(long version, bool eliminado)
     {

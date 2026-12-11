@@ -105,6 +105,18 @@ internal sealed class CodigoBarrasAlternoCajaConfiguracion : IEntityTypeConfigur
     }
 }
 
+internal sealed class ProductoImagenCajaConfiguracion : IEntityTypeConfiguration<ProductoImagen>
+{
+    public void Configure(EntityTypeBuilder<ProductoImagen> builder)
+    {
+        builder.ToTable("producto_imagenes");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.ContentType).HasMaxLength(30);
+        builder.HasIndex(e => e.ProductoId);
+    }
+}
+
 internal sealed class ComponenteKitCajaConfiguracion : IEntityTypeConfiguration<ComponenteKit>
 {
     public void Configure(EntityTypeBuilder<ComponenteKit> builder)

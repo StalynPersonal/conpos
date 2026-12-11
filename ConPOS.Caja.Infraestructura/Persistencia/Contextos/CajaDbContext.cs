@@ -29,6 +29,7 @@ public sealed class CajaDbContext(DbContextOptions<CajaDbContext> options) : DbC
     public DbSet<ConversionUnidad> ConversionesUnidad => Set<ConversionUnidad>();
     public DbSet<ComponenteKit> ComponentesKit => Set<ComponenteKit>();
     public DbSet<CodigoBarrasAlterno> CodigosBarrasAlternos => Set<CodigoBarrasAlterno>();
+    public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();
     public DbSet<PrecioProducto> PreciosProducto => Set<PrecioProducto>();
 
     public DbSet<ExistenciaConocida> ExistenciasConocidas => Set<ExistenciaConocida>();
