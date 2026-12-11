@@ -334,20 +334,20 @@ Kits (descuentan sus componentes del inventario):
 ================================================================================
  11. COMPRAS Y RECEPCIÓN
 ================================================================================
-Orden de compra OC-000045 — Suplidor: Cervecería Nacional Dominicana
+Orden de compra OC-000001 — Suplidor: Cervecería Nacional Dominicana
   Producto                         | Cant | Costo unit. (sin ITBIS)
   Cerveza Presidente 650ml (CER001)| 240  | 72.00
   Cerveza Presidente Light (CER002)| 120  | 72.00
   Agua Planeta Azul galón (AGU001) | 60   | 42.00
   Estado: PENDIENTE -> Recepción parcial (llegaron 240 + 120, faltan 30 galones)
 
-Recepción RC-000031 contra OC-000045
+Recepción RC-000001 contra OC-000001
   Referencia: conduce suplidor CND-88213
   Factura del suplidor: B0100001234 (NCF del suplidor, entra al 606)
   A crédito: Sí, vence en 30 días -> genera cuenta por pagar
   (El servidor recalcula el costo promedio ponderado de cada producto)
 
-Orden de compra OC-000046 — Suplidor: Distribuidora Importadora Premium
+Orden de compra OC-000002 — Suplidor: Distribuidora Importadora Premium
   Whisky Johnnie Walker Black (WHI002) | 12 | 1480.00
   Whisky Buchanan's 12 (WHI003)        | 12 | 1600.00
   Vodka Absolut (VOD001)               | 24 | 640.00
@@ -472,7 +472,7 @@ Cuentas por cobrar (CxC):
 Cuentas por pagar (CxP):
   Suplidor                        | Factura        | Monto      | Vence      | Estado
   Cervecería Nacional Dominicana  | B0100001234    | 25,920.00  | 2027-01-04 | Pendiente
-  Distribuidora Importadora Premium | (al recibir OC-000046) | —   | +30 días   | Por registrar
+  Distribuidora Importadora Premium | (al recibir OC-000002) | —   | +30 días   | Por registrar
 
 Antigüedad de saldos (CxC): 0-30, 31-60, 61-90, +90 días.
 
