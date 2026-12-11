@@ -52,8 +52,8 @@ Fiscal (marcado "verificar" = confirmar en documentación vigente DGII):
   anula ante DGII son secuencias NO usadas (ANECF).
 - Certificación DGII (set de pruebas, ambientes) toma semanas: iniciarla en
   paralelo, con un spike fiscal temprano.
-- Tipos aplicables: E31, E32, E33, E34, E41, E43, E45 (gobierno);
-  E44 posible; E46/E47 no.
+- Tipos aplicables: E31, E32, E33, E34, E41, E43, E44 (regímenes especiales),
+  E45 (gobierno); E46/E47 no. (E44 quedó implementado; ver SecuenciasNcf.Admitidos.)
 - Tamaño de asignación y umbral configurables por tipo y por caja
   (las secuencias vencen; evitar desperdicio).
 - Plazos de NC/ITBIS, vencimiento de secuencias, 606/607/608 (verificar).
@@ -691,6 +691,11 @@ Migración SQLite automática -> verificación -> continuar
 14. Instaladores finales y despliegue
 
 Cada fase: compilar, pruebas verdes, documentar, actualizar docs/ESTADO.md.
+
+Después de la fase 14 el proyecto continuó: fase 15 (promociones), fase 16
+(kits) y una serie de refinamientos (permisos granulares ADR 0020, imagen de
+producto, POS táctil por caja, etc.). Este plan es el análisis original; el
+detalle de todo lo hecho después vive en ESTADO.md.
 
 ================================================================================
 5. VERIFICACIÓN
