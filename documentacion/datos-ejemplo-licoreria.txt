@@ -275,6 +275,7 @@ Promociones (precios de referencia, SIN ITBIS):
   % descuento       | -10% en vinos               | 10% en categoría Vino                   | Dic 1 - Dic 31
   Combo (kit)       | Combo Fiesta                | Ver kit abajo                           | Permanente
   Combo (kit)       | Combo Ron & Cola            | Ver kit abajo                           | Permanente
+  Combo (kit)       | Six & Snack                 | Ver kit abajo                           | Permanente
 
 Nota: el "precio por volumen" (ej.: Presidente 650ml a 95.00 c/u desde 24 UND)
 NO es una promoción. Es un escalón de la lista de precios: se configura en la
