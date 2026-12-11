@@ -43,6 +43,7 @@ El sistema tiene dos programas:
 | Elemento | Para qué |
 |---|---|
 | `Instalar-Servidor.cmd` | Instala el servidor (pide permisos de administrador). |
+| `Desinstalar-Servidor.cmd` | Detiene y elimina el servicio del servidor (pide permisos de administrador). No borra la base, los respaldos ni los registros. |
 | `LEEME.txt` | Resumen de los dos pasos de instalación. |
 | `scripts\` | Scripts de instalación, desinstalación y restauración del servidor. |
 | `servidor\` | Programa del servidor. **Incluye el .NET**: no hay que instalar nada más. |
@@ -177,7 +178,7 @@ Un respaldo de caja solo se restaura en la misma PC: el secreto de la caja va ci
 
 ## 8. Desinstalar
 
-- **Servidor:** `scripts\desinstalar-servicio.ps1` como administrador. Detiene y elimina el servicio y la regla del firewall. **No** borra la base, los respaldos ni los registros.
+- **Servidor:** ejecute **`Desinstalar-Servidor.cmd`** y acepte el aviso de permisos de administrador (equivale a correr `scripts\desinstalar-servicio.ps1`). Detiene y elimina el servicio y la regla del firewall. **No** borra la base, los respaldos ni los registros.
 - **Caja:** desde *Aplicaciones instaladas* de Windows. Los datos de `C:\ProgramData\ConPOS\Caja` se conservan. Antes, dé de baja la caja en el panel para liberar su puesto.
 
 ---
