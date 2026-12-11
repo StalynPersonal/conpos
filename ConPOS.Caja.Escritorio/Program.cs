@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using ConPOS.Caja.Aplicacion;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Escritorio.Impresion;
@@ -14,11 +16,24 @@ namespace ConPOS.Caja.Escritorio;
 
 internal static class Program
 {
+    // Instancia única por máquina: la caja comparte una sola base SQLite local, así que dos
+    // ventanas abiertas a la vez chocarían (turno duplicado, bloqueos de SQLite, numeración).
+    private const string NombreMutexInstancia = @"Global\ConPOS.Caja.InstanciaUnica";
+
     [STAThread]
     private static void Main(string[] args)
     {
-        // Debe ir primero: Velopack atiende aquí los eventos de instalación y actualización.
+        // Debe ir primero: Velopack atiende aquí los eventos de instalación y actualización
+        // (se ejecuta de forma breve y sale), antes de comprobar la instancia única.
         VelopackApp.Build().Run();
+
+        // Si ya hay una caja abierta, traerla al frente y salir sin abrir otra.
+        using var instancia = new Mutex(initiallyOwned: true, NombreMutexInstancia, out var esNuevaInstancia);
+        if (!esNuevaInstancia)
+        {
+            TraerAlFrenteLaCajaAbierta();
+            return;
+        }
 
         var rutaLogs = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -85,4 +100,41 @@ internal static class Program
             Log.CloseAndFlush();
         }
     }
+
+    // Busca la ventana de la caja ya abierta y la trae al frente (restaurándola si está minimizada).
+    private static void TraerAlFrenteLaCajaAbierta()
+    {
+        try
+        {
+            using var actual = Process.GetCurrentProcess();
+            var abierta = Process.GetProcessesByName(actual.ProcessName)
+                .FirstOrDefault(p => p.Id != actual.Id && p.MainWindowHandle != IntPtr.Zero);
+            if (abierta is not null)
+            {
+                const int SW_RESTORE = 9;
+                ShowWindow(abierta.MainWindowHandle, SW_RESTORE);
+                SetForegroundWindow(abierta.MainWindowHandle);
+                abierta.Dispose();
+                return;
+            }
+        }
+        catch
+        {
+            // Si no se pudo localizar la ventana, al menos avisamos.
+        }
+
+        MessageBox.Show(
+            "La caja ya está abierta.",
+            "ConPOS",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 }
