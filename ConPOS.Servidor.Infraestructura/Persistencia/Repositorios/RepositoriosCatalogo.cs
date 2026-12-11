@@ -25,6 +25,20 @@ internal sealed class ProductoImagenRepository(ConPOSDbContext db) : IProductoIm
     public Task<ProductoImagen?> ObtenerPorProductoAsync(Guid productoId, CancellationToken cancellationToken) =>
         db.ProductoImagenes.FirstOrDefaultAsync(i => i.ProductoId == productoId, cancellationToken);
 
+    public async Task<IReadOnlySet<Guid>> IdsConImagenAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        if (productoIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var ids = await db.ProductoImagenes.AsNoTracking()
+            .Where(i => !i.Eliminado && productoIds.Contains(i.ProductoId))
+            .Select(i => i.ProductoId)
+            .ToListAsync(cancellationToken);
+        return ids.ToHashSet();
+    }
+
     public void Agregar(ProductoImagen imagen) => db.ProductoImagenes.Add(imagen);
 }
 

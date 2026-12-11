@@ -31,7 +31,8 @@ public sealed record ProductoResumenDto(
     TasaItbis TasaItbis,
     bool Activo,
     long ChangeVersion,
-    bool EsKit = false);
+    bool EsKit = false,
+    bool TieneImagen = false);
 
 public sealed record ConversionDto(Guid UnidadId, decimal Factor, string? CodigoBarras);
 

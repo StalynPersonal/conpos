@@ -46,6 +46,9 @@ public interface IProductoImagenRepository
     /// <summary>La imagen del producto si existe (incluye la marcada como quitada, para poder reactivarla). Rastreada.</summary>
     Task<ProductoImagen?> ObtenerPorProductoAsync(Guid productoId, CancellationToken cancellationToken);
 
+    /// <summary>De los productos dados, cuáles tienen imagen vigente. Consulta liviana (no trae los bytes), para marcar el listado.</summary>
+    Task<IReadOnlySet<Guid>> IdsConImagenAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken);
+
     void Agregar(ProductoImagen imagen);
 }
 

@@ -14,6 +14,7 @@ public sealed class ProductoService(
     IMarcaRepository marcas,
     IListaPrecioRepository listas,
     IInventarioRepository inventario,
+    IProductoImagenRepository imagenes,
     IEmpresaRepository empresas,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<GuardarProductoDto> validador) : IProductoService
@@ -31,6 +32,7 @@ public sealed class ProductoService(
         var nombresMarcas = (await marcas.ListarAsync(false, cancellationToken)).ToDictionary(m => m.Id, m => m.Nombre);
         var codigosUnidades = (await unidades.ListarAsync(false, cancellationToken)).ToDictionary(u => u.Id, u => u.Codigo);
         var predeterminada = await listas.ObtenerPredeterminadaAsync(cancellationToken);
+        var conImagen = await imagenes.IdsConImagenAsync(elementos.Select(p => p.Id).ToList(), cancellationToken);
 
         var resumen = elementos.Select(p => new ProductoResumenDto(
             p.Id, p.Codigo, p.CodigoBarras, p.Nombre,
@@ -38,7 +40,7 @@ public sealed class ProductoService(
             p.MarcaId is { } marcaId ? nombresMarcas.GetValueOrDefault(marcaId) : null,
             codigosUnidades.GetValueOrDefault(p.UnidadBaseId, "—"),
             p.PreciosVigentes().FirstOrDefault(x => x.ListaPrecioId == predeterminada?.Id && x.CantidadMinima == 0)?.Precio,
-            p.TasaItbis, p.Activo, p.ChangeVersion, p.EsKit)).ToList();
+            p.TasaItbis, p.Activo, p.ChangeVersion, p.EsKit, conImagen.Contains(p.Id))).ToList();
 
         return new PaginaDto<ProductoResumenDto>(resumen, total, pagina, tamano);
     }

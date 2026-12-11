@@ -80,11 +80,18 @@
 
 <MudTable T="ProductoResumenDto" @ref="_tabla" ServerData="CargarAsync" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
-        <MudTh>Código</MudTh><MudTh>Producto</MudTh><MudTh>Categoría</MudTh><MudTh>Unidad</MudTh>
+        <MudTh Style="width: 44px;"></MudTh><MudTh>Código</MudTh><MudTh>Producto</MudTh><MudTh>Categoría</MudTh><MudTh>Unidad</MudTh>
         <MudTh Style="text-align: right;">Precio detalle</MudTh><MudTh>ITBIS</MudTh><MudTh Style="text-align: right;">Versión</MudTh>
         <MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
+        <MudTd>
+            @if (context.TieneImagen)
+            {
+                <img src="@($"/admin/productos/{context.Id}/imagen")" alt="" width="36" height="36" loading="lazy"
+                     style="object-fit: contain; border-radius: 4px; vertical-align: middle; display: block;" />
+            }
+        </MudTd>
         <MudTd Style="font-family: monospace;">@context.Codigo</MudTd>
         <MudTd>
             <MudLink Href="@($"/admin/productos/{context.Id}")"><b>@context.Nombre</b></MudLink>

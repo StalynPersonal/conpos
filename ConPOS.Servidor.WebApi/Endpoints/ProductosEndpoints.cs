@@ -7,8 +7,10 @@ namespace ConPOS.Servidor.WebApi.Endpoints;
 public sealed class ProductosEndpoints : IEndpointModule
 {
     public const string RutaPlantilla = "/admin/productos/plantilla";
+    public const string RutaImagen = "/admin/productos/{id:guid}/imagen";
 
-    public void MapEndpoints(IEndpointRouteBuilder app) =>
+    public void MapEndpoints(IEndpointRouteBuilder app)
+    {
         app.MapGet(RutaPlantilla, async (IImportacionProductosService importacion, CancellationToken cancellationToken) =>
             {
                 var archivo = await importacion.PlantillaAsync(cancellationToken);
@@ -16,4 +18,20 @@ public sealed class ProductosEndpoints : IEndpointModule
             })
             .RequireAuthorization(Permisos.ProductosGestionar)
             .ExcludeFromDescription();
+
+        // Miniatura del producto para el listado del panel. Cacheable un rato: cambia poco y el listado recarga a menudo.
+        app.MapGet(RutaImagen, async (Guid id, IProductoImagenService imagenes, HttpContext contexto, CancellationToken cancellationToken) =>
+            {
+                var imagen = await imagenes.ObtenerAsync(id, cancellationToken);
+                if (imagen is null)
+                {
+                    return Results.NotFound();
+                }
+
+                contexto.Response.Headers.CacheControl = "private, max-age=30";
+                return Results.File(imagen.Datos, imagen.ContentType);
+            })
+            .RequireAuthorization(Permisos.ProductosGestionar)
+            .ExcludeFromDescription();
+    }
 }
