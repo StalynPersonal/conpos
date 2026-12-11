@@ -63,6 +63,7 @@ Toma la versión de `Directory.Build.props`. El script publica el servidor y la 
 | Elemento | Para qué |
 |---|---|
 | `Instalar-Servidor.cmd` | Instala el servidor (pide permisos de administrador). |
+| `Desinstalar-Servidor.cmd` | Detiene y elimina el servicio del servidor (pide permisos de administrador). |
 | `LEEME.txt` | Resumen de los dos pasos de instalación. |
 | `scripts\` | Scripts de instalación, desinstalación y restauración del servidor. |
 | `servidor\` | Programa del servidor. Incluye el .NET. |
@@ -170,6 +171,7 @@ Todos están en la carpeta `instaladores\` del proyecto (los de proveedor) o den
 | `caja\publicar.ps1` | Proveedor | Publica la caja y arma el Setup.exe con Velopack. |
 | `licencias\publicar.ps1` | Proveedor | Genera `ConPOS-Licencias.exe` para emitir licencias. |
 | `Instalar-Servidor.cmd` | Cliente | Instala el servidor completo (pide permisos de administrador). |
+| `Desinstalar-Servidor.cmd` | Cliente | Quita el servicio del servidor (llama a `desinstalar-servicio.ps1`; pide permisos de administrador). |
 | `scripts\instalar-servidor.ps1` | Cliente | El trabajo real del anterior (lo llama el .cmd). |
 | `scripts\instalar-servicio.ps1` | Cliente | Reinstala solo el servicio de Windows. |
 | `scripts\restaurar-respaldo.ps1` | Cliente | Restaura la base desde un `.dump`. |
