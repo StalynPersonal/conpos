@@ -2,8 +2,10 @@
 @attribute [Authorize(Policy = Permisos.ComprasOrdenesVer)]
 @using ConPOS.Comun.Dominio.Compras
 @using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Seguridad
 @inject IComprasService Servicio
 @inject IInventarioService Inventario
+@inject IAuthorizationService Autorizacion
 
 <PageTitle>Compras · ConPOS</PageTitle>
 
@@ -184,7 +186,7 @@
     <TitleContent><MudText Typo="Typo.h6">@(_o.Id is null ? "Nueva orden de compra" : $"Editar orden {_o.NumeroTexto}")</MudText></TitleContent>
     <DialogContent>
         <MudStack Spacing="2">
-            <MudSelect T="Guid?" @bind-Value="_o.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
+            <MudSelect T="Guid?" Value="_o.SuplidorId" ValueChanged="CambiarSuplidorOrden" Label="Suplidor" Variant="Variant.Outlined">
                 @foreach (var s in _suplidores.Where(s => s.Activo))
                 {
                     <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre</MudSelectItem>
@@ -196,6 +198,19 @@
                     <MudSelectItem T="Guid" Value="@a.Id">@a.Nombre</MudSelectItem>
                 }
             </MudSelect>
+            <MudStack Row="true" Spacing="2">
+                <MudSelect T="CondicionPago" @bind-Value="_o.Condicion" Label="Condición esperada" Variant="Variant.Outlined">
+                    <MudSelectItem T="CondicionPago" Value="CondicionPago.Contado">Contado</MudSelectItem>
+                    <MudSelectItem T="CondicionPago" Value="CondicionPago.Credito">Crédito (cuenta por pagar)</MudSelectItem>
+                </MudSelect>
+                <MudSelect T="int" @bind-Value="_o.TipoBienServicio" Label="Tipo de bien o servicio (606)" Variant="Variant.Outlined">
+                    @foreach (var (codigo, nombre) in TiposBienServicio.Nombres)
+                    {
+                        <MudSelectItem T="int" Value="@codigo">@codigo · @nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">La condición y el tipo 606 se heredan a la recepción, para que quien recibe no tenga que conocer esos datos.</MudText>
             <MudTextField @bind-Value="_o.Notas" Label="Notas" Variant="Variant.Outlined" />
             <EditorLineas Lineas="_o.Lineas" EtiquetaCosto="Costo esperado" AlCambiar="() => { }" />
             @if (_errorOrden is not null)
@@ -325,7 +340,8 @@
             }
             <MudItem xs="12" md="4"><MudDatePicker @bind-Date="_r.FechaComprobante" Label="Fecha del comprobante" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12" md="4">
-                <MudSelect T="CondicionPago" @bind-Value="_r.Condicion" Label="Condición" Variant="Variant.Outlined">
+                <MudSelect T="CondicionPago" @bind-Value="_r.Condicion" Label="Condición" Variant="Variant.Outlined" ReadOnly="!_puedeFiscal"
+                           HelperText="@(_puedeFiscal ? null : "La fija quien gestiona compras")">
                     <MudSelectItem T="CondicionPago" Value="CondicionPago.Contado">Contado</MudSelectItem>
                     <MudSelectItem T="CondicionPago" Value="CondicionPago.Credito">Crédito (cuenta por pagar)</MudSelectItem>
                 </MudSelect>
@@ -335,7 +351,8 @@
                 <MudItem xs="12" md="4"><MudDatePicker @bind-Date="_r.Vencimiento" Label="Vence (vacío = plazo del suplidor)" Variant="Variant.Outlined" Clearable="true" /></MudItem>
             }
             <MudItem xs="12" md="4">
-                <MudSelect T="int" @bind-Value="_r.TipoBienServicio" Label="Tipo de bien o servicio (606)" Variant="Variant.Outlined">
+                <MudSelect T="int" @bind-Value="_r.TipoBienServicio" Label="Tipo de bien o servicio (606)" Variant="Variant.Outlined" ReadOnly="!_puedeFiscal"
+                           HelperText="@(_puedeFiscal ? null : "Lo fija quien gestiona compras")">
                     @foreach (var (codigo, nombre) in TiposBienServicio.Nombres)
                     {
                         <MudSelectItem T="int" Value="@codigo">@codigo · @nombre</MudSelectItem>
@@ -473,6 +490,8 @@
         public Guid? SuplidorId { get; set; }
         public Guid AlmacenId { get; set; }
         public string? Notas { get; set; }
+        public CondicionPago Condicion { get; set; } = CondicionPago.Contado;
+        public int TipoBienServicio { get; set; } = TiposBienServicio.CostoDeVenta;
         public List<LineaEditable> Lineas { get; } = [];
     }
 
@@ -499,8 +518,14 @@
     private readonly DialogOptions _opcionesDialogoAncho = new() { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true };
     private string? _mensaje, _error, _errorOrden, _errorRecepcion, _busquedaOrden, _busquedaRecepcion;
 
+    /// <summary>Quien gestiona órdenes puede cambiar los datos fiscales (condición y tipo 606) en la recepción; el de almacén solo los ve.</summary>
+    private bool _puedeFiscal;
+
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
     protected override async Task OnInitializedAsync()
     {
+        _puedeFiscal = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.ComprasOrdenesGestionar)).Succeeded;
         _suplidores = await Servicio.ListarSuplidoresAsync(null, CancellationToken.None);
         _almacenes = await Inventario.ListarAlmacenesAsync(CancellationToken.None);
         _r.AlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
@@ -582,6 +607,8 @@
 
         _r.OrdenNumero = orden.Numero;
         _r.AlmacenId = orden.AlmacenId;
+        _r.Condicion = orden.Condicion;              // heredadas de la orden: quien recibe no las define.
+        _r.TipoBienServicio = orden.TipoBienServicio;
         _r.Lineas.Clear();
         _r.Lineas.AddRange(orden.Lineas.Where(l => l.Pendiente > 0)
             .Select(l => new LineaEditable { ProductoId = l.ProductoId, Nombre = $"{l.Codigo} · {l.Descripcion}", Cantidad = l.Pendiente, Costo = l.CostoEsperado }));
@@ -647,6 +674,14 @@
         _dialogoOrden = true;
     }
 
+    /// <summary>Al elegir el suplidor en la orden, sugiere la condición según su plazo de crédito (editable).</summary>
+    private void CambiarSuplidorOrden(Guid? id)
+    {
+        _o.SuplidorId = id;
+        var suplidor = _suplidores.FirstOrDefault(s => s.Id == id);
+        _o.Condicion = suplidor?.DiasCredito > 0 ? CondicionPago.Credito : CondicionPago.Contado;
+    }
+
     private void EditarOrden(OrdenCompraDto orden)
     {
         _error = _mensaje = _errorOrden = null;
@@ -657,6 +692,8 @@
             SuplidorId = orden.SuplidorId,
             AlmacenId = orden.AlmacenId,
             Notas = orden.Notas,
+            Condicion = orden.Condicion,
+            TipoBienServicio = orden.TipoBienServicio,
         };
         _o.Lineas.AddRange(orden.Lineas.Select(l => new LineaEditable
         {
@@ -677,12 +714,12 @@
             var lineas = _o.Lineas.Select(l => new LineaOrdenDto(l.ProductoId, l.Cantidad, l.Costo)).ToList();
             if (_o.Id is { } id)
             {
-                await Servicio.EditarOrdenAsync(new EditarOrdenDto(id, _o.SuplidorId!.Value, _o.AlmacenId, _o.Notas, lineas), CancellationToken.None);
+                await Servicio.EditarOrdenAsync(new EditarOrdenDto(id, _o.SuplidorId!.Value, _o.AlmacenId, _o.Notas, lineas, _o.Condicion, _o.TipoBienServicio), CancellationToken.None);
                 _mensaje = $"Orden {_o.NumeroTexto} actualizada.";
             }
             else
             {
-                await Servicio.CrearOrdenAsync(new CrearOrdenDto(_o.SuplidorId!.Value, _o.AlmacenId, _o.Notas, lineas), CancellationToken.None);
+                await Servicio.CrearOrdenAsync(new CrearOrdenDto(_o.SuplidorId!.Value, _o.AlmacenId, _o.Notas, lineas, _o.Condicion, _o.TipoBienServicio), CancellationToken.None);
                 _mensaje = "Orden de compra creada.";
             }
 

@@ -1771,6 +1771,12 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("almacen_id");
 
+                    b.Property<string>("Condicion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("condicion");
+
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -1811,6 +1817,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("SuplidorId")
                         .HasColumnType("uuid")
                         .HasColumnName("suplidor_id");
+
+                    b.Property<int>("TipoBienServicio")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_bien_servicio");
 
                     b.HasKey("Id")
                         .HasName("pk_ordenes_compra");

@@ -115,7 +115,8 @@ public sealed class ComprasService(
     public async Task<Guid> CrearOrdenAsync(CrearOrdenDto dto, CancellationToken cancellationToken)
     {
         var lineas = await ValidarLineasOrdenAsync(dto.SuplidorId, dto.Lineas, cancellationToken);
-        var orden = new OrdenCompra(await compras.SiguienteNumeroOrdenAsync(cancellationToken), dto.SuplidorId, dto.AlmacenId, reloj.GetUtcNow(), dto.Notas, lineas);
+        var orden = new OrdenCompra(await compras.SiguienteNumeroOrdenAsync(cancellationToken), dto.SuplidorId, dto.AlmacenId, reloj.GetUtcNow(),
+            dto.Notas, dto.Condicion, dto.TipoBienServicio, lineas);
         compras.AgregarOrden(orden);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return orden.Id;
@@ -125,7 +126,7 @@ public sealed class ComprasService(
     {
         var orden = await compras.ObtenerOrdenAsync(dto.Id, cancellationToken) ?? throw new DominioException("La orden no existe.");
         var lineas = await ValidarLineasOrdenAsync(dto.SuplidorId, dto.Lineas, cancellationToken);
-        orden.Editar(dto.SuplidorId, dto.AlmacenId, dto.Notas, lineas);
+        orden.Editar(dto.SuplidorId, dto.AlmacenId, dto.Notas, dto.Condicion, dto.TipoBienServicio, lineas);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 
@@ -371,7 +372,8 @@ public sealed class ComprasService(
 
     private static OrdenCompraDto Mapear(OrdenCompra o, IReadOnlyDictionary<Guid, string> nombres) => new(
         o.Id, o.NumeroTexto, o.SuplidorId, nombres.GetValueOrDefault(o.SuplidorId, "—"), o.AlmacenId, o.Fecha, o.Estado, o.TotalEsperado, o.Notas,
-        o.Lineas.Select(l => new LineaOrdenDetalleDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Recibida)).ToList());
+        o.Lineas.Select(l => new LineaOrdenDetalleDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Recibida)).ToList(),
+        o.Condicion, o.TipoBienServicio);
 
     private static RecepcionDto Mapear(RecepcionCompra r, string suplidor, string? orden) => new(
         r.Id, r.NumeroTexto, r.Fecha, suplidor, r.AlmacenId, orden, r.Comprobante, r.NcfSuplidor, r.ENcf, r.Condicion, r.Subtotal, r.Itbis, r.Total,

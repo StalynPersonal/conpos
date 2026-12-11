@@ -11,9 +11,13 @@ public sealed record GuardarSuplidorDto(string Nombre, string? Documento, string
 
 public sealed record LineaOrdenDto(Guid ProductoId, decimal Cantidad, decimal CostoEsperado);
 
-public sealed record CrearOrdenDto(Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas);
+public sealed record CrearOrdenDto(
+    Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas,
+    CondicionPago Condicion = CondicionPago.Contado, int TipoBienServicio = TiposBienServicio.CostoDeVenta);
 
-public sealed record EditarOrdenDto(Guid Id, Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas);
+public sealed record EditarOrdenDto(
+    Guid Id, Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas,
+    CondicionPago Condicion = CondicionPago.Contado, int TipoBienServicio = TiposBienServicio.CostoDeVenta);
 
 public sealed record LineaOrdenDetalleDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoEsperado, decimal Recibida)
 {
@@ -22,7 +26,7 @@ public sealed record LineaOrdenDetalleDto(Guid ProductoId, string Codigo, string
 
 public sealed record OrdenCompraDto(
     Guid Id, string Numero, Guid SuplidorId, string Suplidor, Guid AlmacenId, DateTimeOffset Fecha, EstadoOrdenCompra Estado, decimal TotalEsperado,
-    string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas);
+    string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas, CondicionPago Condicion, int TipoBienServicio);
 
 /// <param name="CostoUnitario">Por unidad base, sin ITBIS.</param>
 /// <param name="FechaVencimiento">Vencimiento del producto recibido (opcional, solo si aplica).</param>

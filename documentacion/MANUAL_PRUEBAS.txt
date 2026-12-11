@@ -1144,9 +1144,14 @@ Cómo se agrega un producto a la venta:
      derecha). Se abre un modal:
        Suplidor Distribuidora Central SRL
        Almacén (viene el principal; se puede cambiar)
+       Condición esperada y Tipo de bien o servicio (606): al elegir el
+       suplidor, la condición se sugiere según su plazo de crédito (crédito si
+       tiene días, contado si no). Puede cambiarlos.
        En "Agregar producto" elija CEM-425: pasa a la tabla de líneas y el
-       campo se vacía (listo para agregar otro). Ponga cantidad 50 y costo
-       esperado 520.00.
+       campo se vacía (listo para agregar otro).
+       Debería ver: el costo esperado se precarga con el costo promedio del
+       producto, el foco salta a la cantidad y con Enter vuelve al buscador.
+       Ponga cantidad 50 y costo esperado 520.00.
        Crear orden
      Debería ver: la orden OC-000001 pendiente por 26,000.00.
 
@@ -1194,7 +1199,11 @@ Cómo se agrega un producto a la venta:
      Use la forma (a) con OC-000001. En el modal:
        Comprobante "NCF / e-NCF del suplidor" - NCF o e-NCF de la factura:
        B0100000001
-       Condición: "Crédito (cuenta por pagar)"
+       Condición y Tipo 606: al recibir contra una orden vienen HEREDADOS de
+       la orden. Además, solo quien tiene el permiso "Crear y editar órdenes
+       de compra" puede cambiarlos aquí; para un usuario de solo recepción
+       salen de solo lectura (los ve, con el texto de ayuda "La fija quien
+       gestiona compras", pero no los puede tocar).
        Cambie la cantidad a 55 > Registrar recepción
      Debería ver: un error (dentro del modal) que dice que difiere de la orden
      y pide autorización.

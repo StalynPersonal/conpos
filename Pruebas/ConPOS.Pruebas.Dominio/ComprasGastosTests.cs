@@ -31,9 +31,10 @@ public sealed class ComprasGastosTests
     {
         var cemento = Guid.CreateVersion7();
         var varilla = Guid.CreateVersion7();
-        var orden = new OrdenCompra(7, Guid.CreateVersion7(), Guid.CreateVersion7(), Ahora, null,
+        var orden = new OrdenCompra(7, Guid.CreateVersion7(), Guid.CreateVersion7(), Ahora, null, CondicionPago.Contado, TiposBienServicio.CostoDeVenta,
             [new DatosLineaOrden(cemento, "CEM", "Cemento", 100, 350m), new DatosLineaOrden(varilla, "VAR", "Varilla", 50, 200m)]);
         Assert.Equal(("OC-000007", 45_000m), (orden.NumeroTexto, orden.TotalEsperado));
+        Assert.Equal((CondicionPago.Contado, 9), (orden.Condicion, orden.TipoBienServicio));
 
         orden.RegistrarRecepcion(new Dictionary<Guid, decimal> { [cemento] = 100 });
         Assert.Equal(EstadoOrdenCompra.Parcial, orden.Estado);
@@ -50,21 +51,23 @@ public sealed class ComprasGastosTests
         var varilla = Guid.CreateVersion7();
         var otroSuplidor = Guid.CreateVersion7();
         var otroAlmacen = Guid.CreateVersion7();
-        var orden = new OrdenCompra(8, Guid.CreateVersion7(), Guid.CreateVersion7(), Ahora, "primera",
+        var orden = new OrdenCompra(8, Guid.CreateVersion7(), Guid.CreateVersion7(), Ahora, "primera", CondicionPago.Contado, TiposBienServicio.CostoDeVenta,
             [new DatosLineaOrden(cemento, "CEM", "Cemento", 100, 350m)]);
 
-        // Pendiente: se reemplazan suplidor, almacén, notas y líneas.
-        orden.Editar(otroSuplidor, otroAlmacen, "corregida", [new DatosLineaOrden(varilla, "VAR", "Varilla", 20, 200m)]);
+        // Pendiente: se reemplazan suplidor, almacén, notas, condición, tipo 606 y líneas.
+        orden.Editar(otroSuplidor, otroAlmacen, "corregida", CondicionPago.Credito, 10, [new DatosLineaOrden(varilla, "VAR", "Varilla", 20, 200m)]);
         Assert.Equal((otroSuplidor, otroAlmacen, "corregida", 4_000m), (orden.SuplidorId, orden.AlmacenId, orden.Notas, orden.TotalEsperado));
+        Assert.Equal((CondicionPago.Credito, 10), (orden.Condicion, orden.TipoBienServicio));
         Assert.Equal(varilla, Assert.Single(orden.Lineas).ProductoId);
 
         // Sin líneas no se permite.
-        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, null, []));
+        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, null, CondicionPago.Contado, TiposBienServicio.CostoDeVenta, []));
 
         // Con una recepción (estado Parcial) ya no se edita.
         orden.RegistrarRecepcion(new Dictionary<Guid, decimal> { [varilla] = 5 });
         Assert.Equal(EstadoOrdenCompra.Parcial, orden.Estado);
-        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, "ya no", [new DatosLineaOrden(cemento, "CEM", "Cemento", 1, 1m)]));
+        Assert.Throws<DominioException>(() => orden.Editar(otroSuplidor, otroAlmacen, "ya no", CondicionPago.Contado, TiposBienServicio.CostoDeVenta,
+            [new DatosLineaOrden(cemento, "CEM", "Cemento", 1, 1m)]));
     }
 
     [Fact]

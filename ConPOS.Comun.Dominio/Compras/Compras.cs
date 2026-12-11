@@ -143,7 +143,8 @@ public sealed class OrdenCompra : EntidadAuditable
 
     private OrdenCompra() { }
 
-    public OrdenCompra(long numero, Guid suplidorId, Guid almacenId, DateTimeOffset fecha, string? notas, IReadOnlyCollection<DatosLineaOrden> lineas)
+    public OrdenCompra(long numero, Guid suplidorId, Guid almacenId, DateTimeOffset fecha, string? notas,
+        CondicionPago condicion, int tipoBienServicio, IReadOnlyCollection<DatosLineaOrden> lineas)
     {
         if (lineas.Count == 0)
         {
@@ -156,6 +157,8 @@ public sealed class OrdenCompra : EntidadAuditable
         Fecha = fecha;
         Notas = Guardia.TextoOpcional(notas, "Las notas", 300);
         Estado = EstadoOrdenCompra.Pendiente;
+        Condicion = Enum.IsDefined(condicion) ? condicion : throw new DominioException("La condición de pago no es válida.");
+        TipoBienServicio = TiposBienServicio.Validar(tipoBienServicio);
         foreach (var linea in lineas.GroupBy(l => l.ProductoId))
         {
             var primera = linea.First();
@@ -169,14 +172,21 @@ public sealed class OrdenCompra : EntidadAuditable
     public DateTimeOffset Fecha { get; private set; }
     public string? Notas { get; private set; }
     public EstadoOrdenCompra Estado { get; private set; }
+
+    /// <summary>Condición de pago esperada (contado/crédito). La recepción la hereda de la orden.</summary>
+    public CondicionPago Condicion { get; private set; }
+
+    /// <summary>Tipo de bien o servicio (606) esperado. La recepción lo hereda de la orden.</summary>
+    public int TipoBienServicio { get; private set; }
+
     public IReadOnlyCollection<LineaOrdenCompra> Lineas => _lineas;
 
     public string NumeroTexto => $"OC-{Numero:D6}";
 
     public decimal TotalEsperado => _lineas.Sum(l => Montos.Redondear(l.Cantidad * l.CostoEsperado));
 
-    /// <summary>Reemplaza suplidor, almacén, notas y líneas. Solo se permite mientras no se haya recibido nada (estado Pendiente).</summary>
-    public void Editar(Guid suplidorId, Guid almacenId, string? notas, IReadOnlyCollection<DatosLineaOrden> lineas)
+    /// <summary>Reemplaza suplidor, almacén, notas, condición, tipo 606 y líneas. Solo se permite mientras no se haya recibido nada (estado Pendiente).</summary>
+    public void Editar(Guid suplidorId, Guid almacenId, string? notas, CondicionPago condicion, int tipoBienServicio, IReadOnlyCollection<DatosLineaOrden> lineas)
     {
         if (Estado != EstadoOrdenCompra.Pendiente)
         {
@@ -197,6 +207,8 @@ public sealed class OrdenCompra : EntidadAuditable
         SuplidorId = Guardia.Id(suplidorId, "El suplidor");
         AlmacenId = Guardia.Id(almacenId, "El almacén");
         Notas = Guardia.TextoOpcional(notas, "Las notas", 300);
+        Condicion = Enum.IsDefined(condicion) ? condicion : throw new DominioException("La condición de pago no es válida.");
+        TipoBienServicio = TiposBienServicio.Validar(tipoBienServicio);
         _lineas.Clear();
         foreach (var linea in lineas.GroupBy(l => l.ProductoId))
         {

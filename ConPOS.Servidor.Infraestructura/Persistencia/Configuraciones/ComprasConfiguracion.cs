@@ -31,6 +31,7 @@ internal sealed class OrdenCompraConfiguracion : IEntityTypeConfiguration<OrdenC
         builder.ConfigurarAuditable();
         builder.Property(e => e.Notas).HasMaxLength(500);
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Condicion).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(e => e.Numero).IsUnique();
         builder.HasIndex(e => e.Estado);
         builder.HasOne<Suplidor>().WithMany().HasForeignKey(e => e.SuplidorId).OnDelete(DeleteBehavior.Restrict);

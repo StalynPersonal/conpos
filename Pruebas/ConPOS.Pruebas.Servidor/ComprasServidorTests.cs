@@ -104,6 +104,23 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
     }
 
     [Fact]
+    public async Task La_orden_guarda_la_condicion_y_el_tipo_606_esperados()
+    {
+        var suplidor = await SuplidorAsync("Ferretería del Sur");
+        var producto = await ProductoAsync("OC-606");
+        var orden = await Compras(s => s.CrearOrdenAsync(
+            new CrearOrdenDto(suplidor, _almacen, "A crédito", [new LineaOrdenDto(producto, 5, 80m)], CondicionPago.Credito, 10), CancellationToken.None));
+
+        var dto = (await Compras(s => s.ListarOrdenesAsync(true, CancellationToken.None))).Single(o => o.Id == orden);
+        Assert.Equal((CondicionPago.Credito, 10), (dto.Condicion, dto.TipoBienServicio));
+
+        await servidor.EjecutarAsync<IComprasService>(s => s.EditarOrdenAsync(
+            new EditarOrdenDto(orden, suplidor, _almacen, "ajustada", [new LineaOrdenDto(producto, 5, 80m)], CondicionPago.Contado, 4), CancellationToken.None));
+        var editada = (await Compras(s => s.ListarOrdenesAsync(true, CancellationToken.None))).Single(o => o.Id == orden);
+        Assert.Equal((CondicionPago.Contado, 4), (editada.Condicion, editada.TipoBienServicio));
+    }
+
+    [Fact]
     public async Task El_reporte_de_proximos_a_vencer_lista_los_productos_con_vencimiento_de_la_recepcion()
     {
         var suplidor = await SuplidorAsync("Lácteos del Este");
