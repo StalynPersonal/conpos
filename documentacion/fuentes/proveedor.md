@@ -155,6 +155,7 @@ Con eso: doble clic al `.exe`, responde las preguntas y emite la licencia. Por e
 - Los **certificados de firma `.p12` / `.pfx`** de la empresa. Se instalan directo en el almacén de Windows de cada PC, como no exportables. Nunca van en carpetas o USB compartidas.
 - La **clave privada del proveedor** (`conpos-clave-privada.pem`) y el **`ConPOS-Licencias.exe`**. Esos son suyos.
 - Esta **Guía del proveedor** y los scripts de desarrollo.
+- El **diccionario de datos** (`MANUAL_BASEDATOS.docx`) y el **manual de pruebas** (`MANUAL_PRUEBAS.txt`): son documentación interna del proveedor/desarrollador. Al cliente solo van los tres manuales de usuario (instalación, caja y servidor).
 
 La instalación en el cliente está en el **Manual de instalación** (ese sí se entrega).
 
