@@ -151,6 +151,17 @@ pruebas anteriores que harían que los números no cuadren.
 
     Para repetir toda la prueba más adelante, vuelva al paso 0.2.
 
+    Dónde vive la caja ya instalada (no aplica a esta prueba desde código,
+    pero conviene saberlo):
+      - El PROGRAMA se instala POR USUARIO con Velopack en
+        C:\Users\<usuario>\AppData\Local\ConPOS.Caja (no pide administrador y
+        se auto-actualiza solo). El instalador se genera con
+        instaladores\caja\publicar.ps1 (fija win-x64).
+      - Los DATOS (base caja.db, logs y respaldos) son COMPARTIDOS por toda la
+        máquina en C:\ProgramData\ConPOS\Caja, sin importar qué usuario de
+        Windows abra la caja. Por eso solo debe haber una caja abierta a la vez
+        (ver paso 1.1).
+
     Cómo funcionan las pantallas del panel (todas iguales):
       - Las listas tienen, abajo, "Filas por página" (10/25/50/100) con las
         flechas para pasar de página y, casi todas, un buscador arriba que
@@ -189,6 +200,16 @@ Debería ver:
     inicial" (la base de desarrollo todavía no tiene empresa).
   - La caja abre en la pantalla "Registrar esta caja". Déjela abierta; se usa
     en el paso 9.
+
+1.1 Nombre del proceso e instancia única (con la caja ya abierta)
+  - Abra el Administrador de tareas (Ctrl+Shift+Esc): el proceso de la caja
+    debe aparecer como "ConPOS.Caja" (no "ConPOS.Caja.Escritorio"). El archivo
+    en disco sigue llamándose ConPOS.Caja.Escritorio.exe; solo cambia el
+    nombre visible.
+  - Con la caja abierta, intente abrirla otra vez (doble clic en el acceso
+    directo, o corra el exe de nuevo). NO debe abrirse una segunda ventana:
+    se trae al frente la que ya estaba (si estaba minimizada, se restaura).
+    Esto protege la base SQLite local, que es una sola y compartida.
 
 
 --------------------------------------------------------------------------------
