@@ -166,14 +166,14 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 **Crear una orden de compra:**
 
 1. En **Órdenes de compra** pulse **Nueva orden**.
-2. Elija el **suplidor** y el **almacén**, escriba **notas** si quiere y agregue las líneas (producto, cantidad y costo esperado). Al agregar un producto, el **costo esperado** se precarga con el **costo promedio** que ya tiene registrado (lo puede ajustar), el foco pasa a la **cantidad** y con **Enter** vuelve al buscador para seguir agregando.
+2. Elija el **suplidor** (el campo deja **escribir para buscarlo** por nombre o documento) y el **almacén**, escriba **notas** si quiere y agregue las líneas (producto, cantidad y costo esperado). Al agregar un producto, el **costo esperado** se precarga con el **costo promedio** que ya tiene registrado (lo puede ajustar), el foco pasa a la **cantidad** y con **Enter** vuelve al buscador para seguir agregando.
 3. Indique la **condición esperada** (contado o crédito) y el **tipo de bien o servicio (606)**. Al elegir el suplidor se sugiere la condición según su plazo de crédito. Estos dos datos se **heredan a la recepción**, para que quien recibe no tenga que conocerlos.
 4. Pulse **Crear orden**. Luego puede **Ver detalle**, **Imprimir** (PDF carta/térmico), **Editar**, **Cancelar** o **Recibir mercancía** desde la fila.
 
 **Registrar una recepción de mercancía:**
 
 1. En **Recepciones** pulse **Nueva recepción** (o **Recibir mercancía** desde una orden).
-2. Elija el **suplidor**, la **orden** (opcional) y el **almacén**.
+2. Elija el **suplidor** (escriba para buscarlo), la **orden** (opcional) y el **almacén**.
 3. Elija el **comprobante**: NCF/e-NCF del suplidor, **Emitir E41** (suplidor informal) o sin comprobante; según el caso escriba el **NCF** o el **% de ISR**.
 4. Indique la **fecha del comprobante**, la **condición** (contado o crédito, con su vencimiento) y el **tipo de bien o servicio** (606). Si recibe **contra una orden**, estos dos vienen **heredados de la orden**. Además, **solo quien tiene el permiso de gestionar órdenes** puede cambiarlos aquí: para el usuario de almacén salen de **solo lectura** (los ve, pero no los toca).
 5. En **Referencia** (opcional) puede anotar el número de conduce del suplidor o la nota de remisión.
@@ -219,10 +219,10 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Cuentas por cobrar:** tarjetas de antigüedad (por vencer, 1-30, 31-60, 61-90, +90 y total), la antigüedad por cliente y los abonos recientes. Es consulta; los abonos se registran en la caja.
 
-**Cuentas por pagar:** tarjetas (total, vencido, vence en 7 días), filtro por suplidor y los pagos recientes.
+**Cuentas por pagar:** tarjetas (total, vencido, vence en 7 días), filtro por suplidor y los pagos recientes. En todos los casos el **suplidor** se elige escribiendo para buscarlo por nombre o documento.
 
 1. Para pagar una factura, pulse **Registrar pago**.
-2. Elija el **suplidor**, el **monto**, el **método** y la **referencia**.
+2. Elija el **suplidor** (escriba para buscarlo), el **monto**, el **método** y la **referencia**.
 3. Pulse guardar; el pago se aplica a las facturas de la más antigua a la más nueva.
 
 **Notas de suplidores:**

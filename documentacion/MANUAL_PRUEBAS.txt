@@ -1142,7 +1142,11 @@ Cómo se agrega un producto a la venta:
 12.1 Orden de compra
      Compras > pestaña Órdenes de compra > botón "Nueva orden" (arriba a la
      derecha). Se abre un modal:
-       Suplidor Distribuidora Central SRL
+       Suplidor Distribuidora Central SRL - el campo deja escribir para
+         buscar por nombre o documento (como el buscador de clientes); los
+         suplidores informales salen marcados "informal". Lo mismo aplica en
+         todos los sitios donde se elige suplidor (recepción, pagos a
+         suplidor en Finanzas, notas de suplidor y gastos a crédito).
        Almacén (viene el principal; se puede cambiar)
        Condición esperada y Tipo de bien o servicio (606): al elegir el
        suplidor, la condición se sugiere según su plazo de crédito (crédito si

@@ -46,12 +46,7 @@
                 <MudRadio Value="TipoNotaSuplidor.NotaCredito" Color="Color.Primary">Nota de crédito</MudRadio>
                 <MudRadio Value="TipoNotaSuplidor.NotaDebito" Color="Color.Primary">Nota de débito</MudRadio>
             </MudRadioGroup>
-            <MudSelect T="Guid?" @bind-Value="_f.SuplidorId" Label="Suplidor" Variant="Variant.Outlined">
-                @foreach (var s in Suplidores.Where(s => s.Activo))
-                {
-                    <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre · debe @s.Saldo.ToString("N2")</MudSelectItem>
-                }
-            </MudSelect>
+            <SelectorSuplidor Suplidores="SuplidoresActivos" Valor="_f.SuplidorId" ValorChanged="@(id => _f.SuplidorId = id)" />
             <MudStack Row="true" Spacing="2">
                 <MudTextField @bind-Value="_f.Ncf" Label="NCF de la nota (B04/E34 o B03/E33)" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_f.NcfModificado" Label="NCF de la factura que modifica" Variant="Variant.Outlined" />
@@ -104,6 +99,8 @@
 
 @code {
     [Parameter] public IReadOnlyList<SuplidorDto> Suplidores { get; set; } = [];
+
+    private IReadOnlyList<SuplidorDto> SuplidoresActivos => Suplidores.Where(s => s.Activo).ToList();
 
     /// <summary>Después de registrar: la página recarga las cuentas por pagar.</summary>
     [Parameter] public EventCallback AlRegistrar { get; set; }

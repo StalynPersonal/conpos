@@ -186,12 +186,7 @@
     <TitleContent><MudText Typo="Typo.h6">@(_o.Id is null ? "Nueva orden de compra" : $"Editar orden {_o.NumeroTexto}")</MudText></TitleContent>
     <DialogContent>
         <MudStack Spacing="2">
-            <MudSelect T="Guid?" Value="_o.SuplidorId" ValueChanged="CambiarSuplidorOrden" Label="Suplidor" Variant="Variant.Outlined">
-                @foreach (var s in _suplidores.Where(s => s.Activo))
-                {
-                    <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre</MudSelectItem>
-                }
-            </MudSelect>
+            <SelectorSuplidor Suplidores="SuplidoresActivos" Valor="_o.SuplidorId" ValorChanged="CambiarSuplidorOrden" />
             <MudSelect T="Guid" @bind-Value="_o.AlmacenId" Label="Almacén" Variant="Variant.Outlined">
                 @foreach (var a in _almacenes)
                 {
@@ -300,12 +295,7 @@
     <DialogContent>
         <MudGrid>
             <MudItem xs="12" md="4">
-                <MudSelect T="Guid?" Value="_r.SuplidorId" ValueChanged="CambiarSuplidor" Label="Suplidor" Variant="Variant.Outlined">
-                    @foreach (var s in _suplidores.Where(s => s.Activo))
-                    {
-                        <MudSelectItem T="Guid?" Value="@s.Id">@s.Nombre @(s.Informal ? "· informal" : "")</MudSelectItem>
-                    }
-                </MudSelect>
+                <SelectorSuplidor Suplidores="SuplidoresActivos" Valor="_r.SuplidorId" ValorChanged="CambiarSuplidor" />
             </MudItem>
             <MudItem xs="12" md="4">
                 <MudSelect T="Guid?" Value="_r.OrdenId" ValueChanged="CargarOrden" Label="Orden de compra (opcional)" Variant="Variant.Outlined" Clearable="true">
@@ -496,6 +486,7 @@
     }
 
     private IReadOnlyList<SuplidorDto> _suplidores = [];
+    private IReadOnlyList<SuplidorDto> SuplidoresActivos => _suplidores.Where(s => s.Activo).ToList();
     private IReadOnlyList<OrdenCompraDto> _ordenes = [];
     private IReadOnlyList<RecepcionDto> _recepciones = [];
     private IReadOnlyList<AlmacenDto> _almacenes = [];
