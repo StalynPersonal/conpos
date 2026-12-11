@@ -55,16 +55,32 @@ Almacenes:
 
 
 ================================================================================
- 2. CONFIGURACIÓN DE IMPUESTOS Y NUMERACIÓN
+ 2. IMPUESTOS Y NUMERACIÓN
 ================================================================================
-ITBIS general:              18 %
-Precios incluyen ITBIS:     NO (por fuera; se suma al vender)
-Redondeo:                   a 2 decimales
-Número de factura:          {códigoSucursal}{nCaja}-{secuencia}
-                            Ej.: 0101-000001 (sucursal 01, caja 1, consecutivo)
-Tolerancia de cuadre caja:  RD$ 50.00
-Descuento que pide PIN:     cualquier descuento (salvo supervisor hasta su tope)
-Tope de crédito sin conexión: RD$ 10,000 (sobre eso pide PIN de supervisor)
+Nota: no todo esto se "configura". Abajo se separa lo que el usuario ajusta en
+el panel de lo que está fijo en el sistema (reglas fiscales de RD).
+
+-- Fijo en el sistema (no se edita en ninguna pantalla) --
+ITBIS:                      tres tasas de ley: General 18 %, Reducida 16 %,
+                            Exento 0 %. No hay "tasa general de empresa": la
+                            tasa se marca POR PRODUCTO al crearlo/editarlo.
+Redondeo:                   a 2 decimales, el 0.005 sube (redondeo comercial).
+Formato del número de factura: {códigoSucursal}{nCaja}-{secuencia}
+                            Ej.: 0101-000001 (sucursal 01, caja 1, consecutivo).
+                            El formato es fijo; lo que se define es el código de
+                            cada sucursal (2 dígitos) y el número de cada caja.
+Regla de descuentos:        cualquier descuento pide PIN de supervisor; cada
+                            supervisor aprueba hasta su propio tope (campo del
+                            usuario/rol, ese sí configurable).
+Tope de crédito sin conexión: RD$ 20,000 por caja (sobre eso, estando sin
+                            conexión al servidor, pide PIN de supervisor). HOY
+                            es un valor fijo: no hay pantalla para cambiarlo.
+
+-- Configurable en el panel > Configuración > Parámetros de las cajas --
+Precios incluyen ITBIS:     NO (por fuera; se suma al vender).  [interruptor]
+Tolerancia de cuadre caja:  RD$ 50.00.                           [campo]
+Vender con existencia negativa / mostrar efectivo esperado al cerrar: según
+                            prefiera el negocio.                   [interruptores]
 
 
 ================================================================================
