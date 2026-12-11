@@ -44,6 +44,8 @@ $icono = Join-Path $raiz "ConPOS.Caja.Escritorio\Recursos\icono-ConPOS.ico"
 $argumentos = @(
     "pack", "--packId", "ConPOS.Caja", "--packVersion", $Version, "--packDir", $publicado,
     "--mainExe", "ConPOS.Caja.Escritorio.exe", "--packTitle", "ConPOS Caja", "--packAuthors", "ConPOS",
+    # Coincide con el 'dotnet publish -r win-x64' de arriba; sin esto Velopack asume x86.
+    "--runtime", "win-x64",
     "--framework", "webview2", "--outputDir", $versiones
 )
 if (Test-Path $icono) { $argumentos += @("--icon", $icono) }  # icono del instalador y de los accesos directos
