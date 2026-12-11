@@ -82,6 +82,11 @@ Tolerancia de cuadre caja:  RD$ 50.00.                           [campo]
 Vender con existencia negativa / mostrar efectivo esperado al cerrar: según
                             prefiera el negocio.                   [interruptores]
 
+-- Configurable por caja en el panel > Cajas --
+Modo del POS:               Clásico (buscador) o Táctil (cuadrícula con las
+                            imágenes de los productos). Se fija en cada caja y
+                            baja a esa caja al sincronizar.  [selección por caja]
+
 
 ================================================================================
  3. CATÁLOGOS
@@ -130,6 +135,9 @@ Vender con existencia negativa / mostrar efectivo esperado al cerrar: según
 ================================================================================
 Tabla con las MISMAS columnas de la plantilla de importación de productos
 (Catálogos/Productos > Importar). Separador: " | ". Precios SIN ITBIS (base).
+Nota: la IMAGEN del producto no se importa por la plantilla; se sube después en
+la ficha del producto (Productos > abrir producto > Imagen; se redimensiona a
+máx. 400 px y se replica a todas las cajas). La miniatura sale en el listado.
 Columnas:
 Código | Nombre | Categoría | Unidad | Código de barras | Códigos alternos | Descripción | Marca | ITBIS | Stock mínimo | Precio Detalle | Precio Mayorista
 
@@ -309,6 +317,7 @@ Kits (descuentan sus componentes del inventario):
   E31  | Crédito fiscal           | 0000000001 | 0000005000 | 2026-12-31
   E32  | Consumo                  | 0000000001 | 0000050000 | 2026-12-31
   E34  | Nota de crédito          | 0000000001 | 0000001000 | 2026-12-31
+  E43  | Gastos menores           | 0000000001 | 0000000500 | 2026-12-31
   E44  | Régimen especial         | 0000000001 | 0000000500 | 2026-12-31
   E45  | Gubernamental            | 0000000001 | 0000000500 | 2026-12-31
 
@@ -372,10 +381,13 @@ VENTA 4 — Mixta (efectivo + transferencia), con descuento (E32)
   ITBIS: 306.18 | TOTAL: 2,007.18
   Pago: efectivo 1,000.00 + transferencia 1,007.18
 
-VENTA 5 — Régimen especial (E44, exento, sin ITBIS)
+VENTA 5 — Régimen especial (E44)
   Cliente: Hotel Las Colinas (1-30-55555-5)
   6  Vino Casillero del Diablo @ 490.00 = 2,940.00
-  Exento (E44): ITBIS 0.00 | TOTAL: 2,940.00
+  Subtotal: 2,940.00 | ITBIS 18%: 529.20 | TOTAL: 3,469.20 | Pago: transferencia
+  (E44 identifica el comprobante de régimen especial; el ITBIS lo determina
+   cada producto por su tasa, no el tipo de comprobante. Solo va exento si el
+   producto tiene ITBIS 0.)
 
 VENTA 6 — Gubernamental (E45)
   Cliente: Ayuntamiento de Santiago (4-01-00001-1)
@@ -391,7 +403,9 @@ VENTA 7 — Combo / kit
  13. DEVOLUCIÓN (NOTA DE CRÉDITO E34)
 ================================================================================
 Devolución de la VENTA 2 (ref. e-NCF original E31 0101-...)
-  Motivo: producto en mal estado | Autoriza: carlos (PIN 1234)
+  Motivo: producto en mal estado (se elige del catálogo de Motivos de
+          devolución, administrado en el panel y replicado a las cajas)
+  Autoriza: carlos (PIN 1234)
   2  Ron Barceló Añejo 1L @ 440.00 = 880.00
   ITBIS: 158.40 | TOTAL NC: 1,038.40
   Efecto: reingreso al inventario + rebaja de la cuenta por cobrar del cliente
