@@ -91,6 +91,31 @@ en fases posteriores se quitó.
 - La caja se instala por usuario de Windows (Velopack). Sus datos están en `C:\ProgramData\ConPOS\Caja` y no
   dependen del usuario (ADR 0016).
 
+## Documentación de la base de datos (11/12/2026)
+- Nuevo manual técnico: **diccionario de datos** de las dos bases. Fuente `documentacion/fuentes/basedatos.md` →
+  `MANUAL_BASEDATOS.docx` (se genera con `md2docx.js` igual que los demás manuales; no va en el paquete del cliente).
+- Una ficha por tabla (propósito + tabla Campo · Tipo · Descripción) de la base del **servidor (PostgreSQL, 70 tablas)**
+  y la de la **caja (SQLite, 44 tablas)**, agrupadas por área. Los campos comunes de auditoría/sincronización se
+  explican una sola vez por base; los enums se documentan con sus valores y se marcan las claves foráneas. En la caja
+  se aclara el almacenamiento de SQLite (decimales como entero escalado ×10.000, fechas como ticks UTC).
+- Anotado en `fuentes/README.md`. Solo documentación: no se tocó código ni el esquema.
+
+## Imagen de producto y POS táctil (11/12/2026)
+- **Imagen de producto:** cada producto puede tener una imagen en una tabla propia `ProductoImagen` (1:1) con su
+  **ChangeVersion independiente** del producto: cambiar solo la imagen sincroniza solo la imagen, y al revés. Se
+  sube/reemplaza/quita desde la **ficha** del producto en el panel; se reduce a ≤400 px y se recomprime a JPEG con
+  System.Drawing (`IProcesadorImagen`/`ProcesadorImagenGdi`). En el listado aparece una **miniatura** (endpoint propio
+  con caché). Reemplazó la tarjeta "Simulador de precio" de la ficha.
+- **Modo del POS por caja:** nuevo `ModoPos` (Clásico/Táctil) en `Terminal`, configurable en el panel (**Cajas → Modo
+  POS**) y que baja a la caja en la configuración de la terminal. En modo **Táctil** la caja muestra una **cuadrícula de
+  productos con su imagen** (`CuadriculaProductos.razor` en `Pos.razor`), con filtros por categoría y texto, reutilizando
+  el carrito y el cobro del modo clásico.
+- Capas: dominio (`ProductoImagen`, enum `ModoPos`), contratos (sync de imagen + `ModoPos` en la config de terminal),
+  servidor (EF + repos + servicios + endpoints + migración PG), caja (EF SQLite + sync + cuadrícula + migración).
+  Pruebas de dominio, servidor, caja e integración en verde (el versionado independiente se probó extremo a extremo).
+- Manuales: servidor.md §5 y §16, caja.md §5; MANUAL_SERVIDOR/MANUAL_CAJA regenerados; MANUAL_PRUEBAS §5.3 (imagen) y
+  §10.14 (modo táctil).
+
 ## Dashboard rediseñado (10/12/2026)
 - `Dashboard.razor` reorganizado por completo. Arriba: **saludo** con el nombre del usuario (claim `GivenName`) y la
   **fecha larga** (cultura es-DO) + botón **Actualizar** (recarga todo). Luego **indicadores de hoy** con icono
