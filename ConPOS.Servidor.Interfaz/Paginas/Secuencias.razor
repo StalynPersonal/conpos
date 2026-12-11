@@ -189,13 +189,13 @@
                         <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="Guid" @bind-Value="_cajaId" Label="Caja" Variant="Variant.Outlined" Style="min-width: 160px;">
+                <MudSelect T="Guid?" @bind-Value="_cajaId" Label="Caja" Placeholder="Seleccione una caja" Variant="Variant.Outlined" Style="min-width: 200px;">
                     @foreach (var t in _cajas)
                     {
-                        <MudSelectItem T="Guid" Value="t.Id">Caja @t.Numero</MudSelectItem>
+                        <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.Numero</MudSelectItem>
                     }
                 </MudSelect>
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="AgregarParametroCaja" Disabled="_cajaId == Guid.Empty">Agregar</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="AgregarParametroCaja" Disabled="_cajaId is null">Agregar</MudButton>
             </MudStack>
             <MudText Typo="Typo.caption" Class="mt-2">Ejemplo: una caja que vende poco puede recibir bloques más pequeños que las demás.</MudText>
         </MudPaper>
@@ -259,7 +259,7 @@
     private DateTime? _nuevoVence = new DateTime(DateTime.Today.Year + 1, 12, 31);
 
     private TipoComprobanteFiscal _cajaTipo = TipoComprobanteFiscal.Consumo;
-    private Guid _cajaId;
+    private Guid? _cajaId;
 
     private bool _gestionar;
 
@@ -273,7 +273,7 @@
         }
 
         _cajas = (await Terminales.ListarAsync(CancellationToken.None)).Where(t => t.Estado == EstadoTerminal.Activa).OrderBy(t => t.Numero).ToList();
-        _cajaId = _cajas.FirstOrDefault()?.Id ?? Guid.Empty;
+        _cajaId = _cajas.FirstOrDefault()?.Id;
         await CargarAsync();
     }
 
@@ -383,18 +383,23 @@
 
     private void AgregarParametroCaja()
     {
-        if (_parametros.Any(p => p.Tipo == _cajaTipo && p.TerminalId == _cajaId))
+        if (_cajaId is not { } cajaId)
+        {
+            return;
+        }
+
+        if (_parametros.Any(p => p.Tipo == _cajaTipo && p.TerminalId == cajaId))
         {
             _error = "Esa caja ya tiene un valor propio para ese tipo: edítelo en la tabla.";
             return;
         }
 
         var general = _parametros.First(p => p.Tipo == _cajaTipo && p.TerminalId is null);
-        var caja = _cajas.First(c => c.Id == _cajaId);
+        var caja = _cajas.First(c => c.Id == cajaId);
         var indice = _parametros.FindLastIndex(p => p.Tipo == _cajaTipo) + 1;
         _parametros.Insert(indice, new ParametroEditable
         {
-            Tipo = _cajaTipo, TerminalId = _cajaId, NumeroCaja = caja.Numero,
+            Tipo = _cajaTipo, TerminalId = cajaId, NumeroCaja = caja.Numero,
             Habilitado = general.Habilitado, Cantidad = general.Cantidad, Umbral = general.Umbral,
         });
         _mensaje = $"Ajuste los valores de la Caja {caja.Numero} y pulse Guardar.";
