@@ -1,8 +1,10 @@
 @* Líneas de una orden o recepción de compra: producto, cantidad y costo sin ITBIS. En recepción puede pedir el vencimiento por producto. *@
 @using ConPOS.Servidor.Interfaz.Paginas
+@using Microsoft.AspNetCore.Components.Web
+@inject IProductoService Productos
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-    <SelectorProducto Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" />
+    <SelectorProducto @ref="_selector" Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" />
 </MudStack>
 <MudSimpleTable Dense="true" Class="mt-2">
     <thead>
@@ -27,7 +29,7 @@
         {
             <tr>
                 <td>@l.Nombre</td>
-                <td><MudNumericField T="decimal" @bind-Value="l.Cantidad" Min="0" Variant="Variant.Text" Margin="Margin.Dense" /></td>
+                <td><MudNumericField T="decimal" @ref="_campoCantidad" @bind-Value="l.Cantidad" Min="0" Variant="Variant.Text" Margin="Margin.Dense" Immediate="true" OnKeyUp="EnCantidadTeclaAsync" /></td>
                 <td><MudNumericField T="decimal" @bind-Value="l.Costo" Min="0" Format="N2" Variant="Variant.Text" Margin="Margin.Dense" /></td>
                 @if (MostrarVencimiento)
                 {
@@ -60,6 +62,9 @@
     public bool MostrarVencimiento { get; set; }
 
     private ProductoResumenDto? _producto;
+    private SelectorProducto? _selector;
+    private MudNumericField<decimal>? _campoCantidad;
+    private bool _enfocarCantidad;
 
     /// <summary>Avisa al padre (que vuelve a pintarse) cuando se agregan o quitan líneas.</summary>
     [Parameter]
@@ -75,10 +80,31 @@
     {
         if (producto is not null && Lineas.All(l => l.ProductoId != producto.Id))
         {
-            Lineas.Add(new Compras.LineaEditable { ProductoId = producto.Id, Nombre = $"{producto.Codigo} · {producto.Nombre}" });
+            // Trae el costo promedio que ya tiene registrado el sistema como costo esperado de partida.
+            var costo = (await Productos.ObtenerAsync(producto.Id, CancellationToken.None))?.CostoPromedio ?? 0;
+            Lineas.Add(new Compras.LineaEditable { ProductoId = producto.Id, Nombre = $"{producto.Codigo} · {producto.Nombre}", Costo = costo });
+            _enfocarCantidad = true; // tras pintar, el foco salta a la cantidad de la línea nueva (siempre la última).
         }
 
         _producto = null;
         await AlCambiar.InvokeAsync();
+    }
+
+    /// <summary>Enter en la cantidad devuelve el foco a "Agregar producto" para seguir agregando.</summary>
+    private async Task EnCantidadTeclaAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter" && _selector is not null)
+        {
+            await _selector.FocusAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_enfocarCantidad && _campoCantidad is not null)
+        {
+            _enfocarCantidad = false;
+            await _campoCantidad.FocusAsync();
+        }
     }
 }
