@@ -114,6 +114,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<string>("EmpresaTelefono")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ModoPos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("INTEGER");
 

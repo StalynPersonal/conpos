@@ -47,7 +47,7 @@
 <MudTable T="TerminalDto" Items="_terminales" Filter="CoincideCaja"
           Hover="true" Outlined="true" RowsPerPage="10">
     <HeaderContent>
-        <MudTh>Caja</MudTh><MudTh>Equipo</MudTh><MudTh>Sucursal</MudTh><MudTh>Versión</MudTh><MudTh>Última sincronización</MudTh>
+        <MudTh>Caja</MudTh><MudTh>Equipo</MudTh><MudTh>Sucursal</MudTh><MudTh>Versión</MudTh><MudTh>Modo POS</MudTh><MudTh>Última sincronización</MudTh>
         <MudTh>Pendientes</MudTh><MudTh>Reloj</MudTh><MudTh>Disco libre</MudTh><MudTh>Alertas</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -55,6 +55,28 @@
         <MudTd>@context.NombreEquipo</MudTd>
         <MudTd>@context.Sucursal</MudTd>
         <MudTd>@context.VersionApp</MudTd>
+        <MudTd>
+            @if (context.Estado == EstadoTerminal.Activa)
+            {
+                var t = context;
+                <AuthorizeView Policy="@Permisos.CajasRegistrar" Context="modo">
+                    <Authorized>
+                        <MudSelect T="ModoPos" Value="t.ModoPos" ValueChanged="m => CambiarModoAsync(t, m)" Dense="true"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 120px;">
+                            <MudSelectItem T="ModoPos" Value="ModoPos.Clasico">Clásico</MudSelectItem>
+                            <MudSelectItem T="ModoPos" Value="ModoPos.Tactil">Táctil</MudSelectItem>
+                        </MudSelect>
+                    </Authorized>
+                    <NotAuthorized>
+                        <span>@NombreModo(t.ModoPos)</span>
+                    </NotAuthorized>
+                </AuthorizeView>
+            }
+            else
+            {
+                <span>@NombreModo(context.ModoPos)</span>
+            }
+        </MudTd>
         <MudTd>
             @(context.UltimaSincronizacion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
             @if (context.UltimaSincronizacion is { } sync && DateTimeOffset.UtcNow - sync > TimeSpan.FromMinutes(15) && context.Estado == EstadoTerminal.Activa)
@@ -213,6 +235,28 @@
         {
             _error = ex.Message;
         }
+    }
+
+    private static string NombreModo(ModoPos modo) => modo == ModoPos.Tactil ? "Táctil" : "Clásico";
+
+    private async Task CambiarModoAsync(TerminalDto terminal, ModoPos modo)
+    {
+        if (terminal.ModoPos == modo)
+        {
+            return;
+        }
+
+        try
+        {
+            await Terminales.CambiarModoPosAsync(terminal.Id, modo, CancellationToken.None);
+            Avisos.Add($"La Caja {terminal.Numero} ahora usa el POS {NombreModo(modo).ToLower()}. La caja lo aplica al sincronizar.", Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
     }
 
     private async Task DarDeBajaAsync(TerminalDto terminal)

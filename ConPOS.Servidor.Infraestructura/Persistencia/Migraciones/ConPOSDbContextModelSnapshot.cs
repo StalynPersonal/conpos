@@ -3988,6 +3988,14 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("modificado_por");
 
+                    b.Property<string>("ModoPos")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Clasico")
+                        .HasColumnName("modo_pos");
+
                     b.Property<string>("NombreEquipo")
                         .IsRequired()
                         .HasMaxLength(100)

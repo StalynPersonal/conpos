@@ -22,7 +22,7 @@ internal sealed class AlmacenLocal(
         return c is null
             ? null
             : new ConfiguracionCajaDto(c.TerminalId, c.NumeroCaja, c.EmpresaNombre, c.EmpresaRnc, c.SucursalId, c.SucursalNombre, c.UrlServidor, c.RegistradaEn, c.AlmacenId,
-                c.EmpresaDireccion, c.EmpresaTelefono, c.EmpresaCorreo, c.SucursalDireccion, c.SucursalTelefono, c.SucursalCorreo, c.RestauradaEn, c.CodigoCaja);
+                c.EmpresaDireccion, c.EmpresaTelefono, c.EmpresaCorreo, c.SucursalDireccion, c.SucursalTelefono, c.SucursalCorreo, c.RestauradaEn, c.CodigoCaja, c.ModoPos);
     }
 
     public async Task GuardarRegistroAsync(Guid terminalId, Uri servidor, RegistrarTerminalResponse respuesta, CancellationToken cancellationToken)
@@ -47,6 +47,7 @@ internal sealed class AlmacenLocal(
             SucursalTelefono = configuracion.Sucursal.Telefono,
             SucursalCorreo = configuracion.Sucursal.Correo,
             AlmacenId = configuracion.AlmacenId,
+            ModoPos = (ConPOS.Comun.Dominio.Terminales.ModoPos)configuracion.ModoPos,
             UrlServidor = servidor.ToString(),
             SecretoProtegido = protector.Proteger(respuesta.Secreto),
             RegistradaEn = reloj.GetUtcNow(),
@@ -90,6 +91,7 @@ internal sealed class AlmacenLocal(
         c.SucursalCorreo = configuracion.Sucursal.Correo;
         c.CodigoCaja = configuracion.CodigoCaja;
         c.AlmacenId = configuracion.AlmacenId;
+        c.ModoPos = (ConPOS.Comun.Dominio.Terminales.ModoPos)configuracion.ModoPos;
         if (configuracion.Parametros is { } parametros)
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(

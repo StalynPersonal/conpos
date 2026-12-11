@@ -17,7 +17,8 @@ public sealed record ConfiguracionCajaDto(
     string? SucursalTelefono = null,
     string? SucursalCorreo = null,
     DateTimeOffset? RestauradaEn = null,
-    string CodigoCaja = "");
+    string CodigoCaja = "",
+    ConPOS.Comun.Dominio.Terminales.ModoPos ModoPos = ConPOS.Comun.Dominio.Terminales.ModoPos.Clasico);
 
 public sealed record UsuarioLocalDto(
     Guid Id,

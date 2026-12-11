@@ -28,7 +28,8 @@ public sealed record ConfiguracionTerminalResponse(
     Guid AlmacenId,
     IReadOnlyList<RolCajaResponse> Roles,
     IReadOnlyList<UsuarioCajaResponse> Usuarios,
-    ParametrosCajaResponse? Parametros = null);
+    ParametrosCajaResponse? Parametros = null,
+    int ModoPos = 1);
 
 /// <summary>Parámetros de operación que fija el servidor para todas las cajas (panel > Configuración).</summary>
 public sealed record ParametrosCajaResponse(decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true, bool MostrarEsperadoCierre = false);

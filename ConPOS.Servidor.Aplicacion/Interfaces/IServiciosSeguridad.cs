@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Licencias;
+using ConPOS.Comun.Dominio.Terminales;
 using ConPOS.Servidor.Aplicacion.Dtos;
 
 namespace ConPOS.Servidor.Aplicacion.Interfaces;
@@ -80,6 +81,7 @@ public interface ITerminalService
     Task<TerminalAutenticadaDto?> AutenticarAsync(Guid terminalId, string secreto, string versionApp, CancellationToken cancellationToken);
     Task<ConfiguracionTerminalDto> ObtenerConfiguracionAsync(Guid terminalId, CancellationToken cancellationToken);
     Task DarDeBajaAsync(Guid terminalId, CancellationToken cancellationToken);
+    Task CambiarModoPosAsync(Guid terminalId, ModoPos modo, CancellationToken cancellationToken);
 }
 
 public interface ILicenciaService

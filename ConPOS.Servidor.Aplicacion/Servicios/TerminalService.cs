@@ -33,7 +33,7 @@ public sealed class TerminalService(
         return lista
             .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
                 t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion, t.UltimaSincronizacion, t.OperacionesPendientes,
-                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId))
+                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId, t.ModoPos))
             .ToList();
     }
 
@@ -167,6 +167,20 @@ public sealed class TerminalService(
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
             listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
                 u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado, u.DescuentoMaximo)).ToList(),
-            new ParametrosCajasDto(empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa, empresa.PrecioIncluyeItbis, empresa.MostrarEsperadoCierre));
+            new ParametrosCajasDto(empresa.ToleranciaCierre, empresa.PermitirExistenciaNegativa, empresa.PrecioIncluyeItbis, empresa.MostrarEsperadoCierre),
+            terminal.ModoPos);
+    }
+
+    public async Task CambiarModoPosAsync(Guid terminalId, ModoPos modo, CancellationToken cancellationToken)
+    {
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
+            ?? throw new DominioException("La caja no existe.");
+        if (!terminal.EstaActiva)
+        {
+            throw new DominioException("La caja está dada de baja.");
+        }
+
+        terminal.CambiarModoPos(modo);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 }

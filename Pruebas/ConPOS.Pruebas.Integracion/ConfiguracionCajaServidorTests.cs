@@ -3,6 +3,7 @@ using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Terminales;
 using ConPOS.Comun.Dominio.Ventas;
 using ConPOS.Pruebas.Infraestructura;
 using ConPOS.Servidor.Aplicacion.Dtos;
@@ -56,6 +57,32 @@ public sealed class ConfiguracionCajaServidorTests(ServidorPruebas servidor) : I
         await parametros.GuardarAsync(locales with { ToleranciaCierre = 999m, FondoSugerido = 500m }, CancellationToken.None);
         locales = await parametros.ObtenerAsync(CancellationToken.None);
         Assert.Equal((20m, 500m), (locales.ToleranciaCierre, locales.FondoSugerido));
+    }
+
+    [Fact]
+    public async Task El_modo_del_pos_lo_fija_el_panel_por_caja_y_baja_a_la_caja_al_sincronizar()
+    {
+        await using var caja = await Entorno.CajaListaParaVenderAsync();
+        var local = caja.Obtener<IAlmacenLocal>();
+
+        // Al registrarse, la caja arranca en modo clásico.
+        var inicial = (await local.ObtenerConfiguracionAsync(CancellationToken.None))!;
+        Assert.Equal(ModoPos.Clasico, inicial.ModoPos);
+
+        // El panel la pone en táctil; la caja lo recibe al sincronizar.
+        await servidor.EjecutarAsync<ITerminalService>(s => s.CambiarModoPosAsync(inicial.TerminalId, ModoPos.Tactil, CancellationToken.None));
+        Assert.True((await caja.SincronizarAsync()).Exitosa);
+        Assert.Equal(ModoPos.Tactil, (await local.ObtenerConfiguracionAsync(CancellationToken.None))!.ModoPos);
+
+        // El panel lo ve reflejado en el listado de cajas.
+        var enPanel = (await servidor.EjecutarAsync<ITerminalService, IReadOnlyList<TerminalDto>>(s => s.ListarAsync(CancellationToken.None)))
+            .Single(t => t.Id == inicial.TerminalId);
+        Assert.Equal(ModoPos.Tactil, enPanel.ModoPos);
+
+        // Y puede volver a clásico.
+        await servidor.EjecutarAsync<ITerminalService>(s => s.CambiarModoPosAsync(inicial.TerminalId, ModoPos.Clasico, CancellationToken.None));
+        Assert.True((await caja.SincronizarAsync()).Exitosa);
+        Assert.Equal(ModoPos.Clasico, (await local.ObtenerConfiguracionAsync(CancellationToken.None))!.ModoPos);
     }
 
     [Fact]

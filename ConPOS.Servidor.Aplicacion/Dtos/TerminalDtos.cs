@@ -17,7 +17,8 @@ public sealed record TerminalDto(
     long? DiscoLibreMb = null,
     bool HayHuecoSecuencia = false,
     int OperacionesRechazadas = 0,
-    Guid SucursalId = default);
+    Guid SucursalId = default,
+    ModoPos ModoPos = ModoPos.Clasico);
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, DateTimeOffset ExpiraEn);
 
@@ -39,7 +40,8 @@ public sealed record ConfiguracionTerminalDto(
     Guid AlmacenId,
     IReadOnlyList<RolReplicaDto> Roles,
     IReadOnlyList<UsuarioReplicaDto> Usuarios,
-    ParametrosCajasDto? Parametros = null);
+    ParametrosCajasDto? Parametros = null,
+    ModoPos ModoPos = ModoPos.Clasico);
 
 public sealed record RolReplicaDto(Guid Id, string Nombre, IReadOnlyList<string> Permisos, long ChangeVersion, bool Eliminado);
 

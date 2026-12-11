@@ -11,6 +11,13 @@ public enum EstadoTerminal
     DadaDeBaja = 2,
 }
 
+/// <summary>Cómo se ve el POS de esta caja: la pantalla clásica (búsqueda) o la táctil (cuadrícula con imágenes).</summary>
+public enum ModoPos
+{
+    Clasico = 1,
+    Tactil = 2,
+}
+
 /// <summary>Caja registrada. El Id es el UUID que genera la propia caja al registrarse.</summary>
 public sealed class Terminal : EntidadAuditable
 {
@@ -46,6 +53,10 @@ public sealed class Terminal : EntidadAuditable
     public string VersionApp { get; private set; } = string.Empty;
     public string HashSecreto { get; private set; } = string.Empty;
     public EstadoTerminal Estado { get; private set; }
+
+    /// <summary>Modo del POS de esta caja (lo fija el panel). Baja a la caja con su configuración.</summary>
+    public ModoPos ModoPos { get; private set; } = ModoPos.Clasico;
+
     public DateTimeOffset RegistradaEn { get; private set; }
     public DateTimeOffset? UltimaConexion { get; private set; }
 
@@ -77,6 +88,9 @@ public sealed class Terminal : EntidadAuditable
     }
 
     public void DarDeBaja() => Estado = EstadoTerminal.DadaDeBaja;
+
+    /// <summary>Cambia el modo del POS de esta caja (la caja lo recibe en su próxima sincronización).</summary>
+    public void CambiarModoPos(ModoPos modo) => ModoPos = modo;
 
     /// <summary>Latido de la caja al terminar una sincronización.</summary>
     public void RegistrarLatido(string versionApp, int pendientes, DateTimeOffset horaCaja, long? discoLibreMb, DateTimeOffset ahora)

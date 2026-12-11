@@ -68,5 +68,6 @@ public sealed class TerminalesEndpoints : IEndpointModule
         c.Roles.Select(r => new RolCajaResponse(r.Id, r.Nombre, r.Permisos, r.ChangeVersion, r.Eliminado)).ToList(),
         c.Usuarios.Select(u => new UsuarioCajaResponse(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,
             u.HashPin, u.RolId, u.Activo, u.ChangeVersion, u.Eliminado, u.DescuentoMaximo)).ToList(),
-        c.Parametros is { } p ? new ParametrosCajaResponse(p.ToleranciaCierre, p.PermitirExistenciaNegativa, p.PrecioIncluyeItbis, p.MostrarEsperadoCierre) : null);
+        c.Parametros is { } p ? new ParametrosCajaResponse(p.ToleranciaCierre, p.PermitirExistenciaNegativa, p.PrecioIncluyeItbis, p.MostrarEsperadoCierre) : null,
+        (int)c.ModoPos);
 }

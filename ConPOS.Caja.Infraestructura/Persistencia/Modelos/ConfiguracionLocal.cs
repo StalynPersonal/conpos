@@ -26,6 +26,9 @@ public sealed class ConfiguracionLocal
     /// <summary>Almacén principal de la sucursal: de aquí descuenta la caja lo que vende.</summary>
     public Guid AlmacenId { get; set; }
 
+    /// <summary>Modo del POS de esta caja (lo fija el panel): clásico o táctil.</summary>
+    public ConPOS.Comun.Dominio.Terminales.ModoPos ModoPos { get; set; } = ConPOS.Comun.Dominio.Terminales.ModoPos.Clasico;
+
     /// <summary>Ambiente de la DGII del servidor (llega al consultar los estados fiscales): define el enlace del QR.</summary>
     public ConPOS.Comun.Dominio.Fiscal.AmbienteDgii AmbienteDgii { get; set; } = ConPOS.Comun.Dominio.Fiscal.AmbienteDgii.Pruebas;
     public string UrlServidor { get; set; } = string.Empty;
