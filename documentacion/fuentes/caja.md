@@ -33,6 +33,8 @@ Esta guía explica, paso a paso, cómo usar la **caja** de ConPOS (el punto de v
 
 Los atajos funcionan en la pantalla **Vender**. Cada uno tiene también un botón en la fila de abajo, ordenados de F2 a F12 en dos filas parejas (F2–F7 arriba, F8–F12 debajo), todos del mismo tamaño. Mientras haya una ventana abierta, los atajos se ignoran.
 
+Debajo de **F7**, en esa misma fila de botones, hay un botón **Calculadora** (sin tecla de función) que abre la calculadora de Windows.
+
 | Tecla | Acción |
 |---|---|
 | **F2** | Buscar producto (por código o descripción) |

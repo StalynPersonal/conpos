@@ -14,6 +14,7 @@
 @inject ISnackbar Avisos
 @inject IJSRuntime JS
 @inject NavigationManager Navegacion
+@inject IHerramientasSistema Herramientas
 
 <PageTitle>Punto de venta · ConPOS</PageTitle>
 
@@ -72,8 +73,9 @@ else if (_listo)
                                           Variant="Variant.Outlined" ReadOnly="true" Disabled="_seleccionado is null" />
                         }
                     </div>
+                    @* Alto fijo de 56px = el mismo que los MudTextField Outlined, para que quede alineado con la fila de inputs. *@
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
-                               Disabled="_seleccionado is null" Style="height: 56px; flex: 0 0 auto;">Agregar</MudButton>
+                               Disabled="_seleccionado is null" Style="flex: 0 0 auto; height: 56px;">Agregar</MudButton>
                 </div>
 
                 @if (_seleccionado is { } elegido)
@@ -114,10 +116,7 @@ else if (_listo)
                     </div>
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
                 </MudStack>
-                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal</MudText>
-                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled">
-                    @TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)
-                </MudChip>
+                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
             </MudPaper>
         </MudItem>
     </MudGrid>
@@ -250,6 +249,8 @@ else if (_listo)
         {
             <button type="button" title="@($"{nombre} ({tecla})")" @onclick="() => AlPresionarAtajo(tecla)"><b>@tecla</b>@nombre</button>
         }
+        @* No se llama con tecla de función: abre la calculadora de Windows. Queda en la 12ª celda, debajo de F7. *@
+        <button type="button" class="pos-atajo-herramienta" title="Abrir la calculadora de Windows" @onclick="AbrirCalculadora">Calculadora</button>
     </div>
     </div>
 }
@@ -372,6 +373,18 @@ else if (_listo)
         }
 
         StateHasChanged();
+    }
+
+    private void AbrirCalculadora()
+    {
+        try
+        {
+            Herramientas.AbrirCalculadora();
+        }
+        catch (Exception)
+        {
+            Avisos.Add("No se pudo abrir la calculadora de Windows.", Severity.Warning);
+        }
     }
 
     private async Task AlTeclearBusqueda(KeyboardEventArgs e)

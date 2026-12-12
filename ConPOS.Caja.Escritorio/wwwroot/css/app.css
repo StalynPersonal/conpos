@@ -113,6 +113,18 @@ html, body {
     color: #1F4E9E;
 }
 
+/* La calculadora no es un atajo de tecla: se distingue con un fondo suave. */
+.pos-atajos button.pos-atajo-herramienta {
+    background: #F3F4F6;
+    font-weight: 600;
+    color: #374151;
+}
+
+.pos-atajos button.pos-atajo-herramienta:hover {
+    background: #E5E7EB;
+    border-color: #6B7280;
+}
+
 /* Pantalla táctil: cuadrícula de productos */
 .pos-cuadricula {
     display: grid;

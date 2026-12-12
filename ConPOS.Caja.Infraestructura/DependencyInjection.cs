@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton<IConsultasLocales, ConsultasLocales>();
         services.AddSingleton<IRespaldoLocal, RespaldoLocalSqlite>();
         services.AddSingleton<IExploradorArchivos, ExploradorArchivosWindows>();
+        services.AddSingleton<IHerramientasSistema, HerramientasSistema>();
         services.AddSingleton<ISecuenciasLocales, SecuenciasLocales>();
         services.AddSingleton<IClientesLocales, ClientesLocales>();
         services.AddSingleton<IVentasSuspendidasLocal, VentasSuspendidasLocal>();

@@ -751,6 +751,12 @@ Atajos del punto de venta:
   ORDEN F2→F12 y en DOS FILAS parejas (F2–F7 arriba, F8–F12 debajo), todos
   del mismo tamaño y alineados en columna. Un clic en cualquiera (por
   ejemplo "F2 Productos") hace lo mismo que la tecla.
+  Debajo de F7 hay un botón "Calculadora" (sin tecla de función, con fondo
+  gris) que abre la calculadora de Windows. Verifique que la abre.
+
+Tipo de comprobante en la tarjeta del cliente: aparece en la línea
+  "Comprobante fiscal: E31 · Factura de crédito fiscal" (el tipo en negrita,
+  ya no en un recuadro aparte debajo).
 
 Próxima factura (solo informativo): en la tarjeta del cliente (arriba a la
   derecha) aparece "Próxima factura: FAC-0101-000001", el número que tomaría
