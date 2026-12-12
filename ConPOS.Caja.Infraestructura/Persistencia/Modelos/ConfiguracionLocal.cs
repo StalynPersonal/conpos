@@ -46,4 +46,5 @@ public sealed class ConfiguracionLocal
     public long UltimoAbonoServidor { get; set; }
     public long UltimaCotizacionServidor { get; set; }
     public long UltimaDevolucionServidor { get; set; }
+    public long UltimoTurnoServidor { get; set; }
 }

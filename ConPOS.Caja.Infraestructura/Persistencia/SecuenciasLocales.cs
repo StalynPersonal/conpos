@@ -77,6 +77,7 @@ internal sealed class SecuenciasLocales(IDbContextFactory<CajaDbContext> fabrica
             configuracion.UltimoAbonoServidor = Math.Max(configuracion.UltimoAbonoServidor, n.Abono);
             configuracion.UltimaCotizacionServidor = Math.Max(configuracion.UltimaCotizacionServidor, n.Cotizacion);
             configuracion.UltimaDevolucionServidor = Math.Max(configuracion.UltimaDevolucionServidor, n.Devolucion);
+            configuracion.UltimoTurnoServidor = Math.Max(configuracion.UltimoTurnoServidor, n.Turno);
         }
 
         configuracion.RestauradaEn = null;

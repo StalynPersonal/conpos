@@ -31,7 +31,7 @@ public sealed class SecuenciasEndpoints : IEndpointModule
         return TypedResults.Ok(new SecuenciasCajaResponse(
             datos.Asignaciones.Select(Mapear).ToList(),
             datos.Parametros.Select(p => new ParametroSecuenciaSync((int)p.Tipo, p.Habilitado, p.Cantidad, p.Umbral)).ToList(),
-            datos.UltimosNumeros is { } n ? new NumerosCajaSync(n.Venta, n.Abono, n.Cotizacion, n.Devolucion) : null));
+            datos.UltimosNumeros is { } n ? new NumerosCajaSync(n.Venta, n.Abono, n.Cotizacion, n.Devolucion, n.Turno) : null));
     }
 
     private static async Task<Ok<SolicitarSecuenciaResponse>> Solicitar(

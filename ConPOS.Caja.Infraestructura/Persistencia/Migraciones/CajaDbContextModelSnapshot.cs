@@ -162,6 +162,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("UltimoAbonoServidor")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("UltimoTurnoServidor")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("UrlServidor")
                         .IsRequired()
                         .HasMaxLength(300)

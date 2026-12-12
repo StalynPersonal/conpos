@@ -213,7 +213,7 @@ public sealed class TerminalService(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono, empresa.Correo),
             new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Telefono, sucursal.Correo),
             terminal.NumeroEnSucursal,
-            $"{sucursal.Codigo}{terminal.NumeroEnSucursal:D2}",
+            terminal.CodigoCaja(sucursal.Codigo),
             almacen.Id,
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),
             listaUsuarios.Select(u => new UsuarioReplicaDto(u.Id, u.NombreUsuario, u.NombreCompleto, u.HashContrasena,

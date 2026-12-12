@@ -103,7 +103,7 @@ public sealed class RespaldosCajaTests : IAsyncLifetime
         // La sincronización trae del servidor el último número usado del bloque (el 3) y confirma que está al día.
         var secuencias = _caja.Obtener<ISecuenciasLocales>();
         await secuencias.GuardarAsignacionesAsync([new AsignacionSecuenciaSync(Bloque, 32, 1, 100, Hoy.AddYears(1), UltimaUsada: 3)], CancellationToken.None);
-        await secuencias.ConfirmarAlDiaAsync(new NumerosCajaSync(3, 0, 0, 0), CancellationToken.None);
+        await secuencias.ConfirmarAlDiaAsync(new NumerosCajaSync(3, 0, 0, 0, 0), CancellationToken.None);
 
         Assert.True((await VenderAsync()).Exitoso);
         Assert.Equal([NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, 1), NumeroENcf.Formatear(TipoComprobanteFiscal.Consumo, 4)], await ENcfsAsync());

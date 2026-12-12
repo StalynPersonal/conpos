@@ -16,6 +16,7 @@ namespace ConPOS.Servidor.Aplicacion.Servicios;
 public sealed class SecuenciaService(
     ISecuenciaRepository secuencias,
     ITerminalRepository terminales,
+    ISucursalRepository sucursales,
     ISincronizacionRepository sincronizacion,
     IUsuarioActual usuarioActual,
     ITransaccion transaccion,
@@ -212,9 +213,11 @@ public sealed class SecuenciaService(
     public async Task<SecuenciasCajaDto> ObtenerParaCajaAsync(Guid terminalId, CancellationToken cancellationToken)
     {
         var terminal = await TerminalActivaAsync(terminalId, cancellationToken);
+        var sucursal = await sucursales.ObtenerPorIdAsync(terminal.SucursalId, cancellationToken)
+            ?? throw new DominioException("La sucursal de la caja no existe.");
         var parametros = await secuencias.ListarParametrosAsync(cancellationToken);
         var asignaciones = await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken);
-        var numeros = await sincronizacion.UltimosNumerosAsync(terminalId, terminal.Numero, cancellationToken);
+        var numeros = await sincronizacion.UltimosNumerosAsync(terminal.CodigoCaja(sucursal.Codigo), cancellationToken);
 
         return new SecuenciasCajaDto(
             // También las agotadas: una caja restaurada desde un respaldo debe saber que ya las gastó.

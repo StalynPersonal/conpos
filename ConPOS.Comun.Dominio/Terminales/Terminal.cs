@@ -51,6 +51,9 @@ public sealed class Terminal : EntidadAuditable
     /// <summary>Número de la caja dentro de su sucursal (cada sucursal tiene su Caja 1). Encabeza el número de factura.</summary>
     public int NumeroEnSucursal { get; private set; }
 
+    /// <summary>Prefijo de los números de documentos de esta caja: código de sucursal + número de caja (p. ej. 0101).</summary>
+    public string CodigoCaja(string sucursalCodigo) => $"{sucursalCodigo}{NumeroEnSucursal:D2}";
+
     public Guid SucursalId { get; private set; }
     public string NombreEquipo { get; private set; } = string.Empty;
     public string VersionApp { get; private set; } = string.Empty;
