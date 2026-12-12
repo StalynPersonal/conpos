@@ -3925,6 +3925,14 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expira_en");
 
+                    b.Property<string>("GeneradoPor")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("")
+                        .HasColumnName("generado_por");
+
                     b.Property<int>("NumeroEnSucursal")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -4033,6 +4041,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("RegistradaEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registrada_en");
+
+                    b.Property<string>("RegistradaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("registrada_por");
 
                     b.Property<Guid>("SucursalId")
                         .HasColumnType("uuid")

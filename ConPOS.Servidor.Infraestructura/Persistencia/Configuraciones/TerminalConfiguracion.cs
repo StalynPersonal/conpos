@@ -17,6 +17,7 @@ internal sealed class TerminalConfiguracion : IEntityTypeConfiguration<Terminal>
         builder.Property(e => e.HashSecreto).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.ModoPos).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ModoPos.Clasico);
+        builder.Property(e => e.RegistradaPor).HasMaxLength(100);
         builder.Ignore(e => e.EstaActiva);
         builder.HasIndex(e => e.Numero).IsUnique();
         builder.HasOne<Sucursal>().WithMany().HasForeignKey(e => e.SucursalId).OnDelete(DeleteBehavior.Restrict);
@@ -32,6 +33,7 @@ internal sealed class CodigoRegistroConfiguracion : IEntityTypeConfiguration<Cod
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Codigo).HasMaxLength(9).IsRequired();
         builder.Property(e => e.NumeroEnSucursal).HasDefaultValue(1);
+        builder.Property(e => e.GeneradoPor).HasMaxLength(100).HasDefaultValue(string.Empty);
         builder.HasIndex(e => e.Codigo).IsUnique();
         builder.HasOne<Sucursal>().WithMany().HasForeignKey(e => e.SucursalId).OnDelete(DeleteBehavior.Restrict);
     }

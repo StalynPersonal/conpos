@@ -20,6 +20,7 @@ public sealed class TerminalService(
     ITransaccion transaccion,
     ISincronizacionRepository sincronizacion,
     ISecuenciaRepository secuencias,
+    IUsuarioActual usuarioActual,
     IValidator<RegistrarTerminalDto> validador,
     TimeProvider reloj) : ITerminalService
 {
@@ -33,7 +34,7 @@ public sealed class TerminalService(
         return lista
             .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
                 t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion, t.UltimaSincronizacion, t.OperacionesPendientes,
-                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId, t.ModoPos, t.NumeroEnSucursal))
+                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId, t.ModoPos, t.NumeroEnSucursal, t.RegistradaPor))
             .ToList();
     }
 
@@ -80,7 +81,8 @@ public sealed class TerminalService(
 
         await ValidarNumeroLibreAsync(sucursal.Id, sucursal.Nombre, numeroEnSucursal, cancellationToken);
 
-        var codigo = CodigoRegistro.Generar(sucursal.Id, numeroEnSucursal, reloj.GetUtcNow(), VigenciaCodigo);
+        var generadoPor = (await usuarioActual.ObtenerAsync(cancellationToken)).Usuario ?? string.Empty;
+        var codigo = CodigoRegistro.Generar(sucursal.Id, numeroEnSucursal, generadoPor, reloj.GetUtcNow(), VigenciaCodigo);
         codigos.Agregar(codigo);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return new CodigoRegistroDto(codigo.Codigo, sucursal.Nombre, codigo.NumeroEnSucursal, codigo.ExpiraEn);
@@ -149,7 +151,8 @@ public sealed class TerminalService(
         codigo.Usar(dto.TerminalId, ahora);
         var secreto = Terminal.GenerarSecreto();
         var numero = await terminales.SiguienteNumeroAsync(cancellationToken);
-        var terminal = new Terminal(dto.TerminalId, numero, codigo.NumeroEnSucursal, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
+        var terminal = new Terminal(dto.TerminalId, numero, codigo.NumeroEnSucursal, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora,
+            string.IsNullOrWhiteSpace(codigo.GeneradoPor) ? null : codigo.GeneradoPor);
         terminales.Agregar(terminal);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
 

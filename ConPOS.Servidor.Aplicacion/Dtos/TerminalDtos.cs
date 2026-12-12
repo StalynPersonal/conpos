@@ -19,7 +19,8 @@ public sealed record TerminalDto(
     int OperacionesRechazadas = 0,
     Guid SucursalId = default,
     ModoPos ModoPos = ModoPos.Clasico,
-    int NumeroEnSucursal = 0);
+    int NumeroEnSucursal = 0,
+    string? RegistradaPor = null);
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, int NumeroCaja, DateTimeOffset ExpiraEn);
 

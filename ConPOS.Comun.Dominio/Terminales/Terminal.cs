@@ -26,7 +26,7 @@ public sealed class Terminal : EntidadAuditable
 {
     private Terminal() { }
 
-    public Terminal(Guid id, int numero, int numeroEnSucursal, Guid sucursalId, string nombreEquipo, string versionApp, string secreto, DateTimeOffset ahora)
+    public Terminal(Guid id, int numero, int numeroEnSucursal, Guid sucursalId, string nombreEquipo, string versionApp, string secreto, DateTimeOffset ahora, string? registradaPor = null)
         : base(id)
     {
         if (numero < 1 || numeroEnSucursal < 1)
@@ -42,6 +42,7 @@ public sealed class Terminal : EntidadAuditable
         HashSecreto = CalcularHash(secreto);
         Estado = EstadoTerminal.Activa;
         RegistradaEn = ahora;
+        RegistradaPor = registradaPor;
         UltimaConexion = ahora;
     }
 
@@ -64,6 +65,10 @@ public sealed class Terminal : EntidadAuditable
     public ModoPos ModoPos { get; private set; } = ModoPos.Clasico;
 
     public DateTimeOffset RegistradaEn { get; private set; }
+
+    /// <summary>Usuario del panel que generó el código con el que se registró esta caja (su "creador").</summary>
+    public string? RegistradaPor { get; private set; }
+
     public DateTimeOffset? UltimaConexion { get; private set; }
 
     // ---- Sincronización: los actualizan el latido y la recepción de operaciones ----

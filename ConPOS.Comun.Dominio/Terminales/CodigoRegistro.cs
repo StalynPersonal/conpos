@@ -12,11 +12,12 @@ public sealed class CodigoRegistro : BaseEntity
 
     private CodigoRegistro() { }
 
-    private CodigoRegistro(string codigo, Guid sucursalId, int numeroEnSucursal, DateTimeOffset creadoEn, DateTimeOffset expiraEn)
+    private CodigoRegistro(string codigo, Guid sucursalId, int numeroEnSucursal, string generadoPor, DateTimeOffset creadoEn, DateTimeOffset expiraEn)
     {
         Codigo = codigo;
         SucursalId = sucursalId;
         NumeroEnSucursal = numeroEnSucursal;
+        GeneradoPor = generadoPor;
         CreadoEn = creadoEn;
         ExpiraEn = expiraEn;
     }
@@ -27,12 +28,15 @@ public sealed class CodigoRegistro : BaseEntity
     /// <summary>Número de caja elegido para esta sucursal (viaja en el código: la caja se registra con él).</summary>
     public int NumeroEnSucursal { get; private set; }
 
+    /// <summary>Usuario del panel que generó el código (la caja se registra sola, así que este es su "creador").</summary>
+    public string GeneradoPor { get; private set; } = string.Empty;
+
     public DateTimeOffset CreadoEn { get; private set; }
     public DateTimeOffset ExpiraEn { get; private set; }
     public DateTimeOffset? UsadoEn { get; private set; }
     public Guid? TerminalId { get; private set; }
 
-    public static CodigoRegistro Generar(Guid sucursalId, int numeroEnSucursal, DateTimeOffset ahora, TimeSpan vigencia)
+    public static CodigoRegistro Generar(Guid sucursalId, int numeroEnSucursal, string generadoPor, DateTimeOffset ahora, TimeSpan vigencia)
     {
         Guardia.Id(sucursalId, "La sucursal");
         if (numeroEnSucursal < 1)
@@ -42,7 +46,7 @@ public sealed class CodigoRegistro : BaseEntity
 
         var caracteres = RandomNumberGenerator.GetItems<char>(Alfabeto, 8);
         var codigo = $"{new string(caracteres, 0, 4)}-{new string(caracteres, 4, 4)}";
-        return new CodigoRegistro(codigo, sucursalId, numeroEnSucursal, ahora, ahora + vigencia);
+        return new CodigoRegistro(codigo, sucursalId, numeroEnSucursal, generadoPor ?? string.Empty, ahora, ahora + vigencia);
     }
 
     public static string Normalizar(string? codigo)

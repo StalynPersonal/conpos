@@ -48,14 +48,17 @@
     <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
 }
 
-<MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número de caja, equipo o sucursal"
-              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 400px;" />
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.Wrap" Class="mb-3">
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por número de caja, equipo o sucursal"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 400px;" />
+    <MudSwitch @bind-Value="_soloActivas" Color="Color.Success" Label="Mostrar solo activas" />
+</MudStack>
 
 <MudTable T="TerminalDto" Items="_terminales" Filter="CoincideCaja"
           Hover="true" Outlined="true" RowsPerPage="10">
     <HeaderContent>
         <MudTh>Caja</MudTh><MudTh>Equipo</MudTh><MudTh>Sucursal</MudTh><MudTh>Versión</MudTh><MudTh>Modo POS</MudTh><MudTh>Última sincronización</MudTh>
-        <MudTh>Pendientes</MudTh><MudTh>Reloj</MudTh><MudTh>Disco libre</MudTh><MudTh>Alertas</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+        <MudTh>Pendientes</MudTh><MudTh>Reloj</MudTh><MudTh>Disco libre</MudTh><MudTh>Alertas</MudTh><MudTh>Estado</MudTh><MudTh>Creada</MudTh><MudTh>Creada por</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd><b>Caja @context.NumeroEnSucursal</b></MudTd>
@@ -119,6 +122,8 @@
                 @(context.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
             </MudChip>
         </MudTd>
+        <MudTd Style="white-space: nowrap;">@context.RegistradaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd>@(string.IsNullOrWhiteSpace(context.RegistradaPor) ? "—" : context.RegistradaPor)</MudTd>
         <MudTd>
             @if (context.Estado == EstadoTerminal.Activa)
             {
@@ -172,8 +177,11 @@
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
     private string? _busqueda;
+    private bool _soloActivas;
 
-    private bool CoincideCaja(TerminalDto t) => Coincide(_busqueda, t.NumeroEnSucursal.ToString(), $"Caja {t.NumeroEnSucursal}", t.NombreEquipo, t.Sucursal);
+    private bool CoincideCaja(TerminalDto t) =>
+        (!_soloActivas || t.Estado == EstadoTerminal.Activa)
+        && Coincide(_busqueda, t.NumeroEnSucursal.ToString(), $"Caja {t.NumeroEnSucursal}", t.NombreEquipo, t.Sucursal);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
     private static bool Coincide(string? busqueda, params string[] textos)

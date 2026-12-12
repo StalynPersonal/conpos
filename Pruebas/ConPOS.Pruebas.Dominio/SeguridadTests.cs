@@ -215,7 +215,7 @@ public sealed class TerminalYCodigoTests
     [Fact]
     public void El_codigo_tiene_formato_legible_sin_caracteres_confusos()
     {
-        var codigo = CodigoRegistro.Generar(Guid.NewGuid(), 1, Ahora, TimeSpan.FromHours(24));
+        var codigo = CodigoRegistro.Generar(Guid.NewGuid(), 1, "admin", Ahora, TimeSpan.FromHours(24));
 
         Assert.Matches("^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$", codigo.Codigo);
         Assert.Equal(codigo.Codigo, CodigoRegistro.Normalizar(codigo.Codigo.Replace("-", "").ToLowerInvariant()));
@@ -224,13 +224,13 @@ public sealed class TerminalYCodigoTests
     [Fact]
     public void El_codigo_se_usa_una_sola_vez_y_vence()
     {
-        var codigo = CodigoRegistro.Generar(Guid.NewGuid(), 1, Ahora, TimeSpan.FromHours(24));
+        var codigo = CodigoRegistro.Generar(Guid.NewGuid(), 1, "admin", Ahora, TimeSpan.FromHours(24));
 
         codigo.Usar(Guid.NewGuid(), Ahora.AddHours(1));
         Assert.False(codigo.EstaVigente(Ahora.AddHours(2)));
         Assert.Throws<DominioException>(() => codigo.Usar(Guid.NewGuid(), Ahora.AddHours(2)));
 
-        var vencido = CodigoRegistro.Generar(Guid.NewGuid(), 1, Ahora, TimeSpan.FromHours(24));
+        var vencido = CodigoRegistro.Generar(Guid.NewGuid(), 1, "admin", Ahora, TimeSpan.FromHours(24));
         Assert.Throws<DominioException>(() => vencido.Usar(Guid.NewGuid(), Ahora.AddHours(25)));
     }
 
