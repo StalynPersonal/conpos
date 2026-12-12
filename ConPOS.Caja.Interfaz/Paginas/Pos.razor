@@ -54,7 +54,7 @@ else if (_listo)
                 <MudPaper Class="pa-3 pos-panel-codigo" Elevation="1" Style="width:100%;">
                     <div style="position:relative;">
                         <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
-                                      Class="pos-campo-codigo" Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
+                                      Class="pos-campo-codigo" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
                         @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
                         <MudTooltip Placement="Placement.Top" Arrow="true"

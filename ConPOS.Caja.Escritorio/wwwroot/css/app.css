@@ -131,13 +131,19 @@ html, body {
 }
 
 /* El campo de código no reserva el renglón de ayuda debajo del input: así el panel
-   queda ajustado al input y no sobra espacio entre el borde inferior y el campo. */
-.pos-campo-codigo .mud-input-control-helper-container {
+   queda ajustado al input y no sobra espacio entre el borde inferior y el campo.
+   El selector se ancla en el panel (ancestro) porque MudBlazor pone la clase del
+   campo en el propio .mud-input-control. */
+.pos-panel-codigo .mud-input-control-helper-container {
     display: none;
 }
 
-.pos-campo-codigo .mud-input-control {
+.pos-panel-codigo .mud-input-control {
     margin-bottom: 0;
+}
+
+.pos-panel-codigo .mud-input-control .mud-input-slot {
+    min-height: 0;
 }
 
 /* Rejilla de 6 columnas: los 11 atajos quedan en dos filas parejas (F2–F7 y F8–F12),
