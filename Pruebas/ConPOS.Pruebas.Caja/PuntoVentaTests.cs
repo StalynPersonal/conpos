@@ -640,8 +640,9 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         Assert.Contains("131000001", ticket.Documento.ComoTexto());
 
         var guardado = Assert.Single(_paginas.Pdfs);
-        var pagina = Assert.IsType<PaginaVenta>(guardado.Contenido);
-        Assert.Equal(TasaItbis.Exento, Assert.Single(pagina.Venta.ItbisPorTasa).Tasa);
+        // La caja es solo térmica: el PDF guarda el ticket térmico (PaginaTexto), no la factura carta.
+        var pagina = Assert.IsType<PaginaTexto>(guardado.Contenido);
+        Assert.Contains("FACTURA DE CRÉDITO FISCAL (E31)", pagina.Documento.ComoTexto());
         Assert.Equal(Path.Combine(_carpetaPdf, "Venta FAC-C2-000001.pdf"), pdf.ArchivoPdf);
         Assert.Equal(pdf.ArchivoPdf, guardado.Ruta);
 

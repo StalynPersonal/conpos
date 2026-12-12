@@ -70,7 +70,8 @@ public sealed class ServicioImpresion(
 
                 default:
                     var ruta = RutaPdf(p, nombre);
-                    await paginas.GuardarPdfAsync(new PaginaVenta(documento), ruta, cancellationToken);
+                    // La caja es solo térmica: el PDF guarda el mismo ticket térmico, no una factura carta.
+                    await paginas.GuardarPdfAsync(new PaginaTexto(FormateadorTicket.Venta(documento, p.ColumnasTicket)), ruta, cancellationToken);
                     await AbrirGavetaSiCorrespondeAsync(p, abrirGaveta, cancellationToken);
                     return ResultadoImpresion.Ok(ruta);
             }
@@ -101,7 +102,8 @@ public sealed class ServicioImpresion(
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
         try
         {
-            await paginas.GuardarPdfAsync(new PaginaVenta(documento), ruta, cancellationToken);
+            // Mismo criterio que al cobrar: el PDF (p. ej. para enviar por correo) es el ticket térmico.
+            await paginas.GuardarPdfAsync(new PaginaTexto(FormateadorTicket.Venta(documento, p.ColumnasTicket)), ruta, cancellationToken);
             return Resultado<string>.Ok(ruta);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
