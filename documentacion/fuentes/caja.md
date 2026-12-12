@@ -67,7 +67,7 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 ## 5. Vender
 
-**Vender** (menú o atajos) es la pantalla principal. En el modo **clásico** se organiza así: arriba a la izquierda el **panel del cliente** (con el campo de código en su última fila), arriba a la derecha el **panel de totales** con **COBRAR**, y debajo, a todo el ancho, la **tabla de la venta en curso**. Los botones de atajos van abajo. (El modo **táctil** mantiene la cuadrícula de productos a la izquierda.)
+**Vender** (menú o atajos) es la pantalla principal. En el modo **clásico** se organiza así: a la **izquierda**, a todo el alto, la **tabla de la venta en curso**; a la **derecha**, en columna, el **panel del cliente** arriba, debajo el **campo de código** y al fondo el **panel de totales** con **COBRAR**. Los botones de atajos van abajo. (El modo **táctil** mantiene la cuadrícula de productos a la izquierda.)
 
 > **Dos modos de POS:** el administrador decide desde el panel si esta caja usa el modo **clásico** (buscador por código) o el **táctil** (cuadrícula de productos con imagen). El carrito, los descuentos y el cobro son iguales en ambos; solo cambia **cómo se elige el producto**. Si cambia el modo en el panel, la caja lo aplica tras sincronizar.
 
@@ -75,7 +75,7 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 **Modo clásico (buscador):**
 
-- **Con el lector o el código:** el cursor está en el campo **Código o código de barras** (última fila del panel del cliente). Escanee o escriba el código y pulse **Enter**: se agrega al instante con **cantidad 1**, en su unidad base (o la del código escaneado). No hay botón "Agregar". Puede escribir `3*CODIGO` para 3 unidades.
+- **Con el lector o el código:** el cursor está en el campo **Código o código de barras** (a la derecha, debajo del panel del cliente). Escanee o escriba el código y pulse **Enter**: se agrega al instante con **cantidad 1**, en su unidad base (o la del código escaneado). No hay botón "Agregar". Puede escribir `3*CODIGO` para 3 unidades.
 - **Buscando (F2):** pulse **F2**, escriba parte del código o del nombre, muévase con **↑ ↓** y pulse **Enter** para elegir. El producto **se agrega directo** a la tabla de la venta (ya no queda "seleccionado" bajo el campo). Si el producto tiene **varias presentaciones** (por ejemplo UND o PAQ), la columna **Unidad** de esa fila es un **desplegable**: elija ahí la presentación antes de aceptar.
 - **Cambiar la cantidad:** la celda **Cant.** de cada línea es un **botón con el número**; tóquelo para abrir un **modal** donde escribe la cantidad y pulsa **Aceptar**.
 
@@ -87,7 +87,7 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad, la unidad, el precio y el total. El **código** va al lado del nombre (en gris) para ahorrar alto, y el **nombre se muestra como mucho en dos líneas**; si es más largo se corta con "…" y el nombre completo aparece al pasar el ratón por encima. La segunda línea (etiqueta de precio, oferta o descuento) solo aparece cuando hay algo que mostrar. La **cantidad** se cambia con el **botón [N]** de la columna Cant. (abre un modal). Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
 
-En el panel del **cliente** (arriba a la izquierda) se muestra **Factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después ya muestra el siguiente. El **icono de cliente** (figura de persona) junto al nombre abre la ventana para elegir o cambiar el cliente, igual que **F3**.
+En el panel del **cliente** (arriba a la derecha) se muestra **Factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después ya muestra el siguiente. El **icono de cliente** (figura de persona) junto al nombre abre la ventana para elegir o cambiar el cliente, igual que **F3**.
 
 Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su encabezado fijo); el panel del cliente, el campo de código y los totales con el botón **COBRAR** quedan siempre a la vista.
 

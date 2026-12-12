@@ -44,30 +44,31 @@ else if (_listo)
     }
     else
     {
-        @* MODO CLÁSICO (nuevo layout): cliente + código arriba-izq, totales arriba-der, venta a todo el ancho debajo. *@
-        <MudGrid Spacing="3">
-            <MudItem xs="12" md="7" Class="d-flex">
-                <MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%;">
-                    @ContenidoCliente
-                    @* Última fila del panel del cliente: el buscador de código. Enter agrega; no hay botón Agregar. *@
-                    <div class="mt-auto pt-3" style="position:relative;">
-                        <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
-                                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
-                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
-                        @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
-                        <MudTooltip Placement="Placement.Top" Arrow="true"
-                                    Text="Escriba el código exacto y Enter. Puede poner 3*código para 3 unidades. Para buscar por descripción pulse F2 (Productos).">
-                            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
-                                     Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
-                        </MudTooltip>
-                    </div>
-                </MudPaper>
+        @* MODO CLÁSICO (layout del boceto): la venta a la izquierda a todo el alto; a la derecha, en columna, cliente → código → totales. *@
+        <MudGrid Spacing="3" Class="pos-fila-principal">
+            <MudItem xs="12" md="8" Class="d-flex">@PanelVenta</MudItem>
+            <MudItem xs="12" md="4" Class="d-flex">
+                <div class="pos-col-derecha">
+                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
+                    @* Buscador de código: Enter agrega; no hay botón Agregar. *@
+                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
+                        <div style="position:relative;">
+                            <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
+                                          Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
+                                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
+                            @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
+                            <MudTooltip Placement="Placement.Top" Arrow="true"
+                                        Text="Escriba el código exacto y Enter. Puede poner 3*código para 3 unidades. Para buscar por descripción pulse F2 (Productos).">
+                                <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                                         Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
+                            </MudTooltip>
+                        </div>
+                    </MudPaper>
+                    @* Totales y COBRAR al fondo de la columna. *@
+                    <div class="mt-auto" style="width:100%;">@PanelTotales</div>
+                </div>
             </MudItem>
-            <MudItem xs="12" md="5" Class="d-flex">@PanelTotales</MudItem>
         </MudGrid>
-
-        @* La venta en curso, a todo el ancho debajo; crece para llenar el alto disponible. *@
-        <div class="pos-fila-principal d-flex">@PanelVenta</div>
     }
 
     @* Cada atajo también se pulsa con el ratón: hace exactamente lo mismo que su tecla. *@

@@ -42,6 +42,15 @@ html, body {
     min-height: 0; /* deja que la lista de adentro haga su propio scroll */
 }
 
+/* Columna derecha del POS clásico: cliente, código y totales apilados; los totales quedan al fondo. */
+.pos-col-derecha {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+}
+
 /* La lista de la venta en curso: crece con el panel y solo ella hace scroll (ventas largas),
    con el encabezado fijo arriba. Así el buscador, los totales y COBRAR nunca se pierden de vista. */
 .pos-venta-scroll {
