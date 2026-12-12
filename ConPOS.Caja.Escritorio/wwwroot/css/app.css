@@ -57,6 +57,23 @@ html, body {
     z-index: 1;
 }
 
+/* Filas más compactas: letra un poco menor y celdas ajustadas, sin perder legibilidad. */
+.pos-venta-scroll td,
+.pos-venta-scroll th {
+    font-size: .88rem;
+    vertical-align: middle;
+}
+
+/* Nombre del producto: máximo 2 líneas; si no cabe se corta con "…" (el completo va en el tooltip). */
+.pos-linea-nombre {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.25;
+}
+
 .pos-total {
     font-size: 2.2rem;
     font-weight: 700;

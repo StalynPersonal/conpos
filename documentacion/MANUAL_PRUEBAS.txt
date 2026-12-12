@@ -777,6 +777,11 @@ Lista larga (muchos artículos): agregue 30-40 líneas. SOLO la lista de la
   el buscador de código, los totales y el botón COBRAR NO se mueven, siempre
   quedan a la vista.
 
+Nombre largo en la tabla: agregue un producto de nombre largo (ej. "Cerveza
+  Corona Extra 355ml"). El nombre ocupa COMO MUCHO dos líneas; si no cabe, se
+  corta con "…" y el nombre completo sale en el tooltip al pasar el ratón. La
+  columna Producto es ancha; Cant., Und, Precio, Total e ITBIS van angostas.
+
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la
     línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no

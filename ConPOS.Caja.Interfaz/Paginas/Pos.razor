@@ -126,18 +126,19 @@ else if (_listo)
                     <div class="pos-venta-scroll">
                     <MudSimpleTable Dense="true" Hover="true">
                         <thead>
+                            @* Las columnas de la derecha tienen ancho fijo; "Producto" se queda con el resto para que la descripción no se parta tanto. *@
                             <tr>
-                                <th>#</th>
+                                <th style="width:34px">#</th>
                                 <th>Producto</th>
-                                <th style="width:130px">Cant.</th>
-                                <th>Und</th>
-                                <th style="text-align:right">Precio</th>
-                                <th style="text-align:right">Total</th>
+                                <th style="width:56px">Cant.</th>
+                                <th style="width:60px">Und</th>
+                                <th style="width:92px; text-align:right">Precio</th>
+                                <th style="width:100px; text-align:right">Total</th>
                                 @if (!_incluyeItbis)
                                 {
-                                    <th style="text-align:right">ITBIS</th>
+                                    <th style="width:88px; text-align:right">ITBIS</th>
                                 }
-                                <th></th>
+                                <th style="width:44px"></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -149,7 +150,8 @@ else if (_listo)
                                 <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
                                     <td>@(numero--)</td>
                                     <td>
-                                        <div>@linea.Producto.Nombre</div>
+                                        @* Máximo 2 líneas; si no cabe se corta con "…" y el nombre completo sale en el tooltip. *@
+                                        <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre</div>
                                         <MudText Typo="Typo.caption">
                                             @linea.Producto.Codigo
                                             @if (linea.Precio.Etiqueta is { } etiqueta)
