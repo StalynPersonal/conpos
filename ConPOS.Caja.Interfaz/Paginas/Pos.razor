@@ -44,31 +44,30 @@ else if (_listo)
     }
     else
     {
-        @* MODO CLÁSICO (layout del boceto): la venta a la izquierda a todo el alto; a la derecha, en columna, cliente → código → totales. *@
-        <MudGrid Spacing="3" Class="pos-fila-principal">
-            <MudItem xs="12" md="8" Class="d-flex">@PanelVenta</MudItem>
-            <MudItem xs="12" md="4" Class="d-flex">
-                <div class="pos-col-derecha">
-                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
-                    @* Buscador de código: Enter agrega; no hay botón Agregar. *@
-                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
-                        <div style="position:relative;">
-                            <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
-                                          Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
-                                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
-                            @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
-                            <MudTooltip Placement="Placement.Top" Arrow="true"
-                                        Text="Escriba el código exacto y Enter. Puede poner 3*código para 3 unidades. Para buscar por descripción pulse F2 (Productos).">
-                                <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
-                                         Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
-                            </MudTooltip>
-                        </div>
-                    </MudPaper>
-                    @* Totales y COBRAR al fondo de la columna. *@
-                    <div class="mt-auto" style="width:100%;">@PanelTotales</div>
-                </div>
-            </MudItem>
-        </MudGrid>
+        @* MODO CLÁSICO (layout del boceto): la venta a la izquierda a todo el alto; a la derecha, en columna, cliente → código → totales.
+           Fila con flex puro (no MudGrid) para que los dos lados tengan EXACTAMENTE el mismo alto y terminen justo encima de los botones. *@
+        <div class="pos-fila-principal pos-fila-flex">
+            <div class="pos-col-venta">@PanelVenta</div>
+            <div class="pos-col-derecha">
+                <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
+                @* Buscador de código: Enter agrega; no hay botón Agregar. *@
+                <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
+                    <div style="position:relative;">
+                        <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
+                                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
+                        @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
+                        <MudTooltip Placement="Placement.Top" Arrow="true"
+                                    Text="Escriba el código exacto y Enter. Puede poner 3*código para 3 unidades. Para buscar por descripción pulse F2 (Productos).">
+                            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                                     Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
+                        </MudTooltip>
+                    </div>
+                </MudPaper>
+                @* Totales y COBRAR al fondo de la columna. *@
+                <div class="mt-auto" style="width:100%;">@PanelTotales</div>
+            </div>
+        </div>
     }
 
     @* Cada atajo también se pulsa con el ratón: hace exactamente lo mismo que su tecla. *@

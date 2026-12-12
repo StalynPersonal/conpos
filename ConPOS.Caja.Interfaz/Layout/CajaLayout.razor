@@ -151,8 +151,12 @@
         }
     }
 
-    /// <summary>Al cambiar de pantalla se refrescan el turno y los pendientes (una venta los cambia).</summary>
-    private void AlNavegar(object? sender, LocationChangedEventArgs e) => RefrescarEnSegundoPlano();
+    /// <summary>Al cambiar de pantalla el menú se oculta (vuelve a solo íconos) y se refrescan el turno y los pendientes.</summary>
+    private void AlNavegar(object? sender, LocationChangedEventArgs e)
+    {
+        _menuAbierto = false;
+        RefrescarEnSegundoPlano();
+    }
 
     private bool _cerrado;
 

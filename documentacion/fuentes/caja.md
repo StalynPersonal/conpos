@@ -22,7 +22,7 @@ Esta guía explica, paso a paso, cómo usar la **caja** de ConPOS (el punto de v
 ## 2. La pantalla y cómo moverse
 
 - **Barra superior (siempre visible):** el logo **ConPOS**, "Caja N · Sucursal", el estado del **turno**, el botón de **sincronizar** con el número de pendientes, el indicador **Servidor en línea / Sin conexión**, su nombre y el botón **Salir**.
-- **Menú lateral (izquierda):** aparece como íconos; se expande al pasar el ratón o con el botón ☰. Tiene: **Vender**, **Ventas del turno**, **Cobros**, **Devoluciones**, **Cotizaciones**, **Movimientos de efectivo**, **Cierre**, **Estado** y (solo con permiso de soporte) **Reportes** y **Configuración**.
+- **Menú lateral (izquierda):** aparece como íconos; se expande al pasar el ratón o con el botón ☰, y **se vuelve a ocultar al elegir una opción** (vuelve a solo íconos). Tiene: **Vender**, **Ventas del turno**, **Cobros**, **Devoluciones**, **Cotizaciones**, **Movimientos de efectivo**, **Cierre**, **Estado** y (solo con permiso de soporte) **Reportes** y **Configuración**.
 - **Avisos:** salen como notificaciones de color: verde (éxito), naranja (advertencia), rojo (error).
 - **PIN de supervisor:** algunas acciones (descuentos altos, devoluciones, sacar efectivo, crédito por encima del tope) piden el PIN de un supervisor.
 - **Impresión:** en casi todos los comprobantes puede elegir **Térmica 80 mm** o **No imprimir (guardar PDF)**.
