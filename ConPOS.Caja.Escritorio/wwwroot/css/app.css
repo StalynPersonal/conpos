@@ -83,8 +83,14 @@ html, body {
 /* Filas más compactas: letra un poco menor y celdas ajustadas, sin perder legibilidad. */
 .pos-venta-scroll td,
 .pos-venta-scroll th {
-    font-size: .88rem;
+    font-size: .8rem;
     vertical-align: middle;
+}
+
+/* Filas compactas: menos relleno vertical para que quepan más productos sin scroll. */
+.pos-venta-scroll td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
 }
 
 /* Nombre del producto: máximo 2 líneas; si no cabe se corta con "…" (el completo va en el tooltip). */
@@ -94,13 +100,13 @@ html, body {
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    line-height: 1.25;
+    line-height: 1.15;
 }
 
 /* El código va al lado del nombre, en gris y más pequeño, para ahorrar alto. */
 .pos-linea-codigo {
     color: var(--mud-palette-text-secondary, #6B7280);
-    font-size: .8rem;
+    font-size: .72rem;
 }
 
 /* La celda de cantidad es un botón: muestra el número y abre el modal al tocarlo. */
@@ -110,14 +116,15 @@ html, body {
 
 .pos-cant-boton {
     display: inline-block;
-    min-width: 42px;
-    padding: 3px 10px;
+    min-width: 38px;
+    padding: 1px 8px;
     border: 1px solid #1F4E9E;
     border-radius: 4px;
     color: #1F4E9E;
     font-weight: 600;
+    font-size: .8rem;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.2;
 }
 
 .pos-cant-celda:hover .pos-cant-boton {
