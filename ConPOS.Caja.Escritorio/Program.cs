@@ -26,8 +26,15 @@ internal static class Program
     private static void Main(string[] args)
     {
         // Debe ir primero: Velopack atiende aquí los eventos de instalación y actualización
-        // (se ejecuta de forma breve y sale), antes de comprobar la instancia única.
-        VelopackApp.Build().Run();
+        // (se ejecuta de forma breve y sale), antes de comprobar la instancia única. Al desinstalar
+        // borra la caché de WebView2 (si no, quedaría la carpeta "...WebView2" tras desinstalar).
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => BorrarDatosWebView2())
+            .Run();
+
+        // La caché del navegador embebido (WebView2) va dentro de la ruta que administra Velopack,
+        // para que se actualice sin perderse y se elimine al desinstalar la caja.
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", RutaDatosWebView2());
 
         // Si ya hay una caja abierta, traerla al frente y salir sin abrir otra.
         using var instancia = new Mutex(initiallyOwned: true, NombreMutexInstancia, out var esNuevaInstancia);
@@ -134,6 +141,29 @@ internal static class Program
         catch (Exception ex)
         {
             Log.Warning(ex, "No se pudieron ajustar los permisos de la carpeta de datos compartida; otro usuario de Windows podría no poder escribir la base.");
+        }
+    }
+
+    // Carpeta de datos de WebView2 (caché del navegador embebido), dentro de %LocalAppData%\ConPOS.Caja
+    // (la raíz que instala/desinstala Velopack): así no queda huérfana al desinstalar y sobrevive a las
+    // actualizaciones, que solo reemplazan la carpeta "current".
+    private static string RutaDatosWebView2() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ConPOS.Caja", "WebView2");
+
+    private static void BorrarDatosWebView2()
+    {
+        try
+        {
+            var carpeta = RutaDatosWebView2();
+            if (Directory.Exists(carpeta))
+            {
+                Directory.Delete(carpeta, recursive: true);
+            }
+        }
+        catch
+        {
+            // Si la carpeta está en uso no se puede borrar; no es crítico para la desinstalación.
         }
     }
 
