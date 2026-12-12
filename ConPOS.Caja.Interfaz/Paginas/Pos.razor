@@ -158,12 +158,13 @@ else if (_listo)
                             </tr>
                         </thead>
                         <tbody>
-                            @{ var numero = 1; }
-                            @foreach (var l in Venta.Lineas)
+                            @* El último agregado va primero y la numeración baja: la línea más nueva queda arriba, con el número más alto. *@
+                            @{ var numero = Venta.Lineas.Count; }
+                            @foreach (var l in Venta.Lineas.Reverse())
                             {
                                 var linea = l;
                                 <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
-                                    <td>@(numero++)</td>
+                                    <td>@(numero--)</td>
                                     <td>
                                         <div>@linea.Producto.Nombre</div>
                                         <MudText Typo="Typo.caption">

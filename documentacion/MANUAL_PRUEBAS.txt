@@ -755,6 +755,10 @@ Próxima factura (solo informativo): bajo el título "Venta en curso" aparece
   cobra. Es solo una vista: NO se consume si cancela; el número se asigna de
   verdad al cobrar (F12). Tras cobrar, el preview avanza al siguiente.
 
+Orden de la lista: el último producto agregado queda ARRIBA y el número (#)
+  va en descendente (la línea más nueva tiene el número más alto). Así, al
+  agregar varios, siempre ve el recién agregado sin tener que desplazarse.
+
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la
     línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no

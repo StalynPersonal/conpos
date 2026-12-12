@@ -83,7 +83,7 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 - Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio. **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (o ajuste la cantidad en la tabla de la venta).
 - Si un producto no tiene imagen, el mosaico muestra un icono gris; la imagen se le pone desde el panel (ficha del producto).
 
-En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento).
+En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
 
 Bajo el título **Venta en curso** se muestra **Próxima factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después el aviso ya muestra el siguiente.
 
