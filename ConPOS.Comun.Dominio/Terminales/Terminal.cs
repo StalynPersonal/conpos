@@ -100,6 +100,17 @@ public sealed class Terminal : EntidadAuditable
 
     public void DarDeBaja() => Estado = EstadoTerminal.DadaDeBaja;
 
+    /// <summary>Vuelve a activar una caja dada de baja por error (mismo equipo, mismo UUID). No cambia su número ni su secreto.</summary>
+    public void Reactivar()
+    {
+        if (EstaActiva)
+        {
+            throw new DominioException("La caja ya está activa.");
+        }
+
+        Estado = EstadoTerminal.Activa;
+    }
+
     /// <summary>Cambia el modo del POS de esta caja (la caja lo recibe en su próxima sincronización).</summary>
     public void CambiarModoPos(ModoPos modo) => ModoPos = modo;
 

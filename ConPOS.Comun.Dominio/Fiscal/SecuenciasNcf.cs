@@ -235,6 +235,16 @@ public sealed class AsignacionSecuencia : EntidadAuditable
         }
     }
 
+    /// <summary>Se reactivó la caja (baja por error): el bloque congelado vuelve a estar disponible para ella. Lo ya conciliado no se toca.</summary>
+    public void Descongelar()
+    {
+        if (Estado == EstadoAsignacion.Congelada)
+        {
+            Estado = EstadoAsignacion.Activa;
+            RevisarAgotada();
+        }
+    }
+
     /// <summary>
     /// Separa el bloque en: usadas confirmadas, inciertas (la caja dijo haberlas usado pero no llegaron:
     /// nunca se reutilizan) y libres (nunca se usaron: se anulan ante la DGII con ANECF).

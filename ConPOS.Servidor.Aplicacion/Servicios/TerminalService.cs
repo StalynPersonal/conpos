@@ -201,6 +201,57 @@ public sealed class TerminalService(
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 
+    public Task ReactivarAsync(Guid terminalId, CancellationToken cancellationToken) =>
+        // Serializado como el registro: reactivar consume un puesto de licencia y no debe pasarse del tope.
+        transaccion.EjecutarAsync(async ct =>
+        {
+            await ReactivarBloqueadaAsync(terminalId, ct);
+            return true;
+        }, cancellationToken);
+
+    private async Task ReactivarBloqueadaAsync(Guid terminalId, CancellationToken cancellationToken)
+    {
+        await sincronizacion.BloquearAsync(cancellationToken);
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
+            ?? throw new DominioException("La caja no existe.");
+        if (terminal.EstaActiva)
+        {
+            throw new DominioException("La caja ya está activa.");
+        }
+
+        var ahora = reloj.GetUtcNow();
+        var licencia = proveedorLicencia.ObtenerActual()
+            ?? throw new DominioException("El servidor no tiene una licencia cargada.");
+        if (!licencia.EstaVigente(DateOnly.FromDateTime(ahora.UtcDateTime)))
+        {
+            throw new DominioException("La licencia está vencida.");
+        }
+
+        if (await empresas.ObtenerAsync(cancellationToken) is { } empresa && !licencia.EsDelRnc(empresa.Rnc))
+        {
+            throw new DominioException($"La licencia es del RNC {licencia.Rnc} y esta empresa tiene el RNC {empresa.Rnc}: cargue la licencia de este negocio.");
+        }
+
+        var enUso = await terminales.ContarActivasAsync(cancellationToken);
+        if (enUso >= licencia.Cajas)
+        {
+            throw new DominioException($"Licencia agotada: {enUso} de {licencia.Cajas} cajas en uso.");
+        }
+
+        // Su número no puede chocar con otra caja que ya esté activa en la sucursal (por ejemplo si el número se reusó con una caja nueva).
+        var sucursal = await sucursales.ObtenerPorIdAsync(terminal.SucursalId, cancellationToken);
+        await ValidarNumeroLibreAsync(terminal.SucursalId, sucursal?.Nombre ?? "la sucursal", terminal.NumeroEnSucursal, cancellationToken);
+
+        terminal.Reactivar();
+        // Le devolvemos los bloques de e-NCF que se congelaron al darla de baja (lo ya conciliado no se toca).
+        foreach (var asignacion in await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken))
+        {
+            asignacion.Descongelar();
+        }
+
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
     private async Task<ConfiguracionTerminalDto> ConstruirConfiguracionAsync(Terminal terminal, CancellationToken cancellationToken)
     {
         var empresa = await empresas.ObtenerAsync(cancellationToken)

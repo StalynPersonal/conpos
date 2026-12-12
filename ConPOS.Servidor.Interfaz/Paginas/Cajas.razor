@@ -117,7 +117,7 @@
             }
         </MudTd>
         <MudTd>
-            @* No es un interruptor: dar de baja no tiene vuelta atrás (la caja se registra de nuevo con otro código). *@
+            @* No es un interruptor: dar de baja reinstala (otra caja, nuevo código). Solo se reactiva la MISMA si fue una baja por error. *@
             <MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
                 @(context.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
             </MudChip>
@@ -125,15 +125,23 @@
         <MudTd Style="white-space: nowrap;">@context.RegistradaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd>@(string.IsNullOrWhiteSpace(context.RegistradaPor) ? "—" : context.RegistradaPor)</MudTd>
         <MudTd>
-            @if (context.Estado == EstadoTerminal.Activa)
-            {
+            @{
                 var t = context;
-                <AuthorizeView Policy="@Permisos.CajasBaja" Context="baja">
+            }
+            <AuthorizeView Policy="@Permisos.CajasBaja" Context="baja">
+                @if (t.Estado == EstadoTerminal.Activa)
+                {
                     <MudTooltip Text="Dar de baja">
                         <MudIconButton Icon="@Icons.Material.Filled.Block" Size="Size.Small" Color="Color.Error" OnClick="() => DarDeBajaAsync(t)" />
                     </MudTooltip>
-                </AuthorizeView>
-            }
+                }
+                else
+                {
+                    <MudTooltip Text="Reactivar (baja por error)">
+                        <MudIconButton Icon="@Icons.Material.Filled.Restore" Size="Size.Small" Color="Color.Success" OnClick="() => ReactivarAsync(t)" />
+                    </MudTooltip>
+                }
+            </AuthorizeView>
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>
@@ -298,7 +306,7 @@
     private async Task DarDeBajaAsync(TerminalDto terminal)
     {
         var confirma = await Dialogos.ShowMessageBoxAsync("Dar de baja la caja",
-            $"La Caja {terminal.Numero} ({terminal.NombreEquipo}) dejará de operar y no tiene vuelta atrás: para volver a usarla habrá que registrarla de nuevo con otro código. ¿Darla de baja?",
+            $"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} ({terminal.NombreEquipo}) dejará de operar y liberará su puesto de licencia. Para reinstalarla o reemplazar el equipo habrá que registrarla de nuevo con otro código; solo si fue un error se puede reactivar esta misma. ¿Darla de baja?",
             yesText: "Sí, dar de baja", cancelText: "Cancelar");
         if (confirma != true)
         {
@@ -309,6 +317,30 @@
         {
             await Terminales.DarDeBajaAsync(terminal.Id, CancellationToken.None);
             Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} quedó dada de baja.", Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
+        await CargarDisponiblesAsync();
+    }
+
+    private async Task ReactivarAsync(TerminalDto terminal)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Reactivar la caja",
+            $"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} ({terminal.NombreEquipo}) volverá a operar con su mismo número y credenciales, y ocupará un puesto de licencia. Úselo solo si se dio de baja por error (misma instalación). ¿Reactivarla?",
+            yesText: "Sí, reactivar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Terminales.ReactivarAsync(terminal.Id, CancellationToken.None);
+            Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} quedó activa de nuevo.", Severity.Success);
         }
         catch (DominioException ex)
         {

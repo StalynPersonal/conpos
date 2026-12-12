@@ -2158,6 +2158,19 @@ el programa no los borra. Hay dos caminos según tenga o no esa base.
      Lo que la caja perdida no alcanzó a sincronizar se considera perdido (sus
      e-NCF sin confirmar se congelan y se concilian; ver sección 13).
 
+18.2b REACTIVAR una caja dada de baja POR ERROR (misma caja, no reinstalada).
+     - Panel > Cajas y sincronización: dé de baja una caja activa (icono rojo).
+     - En su fila, ahora en "Dada de baja", aparece el icono verde Reactivar
+       (↻). Púlselo y confirme.
+     - Debería ver: "La Caja N de <sucursal> quedó activa de nuevo"; vuelve a
+       estado Activa, con su mismo número, y ocupa un puesto de licencia.
+     - La misma caja (sin reinstalar) puede sincronizar y vender de nuevo; sus
+       secuencias de e-NCF que se habían congelado vuelven a estar disponibles.
+     - Caso que NO deja reactivar: si antes de reactivar registró otra caja
+       reusando ese número (queda activa), al pulsar Reactivar sale un error
+       ("La Caja N ... ya está activa" o "Licencia agotada"). Correcto: para un
+       equipo reinstalado se registra de nuevo (18.2), no se reactiva.
+
 18.3 Si la caja no abre con "base de datos de solo lectura". La base en
      C:\ProgramData\ConPOS\Caja se comparte entre todos los usuarios de Windows
      del equipo; la caja ajusta los permisos al arrancar, pero si una base

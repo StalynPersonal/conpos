@@ -85,6 +85,10 @@ public interface ITerminalService
     Task<TerminalAutenticadaDto?> AutenticarAsync(Guid terminalId, string secreto, string versionApp, CancellationToken cancellationToken);
     Task<ConfiguracionTerminalDto> ObtenerConfiguracionAsync(Guid terminalId, CancellationToken cancellationToken);
     Task DarDeBajaAsync(Guid terminalId, CancellationToken cancellationToken);
+
+    /// <summary>Reactiva una caja dada de baja por error (misma caja, mismo número y secreto); consume un puesto de licencia y descongela sus secuencias.</summary>
+    Task ReactivarAsync(Guid terminalId, CancellationToken cancellationToken);
+
     Task CambiarModoPosAsync(Guid terminalId, ModoPos modo, CancellationToken cancellationToken);
 }
 

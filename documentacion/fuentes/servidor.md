@@ -310,6 +310,8 @@ Si reusa el número de una caja dada de baja, la caja reinstalada **continúa la
 
 **Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia y su número queda disponible para **reusar** al registrar otra caja en esa sucursal. Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
 
+**Reactivar una caja dada de baja (solo si fue un error):** en la fila de una caja dada de baja aparece el icono verde **Reactivar** (↻). Vuelve a poner en servicio **esa misma** caja —mismo equipo, mismo número y credenciales— y le devuelve sus secuencias de e-NCF congeladas; ocupa de nuevo un puesto de licencia. Úselo solo cuando la baja fue un error y **no** se reinstaló el equipo. No se puede reactivar si su número ya lo tomó una caja nueva activa, ni si no quedan puestos de licencia libres. Para un equipo reinstalado o reemplazado, no se reactiva: se **registra de nuevo reusando el número**.
+
 **Recuperar una caja (equipo dañado o reinstalación):** la base de cada caja, sus respaldos y sus logs viven en `C:\ProgramData\ConPOS\Caja`, fuera de la carpeta del programa, así que reinstalar no los borra. Hay dos caminos:
 
 - **Si conserva la base de datos** (o un respaldo): es el camino preferido. Restaure esa base en el equipo (cópiela a esa carpeta o use *Restaurar* desde la caja) y **no** hace falta darla de baja ni registrarla de nuevo: mantiene su número e historial. Al abrir avisa "se restauró desde un respaldo" y, tras **sincronizar**, vuelve a vender.

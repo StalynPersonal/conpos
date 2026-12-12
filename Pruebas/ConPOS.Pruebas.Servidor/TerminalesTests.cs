@@ -104,3 +104,46 @@ public sealed class TerminalesTests(ServidorPruebas servidor) : IClassFixture<Se
     private static async Task<string> LeerDetalle(HttpResponseMessage respuesta) =>
         (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString() ?? string.Empty;
 }
+
+/// <summary>Reactivar una caja dada de baja por error. En su propia clase porque usa una base recién creada (registra desde cero).</summary>
+public sealed class ReactivarTerminalTests(ServidorPruebas servidor) : IClassFixture<ServidorPruebas>
+{
+    [Fact]
+    public async Task Reactivar_devuelve_la_caja_dada_de_baja_por_error()
+    {
+        var http = servidor.CreateClient();
+        await servidor.ConfigurarAsync();
+        await servidor.EjecutarAsync<ILicenciaService, LicenciaDto>(s => s.CargarAsync(servidor.EmitirLicencia(cajas: 2), CancellationToken.None));
+
+        var cajaId = Guid.CreateVersion7();
+        var registrada = (await (await Registrar(http, cajaId, await GenerarCodigoAsync())).Content.ReadFromJsonAsync<RegistrarTerminalResponse>())!;
+
+        // Baja por error y reactivación: vuelve a operar con su mismo número y secreto.
+        await servidor.EjecutarAsync<ITerminalService>(s => s.DarDeBajaAsync(cajaId, CancellationToken.None));
+        await servidor.EjecutarAsync<ITerminalService>(s => s.ReactivarAsync(cajaId, CancellationToken.None));
+
+        var token = await http.PostAsJsonAsync(RutasApi.TokenTerminal, new TokenTerminalRequest(cajaId, registrada.Secreto, "0.1.1"));
+        Assert.Equal(HttpStatusCode.OK, token.StatusCode);
+        var activa = (await servidor.EjecutarAsync<ITerminalService, IReadOnlyList<TerminalDto>>(s => s.ListarAsync(CancellationToken.None)))
+            .Single(t => t.Id == cajaId);
+        Assert.Equal(ConPOS.Comun.Dominio.Terminales.EstadoTerminal.Activa, activa.Estado);
+
+        // No se reactiva si su número ya lo tomó una caja nueva activa (se reusó).
+        await servidor.EjecutarAsync<ITerminalService>(s => s.DarDeBajaAsync(cajaId, CancellationToken.None));
+        Assert.Equal(HttpStatusCode.OK, (await Registrar(http, Guid.CreateVersion7(), await GenerarCodigoAsync())).StatusCode);
+        var choque = await Assert.ThrowsAsync<ConPOS.Comun.Dominio.Excepciones.DominioException>(() =>
+            servidor.EjecutarAsync<ITerminalService>(s => s.ReactivarAsync(cajaId, CancellationToken.None)));
+        Assert.Contains("ya está activa", choque.Message);
+    }
+
+    private async Task<string> GenerarCodigoAsync() =>
+        await servidor.EjecutarAsync<ITerminalService, string>(async s =>
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First();
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal.Id, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal.Id, numero, CancellationToken.None)).Codigo;
+        });
+
+    private static Task<HttpResponseMessage> Registrar(HttpClient http, Guid terminalId, string codigo) =>
+        http.PostAsJsonAsync(RutasApi.RegistrarTerminal, new RegistrarTerminalRequest(terminalId, codigo.Replace("-", "").ToLowerInvariant(), "PC-PRUEBA", "0.1.0"));
+}
