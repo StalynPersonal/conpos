@@ -81,8 +81,8 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 **Modo táctil (cuadrícula):**
 
-- Arriba hay un **buscador** y los botones de **categoría** (toque **Todas** o una categoría para filtrar).
-- Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio. **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (cada toque suma una).
+- Arriba hay un **buscador** y los botones de **categoría** en una sola fila (deslícela en horizontal si hay muchas; toque **Todas** o una categoría para filtrar).
+- Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio, con **desplazamiento vertical** dentro de su panel (la pantalla no crece: los botones de función quedan siempre visibles abajo). **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (cada toque suma una).
 - Si un producto no tiene imagen, el mosaico muestra un icono gris; la imagen se le pone desde el panel (ficha del producto).
 
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad, la unidad, el precio y el total. El **código** va al lado del nombre (en gris) para ahorrar alto, y el **nombre se muestra como mucho en dos líneas**; si es más largo se corta con "…" y el nombre completo aparece al pasar el ratón por encima. La segunda línea (etiqueta de precio, oferta o descuento) solo aparece cuando hay algo que mostrar. La **cantidad** se cambia con el **botón [N]** de la columna Cant. (abre un modal). Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.

@@ -28,19 +28,20 @@ else if (_listo)
     <div class="pos-pantalla">
     @if (_tactil)
     {
-        @* MODO TÁCTIL: layout de dos filas (cuadrícula arriba-izq, cliente der; venta abajo-izq, totales der). *@
-        <MudGrid Spacing="3">
-            <MudItem xs="12" md="8" Class="d-flex">
-                <div style="width:100%;"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
-            </MudItem>
-            <MudItem xs="12" md="4" Class="d-flex">
-                <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
-            </MudItem>
-        </MudGrid>
-        <MudGrid Spacing="3" Class="pos-fila-principal">
-            <MudItem xs="12" md="8" Class="d-flex">@PanelVenta</MudItem>
-            <MudItem xs="12" md="4" Class="d-flex">@PanelTotales</MudItem>
-        </MudGrid>
+        @* MODO TÁCTIL: dos filas que llenan el alto disponible y dejan los botones de función debajo.
+           Arriba: cuadrícula (izq, con su propio scroll) + cliente (der). Abajo: venta (izq) + totales (der). *@
+        <div class="pos-tactil">
+            <div class="pos-tactil-top">
+                <div class="pos-tactil-productos"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
+                <div class="pos-tactil-lado">
+                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
+                </div>
+            </div>
+            <div class="pos-tactil-bottom">
+                <div class="pos-tactil-venta">@PanelVenta</div>
+                <div class="pos-tactil-lado">@PanelTotales</div>
+            </div>
+        </div>
     }
     else
     {
