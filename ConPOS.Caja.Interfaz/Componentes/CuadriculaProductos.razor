@@ -3,10 +3,7 @@
 @* Pantalla táctil: filtros por categoría, buscador y mosaicos con imagen. Tocar un mosaico agrega el producto a la venta. *@
 <div class="pos-cuadricula-wrap">
     <MudPaper Class="pa-3 pos-cuadricula-filtros" Elevation="1">
-        <MudTextField T="string" @bind-Value="_texto" Immediate="true" DebounceInterval="250" OnDebounceIntervalElapsed="RecargarAsync"
-                      Placeholder="Buscar por nombre o código" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" FullWidth="true" />
-        @* Las categorías van en una sola fila; si no caben, scroll horizontal. *@
+        @* Las categorías van en una sola fila; si no caben, scroll horizontal. El código se escanea en la barra de arriba. *@
         <div class="pos-categorias">
             <MudChip T="string" Size="Size.Large" Variant="@(_categoriaId is null ? Variant.Filled : Variant.Outlined)"
                      Color="Color.Primary" OnClick="() => FiltrarCategoriaAsync(null)">Todas</MudChip>
@@ -69,7 +66,6 @@
     private IReadOnlyList<CategoriaCajaDto> _categorias = [];
     private IReadOnlyList<ProductoTactilDto> _productos = [];
     private Guid? _categoriaId;
-    private string? _texto;
     private bool _cargando = true;
     private bool _hayMas;
 
@@ -89,7 +85,7 @@
     {
         _cargando = true;
         StateHasChanged();
-        _productos = await Catalogo.ListarParaTactilAsync(_texto, _categoriaId, Maximo, CancellationToken.None);
+        _productos = await Catalogo.ListarParaTactilAsync(null, _categoriaId, Maximo, CancellationToken.None);
         _hayMas = _productos.Count >= Maximo;
         _cargando = false;
         StateHasChanged();

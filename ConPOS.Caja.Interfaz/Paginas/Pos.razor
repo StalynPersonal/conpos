@@ -28,18 +28,30 @@ else if (_listo)
     <div class="pos-pantalla">
     @if (_tactil)
     {
-        @* MODO TÁCTIL: dos filas que llenan el alto disponible y dejan los botones de función debajo.
-           Arriba: cuadrícula (izq, con su propio scroll) + cliente (der). Abajo: venta (izq) + totales (der). *@
+        @* MODO TÁCTIL: dos columnas que llenan el alto disponible y dejan los botones de función debajo.
+           Izquierda: barra (escáner + cantidad + agregar + cliente) y la cuadrícula de productos con su scroll.
+           Derecha: el carrito (venta) y, al fondo, los totales con el botón COBRAR. *@
         <div class="pos-tactil">
-            <div class="pos-tactil-top">
-                <div class="pos-tactil-productos"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
-                <div class="pos-tactil-lado">
-                    <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
-                </div>
+            <div class="pos-tactil-izq">
+                <MudPaper Class="pa-3 pos-tactil-barra" Elevation="1">
+                    <div class="pos-barra-entrada">
+                        <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Placeholder="Escanee código de barras"
+                                      Class="pos-campo-codigo" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                                      OnKeyUp="AlTeclearBarra" OnKeyDown="AlEscape"
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" Style="flex:1 1 220px;" />
+                        <MudNumericField T="decimal" @bind-Value="_cantidadTactil" Label="Cant." Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         Min="1" Style="width:80px; flex:0 0 80px;" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large"
+                                       OnClick="AgregarBarraAsync" aria-label="Agregar producto" />
+                    </div>
+                    <MudDivider Vertical="true" FlexItem="true" Class="mx-1" />
+                    <div class="pos-barra-cliente">@ContenidoCliente</div>
+                </MudPaper>
+                <div class="pos-tactil-grid"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
             </div>
-            <div class="pos-tactil-bottom">
-                <div class="pos-tactil-venta">@PanelVenta</div>
-                <div class="pos-tactil-lado">@PanelTotales</div>
+            <div class="pos-tactil-der">
+                <div class="pos-tactil-carrito">@PanelVenta</div>
+                <div class="pos-tactil-totales">@PanelTotales</div>
             </div>
         </div>
     }
@@ -95,6 +107,7 @@ else if (_listo)
     private DotNetObjectReference<Pos>? _referencia;
 
     private string? _texto;
+    private decimal _cantidadTactil = 1m; // cantidad de la barra del modo táctil (el botón + la usa).
     private Guid? _lineaSeleccionada;
     private string? _bloqueo;
     private bool _listo, _dialogoAbierto;
@@ -214,15 +227,41 @@ else if (_listo)
         await EnfocarBusquedaAsync(); // tras abrir la calculadora, el cursor vuelve al campo de código.
     }
 
+    // Modo clásico: el campo de código agrega al pulsar Enter (cantidad 1; se corrige luego en la línea).
     private async Task AlTeclearBusqueda(KeyboardEventArgs e)
     {
-        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_texto))
+        if (e.Key == "Enter")
+        {
+            await AgregarCodigoAsync(_texto, 1m);
+        }
+    }
+
+    // Modo táctil: el escáner agrega con la cantidad de la barra al pulsar Enter.
+    private async Task AlTeclearBarra(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AgregarBarraAsync();
+        }
+    }
+
+    // Modo táctil: el botón (+) de la barra agrega el código escrito con la cantidad elegida.
+    private async Task AgregarBarraAsync()
+    {
+        var cantidad = _cantidadTactil > 0 ? _cantidadTactil : 1m;
+        await AgregarCodigoAsync(_texto, cantidad);
+        _cantidadTactil = 1m;
+    }
+
+    /// <summary>Agrega el producto por su código exacto (lo normal con el escáner). Admite el prefijo "3*código".</summary>
+    private async Task AgregarCodigoAsync(string? entrada, decimal cantidad)
+    {
+        if (string.IsNullOrWhiteSpace(entrada))
         {
             return;
         }
 
-        var texto = _texto.Trim();
-        var cantidad = 1m; // la cantidad entra en 1; se corrige luego con el botón de cantidad de la línea.
+        var texto = entrada.Trim();
 
         // "3*7460000000011" = 3 unidades de ese código (lo habitual al escanear varias iguales).
         var asterisco = texto.IndexOf('*');
@@ -232,7 +271,6 @@ else if (_listo)
             texto = texto[(asterisco + 1)..].Trim();
         }
 
-        // Este campo solo acepta códigos exactos (lo normal con el escáner): se agrega de inmediato.
         var producto = await Catalogo.ObtenerParaVentaAsync(texto, CancellationToken.None);
         if (producto is not null)
         {
