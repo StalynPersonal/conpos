@@ -58,7 +58,7 @@ public sealed class RegistroYSesionTests
         var configuracion = await almacen.ObtenerConfiguracionAsync(CancellationToken.None);
         Assert.NotNull(configuracion);
         Assert.Equal(servidor.UltimaSolicitud.TerminalId, configuracion.TerminalId);
-        Assert.Equal(3, configuracion.NumeroCaja);
+        Assert.Equal(1, configuracion.NumeroCaja); // el de la sucursal, no el global (3) de RegistrarTerminalResponse.Numero
         Assert.Equal(AlmacenPrincipal, configuracion.AlmacenId);
         Assert.Equal("Ferretería X", configuracion.EmpresaNombre);
         Assert.Equal(new Uri("http://192.168.1.10:5080"), caja.Obtener<IUbicacionServidor>().Url);
@@ -125,8 +125,9 @@ public sealed class RegistroYSesionTests
             var configuracion = new ConfiguracionTerminalResponse(
                 new EmpresaResponse("Ferretería X SRL", "101000000", "Ferretería X", null, null),
                 new SucursalResponse(Guid.CreateVersion7(), "Principal", null),
-                3,
-                "0103",
+                // Número DENTRO de la sucursal (1), distinto del número global (3): la caja debe guardar y mostrar este.
+                1,
+                "0101",
                 AlmacenPrincipal,
                 [new RolCajaResponse(RolCajero, Rol.Cajero, [Permisos.Vender, Permisos.AbrirCerrarTurno], 5, false)],
                 [

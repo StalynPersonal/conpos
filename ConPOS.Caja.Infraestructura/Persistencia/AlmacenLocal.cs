@@ -34,7 +34,9 @@ internal sealed class AlmacenLocal(
         db.Configuracion.Add(new ConfiguracionLocal
         {
             TerminalId = terminalId,
-            NumeroCaja = respuesta.Numero,
+            // El número que ve el usuario y que encabeza los documentos es el de la caja DENTRO de su sucursal
+            // (cada sucursal tiene su Caja 1), no el número global interno de respuesta.Numero.
+            NumeroCaja = configuracion.NumeroCaja,
             CodigoCaja = configuracion.CodigoCaja,
             EmpresaNombre = configuracion.Empresa.NombreComercial ?? configuracion.Empresa.Nombre,
             EmpresaRnc = configuracion.Empresa.Rnc,
@@ -89,6 +91,7 @@ internal sealed class AlmacenLocal(
         c.SucursalDireccion = configuracion.Sucursal.Direccion;
         c.SucursalTelefono = configuracion.Sucursal.Telefono;
         c.SucursalCorreo = configuracion.Sucursal.Correo;
+        c.NumeroCaja = configuracion.NumeroCaja;
         c.CodigoCaja = configuracion.CodigoCaja;
         c.AlmacenId = configuracion.AlmacenId;
         c.ModoPos = (ConPOS.Comun.Dominio.Terminales.ModoPos)configuracion.ModoPos;
