@@ -245,25 +245,14 @@ html, body {
     flex: 0 0 auto;
 }
 
-/* Barra superior: escáner + cantidad + botón (+) a la izquierda y los datos del cliente a la derecha. */
-.pos-tactil-barra {
+/* Datos del cliente arriba de la cuadrícula (alto natural). */
+.pos-tactil-cliente {
     flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 
-.pos-barra-entrada {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1 1 60%;
-    min-width: 0;
-}
-
-.pos-barra-cliente {
-    flex: 1 1 40%;
-    min-width: 0;
+/* Escáner de código entre el carrito y los totales (alto natural). */
+.pos-tactil-escaner {
+    flex: 0 0 auto;
 }
 
 /* La cuadrícula ocupa el resto del alto y hace su propio scroll. */
@@ -297,11 +286,22 @@ html, body {
     padding-bottom: 4px;
 }
 
+/* Cada chip se dimensiona a su texto (no se encoge ni se recorta), así se ven los nombres completos. */
 .pos-categorias > * {
     flex: 0 0 auto;
 }
 
 .pos-categorias .mud-chip {
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+}
+
+.pos-categorias .mud-chip .mud-chip-content,
+.pos-categorias .mud-chip span {
+    overflow: visible;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
