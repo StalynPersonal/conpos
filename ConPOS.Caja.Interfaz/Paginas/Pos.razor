@@ -24,25 +24,30 @@
 }
 else if (_listo)
 {
+    @* Fila de arriba: el buscador (o la cuadrícula táctil) y el cliente, siempre a la misma altura. *@
     <MudGrid Spacing="3">
-        @* Columna en flex para que el panel "Venta en curso" crezca hasta el fondo y quede a la misma altura que la columna de la derecha. *@
-        <MudItem xs="12" md="8" Style="display:flex; flex-direction:column;">
+        <MudItem xs="12" md="8" Class="d-flex">
             @if (_tactil)
             {
-                <CuadriculaProductos AlElegir="AgregarPorCodigoAsync" />
+                <div style="width:100%;"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
             }
             else
             {
-            <MudPaper Class="pa-3 mb-3" Elevation="1">
+            <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
                 @* Solo el buscador crece; Cantidad, Unidad y Agregar tienen ancho fijo y quedan juntos a la derecha
                    (antes cada campo se estiraba y quedaban huecos grandes entre ellos). *@
                 <div style="display: flex; gap: 8px; align-items: flex-start;">
-                    <div style="flex: 1 1 auto; min-width: 0;">
-                        @* Solo código exacto (lo que manda el lector). Para buscar por descripción está la ventana de F2. *@
+                    <div style="flex: 1 1 auto; min-width: 0; position: relative;">
+                        @* Solo código exacto (lo que manda el lector). Para buscar por descripción está la ventana de Productos (F2). *@
                         <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
                                       Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
-                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner"
-                                      HelperText="Puede escribir 3*código para 3 unidades. Para buscar por descripción pulse F2." />
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
+                        @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
+                        <MudTooltip Placement="Placement.Top" Arrow="true"
+                                    Text="Escriba el código exacto y Enter. Puede poner 3*código para 3 unidades. Para buscar por descripción pulse F2 (Productos).">
+                            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                                     Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
+                        </MudTooltip>
                     </div>
                     <div style="flex: 0 0 120px;">
                         <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
@@ -81,8 +86,42 @@ else if (_listo)
                 }
             </MudPaper>
             }
+        </MudItem>
 
-            <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px; flex: 1 1 auto;">
+        @* Cliente y comprobante: arriba a la derecha, a la misma altura que el buscador. *@
+        <MudItem xs="12" md="4" Class="d-flex">
+            <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                    <div>
+                        <MudText Typo="Typo.caption">Cliente (F3)</MudText>
+                        <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
+                        @if (Venta.Cliente.Documento is { } documento)
+                        {
+                            <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
+                        }
+                        @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
+                        {
+                            <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
+                        }
+                        @if (Venta.CotizacionNumero is { } cotizacion)
+                        {
+                            <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
+                        }
+                    </div>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
+                </MudStack>
+                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal</MudText>
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled">
+                    @TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)
+                </MudChip>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    @* Fila de abajo: la venta en curso y los totales, siempre a la misma altura. *@
+    <MudGrid Spacing="3" Class="mt-3">
+        <MudItem xs="12" md="8" Class="d-flex">
+            <MudPaper Class="pa-3" Elevation="1" Style="width:100%; min-height: 380px;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-2">
                     <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
                     <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
@@ -160,34 +199,8 @@ else if (_listo)
             </MudPaper>
         </MudItem>
 
-        <MudItem xs="12" md="4">
-            <MudPaper Class="pa-3 mb-3" Elevation="1">
-                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
-                    <div>
-                        <MudText Typo="Typo.caption">Cliente (F3)</MudText>
-                        <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
-                        @if (Venta.Cliente.Documento is { } documento)
-                        {
-                            <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
-                        }
-                        @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
-                        {
-                            <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
-                        }
-                        @if (Venta.CotizacionNumero is { } cotizacion)
-                        {
-                            <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
-                        }
-                    </div>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
-                </MudStack>
-                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal</MudText>
-                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled">
-                    @TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)
-                </MudChip>
-            </MudPaper>
-
-            <MudPaper Class="pa-4 mb-3" Elevation="1">
+        <MudItem xs="12" md="4" Class="d-flex">
+            <MudPaper Class="pa-4" Elevation="1" Style="width:100%;">
                 @{ var totales = Venta.Totales; }
                 <MudStack Spacing="1">
                     <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>Subtotal (sin ITBIS)</MudText><MudText>@totales.Subtotal.ToString("N2")</MudText></MudStack>
@@ -236,7 +249,7 @@ else if (_listo)
 @code {
     private static readonly (string Tecla, string Nombre)[] Atajos =
     [
-        ("F2", "Buscar"), ("F3", "Cliente"), ("F4", "Descuento"), ("F5", "Suspender"), ("F11", "Suspendidas"), ("F6", "Cotizar"),
+        ("F2", "Productos"), ("F3", "Cliente"), ("F4", "Descuento"), ("F5", "Suspender"), ("F11", "Suspendidas"), ("F6", "Cotizar"),
         ("F8", "Cargar cotización"), ("F7", "Movimiento de caja"), ("F9", "Ventas del turno"), ("F10", "Cerrar turno"), ("F12", "Cobrar"),
     ];
 
