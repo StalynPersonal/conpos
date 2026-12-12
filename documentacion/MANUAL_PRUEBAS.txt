@@ -697,8 +697,15 @@ y 50 de E34.
  9. REGISTRAR LA CAJA
 --------------------------------------------------------------------------------
 
-9.1 Panel > Cajas y sincronización > elija la sucursal "Principal" > botón
-    "Generar código de registro". Copie el código (vale 24 horas).
+9.1 Panel > Cajas y sincronización > elija la sucursal "Principal".
+    Debería ver: el selector "Número de caja" con las cajas disponibles de esa
+    sucursal; como aún no hay ninguna, ofrece "Caja 1 — nueva". Déjelo en
+    Caja 1 y pulse "Generar código de registro". Copie el código (vale 24 h).
+
+    El número de caja es POR SUCURSAL: cada sucursal tiene su Caja 1. Cuando
+    una caja se da de baja, su número vuelve a ofrecerse marcado como
+    "reusar (continúa su numeración)"; al reusarlo, la caja reinstalada sigue
+    la numeración de facturas donde la dejó la anterior (ver sección 18).
 
 9.2 En la caja, pantalla "Registrar esta caja":
       Dirección del servidor: http://localhost:5080
@@ -2092,6 +2099,48 @@ con fondo 500.00.
      - Entre con cajero1 e intente vender: no lo deja.
      - Sincronice: ya deja vender, y el siguiente e-NCF no repite ninguno de
        los ya usados.
+
+
+--------------------------------------------------------------------------------
+ 18. RECUPERAR UNA CAJA (equipo dañado o reinstalación)
+--------------------------------------------------------------------------------
+
+La base de la caja, sus respaldos y sus logs viven en
+C:\ProgramData\ConPOS\Caja (NO dentro de la carpeta del programa): reinstalar
+el programa no los borra. Hay dos caminos según tenga o no esa base.
+
+18.1 CASO 1 - Tiene la base de datos (o un respaldo de ella). Es el camino
+     preferido: conserva el mismo identificador de caja y TODA la numeración.
+     - Instale la caja en el equipo nuevo (o reinstálela) y NO la registre aún.
+     - Restaure la base: cópiela a C:\ProgramData\ConPOS\Caja, o use "Restaurar"
+       desde Configuración > Respaldos de la caja (como en 17.3).
+     - Abra la caja: toma la base restaurada, con su mismo número e historial.
+       Arriba aparece "se restauró desde un respaldo".
+     - Sincronice: el servidor confirma hasta dónde numeró y vuelve a habilitar
+       la venta. NO hay que darla de baja ni generar un código nuevo.
+
+18.2 CASO 2 - No tiene la base (reinstalación limpia). La caja arranca vacía;
+     para que no repita números se reusa su número en la sucursal y el servidor
+     le dice por dónde iba.
+     - Panel > Cajas y sincronización: dé de baja la caja perdida (libera el
+       puesto de licencia y deja su número disponible para reusar).
+     - Elija la sucursal: el selector "Número de caja" ofrece ese número marcado
+       "reusar (continúa su numeración)". Elíjalo y genere el código.
+     - Registre la caja reinstalada con ese código y sincronice.
+     - Venda: la primera factura NO es la 0101-000001, sino que continúa donde
+       quedó la caja anterior (p. ej. 0101-000326). Igual para cobros (RI),
+       cotizaciones (COT), devoluciones (DEV) y el número de turno.
+     Lo que la caja perdida no alcanzó a sincronizar se considera perdido (sus
+     e-NCF sin confirmar se congelan y se concilian; ver sección 13).
+
+18.3 Si la caja no abre con "base de datos de solo lectura". La base en
+     C:\ProgramData\ConPOS\Caja se comparte entre todos los usuarios de Windows
+     del equipo; la caja ajusta los permisos al arrancar, pero si una base
+     creada por un usuario no deja escribir a otro (error "attempt to write a
+     readonly database"), ejecute UNA vez, como administrador:
+         icacls "%ProgramData%\ConPOS\Caja" /grant *S-1-5-32-545:(OI)(CI)M /T /C
+     o use instaladores\caja\reparar-permisos-caja.cmd (clic derecho > Ejecutar
+     como administrador).
 
 
 ================================================================================

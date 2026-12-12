@@ -302,10 +302,18 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 
 **Registrar una caja nueva:**
 
-1. En **Registrar una caja nueva** elija la **sucursal** y pulse **Generar código de registro**.
-2. Copie el **código** que aparece (vale por un tiempo limitado) y úselo en la caja al registrarla.
+1. En **Registrar una caja nueva** elija la **sucursal**. Aparece el selector **Número de caja** con los números disponibles de esa sucursal.
+2. Elija el número. El número de caja es **por sucursal** (cada sucursal tiene su Caja 1, su Caja 2, …). Un número que pertenece a una caja **dada de baja** se ofrece marcado como *reusar (continúa su numeración)*; los demás salen como *nueva*. Normalmente se deja el menor disponible.
+3. Pulse **Generar código de registro**, copie el **código** (vale por un tiempo limitado) y úselo en la caja al registrarla.
 
-**Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia. Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
+Si reusa el número de una caja dada de baja, la caja reinstalada **continúa la numeración** de facturas, cobros, cotizaciones, devoluciones y turnos donde la dejó la anterior (no vuelve a empezar en 1).
+
+**Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia y su número queda disponible para **reusar** al registrar otra caja en esa sucursal. Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
+
+**Recuperar una caja (equipo dañado o reinstalación):** la base de cada caja, sus respaldos y sus logs viven en `C:\ProgramData\ConPOS\Caja`, fuera de la carpeta del programa, así que reinstalar no los borra. Hay dos caminos:
+
+- **Si conserva la base de datos** (o un respaldo): es el camino preferido. Restaure esa base en el equipo (cópiela a esa carpeta o use *Restaurar* desde la caja) y **no** hace falta darla de baja ni registrarla de nuevo: mantiene su número e historial. Al abrir avisa "se restauró desde un respaldo" y, tras **sincronizar**, vuelve a vender.
+- **Si no conserva la base** (reinstalación limpia): **dé de baja** la caja perdida, registre la nueva **reusando su número** (pasos de arriba) y sincronice. Continúa la numeración; lo que la caja perdida no sincronizó se considera perdido.
 
 ---
 

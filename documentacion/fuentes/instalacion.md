@@ -170,16 +170,17 @@ Un respaldo de caja solo se restaura en la misma PC: el secreto de la caja va ci
 
 ### Caja perdida o PC nueva sin respaldo utilizable
 
-1. En el panel, en **Cajas y sincronización**, dé de baja la caja. Se libera su puesto de licencia y su bloque de e-NCF queda congelado.
+1. En el panel, en **Cajas y sincronización**, dé de baja la caja. Se libera su puesto de licencia, su número queda disponible para reusar y su bloque de e-NCF queda congelado.
 2. En **Secuencias e-NCF**, concilie el bloque. Luego, en **Facturación electrónica → Anulaciones**, envíe a la DGII el ANECF de los números libres.
-3. Instale la caja de nuevo y regístrela con un código nuevo. Recibe otro bloque de números.
+3. Instale la caja de nuevo y regístrela **reusando su mismo número** en la sucursal (el selector lo ofrece marcado "reusar"). Así continúa la numeración de facturas, cobros, cotizaciones, devoluciones y turnos donde quedó la anterior (no vuelve a empezar en 1), y recibe un bloque de e-NCF nuevo.
+4. Lo que la caja perdida no alcanzó a sincronizar se considera perdido.
 
 ---
 
 ## 8. Desinstalar
 
 - **Servidor:** ejecute **`Desinstalar-Servidor.cmd`** y acepte el aviso de permisos de administrador (equivale a correr `scripts\desinstalar-servicio.ps1`). Detiene y elimina el servicio y la regla del firewall. **No** borra la base, los respaldos ni los registros.
-- **Caja:** desde *Aplicaciones instaladas* de Windows. Los datos de `C:\ProgramData\ConPOS\Caja` se conservan. Antes, dé de baja la caja en el panel para liberar su puesto.
+- **Caja:** desde *Aplicaciones instaladas* de Windows. Los datos de `C:\ProgramData\ConPOS\Caja` (base, respaldos y registros) se conservan; la caché del navegador embebido (WebView2) sí se elimina. Antes, dé de baja la caja en el panel para liberar su puesto.
 
 ---
 
@@ -193,6 +194,7 @@ Un respaldo de caja solo se restaura en la misma PC: el secreto de la caja va ci
 | "La licencia es del RNC ... no corresponde a este negocio" | La licencia se emitió para otro RNC: pida al proveedor la del RNC de esta empresa. |
 | "No hay e-NCF disponibles" | Registre en el panel un rango nuevo autorizado por la DGII y sincronice la caja. |
 | "Esta caja se restauró desde un respaldo" | Sincronice con el servidor: después vuelve a emitir. |
+| La caja no abre: "attempt to write a readonly database" | La base en `C:\ProgramData\ConPOS\Caja` la creó otro usuario de Windows. Como administrador, ejecute `instaladores\caja\reparar-permisos-caja.cmd` (o `icacls "%ProgramData%\ConPOS\Caja" /grant *S-1-5-32-545:(OI)(CI)M /T /C`). |
 | El respaldo del servidor falla con "No se encontró pg_dump" | Instale las herramientas de línea de comandos de PostgreSQL. |
 | El reloj de la caja va desfasado | La pantalla **Estado** de la caja lo muestra. Sincronice la hora de Windows con internet o con el servidor. |
 | La impresión sale cortada o sin tildes | Caracteres por línea (42 para 80 mm) e impresora correcta en Configuración; driver ESC/POS del fabricante. |
