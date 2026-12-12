@@ -130,6 +130,16 @@ html, body {
     color: #1F4E9E;
 }
 
+/* El campo de código no reserva el renglón de ayuda debajo del input: así el panel
+   queda ajustado al input y no sobra espacio entre el borde inferior y el campo. */
+.pos-campo-codigo .mud-input-control-helper-container {
+    display: none;
+}
+
+.pos-campo-codigo .mud-input-control {
+    margin-bottom: 0;
+}
+
 /* Rejilla de 6 columnas: los 11 atajos quedan en dos filas parejas (F2–F7 y F8–F12),
    todos del mismo tamaño y alineados en columna (cada botón justo sobre el de abajo). */
 .pos-atajos {

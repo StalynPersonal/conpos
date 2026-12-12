@@ -51,10 +51,10 @@ else if (_listo)
             <div class="pos-col-derecha">
                 <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
                 @* Buscador de código: Enter agrega; no hay botón Agregar. *@
-                <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
+                <MudPaper Class="pa-3 pos-panel-codigo" Elevation="1" Style="width:100%;">
                     <div style="position:relative;">
                         <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
-                                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
+                                      Class="pos-campo-codigo" Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
                         @* La ayuda va en un tooltip (antes ocupaba dos renglones bajo el campo). *@
                         <MudTooltip Placement="Placement.Top" Arrow="true"
@@ -566,7 +566,6 @@ else if (_listo)
                     </MudStack>
                 }
                 <MudDivider Class="my-2" />
-                <MudText Typo="Typo.caption">TOTAL</MudText>
                 <span class="pos-total">RD$ @totales.Total.ToString("N2")</span>
             </MudStack>
             <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" FullWidth="true" Class="mt-4" Style="height: 64px; font-size: 1.2rem;"
