@@ -45,7 +45,7 @@ Debajo de **F7**, en esa misma fila de botones, hay un botón **Calculadora** (s
 | **F7** | Movimientos de efectivo |
 | **F8** | Cargar una cotización |
 | **F9** | Ventas del turno |
-| **F10** | Cierre de turno |
+| **F10** | Cancelar la venta en curso (el cierre de turno está en el menú lateral) |
 | **F11** | Ventas suspendidas (recuperar) |
 | **F12** | COBRAR |
 
@@ -131,7 +131,7 @@ En el cobro, use **+ Crédito** (solo si el cliente registrado tiene crédito ha
 - **F6 · Cotizar:** crea una cotización con lo que tiene en pantalla y la imprime. No mueve inventario ni usa e-NCF.
 - **F8 · Cargar cotización:** búsquela por número o cliente y pulse **Cargar en la venta**. Si venció o cambiaron los precios, elija **usar precio actual** o **precio cotizado**.
 
-Para cancelar toda la venta use **Cancelar venta** (pide confirmación).
+Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación). Ya no hay botón de cancelar en el panel de totales.
 
 ---
 

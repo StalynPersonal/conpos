@@ -87,7 +87,7 @@ else if (_listo)
     private static readonly (string Tecla, string Nombre)[] Atajos =
     [
         ("F2", "Productos"), ("F3", "Cliente"), ("F4", "Descuento"), ("F5", "Suspender"), ("F6", "Cotizar"), ("F7", "Movimiento de caja"),
-        ("F8", "Cargar cotización"), ("F9", "Ventas del turno"), ("F10", "Cerrar turno"), ("F11", "Suspendidas"), ("F12", "Cobrar"),
+        ("F8", "Cargar cotización"), ("F9", "Ventas del turno"), ("F10", "Cancelar venta"), ("F11", "Suspendidas"), ("F12", "Cobrar"),
     ];
 
     private MudTextField<string>? _campoBusqueda;
@@ -191,7 +191,7 @@ else if (_listo)
             case "F11": await RecuperarAsync(); break;
             case "F7": Navegacion.NavigateTo("/movimientos"); break;
             case "F9": Navegacion.NavigateTo("/ventas"); break;
-            case "F10": Navegacion.NavigateTo("/cierre"); break;
+            case "F10": await CancelarVentaAsync(); break;
             case "F12": await CobrarAsync(); break;
         }
 
@@ -460,6 +460,11 @@ else if (_listo)
 
     private async Task CancelarVentaAsync()
     {
+        if (Venta.EstaVacia)
+        {
+            return;
+        }
+
         _dialogoAbierto = true;
         var confirmar = await Dialogos.ShowMessageBoxAsync("Cancelar venta", "¿Quitar todos los artículos de la venta en curso?", yesText: "Sí, cancelar", cancelText: "No");
         _dialogoAbierto = false;
@@ -564,9 +569,7 @@ else if (_listo)
                        OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
                 F12 · COBRAR
             </MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
-                Cancelar venta
-            </MudButton>
+            @* La cancelación de la venta ahora está en el atajo F10 (ya no hay botón aquí). *@
         </MudPaper>;
 
     /// <summary>Tabla de la venta en curso. La celda Cant. es un botón con el número que abre el modal de cantidad.</summary>
