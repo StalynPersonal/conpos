@@ -75,17 +75,17 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 **Modo clásico (buscador):**
 
-- **Con el lector o el código:** el cursor está en el campo **Código o código de barras**. Escanee o escriba el código y pulse Enter: se agrega al instante. Puede escribir `3*CODIGO` para 3 unidades.
-- **Buscando (F2):** pulse **F2**, escriba parte del código o del nombre, muévase con **↑ ↓** y pulse **Enter** para elegir. El producto queda "seleccionado".
-- Con un producto seleccionado, ajuste la **cantidad** y la **unidad** (si tiene varias presentaciones, por ejemplo M o ROLLO) y pulse **Agregar**. Con **Esc** quita la selección.
+- **Con el lector o el código:** el cursor está en el campo **Código o código de barras**. Escanee o escriba el código y pulse Enter: se agrega al instante en su unidad base (o la del código escaneado). Puede escribir `3*CODIGO` para 3 unidades.
+- **Buscando (F2):** pulse **F2**, escriba parte del código o del nombre, muévase con **↑ ↓** y pulse **Enter** para elegir. El producto queda "seleccionado". Si el producto tiene **varias presentaciones** (por ejemplo UND o PAQ), la columna **Unidad** de esa fila es un **desplegable**: elija ahí la presentación antes de aceptar.
+- Con un producto seleccionado, ajuste la **cantidad** y pulse **Agregar**. La **unidad** ya no se elige en esta pantalla: se elige en la ventana de productos (F2). Con **Esc** quita la selección.
 
 **Modo táctil (cuadrícula):**
 
 - Arriba hay un **buscador** y los botones de **categoría** (toque **Todas** o una categoría para filtrar).
-- Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio. **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (o ajuste la cantidad en la tabla de la venta).
+- Abajo aparecen los productos como **mosaicos con su imagen**, nombre y precio. **Toque un mosaico** para agregar una unidad a la venta; tóquelo varias veces para más unidades (cada toque suma una).
 - Si un producto no tiene imagen, el mosaico muestra un icono gris; la imagen se le pone desde el panel (ficha del producto).
 
-En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
+En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad, la unidad, el precio y el total. La **cantidad ya no se edita en la tabla** (se fija arriba al agregar); para corregirla, **borre la línea** con la papelera y agregue el producto de nuevo con la cantidad correcta. Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
 
 En la tarjeta del **cliente** (arriba a la derecha) se muestra **Factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después ya muestra el siguiente. El **icono de cliente** (figura de persona) junto al nombre abre la ventana para elegir o cambiar el cliente, igual que **F3**.
 

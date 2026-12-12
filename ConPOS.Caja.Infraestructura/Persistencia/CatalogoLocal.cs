@@ -43,7 +43,15 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             .Take(Math.Clamp(maximo, 1, 100))
             .ToListAsync(cancellationToken);
 
-        var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Codigo, cancellationToken);
+        var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, cancellationToken);
+
+        // Las conversiones (presentaciones) solo de los productos encontrados: una consulta liviana, sin tocar el recorrido
+        // pesado de arriba (requisito: búsqueda < 200 ms con 50,000 productos).
+        var ids = productos.Select(p => p.Id).ToList();
+        var conversiones = (await db.ConversionesUnidad.AsNoTracking()
+                .Where(c => ids.Contains(c.ProductoId) && !c.Eliminado).ToListAsync(cancellationToken))
+            .GroupBy(c => c.ProductoId)
+            .ToDictionary(g => g.Key, g => (IEnumerable<ConversionUnidad>)g.ToList());
 
         // Existencia estimada (solo si la caja ya está registrada y sabe de qué almacén vende).
         var almacenId = await db.Configuracion.Where(c => c.Id == ConfiguracionLocal.IdUnico).Select(c => (Guid?)c.AlmacenId).FirstOrDefaultAsync(cancellationToken);
@@ -52,9 +60,10 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             : [];
 
         return productos.Select(p => new ProductoEncontradoDto(
-            p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId, "—"),
+            p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId)?.Codigo ?? "—",
             p.Precios.FirstOrDefault()?.Precio,
-            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null, p.EsKit)).ToList();
+            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null, p.EsKit,
+            ArmarUnidadesVenta(p, conversiones.GetValueOrDefault(p.Id, []), unidades), p.UnidadBaseId)).ToList();
     }
 
     /// <summary>
@@ -119,19 +128,25 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         }
 
         var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, cancellationToken);
-        var unidadesVenta = new List<UnidadVentaDto>();
+        return new ProductoVentaDto(producto.Id, producto.Codigo, producto.Nombre, producto.TasaItbis,
+            ArmarUnidadesVenta(producto, producto.ConversionesVigentes(), unidades), unidadSugerida!.Value, producto.CategoriaId, producto.MarcaId);
+    }
+
+    /// <summary>Unidades vendibles de un producto: la base (factor 1) más sus conversiones (presentaciones).</summary>
+    private static IReadOnlyList<UnidadVentaDto> ArmarUnidadesVenta(Producto producto, IEnumerable<ConversionUnidad> conversiones, IReadOnlyDictionary<Guid, Unidad> unidades)
+    {
+        var lista = new List<UnidadVentaDto>();
         if (unidades.TryGetValue(producto.UnidadBaseId, out var unidadBase))
         {
-            unidadesVenta.Add(new UnidadVentaDto(unidadBase.Id, unidadBase.Codigo, unidadBase.Nombre, 1m, unidadBase.PermiteDecimales, producto.CodigoBarras));
+            lista.Add(new UnidadVentaDto(unidadBase.Id, unidadBase.Codigo, unidadBase.Nombre, 1m, unidadBase.PermiteDecimales, producto.CodigoBarras));
         }
 
-        unidadesVenta.AddRange(producto.ConversionesVigentes()
-            .Where(c => unidades.ContainsKey(c.UnidadId))
+        lista.AddRange(conversiones
+            .Where(c => !c.Eliminado && unidades.ContainsKey(c.UnidadId))
             .Select(c => new UnidadVentaDto(c.UnidadId, unidades[c.UnidadId].Codigo, unidades[c.UnidadId].Nombre, c.Factor,
                 unidades[c.UnidadId].PermiteDecimales, c.CodigoBarras)));
 
-        return new ProductoVentaDto(producto.Id, producto.Codigo, producto.Nombre, producto.TasaItbis, unidadesVenta, unidadSugerida!.Value,
-            producto.CategoriaId, producto.MarcaId);
+        return lista;
     }
 
     public async Task<IReadOnlyList<CategoriaCajaDto>> ListarCategoriasAsync(CancellationToken cancellationToken)

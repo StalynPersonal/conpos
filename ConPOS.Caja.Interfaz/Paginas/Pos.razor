@@ -55,24 +55,7 @@ else if (_listo)
                         <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
                                          Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" OnKeyDown="AlEscape" />
                     </div>
-                    <div class="pos-campo-unidad" style="flex: 0 0 100px;">
-                        @if (_seleccionado is { Unidades.Count: > 1 } seleccionado)
-                        {
-                            @* Solo si el producto tiene varias presentaciones (ej. M y ROLLO) hay algo que elegir. *@
-                            <MudSelect T="Guid" @bind-Value="_unidadId" Label="Unidad" Variant="Variant.Outlined">
-                                @foreach (var u in seleccionado.Unidades)
-                                {
-                                    <MudSelectItem Value="u.UnidadId">@(u.Factor == 1 ? u.Codigo : $"{u.Codigo} ({u.Factor:0.####})")</MudSelectItem>
-                                }
-                            </MudSelect>
-                        }
-                        else
-                        {
-                            @* Una sola unidad: se muestra fija. Sin producto queda vacío (un selector con el Id vacío mostraba "00000000-0000-…"). *@
-                            <MudTextField T="string" Value="@(_seleccionado?.Unidades.FirstOrDefault()?.Codigo)" Label="Unidad"
-                                          Variant="Variant.Outlined" ReadOnly="true" Disabled="_seleccionado is null" />
-                        }
-                    </div>
+                    @* La unidad ya no se elige aquí: se elige en la ventana de productos (F2). Al escanear un código se usa su unidad. *@
                     @* Alto fijo de 56px = el mismo que los MudTextField Outlined, para que quede alineado con la fila de inputs. *@
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
                                Disabled="_seleccionado is null" Style="flex: 0 0 auto; height: 56px;">Agregar</MudButton>
@@ -82,7 +65,7 @@ else if (_listo)
                 {
                     @* La X (o Esc) quita el producto elegido sin agregarlo. *@
                     <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-1">
-                        <MudText Typo="Typo.body2">Seleccionado: <b>@elegido.Codigo · @elegido.Nombre</b></MudText>
+                        <MudText Typo="Typo.body2">Seleccionado: <b>@elegido.Codigo · @elegido.Nombre</b>@(UnidadSeleccionada() is { } und ? $" · {und}" : "")</MudText>
                         <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Quitar (Esc)" aria-label="Quitar seleccionado"
                                        OnClick="QuitarSeleccionAsync" />
                     </MudStack>
@@ -183,10 +166,8 @@ else if (_listo)
                                             }
                                         </MudText>
                                     </td>
-                                    <td>
-                                        <MudNumericField T="decimal" Value="linea.Cantidad" ValueChanged="v => CambiarCantidadAsync(linea.Id, v)"
-                                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" HideSpinButtons="false" />
-                                    </td>
+                                    @* La cantidad se fija al agregar (campo de arriba); aquí solo se muestra. Para corregirla, borre la línea y agréguela de nuevo. *@
+                                    <td>@linea.Cantidad.ToString("0.####")</td>
                                     <td>@linea.Unidad.Codigo</td>
                                     <td style="text-align:right">@PrecioUnitarioMostrado(linea).ToString("N2")</td>
                                     <td style="text-align:right"><b>@TotalLineaMostrado(linea).ToString("N2")</b></td>
@@ -423,9 +404,9 @@ else if (_listo)
     private async Task BuscarProductoAsync()
     {
         var resultado = await MostrarAsync<DialogoBuscarProducto>("Buscar producto", new DialogParameters(), MaxWidth.Medium);
-        if (resultado?.Data is string codigo)
+        if (resultado?.Data is ProductoElegidoBusqueda elegido)
         {
-            await SeleccionarAsync(codigo);
+            await SeleccionarAsync(elegido.Codigo, elegido.UnidadId);
         }
         else
         {
@@ -433,7 +414,7 @@ else if (_listo)
         }
     }
 
-    private async Task SeleccionarAsync(string codigo)
+    private async Task SeleccionarAsync(string codigo, Guid? unidadId = null)
     {
         _seleccionado = await Catalogo.ObtenerParaVentaAsync(codigo, CancellationToken.None);
         if (_seleccionado is null)
@@ -441,7 +422,8 @@ else if (_listo)
             return;
         }
 
-        _unidadId = _seleccionado.UnidadSugeridaId;
+        // La unidad elegida en F2 manda; si no viene (o ya no existe en el producto), se usa la sugerida.
+        _unidadId = unidadId is { } u && _seleccionado.Unidades.Any(x => x.UnidadId == u) ? u : _seleccionado.UnidadSugeridaId;
         _texto = null;
         StateHasChanged();
 
@@ -514,16 +496,9 @@ else if (_listo)
         await EnfocarBusquedaAsync();
     }
 
-    private async Task CambiarCantidadAsync(Guid lineaId, decimal cantidad)
-    {
-        var resultado = cantidad <= 0
-            ? ResultadoOperacion.Falla("La cantidad debe ser mayor que cero. Para quitar el artículo use el botón de borrar.")
-            : await Venta.CambiarCantidadAsync(lineaId, cantidad, CancellationToken.None);
-        if (!resultado.Exitoso)
-        {
-            Avisos.Add(resultado.Error!, Severity.Error);
-        }
-    }
+    /// <summary>Código de la unidad del producto seleccionado (según _unidadId), para mostrarlo junto al nombre.</summary>
+    private string? UnidadSeleccionada() =>
+        _seleccionado?.Unidades.FirstOrDefault(u => u.UnidadId == _unidadId)?.Codigo;
 
     private async Task EnfocarBusquedaAsync()
     {

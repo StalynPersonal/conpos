@@ -793,16 +793,22 @@ Cómo se agrega un producto a la venta:
     la elige y Esc cierra sin elegir. Muestra hasta 100; si hay más, pide
     escribir más palabras. Por descripción busca desde 3 caracteres (sin
     contar espacios); con 1 o 2 solo encuentra un código exacto (ej. "M1").
-  - El producto elegido en la ventana queda "Seleccionado" con el cursor en
-    Cantidad: ponga la cantidad, la unidad si aplica, y Enter (o Agregar).
-    Para quitarlo sin agregarlo, pulse la X junto a "Seleccionado" o Esc.
-  - El campo "Unidad" (junto a Cantidad) solo es un selector cuando el
-    producto tiene varias presentaciones (CAB-12: M y ROLLO; CLV-3: LB y
-    CAJA). Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). El
-    código escrito ya elige la unidad: CAB-12 entra en M y CAB-12R en ROLLO.
-  - Para vender otra presentación (ej. un rollo de CAB-12), escanee su
-    código (CAB-12R) o búsquela con F2, elíjala en "Unidad" y agréguela. La
-    unidad de una línea ya agregada no se cambia: quítela y agréguela de nuevo.
+  - La UNIDAD se elige en esta ventana (F2): cuando el producto tiene varias
+    presentaciones (CAB-12: M y ROLLO; CLV-3: LB y CAJA), la columna "Unidad"
+    de esa fila es un DESPLEGABLE; elija ahí la presentación antes de aceptar.
+    Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). Ya NO hay
+    selector de unidad en la pantalla de ventas.
+  - El producto elegido queda "Seleccionado" (muestra el código, el nombre y
+    la unidad) con el cursor en Cantidad: ponga la cantidad y Enter (o
+    Agregar). Para quitarlo sin agregarlo, pulse la X junto a "Seleccionado"
+    o Esc.
+  - Al escanear/escribir un código, se agrega en la unidad de ese código
+    (CAB-12 entra en M y CAB-12R en ROLLO); para elegir otra presentación de
+    un producto, búsquelo con F2 y elija la unidad en la fila.
+  - La CANTIDAD de una línea ya agregada NO se edita en la tabla (la columna
+    Cant. es solo texto): para corregirla, quite la línea con la papelera y
+    agréguela de nuevo con la cantidad correcta. La unidad igual: quítela y
+    agréguela de nuevo.
   En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
   Para quitar una línea, use su papelera.
 

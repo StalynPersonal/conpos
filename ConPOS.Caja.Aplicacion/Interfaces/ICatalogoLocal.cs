@@ -11,7 +11,9 @@ public sealed record ProductoEncontradoDto(
     string UnidadBase,
     decimal? PrecioDetalle,
     decimal? ExistenciaEstimada,
-    bool EsKit = false);
+    bool EsKit = false,
+    IReadOnlyList<UnidadVentaDto>? Unidades = null,
+    Guid UnidadSugeridaId = default);
 
 public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre, decimal Factor, bool PermiteDecimales, string? CodigoBarras);
 

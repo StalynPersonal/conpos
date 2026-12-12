@@ -48,7 +48,23 @@
                                 @onclick="() => _marcado = indice" @ondblclick="() => Elegir(indice)">
                                 <td>@p.Codigo</td>
                                 <td>@p.Nombre@(p.EsKit ? " · KIT" : "")</td>
-                                <td>@p.UnidadBase</td>
+                                <td @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                    @if (p.Unidades is { Count: > 1 } unidades)
+                                    {
+                                        @* Varias presentaciones: se elige aquí mismo la unidad que se agregará. *@
+                                        <MudSelect T="Guid" Value="UnidadElegida(p)" ValueChanged="u => _unidadPorProducto[p.Id] = u"
+                                                   Dense="true" Margin="Margin.Dense" Variant="Variant.Text">
+                                            @foreach (var u in unidades)
+                                            {
+                                                <MudSelectItem Value="u.UnidadId">@u.Codigo</MudSelectItem>
+                                            }
+                                        </MudSelect>
+                                    }
+                                    else
+                                    {
+                                        @p.UnidadBase
+                                    }
+                                </td>
                                 <td style="text-align: right;">@(p.PrecioDetalle is { } precio ? precio.ToString("N2") : "—")</td>
                                 <td style="text-align: right; color: @(p.ExistenciaEstimada is <= 0 ? "#B91C1C" : "inherit");">
                                     @(p.ExistenciaEstimada?.ToString("0.##") ?? "—")
@@ -78,6 +94,7 @@
 
     private string? _texto;
     private IReadOnlyList<ProductoEncontradoDto> _resultados = [];
+    private readonly Dictionary<Guid, Guid> _unidadPorProducto = [];
     private int _marcado;
     private int _consulta;
     private bool _desplazar;
@@ -131,11 +148,16 @@
         }
     }
 
+    /// <summary>La unidad elegida en la fila; por defecto la sugerida del producto.</summary>
+    private Guid UnidadElegida(ProductoEncontradoDto p) =>
+        _unidadPorProducto.TryGetValue(p.Id, out var unidad) ? unidad : p.UnidadSugeridaId;
+
     private void Elegir(int indice)
     {
         if (indice >= 0 && indice < _resultados.Count)
         {
-            MudDialog.Close(DialogResult.Ok(_resultados[indice].Codigo));
+            var p = _resultados[indice];
+            MudDialog.Close(DialogResult.Ok(new ProductoElegidoBusqueda(p.Codigo, UnidadElegida(p))));
         }
     }
 
