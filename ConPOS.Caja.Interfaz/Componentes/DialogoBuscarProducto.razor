@@ -34,7 +34,7 @@
                         <tr>
                             <th style="width: 120px;">Código</th>
                             <th>Descripción</th>
-                            <th style="width: 70px;">Unidad</th>
+                            <th style="width: 130px;">Unidad</th>
                             <th style="width: 110px; text-align: right;">Precio</th>
                             <th style="width: 80px; text-align: right;">Exist.</th>
                         </tr>
@@ -53,7 +53,7 @@
                                     {
                                         @* Varias presentaciones: se elige aquí mismo la unidad que se agregará. *@
                                         <MudSelect T="Guid" Value="UnidadElegida(p)" ValueChanged="u => _unidadPorProducto[p.Id] = u"
-                                                   Dense="true" Margin="Margin.Dense" Variant="Variant.Text">
+                                                   Dense="true" Margin="Margin.Dense" Variant="Variant.Text" Style="min-width: 110px;">
                                             @foreach (var u in unidades)
                                             {
                                                 <MudSelectItem Value="u.UnidadId">@u.Codigo</MudSelectItem>
