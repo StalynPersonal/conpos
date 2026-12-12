@@ -2072,6 +2072,9 @@ con fondo 500.00.
      - "Respaldar ahora".
      Debería ver: un archivo conpos-AAAAMMDD-HHMMSS.dump en la lista, y la
      copia en esa carpeta.
+     - En las dos tablas las acciones de cada fila son iconos (descargar y, en
+       la base del servidor, restaurar). Al pulsar el icono de descargar pide
+       confirmación y luego baja el archivo.
 
 17.1b Archivo de e-CF (conservación a largo plazo), en Panel > Respaldos:
      El XML firmado es el documento con valor legal; conviene guardarlo como

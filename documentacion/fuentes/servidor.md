@@ -386,7 +386,7 @@ Si reusa el número de una caja dada de baja, la caja reinstalada **continúa la
 2. Indique la **carpeta del respaldo** y una **copia en otro disco o red** (muy recomendable), y cuántos **días** conservar.
 3. Pulse **Guardar**. Puede probarlo con **Respaldar ahora**.
 
-En esta pantalla también puede **descargar** los respaldos de la base del servidor, los respaldos de las bases de las cajas, y el **archivo de e-CF** (conservación de los XML firmados) por rango de fechas en un `.zip`.
+En esta pantalla también puede **descargar** los respaldos de la base del servidor, los respaldos de las bases de las cajas, y el **archivo de e-CF** (conservación de los XML firmados) por rango de fechas en un `.zip`. En las dos tablas, las acciones de cada fila son iconos (descargar ⬇ y, en la base del servidor, restaurar ⟲); al pulsarlos se pide **confirmación**.
 
 **Bases de las cajas:** cada caja sube su copia al sincronizar. La tabla muestra la **sucursal** y el número de la caja dentro de su sucursal, y el buscador filtra por **sucursal**, número de caja o nombre de archivo.
 

@@ -4,6 +4,7 @@
 @inject IRespaldoService Servicio
 @inject IAuthorizationService Autorizacion
 @inject IDialogService Dialogos
+@inject NavigationManager Navegacion
 
 <PageTitle>Respaldos · ConPOS</PageTitle>
 
@@ -77,11 +78,15 @@
                         <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
                         <MudTd Style="white-space: nowrap; text-align: right;">
-                            <MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton>
+                            <MudTooltip Text="Descargar">
+                                <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Small" OnClick="() => DescargarAsync(context)" />
+                            </MudTooltip>
                             @if (_ejecutar)
                             {
-                                <MudButton Size="Size.Small" Color="Color.Error" Disabled="_trabajando"
-                                           OnClick="() => RestaurarAsync(context)">Restaurar</MudButton>
+                                <MudTooltip Text="Restaurar">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Restore" Size="Size.Small" Color="Color.Error" Disabled="_trabajando"
+                                                   OnClick="() => RestaurarAsync(context)" />
+                                </MudTooltip>
                             }
                         </MudTd>
                     </RowTemplate>
@@ -101,7 +106,11 @@
                         <MudTd Style="font-family: monospace;">@Path.GetFileName(context.Archivo)</MudTd>
                         <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
-                        <MudTd><MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton></MudTd>
+                        <MudTd Style="text-align: right;">
+                            <MudTooltip Text="Descargar">
+                                <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Small" OnClick="() => DescargarAsync(context)" />
+                            </MudTooltip>
+                        </MudTd>
                     </RowTemplate>
                     <NoRecordsContent>
                         <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busquedaCaja) ? "Las cajas suben su copia al sincronizar, una vez al día." : $"Ningún respaldo coincide con \"{_busquedaCaja.Trim()}\".")</MudText>
@@ -184,6 +193,19 @@
     }
 
     private static string Descarga(string archivo) => $"/respaldos/descargar?archivo={Uri.EscapeDataString(archivo)}";
+
+    private async Task DescargarAsync(ArchivoRespaldoDto archivo)
+    {
+        var nombre = Path.GetFileName(archivo.Archivo);
+        var confirma = await Dialogos.ShowMessageBoxAsync("Descargar el respaldo",
+            $"Se descargará «{nombre}» ({Tamano(archivo.Bytes)}). Guárdelo en un lugar seguro. ¿Descargar?",
+            yesText: "Sí, descargar", cancelText: "Cancelar");
+        if (confirma == true)
+        {
+            // El endpoint responde con Content-Disposition: attachment, así que el navegador descarga sin salir de la página.
+            Navegacion.NavigateTo(Descarga(archivo.Archivo), forceLoad: true);
+        }
+    }
 
     private static string Tamano(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024d / 1024:N1} MB" : $"{bytes / 1024d:N0} KB";
 
