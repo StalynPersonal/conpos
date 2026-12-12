@@ -40,7 +40,9 @@ internal sealed class AlmacenRespaldos(ConPOSDbContext db, IConfiguration config
     public string CarpetaPredeterminada { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ConPOS", "Servidor", "respaldos");
 
-    public string? RutaPgDump => BuscarPgDump(configuracion["Respaldos:RutaPgDump"]);
+    public string? RutaPgDump => BuscarEjecutable("pg_dump", configuracion["Respaldos:RutaPgDump"]);
+
+    public string? RutaPgRestore => BuscarEjecutable("pg_restore", configuracion["Respaldos:RutaPgRestore"]);
 
     public async Task<ArchivoRespaldoDto> RespaldarBaseAsync(string carpeta, DateTimeOffset fecha, CancellationToken cancellationToken)
     {
@@ -97,6 +99,65 @@ internal sealed class AlmacenRespaldos(ConPOSDbContext db, IConfiguration config
 
         File.Move(parcial, destino, overwrite: true);
         return Archivo(carpeta, destino, null);
+    }
+
+    public async Task RestaurarBaseAsync(string archivo, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(archivo))
+        {
+            throw new InvalidOperationException("El archivo de respaldo no existe.");
+        }
+
+        var pgRestore = RutaPgRestore ?? throw new InvalidOperationException(
+            "No se encontró pg_restore.exe. Instale las herramientas de PostgreSQL o indique su ruta en Respaldos:RutaPgRestore.");
+        var conexion = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
+
+        var inicio = new ProcessStartInfo(pgRestore)
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var argumento in new[]
+                 {
+                     // Una sola transacción: si algo falla, la base queda intacta. --clean reemplaza lo que haya.
+                     "--clean", "--if-exists", "--no-owner", "--no-privileges", "--single-transaction",
+                     "--host", conexion.Host ?? "localhost", "--port", conexion.Port.ToString(CultureInfo.InvariantCulture),
+                     "--username", conexion.Username ?? "postgres", "--dbname", conexion.Database ?? "conpos",
+                     archivo,
+                 })
+        {
+            inicio.ArgumentList.Add(argumento);
+        }
+
+        inicio.Environment["PGPASSWORD"] = conexion.Password ?? string.Empty;
+        inicio.Environment["PGCONNECT_TIMEOUT"] = "15";
+        // Si no logra el bloqueo exclusivo (otra consulta en curso) en 20 s, aborta sin dejar la base a medias.
+        inicio.Environment["PGOPTIONS"] = "-c lock_timeout=20000";
+
+        using var proceso = Process.Start(inicio) ?? throw new InvalidOperationException("No se pudo iniciar pg_restore.");
+        var errores = proceso.StandardError.ReadToEndAsync(cancellationToken);
+        _ = proceso.StandardOutput.ReadToEndAsync(cancellationToken);
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(TiempoMaximo);
+        try
+        {
+            await proceso.WaitForExitAsync(limite.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            proceso.Kill(entireProcessTree: true);
+            throw new InvalidOperationException("pg_restore no terminó a tiempo.");
+        }
+
+        if (proceso.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"pg_restore terminó con error: {(await errores).Trim()}");
+        }
+
+        // El respaldo puede ser de una versión anterior: dejamos el esquema al día aplicando las migraciones pendientes.
+        await db.Database.MigrateAsync(cancellationToken);
     }
 
     public void Copiar(string archivo, string carpetaDestino)
@@ -172,14 +233,14 @@ internal sealed class AlmacenRespaldos(ConPOSDbContext db, IConfiguration config
     }
 
     /// <summary>Configuración, PATH o la versión más nueva instalada en Archivos de programa\PostgreSQL.</summary>
-    internal static string? BuscarPgDump(string? configurada)
+    internal static string? BuscarEjecutable(string nombre, string? configurada)
     {
         if (!string.IsNullOrWhiteSpace(configurada))
         {
             return File.Exists(configurada) ? configurada : null;
         }
 
-        var ejecutable = OperatingSystem.IsWindows() ? "pg_dump.exe" : "pg_dump";
+        var ejecutable = OperatingSystem.IsWindows() ? $"{nombre}.exe" : nombre;
         foreach (var carpeta in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             var candidato = Path.Combine(carpeta.Trim(), ejecutable);

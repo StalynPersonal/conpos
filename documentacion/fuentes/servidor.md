@@ -388,6 +388,16 @@ Si reusa el número de una caja dada de baja, la caja reinstalada **continúa la
 
 En esta pantalla también puede **descargar** los respaldos de la base del servidor, los respaldos de las bases de las cajas, y el **archivo de e-CF** (conservación de los XML firmados) por rango de fechas en un `.zip`.
 
+**Bases de las cajas:** cada caja sube su copia al sincronizar. La tabla muestra la **sucursal** y el número de la caja dentro de su sucursal, y el buscador filtra por **sucursal**, número de caja o nombre de archivo.
+
+**Restaurar la base del servidor** (botón **Restaurar**, en rojo, junto a cada respaldo de la tabla *Base del servidor*; necesita *Respaldar y restaurar*): reemplaza **toda** la base de datos actual con la del respaldo elegido; lo posterior a ese respaldo se pierde y no hay vuelta atrás.
+
+1. **Detenga las cajas** (que no estén vendiendo ni sincronizando) y conviene pulsar **Respaldar ahora** antes, para guardar el estado actual.
+2. Pulse **Restaurar** en el respaldo deseado y **confirme** el aviso.
+3. Al terminar, **reinicie el servicio** ConPOS (en `services.msc` o reiniciando la PC) para que todo opere sobre la base nueva.
+
+La restauración corre en una sola transacción: si falla (por ejemplo porque una caja seguía conectada), la base queda **intacta**.
+
 ---
 
 ## 21. Políticas de documento

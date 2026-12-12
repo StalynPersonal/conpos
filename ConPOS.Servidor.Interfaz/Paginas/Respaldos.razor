@@ -3,6 +3,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IRespaldoService Servicio
 @inject IAuthorizationService Autorizacion
+@inject IDialogService Dialogos
 
 <PageTitle>Respaldos · ConPOS</PageTitle>
 
@@ -75,7 +76,14 @@
                         <MudTd Style="font-family: monospace;">@context.Archivo</MudTd>
                         <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
-                        <MudTd><MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton></MudTd>
+                        <MudTd Style="white-space: nowrap; text-align: right;">
+                            <MudButton Size="Size.Small" Href="@Descarga(context.Archivo)" Target="_blank">Descargar</MudButton>
+                            @if (_ejecutar)
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Error" Disabled="_trabajando"
+                                           OnClick="() => RestaurarAsync(context)">Restaurar</MudButton>
+                            }
+                        </MudTd>
                     </RowTemplate>
                     <NoRecordsContent><MudText Typo="Typo.body2">Todavía no hay respaldos.</MudText></NoRecordsContent>
                     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -83,12 +91,13 @@
             </MudPaper>
             <MudPaper Outlined="true" Class="pa-3">
                 <MudText Typo="Typo.h6" Class="mb-2">Bases de las cajas</MudText>
-                <MudTextField @bind-Value="_busquedaCaja" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por caja o archivo"
+                <MudTextField @bind-Value="_busquedaCaja" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por sucursal, caja o archivo"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 320px;" />
                 <MudTable T="ArchivoRespaldoDto" Items="r.Cajas" Filter="CoincideCaja" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-                    <HeaderContent><MudTh>Caja</MudTh><MudTh>Archivo</MudTh><MudTh>Recibido</MudTh><MudTh Style="text-align: right;">Tamaño</MudTh><MudTh></MudTh></HeaderContent>
+                    <HeaderContent><MudTh>Sucursal</MudTh><MudTh>Caja</MudTh><MudTh>Archivo</MudTh><MudTh>Recibido</MudTh><MudTh Style="text-align: right;">Tamaño</MudTh><MudTh></MudTh></HeaderContent>
                     <RowTemplate>
-                        <MudTd Style="white-space: nowrap;">Caja @context.NumeroCaja</MudTd>
+                        <MudTd>@(string.IsNullOrWhiteSpace(context.Sucursal) ? "—" : context.Sucursal)</MudTd>
+                        <MudTd Style="white-space: nowrap;">@(context.NumeroEnSucursal is { } n ? $"Caja {n}" : $"Caja {context.NumeroCaja}")</MudTd>
                         <MudTd Style="font-family: monospace;">@Path.GetFileName(context.Archivo)</MudTd>
                         <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
@@ -159,7 +168,7 @@
         };
     }
 
-    /// <summary>Busca por número de caja o nombre del archivo, sin distinguir mayúsculas ni tildes.</summary>
+    /// <summary>Busca por sucursal, número de caja o nombre del archivo, sin distinguir mayúsculas ni tildes.</summary>
     private bool CoincideCaja(ArchivoRespaldoDto a)
     {
         var texto = _busquedaCaja?.Trim();
@@ -170,7 +179,8 @@
 
         var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
         const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
-        return new[] { $"Caja {a.NumeroCaja}", Path.GetFileName(a.Archivo) }.Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
+        var campos = new[] { a.Sucursal ?? "", $"Caja {a.NumeroEnSucursal ?? a.NumeroCaja}", Path.GetFileName(a.Archivo) };
+        return campos.Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
     }
 
     private static string Descarga(string archivo) => $"/respaldos/descargar?archivo={Uri.EscapeDataString(archivo)}";
@@ -201,6 +211,36 @@
         {
             var archivo = await Servicio.RespaldarAhoraAsync(CancellationToken.None);
             _mensaje = $"Respaldo {archivo.Archivo} creado ({Tamano(archivo.Bytes)}).";
+        }
+        catch (DominioException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _trabajando = false;
+            await CargarAsync();
+        }
+    }
+
+    private async Task RestaurarAsync(ArchivoRespaldoDto archivo)
+    {
+        _error = _mensaje = null;
+        var confirma = await Dialogos.ShowMessageBoxAsync("Restaurar la base del servidor",
+            $"Se reemplazará TODA la base de datos actual con el contenido de «{archivo.Archivo}» ({archivo.Fecha.ToLocalTime():dd/MM/yyyy HH:mm}). " +
+            "Todo lo registrado después de ese respaldo se perderá y no hay vuelta atrás. " +
+            "Haga esto solo con las cajas detenidas y conviene respaldar primero el estado actual. ¿Restaurar?",
+            yesText: "Sí, restaurar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        _trabajando = true;
+        try
+        {
+            await Servicio.RestaurarServidorAsync(archivo.Archivo, CancellationToken.None);
+            _mensaje = $"Base del servidor restaurada desde {archivo.Archivo}. Reinicie el servicio ConPOS para que todo tome la base nueva.";
         }
         catch (DominioException ex)
         {

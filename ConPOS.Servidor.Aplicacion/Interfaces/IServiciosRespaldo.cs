@@ -15,6 +15,9 @@ public interface IRespaldoService
     /// <summary>Lo llama el servicio en segundo plano: respalda solo si le toca (una vez al día, a la hora indicada).</summary>
     Task<ArchivoRespaldoDto?> EjecutarSiCorrespondeAsync(CancellationToken cancellationToken);
 
+    /// <summary>Restaura la base del servidor desde un respaldo listado (pg_restore) y aplica las migraciones pendientes. Reemplaza TODO lo actual.</summary>
+    Task RestaurarServidorAsync(string archivo, CancellationToken cancellationToken);
+
     /// <summary>Guarda la copia de la base SQLite que sube una caja (se conservan las últimas de cada caja).</summary>
     Task<ArchivoRespaldoDto> RecibirRespaldoCajaAsync(Guid terminalId, string nombre, Stream contenido, CancellationToken cancellationToken);
 
@@ -31,8 +34,14 @@ public interface IAlmacenRespaldos
     /// <summary>Ruta de pg_dump.exe encontrada (configuración, PATH o la instalación de PostgreSQL), o null.</summary>
     string? RutaPgDump { get; }
 
+    /// <summary>Ruta de pg_restore.exe encontrada, o null.</summary>
+    string? RutaPgRestore { get; }
+
     /// <summary>pg_dump en formato personalizado (se restaura con pg_restore).</summary>
     Task<ArchivoRespaldoDto> RespaldarBaseAsync(string carpeta, DateTimeOffset fecha, CancellationToken cancellationToken);
+
+    /// <summary>Restaura la base del servidor con pg_restore desde un archivo .dump (reemplaza todo, en una sola transacción).</summary>
+    Task RestaurarBaseAsync(string archivo, CancellationToken cancellationToken);
 
     void Copiar(string archivo, string carpetaDestino);
 

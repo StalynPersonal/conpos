@@ -2086,10 +2086,32 @@ con fondo 500.00.
        rango (por Año\Mes, con RFCE cuando aplica y el índice CSV).
      Guarde estas copias FUERA del sitio durante el plazo de conservación.
 
+17.1c (Avanzado, opcional) Restaurar la base del servidor
+     En Panel > Respaldos, tabla "Base del servidor", cada respaldo tiene
+     ahora, además de "Descargar", un botón "Restaurar" (en rojo; solo lo ve
+     quien tenga el permiso "Respaldar y restaurar").
+     - DETENGA las cajas antes (que no estén vendiendo ni sincronizando).
+     - Conviene pulsar "Respaldar ahora" primero, para guardar el estado
+       actual por si acaso.
+     - Pulse "Restaurar" en el respaldo deseado y confirme el aviso (dice
+       claramente que se reemplaza TODA la base y no hay vuelta atrás).
+     - Debería ver: "Base del servidor restaurada desde conpos-....dump.
+       Reinicie el servicio ConPOS...". Reinicie el servicio del servidor
+       (services.msc > ConPOS.Servidor, o la PC) para que todo tome la base
+       nueva sin planes de consulta viejos.
+     - Entre de nuevo al panel: los datos son los del respaldo elegido.
+     Nota: la restauración corre en UNA sola transacción; si algo falla (por
+     ejemplo no consigue el bloqueo porque una caja seguía conectada), la base
+     queda intacta y aparece el error en rojo.
+
 17.2 En la caja (como soporte1) > Configuración > Respaldos de esta caja:
      - Debería ver: al menos el respaldo hecho al cerrar el turno.
      - Al sincronizar, sube al servidor: aparece en el panel > Respaldos >
        "Bases de las cajas".
+     - En esa tabla del panel, la primera columna es "Sucursal" y la caja se
+       muestra con su número dentro de la sucursal (p. ej. "Boca Chica" /
+       "Caja 1"). El buscador acepta sucursal, número de caja o nombre de
+       archivo: escriba el nombre de una sucursal y la lista se filtra.
 
 17.3 (Avanzado, opcional) Restaurar la caja
      - En Configuración > Respaldos, pulse "Restaurar" en el respaldo más

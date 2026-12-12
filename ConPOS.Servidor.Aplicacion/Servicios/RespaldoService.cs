@@ -11,6 +11,7 @@ public sealed class RespaldoService(
     IRespaldoRepository repositorio,
     IAlmacenRespaldos almacen,
     ITerminalRepository terminales,
+    ISucursalRepository sucursales,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj,
     ILogger<RespaldoService> logger) : IRespaldoService
@@ -22,7 +23,33 @@ public sealed class RespaldoService(
     {
         var configuracion = await ConfiguracionAsync(cancellationToken);
         var carpeta = Carpeta(configuracion);
-        return new ResumenRespaldosDto(Mapear(configuracion), carpeta, almacen.RutaPgDump, almacen.ListarServidor(carpeta), almacen.ListarCajas(carpeta));
+        var cajas = await EnriquecerCajasAsync(almacen.ListarCajas(carpeta), cancellationToken);
+        return new ResumenRespaldosDto(Mapear(configuracion), carpeta, almacen.RutaPgDump, almacen.ListarServidor(carpeta), cajas);
+    }
+
+    /// <summary>Agrega a cada respaldo de caja su sucursal y su número dentro de la sucursal (el nombre de carpeta solo trae el número global).</summary>
+    private async Task<IReadOnlyList<ArchivoRespaldoDto>> EnriquecerCajasAsync(IReadOnlyList<ArchivoRespaldoDto> cajas, CancellationToken cancellationToken)
+    {
+        if (cajas.Count == 0)
+        {
+            return cajas;
+        }
+
+        var listaTerminales = await terminales.ListarAsync(cancellationToken);
+        var listaSucursales = await sucursales.ListarAsync(cancellationToken);
+        var sucursalPorId = listaSucursales.ToDictionary(s => s.Id);
+        var terminalPorNumero = listaTerminales.GroupBy(t => t.Numero).ToDictionary(g => g.Key, g => g.First());
+
+        return cajas.Select(a =>
+        {
+            if (a.NumeroCaja is not { } numero || !terminalPorNumero.TryGetValue(numero, out var terminal))
+            {
+                return a;
+            }
+
+            var sucursal = sucursalPorId.TryGetValue(terminal.SucursalId, out var s) ? s.Nombre : null;
+            return a with { NumeroEnSucursal = terminal.NumeroEnSucursal, Sucursal = sucursal };
+        }).ToList();
     }
 
     public async Task GuardarConfiguracionAsync(GuardarConfiguracionRespaldoDto dto, CancellationToken cancellationToken)
@@ -57,6 +84,26 @@ public sealed class RespaldoService(
             configuracion.RegistrarFallo(ahora, ex.Message);
             await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
             throw new DominioException($"No se pudo hacer el respaldo: {ex.Message}");
+        }
+    }
+
+    public async Task RestaurarServidorAsync(string archivo, CancellationToken cancellationToken)
+    {
+        var configuracion = await ConfiguracionAsync(cancellationToken);
+        var carpeta = Carpeta(configuracion);
+        // Solo se restaura un respaldo del propio servidor que esté en la lista (nada de rutas arbitrarias).
+        var elegido = almacen.ListarServidor(carpeta).FirstOrDefault(a => string.Equals(a.Archivo, archivo, StringComparison.OrdinalIgnoreCase))
+            ?? throw new DominioException("El respaldo indicado no existe.");
+
+        try
+        {
+            await almacen.RestaurarBaseAsync(elegido.Ruta, cancellationToken);
+            logger.LogWarning("Base del servidor restaurada desde {Archivo}", elegido.Archivo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            logger.LogError(ex, "Falló la restauración de la base desde {Archivo}", elegido.Archivo);
+            throw new DominioException($"No se pudo restaurar el respaldo: {ex.Message}");
         }
     }
 
