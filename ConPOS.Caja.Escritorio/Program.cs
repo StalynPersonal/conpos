@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using ConPOS.Caja.Aplicacion;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Escritorio.Impresion;
@@ -71,6 +73,11 @@ internal static class Program
 
             using var host = builder.Build();
 
+            // La base vive en ProgramData (compartida por toda la máquina). Darle escritura a todos los
+            // usuarios antes de abrirla: si no, un usuario de Windows distinto al que la creó no puede
+            // escribir y la caja se cae con "attempt to write a readonly database".
+            AsegurarCarpetaDatosCompartida();
+
             // Base SQLite local: crear o actualizar antes de mostrar la ventana.
             host.Services.InicializarCajaAsync().GetAwaiter().GetResult();
 
@@ -98,6 +105,35 @@ internal static class Program
         finally
         {
             Log.CloseAndFlush();
+        }
+    }
+
+    // Otorga al grupo Users permiso de modificación sobre C:\ProgramData\ConPOS\Caja (y lo hereda a sus
+    // archivos y subcarpetas: datos, logs, respaldos). Así cualquier usuario de Windows puede operar la
+    // caja aunque la base la haya creado otro usuario. Lo aplica quien sea dueño de la carpeta (el primero
+    // que la crea); si otro usuario no tiene permiso para cambiar el ACL, se ignora (ya debería estar puesto).
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AsegurarCarpetaDatosCompartida()
+    {
+        try
+        {
+            var raiz = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "ConPOS", "Caja");
+            var carpeta = Directory.CreateDirectory(raiz);
+            var usuarios = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+            var seguridad = carpeta.GetAccessControl();
+            seguridad.AddAccessRule(new FileSystemAccessRule(
+                usuarios,
+                FileSystemRights.Modify | FileSystemRights.Synchronize,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None,
+                AccessControlType.Allow));
+            carpeta.SetAccessControl(seguridad);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "No se pudieron ajustar los permisos de la carpeta de datos compartida; otro usuario de Windows podría no poder escribir la base.");
         }
     }
 
