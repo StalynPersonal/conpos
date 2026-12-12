@@ -167,6 +167,7 @@ else if (_listo)
         {
             _referencia = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("conposCaja.activarAtajos", _referencia);
+            await EnfocarBusquedaAsync(); // al iniciar, el cursor queda en el campo de código.
         }
     }
 
@@ -198,7 +199,7 @@ else if (_listo)
         StateHasChanged();
     }
 
-    private void AbrirCalculadora()
+    private async Task AbrirCalculadora()
     {
         try
         {
@@ -208,6 +209,8 @@ else if (_listo)
         {
             Avisos.Add("No se pudo abrir la calculadora de Windows.", Severity.Warning);
         }
+
+        await EnfocarBusquedaAsync(); // tras abrir la calculadora, el cursor vuelve al campo de código.
     }
 
     private async Task AlTeclearBusqueda(KeyboardEventArgs e)
@@ -487,6 +490,7 @@ else if (_listo)
         finally
         {
             _dialogoAbierto = false;
+            await EnfocarBusquedaAsync(); // tras cerrar cualquier diálogo, el cursor vuelve al campo de código.
         }
     }
 
