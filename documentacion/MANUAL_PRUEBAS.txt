@@ -744,11 +744,13 @@ y 50 de E34.
 --------------------------------------------------------------------------------
 
 Atajos del punto de venta:
-  F2 buscar · F3 cliente · F4 descuento · F5 suspender · F6 cotizar
+  F2 productos · F3 cliente · F4 descuento · F5 suspender · F6 cotizar
   F7 movimiento de caja · F8 cargar cotización · F9 ventas del turno
   F10 cerrar turno · F11 suspendidas · F12 cobrar
-  Los mismos atajos están en la barra de abajo de la pantalla Vender: un
-  clic en cualquiera (por ejemplo "F2 Buscar") hace lo mismo que la tecla.
+  Los mismos atajos están en la barra de abajo de la pantalla Vender, en
+  ORDEN F2→F12 y en DOS FILAS parejas (F2–F7 arriba, F8–F12 debajo), todos
+  del mismo tamaño y alineados en columna. Un clic en cualquiera (por
+  ejemplo "F2 Productos") hace lo mismo que la tecla.
 
 Próxima factura (solo informativo): bajo el título "Venta en curso" aparece
   "Próxima factura: FAC-0101-000001", el número que tomaría la venta si la
@@ -758,6 +760,11 @@ Próxima factura (solo informativo): bajo el título "Venta en curso" aparece
 Orden de la lista: el último producto agregado queda ARRIBA y el número (#)
   va en descendente (la línea más nueva tiene el número más alto). Así, al
   agregar varios, siempre ve el recién agregado sin tener que desplazarse.
+
+Lista larga (muchos artículos): agregue 30-40 líneas. SOLO la lista de la
+  venta se desplaza, con su encabezado (#, Producto, Cant., …) fijo arriba;
+  el buscador de código, los totales y el botón COBRAR NO se mueven, siempre
+  quedan a la vista.
 
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la

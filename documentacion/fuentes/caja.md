@@ -31,7 +31,7 @@ Esta guía explica, paso a paso, cómo usar la **caja** de ConPOS (el punto de v
 
 ## 3. Atajos de teclado
 
-Los atajos funcionan en la pantalla **Vender**. Cada uno tiene también un botón en la fila de abajo. Mientras haya una ventana abierta, los atajos se ignoran.
+Los atajos funcionan en la pantalla **Vender**. Cada uno tiene también un botón en la fila de abajo, ordenados de F2 a F12 en dos filas parejas (F2–F7 arriba, F8–F12 debajo), todos del mismo tamaño. Mientras haya una ventana abierta, los atajos se ignoran.
 
 | Tecla | Acción |
 |---|---|
@@ -86,6 +86,8 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
 
 Bajo el título **Venta en curso** se muestra **Próxima factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después el aviso ya muestra el siguiente.
+
+Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su encabezado fijo); el buscador de arriba, los totales y el botón **COBRAR** quedan siempre a la vista.
 
 ### 5.2 Elegir el cliente y el comprobante (F3)
 

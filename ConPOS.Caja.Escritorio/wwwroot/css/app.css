@@ -27,6 +27,21 @@ html, body {
     background: #E3ECFA !important;
 }
 
+/* La lista de la venta en curso: solo ella hace scroll (ventas largas), con el encabezado fijo arriba.
+   Así el buscador, los totales y COBRAR nunca se pierden de vista. */
+.pos-venta-scroll {
+    max-height: calc(100vh - 400px);
+    min-height: 180px;
+    overflow-y: auto;
+}
+
+.pos-venta-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
+}
+
 /* Campo "Unidad": más angosto y con letra más pequeña (etiqueta y valor). */
 .pos-campo-unidad .mud-input-slot,
 .pos-campo-unidad .mud-select-input,
@@ -41,19 +56,29 @@ html, body {
     color: #1F4E9E;
 }
 
+/* Rejilla de 6 columnas: los 11 atajos quedan en dos filas parejas (F2–F7 y F8–F12),
+   todos del mismo tamaño y alineados en columna (cada botón justo sobre el de abajo). */
 .pos-atajos {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
     gap: 6px;
     font-size: 0.8rem;
     color: #374151;
 }
 
 .pos-atajos button {
+    width: 100%;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    line-height: 1.1;
     background: #fff;
     border: 1px solid #D1D5DB;
     border-radius: 4px;
-    padding: 2px 8px;
+    padding: 4px 8px;
     font: inherit;
     color: inherit;
     cursor: pointer;
@@ -71,7 +96,6 @@ html, body {
 
 .pos-atajos b {
     color: #1F4E9E;
-    margin-right: 4px;
 }
 
 /* Pantalla táctil: cuadrícula de productos */
