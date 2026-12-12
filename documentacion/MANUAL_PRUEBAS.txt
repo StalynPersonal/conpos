@@ -759,10 +759,14 @@ Tipo de comprobante en la tarjeta del cliente: aparece en la línea
   ya no en un recuadro aparte debajo).
 
 Próxima factura (solo informativo): en la tarjeta del cliente (arriba a la
-  derecha) aparece "Próxima factura: FAC-0101-000001", el número que tomaría
+  derecha) aparece "Factura: FAC-0101-000001", el número que tomaría
   la venta si la cobra. Es solo una vista: NO se consume si cancela; el número
   se asigna de verdad al cobrar (F12). Tras cobrar, el preview avanza al
-  siguiente.
+  siguiente. En una sola línea (ya no "Próxima factura:" en dos renglones).
+
+Cambiar cliente: junto al nombre del cliente hay un icono de persona (ya no
+  el botón "CAMBIAR"); al hacer clic abre la ventana para elegir o cambiar el
+  cliente, igual que F3.
 
 Orden de la lista: el último producto agregado queda ARRIBA y el número (#)
   va en descendente (la línea más nueva tiene el número más alto). Así, al

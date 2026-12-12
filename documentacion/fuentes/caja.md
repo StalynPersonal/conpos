@@ -87,7 +87,7 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento). El **último producto agregado aparece arriba** y la numeración (#) baja, así siempre ve lo recién agregado sin desplazarse.
 
-En la tarjeta del **cliente** (arriba a la derecha) se muestra **Próxima factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después ya muestra el siguiente.
+En la tarjeta del **cliente** (arriba a la derecha) se muestra **Factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después ya muestra el siguiente. El **icono de cliente** (figura de persona) junto al nombre abre la ventana para elegir o cambiar el cliente, igual que **F3**.
 
 Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su encabezado fijo); el buscador de arriba, los totales y el botón **COBRAR** quedan siempre a la vista.
 

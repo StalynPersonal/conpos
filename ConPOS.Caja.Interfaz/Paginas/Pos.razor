@@ -98,7 +98,7 @@ else if (_listo)
                     <div>
                         @if (_proximaFactura is { } numero)
                         {
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">Próxima factura: @numero</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block; white-space:nowrap;">Factura: @numero</MudText>
                         }
                         <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
                         @if (Venta.Cliente.Documento is { } documento)
@@ -114,7 +114,9 @@ else if (_listo)
                             <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
                         }
                     </div>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ElegirClienteAsync">Cambiar</MudButton>
+                    @* Icono de cliente en vez del texto "Cambiar": abre la ventana para elegir/cambiar el cliente (igual que F3). *@
+                    <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
+                                   Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
                 </MudStack>
                 <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
             </MudPaper>
