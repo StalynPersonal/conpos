@@ -25,7 +25,8 @@
 else if (_listo)
 {
     <MudGrid Spacing="3">
-        <MudItem xs="12" md="8">
+        @* Columna en flex para que el panel "Venta en curso" crezca hasta el fondo y quede a la misma altura que la columna de la derecha. *@
+        <MudItem xs="12" md="8" Style="display:flex; flex-direction:column;">
             @if (_tactil)
             {
                 <CuadriculaProductos AlElegir="AgregarPorCodigoAsync" />
@@ -47,7 +48,7 @@ else if (_listo)
                         <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
                                          Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" OnKeyDown="AlEscape" />
                     </div>
-                    <div style="flex: 0 0 150px;">
+                    <div class="pos-campo-unidad" style="flex: 0 0 100px;">
                         @if (_seleccionado is { Unidades.Count: > 1 } seleccionado)
                         {
                             @* Solo si el producto tiene varias presentaciones (ej. M y ROLLO) hay algo que elegir. *@
@@ -81,7 +82,7 @@ else if (_listo)
             </MudPaper>
             }
 
-            <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px;">
+            <MudPaper Class="pa-3" Elevation="1" Style="min-height: 380px; flex: 1 1 auto;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-2">
                     <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
                     <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
@@ -214,16 +215,8 @@ else if (_listo)
                            OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
                     F12 · COBRAR
                 </MudButton>
-                <MudStack Row="true" Spacing="1" Class="mt-2">
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CotizarAsync" Disabled="Venta.EstaVacia" Style="flex:1;">F6 · Cotizar</MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="CargarCotizacionAsync" Style="flex:1;">F8 · Cargar cotización</MudButton>
-                </MudStack>
-                <MudStack Row="true" Spacing="1" Class="mt-2">
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="SuspenderAsync" Disabled="Venta.EstaVacia" Style="flex:1;">F5 · Suspender</MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="RecuperarAsync" Style="flex:1;">
-                        F11 · Suspendidas@(_suspendidas > 0 ? $" ({_suspendidas})" : "")
-                    </MudButton>
-                </MudStack>
+                @* F6 Cotizar, F8 Cargar cotización, F5 Suspender y F11 Suspendidas se usan por teclas de función
+                   o desde la barra de atajos de abajo; ya no llevan botón propio aquí. *@
                 <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
                     Cancelar venta
                 </MudButton>
@@ -298,7 +291,6 @@ else if (_listo)
         }
 
         Venta.Cambio += AlCambiarVenta;
-        _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
         _incluyeItbis = (await Parametros.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
         _tactil = (await AlmacenLocal.ObtenerConfiguracionAsync(CancellationToken.None))?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
         _listo = true;
@@ -567,8 +559,6 @@ else if (_listo)
         await EnfocarBusquedaAsync();
     }
 
-    private int _suspendidas;
-
     private async Task SuspenderAsync()
     {
         if (Venta.EstaVacia)
@@ -579,7 +569,6 @@ else if (_listo)
         var r = await Suspendidas.SuspenderAsync(null, CancellationToken.None);
         if (r.Exitoso)
         {
-            _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
             Avisos.Add("Venta suspendida. Recupérela con F11.", Severity.Info);
             await EnfocarBusquedaAsync();
         }
@@ -592,7 +581,6 @@ else if (_listo)
     private async Task RecuperarAsync()
     {
         await MostrarAsync<DialogoVentasSuspendidas>("Ventas suspendidas", new DialogParameters(), MaxWidth.Medium);
-        _suspendidas = (await Suspendidas.ListarAsync(CancellationToken.None)).Count;
         await EnfocarBusquedaAsync();
     }
 

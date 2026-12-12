@@ -42,7 +42,7 @@
             <MudTooltip Text="@TextoSincronizacion">
                 <MudButton Size="Size.Small" Color="Color.Inherit" Variant="Variant.Text" OnClick="SincronizarAsync" Disabled="Sincronizacion.EnCurso"
                            StartIcon="@(Sincronizacion.Ultimo is { Exitosa: false } ? Icons.Material.Filled.SyncProblem : Icons.Material.Filled.Sync)">
-                    @(Sincronizacion.EnCurso ? "Sincronizando…" : $"Pendientes: {_pendientes}")
+                    @(Sincronizacion.EnCurso ? "Sincronizando…" : $"Pend: {_pendientes}")
                 </MudButton>
             </MudTooltip>
             @if (_estado is not null)
