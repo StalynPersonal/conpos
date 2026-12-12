@@ -1,0 +1,58 @@
+@* Modal para cambiar la cantidad de una línea de la venta (se abre con el botón [N] de la columna Cant.). *@
+<MudDialog>
+    <TitleContent>Cantidad</TitleContent>
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(Descripcion))
+        {
+            <MudText Typo="Typo.body2" Class="mb-3"><b>@Descripcion</b></MudText>
+        }
+        <MudNumericField @ref="_campo" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
+                         Min="0" HideSpinButtons="false" Immediate="true" AutoFocus="true" OnKeyUp="AlTecla" />
+        @if (!string.IsNullOrWhiteSpace(Unidad))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1" Style="display:block;">Unidad: @Unidad</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Aceptar" Disabled="_cantidad <= 0">Aceptar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public decimal CantidadActual { get; set; }
+    [Parameter] public string? Descripcion { get; set; }
+    [Parameter] public string? Unidad { get; set; }
+
+    private decimal _cantidad;
+    private MudNumericField<decimal>? _campo;
+
+    protected override void OnInitialized() => _cantidad = CantidadActual;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Selecciona el valor al abrir para que el cajero teclee la cantidad nueva de una vez.
+        if (firstRender && _campo is not null)
+        {
+            await _campo.SelectAsync();
+        }
+    }
+
+    private void AlTecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Aceptar();
+        }
+    }
+
+    private void Aceptar()
+    {
+        if (_cantidad > 0)
+        {
+            MudDialog.Close(DialogResult.Ok(_cantidad));
+        }
+    }
+}

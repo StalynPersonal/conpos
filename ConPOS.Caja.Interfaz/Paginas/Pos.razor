@@ -26,21 +26,31 @@
 else if (_listo)
 {
     <div class="pos-pantalla">
-    @* Fila de arriba: el buscador (o la cuadrícula táctil) y el cliente, siempre a la misma altura. *@
-    <MudGrid Spacing="3">
-        <MudItem xs="12" md="8" Class="d-flex">
-            @if (_tactil)
-            {
+    @if (_tactil)
+    {
+        @* MODO TÁCTIL: layout de dos filas (cuadrícula arriba-izq, cliente der; venta abajo-izq, totales der). *@
+        <MudGrid Spacing="3">
+            <MudItem xs="12" md="8" Class="d-flex">
                 <div style="width:100%;"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
-            }
-            else
-            {
-            <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
-                @* Solo el buscador crece; Cantidad, Unidad y Agregar tienen ancho fijo y quedan juntos a la derecha
-                   (antes cada campo se estiraba y quedaban huecos grandes entre ellos). *@
-                <div style="display: flex; gap: 8px; align-items: flex-start;">
-                    <div style="flex: 1 1 auto; min-width: 0; position: relative;">
-                        @* Solo código exacto (lo que manda el lector). Para buscar por descripción está la ventana de Productos (F2). *@
+            </MudItem>
+            <MudItem xs="12" md="4" Class="d-flex">
+                <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">@ContenidoCliente</MudPaper>
+            </MudItem>
+        </MudGrid>
+        <MudGrid Spacing="3" Class="pos-fila-principal">
+            <MudItem xs="12" md="8" Class="d-flex">@PanelVenta</MudItem>
+            <MudItem xs="12" md="4" Class="d-flex">@PanelTotales</MudItem>
+        </MudGrid>
+    }
+    else
+    {
+        @* MODO CLÁSICO (nuevo layout): cliente + código arriba-izq, totales arriba-der, venta a todo el ancho debajo. *@
+        <MudGrid Spacing="3">
+            <MudItem xs="12" md="7" Class="d-flex">
+                <MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%;">
+                    @ContenidoCliente
+                    @* Última fila del panel del cliente: el buscador de código. Enter agrega; no hay botón Agregar. *@
+                    <div class="mt-auto pt-3" style="position:relative;">
                         <MudTextField @ref="_campoBusqueda" T="string" @bind-Value="_texto" Label="Código o código de barras"
                                       Variant="Variant.Outlined" Immediate="true" AutoFocus="true" OnKeyUp="AlTeclearBusqueda" OnKeyDown="AlEscape"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.QrCodeScanner" />
@@ -51,185 +61,14 @@ else if (_listo)
                                      Style="position:absolute; top:16px; right:10px; color:var(--mud-palette-action-default); cursor:help;" />
                         </MudTooltip>
                     </div>
-                    <div style="flex: 0 0 120px;">
-                        <MudNumericField @ref="_campoCantidad" T="decimal" @bind-Value="_cantidad" Label="Cantidad" Variant="Variant.Outlined"
-                                         Min="0" Immediate="true" OnKeyUp="AlTeclearCantidad" OnKeyDown="AlEscape" />
-                    </div>
-                    @* La unidad ya no se elige aquí: se elige en la ventana de productos (F2). Al escanear un código se usa su unidad. *@
-                    @* Alto fijo de 56px = el mismo que los MudTextField Outlined, para que quede alineado con la fila de inputs. *@
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="AgregarSeleccionadoAsync"
-                               Disabled="_seleccionado is null" Style="flex: 0 0 auto; height: 56px;">Agregar</MudButton>
-                </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="5" Class="d-flex">@PanelTotales</MudItem>
+        </MudGrid>
 
-                @if (_seleccionado is { } elegido)
-                {
-                    @* La X (o Esc) quita el producto elegido sin agregarlo. *@
-                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-1">
-                        <MudText Typo="Typo.body2">Seleccionado: <b>@elegido.Codigo · @elegido.Nombre</b>@(UnidadSeleccionada() is { } und ? $" · {und}" : "")</MudText>
-                        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Quitar (Esc)" aria-label="Quitar seleccionado"
-                                       OnClick="QuitarSeleccionAsync" />
-                    </MudStack>
-                }
-            </MudPaper>
-            }
-        </MudItem>
-
-        @* Cliente y comprobante: arriba a la derecha, a la misma altura que el buscador. *@
-        <MudItem xs="12" md="4" Class="d-flex">
-            <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
-                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
-                    <div>
-                        @if (_proximaFactura is { } numero)
-                        {
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block; white-space:nowrap;">Factura: @numero</MudText>
-                        }
-                        <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
-                        @if (Venta.Cliente.Documento is { } documento)
-                        {
-                            <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
-                        }
-                        @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
-                        {
-                            <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
-                        }
-                        @if (Venta.CotizacionNumero is { } cotizacion)
-                        {
-                            <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
-                        }
-                    </div>
-                    @* Icono de cliente en vez del texto "Cambiar": abre la ventana para elegir/cambiar el cliente (igual que F3). *@
-                    <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
-                                   Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
-                </MudStack>
-                <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
-
-    @* Fila de abajo: la venta en curso y los totales. Crece para llenar el alto disponible. *@
-    <MudGrid Spacing="3" Class="pos-fila-principal">
-        <MudItem xs="12" md="8" Class="d-flex">
-            <MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%; min-height: 380px;">
-                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-2">
-                    <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
-                    <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
-                </MudStack>
-
-                @if (Venta.EstaVacia)
-                {
-                    <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">
-                        @(_tactil ? "Toque un producto de arriba para agregarlo a la venta." : "Escanee o escriba un código, o pulse F2 para buscar un producto.")
-                    </MudText>
-                }
-                else
-                {
-                    <div class="pos-venta-scroll">
-                    <MudSimpleTable Dense="true" Hover="true">
-                        <thead>
-                            @* Las columnas de la derecha tienen ancho fijo; "Producto" se queda con el resto para que la descripción no se parta tanto. *@
-                            <tr>
-                                <th style="width:34px">#</th>
-                                <th>Producto</th>
-                                <th style="width:56px">Cant.</th>
-                                <th style="width:60px">Und</th>
-                                <th style="width:92px; text-align:right">Precio</th>
-                                <th style="width:100px; text-align:right">Total</th>
-                                @if (!_incluyeItbis)
-                                {
-                                    <th style="width:88px; text-align:right">ITBIS</th>
-                                }
-                                <th style="width:44px"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @* El último agregado va primero y la numeración baja: la línea más nueva queda arriba, con el número más alto. *@
-                            @{ var numero = Venta.Lineas.Count; }
-                            @foreach (var l in Venta.Lineas.Reverse())
-                            {
-                                var linea = l;
-                                <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
-                                    <td>@(numero--)</td>
-                                    <td>
-                                        @* Nombre (máx. 2 líneas; si no cabe se corta con "…" y el completo va en el tooltip) con el código al lado para ahorrar alto. *@
-                                        <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre<span class="pos-linea-codigo"> · @linea.Producto.Codigo</span></div>
-                                        @* La segunda línea solo aparece si hay etiqueta de precio, oferta o descuento. *@
-                                        @if (linea.Precio.Etiqueta is not null || linea.PromocionNombre is not null || linea.DescuentoPorcentaje > 0)
-                                        {
-                                            <MudText Typo="Typo.caption">
-                                                @if (linea.Precio.Etiqueta is { } etiqueta)
-                                                {
-                                                    <span>@etiqueta</span>
-                                                }
-                                                @if (linea.PromocionNombre is { } oferta)
-                                                {
-                                                    <span style="color:#15803D; font-weight:600">@(linea.Precio.Etiqueta is null ? "" : " · ")Oferta: @oferta@(linea.DescuentoPromocion > 0 ? $" (−{linea.DescuentoPromocion:N2})" : "")</span>
-                                                }
-                                                @if (linea.DescuentoPorcentaje > 0)
-                                                {
-                                                    <span style="color:#C2410C">@(linea.Precio.Etiqueta is null && linea.PromocionNombre is null ? "" : " · ")Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.DescuentoManual.ToString("N2"))</span>
-                                                }
-                                            </MudText>
-                                        }
-                                    </td>
-                                    @* La cantidad se fija al agregar (campo de arriba); aquí solo se muestra. Para corregirla, borre la línea y agréguela de nuevo. *@
-                                    <td>@linea.Cantidad.ToString("0.####")</td>
-                                    <td>@linea.Unidad.Codigo</td>
-                                    <td style="text-align:right">@PrecioUnitarioMostrado(linea).ToString("N2")</td>
-                                    <td style="text-align:right"><b>@TotalLineaMostrado(linea).ToString("N2")</b></td>
-                                    @if (!_incluyeItbis)
-                                    {
-                                        <td style="text-align:right">@DesgloseLinea(linea).Itbis.ToString("N2")</td>
-                                    }
-                                    <td>
-                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                                       OnClick="() => Venta.Quitar(linea.Id)" />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </MudSimpleTable>
-                    </div>
-                }
-            </MudPaper>
-        </MudItem>
-
-        <MudItem xs="12" md="4" Class="d-flex">
-            <MudPaper Class="pa-4" Elevation="1" Style="width:100%;">
-                @{ var totales = Venta.Totales; }
-                <MudStack Spacing="1">
-                    <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>Subtotal (sin ITBIS)</MudText><MudText>@totales.Subtotal.ToString("N2")</MudText></MudStack>
-                    <MudStack Row="true" Justify="Justify.SpaceBetween">
-                        <MudLink OnClick="AbrirDescuentoAsync">Descuento (F4)</MudLink>
-                        <MudText>@totales.Descuento.ToString("N2")</MudText>
-                    </MudStack>
-                    <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>ITBIS</MudText><MudText>@totales.Itbis.ToString("N2")</MudText></MudStack>
-                    @if (Venta.PromocionFacturaNombre is { } promocionFactura)
-                    {
-                        <MudText Typo="Typo.caption" Style="color:#15803D">Oferta en la factura: @promocionFactura</MudText>
-                    }
-                    @if (totales.Ahorro > 0)
-                    {
-                        <MudStack Row="true" Justify="Justify.SpaceBetween">
-                            <MudText Style="color:#15803D; font-weight:600">Usted ahorra</MudText>
-                            <MudText Style="color:#15803D; font-weight:600">RD$ @totales.Ahorro.ToString("N2")</MudText>
-                        </MudStack>
-                    }
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption">TOTAL</MudText>
-                    <span class="pos-total">RD$ @totales.Total.ToString("N2")</span>
-                </MudStack>
-                <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" FullWidth="true" Class="mt-4" Style="height: 64px; font-size: 1.2rem;"
-                           OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
-                    F12 · COBRAR
-                </MudButton>
-                @* F6 Cotizar, F8 Cargar cotización, F5 Suspender y F11 Suspendidas se usan por teclas de función
-                   o desde la barra de atajos de abajo; ya no llevan botón propio aquí. *@
-                <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
-                    Cancelar venta
-                </MudButton>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
+        @* La venta en curso, a todo el ancho debajo; crece para llenar el alto disponible. *@
+        <div class="pos-fila-principal d-flex">@PanelVenta</div>
+    }
 
     @* Cada atajo también se pulsa con el ratón: hace exactamente lo mismo que su tecla. *@
     <div class="pos-atajos mt-2">
@@ -252,13 +91,9 @@ else if (_listo)
     ];
 
     private MudTextField<string>? _campoBusqueda;
-    private MudNumericField<decimal>? _campoCantidad;
     private DotNetObjectReference<Pos>? _referencia;
 
     private string? _texto;
-    private decimal _cantidad = 1;
-    private Guid _unidadId;
-    private ProductoVentaDto? _seleccionado;
     private Guid? _lineaSeleccionada;
     private string? _bloqueo;
     private bool _listo, _dialogoAbierto;
@@ -383,7 +218,7 @@ else if (_listo)
         }
 
         var texto = _texto.Trim();
-        var cantidad = _cantidad;
+        var cantidad = 1m; // la cantidad entra en 1; se corrige luego con el botón de cantidad de la línea.
 
         // "3*7460000000011" = 3 unidades de ese código (lo habitual al escanear varias iguales).
         var asterisco = texto.IndexOf('*');
@@ -405,7 +240,7 @@ else if (_listo)
         await _campoBusqueda!.SelectAsync();
     }
 
-    /// <summary>F2: ventana de búsqueda por código o descripción. El elegido queda "Seleccionado" para poner cantidad y unidad.</summary>
+    /// <summary>F2: ventana de búsqueda por código o descripción. Al elegir, el producto se agrega directo a la venta.</summary>
     private async Task BuscarProductoAsync()
     {
         var resultado = await MostrarAsync<DialogoBuscarProducto>("Buscar producto", new DialogParameters(), MaxWidth.Medium);
@@ -419,56 +254,26 @@ else if (_listo)
         }
     }
 
+    /// <summary>Agrega a la venta el producto elegido en F2 (cantidad 1, con la unidad elegida en la fila).</summary>
     private async Task SeleccionarAsync(string codigo, Guid? unidadId = null)
     {
-        _seleccionado = await Catalogo.ObtenerParaVentaAsync(codigo, CancellationToken.None);
-        if (_seleccionado is null)
+        var producto = await Catalogo.ObtenerParaVentaAsync(codigo, CancellationToken.None);
+        if (producto is null)
         {
             return;
         }
 
         // La unidad elegida en F2 manda; si no viene (o ya no existe en el producto), se usa la sugerida.
-        _unidadId = unidadId is { } u && _seleccionado.Unidades.Any(x => x.UnidadId == u) ? u : _seleccionado.UnidadSugeridaId;
-        _texto = null;
-        StateHasChanged();
-
-        // Se espera a que la ventana termine de cerrarse (devuelve el foco a donde estaba) antes de pasar a Cantidad.
-        await Task.Delay(50);
-        if (_campoCantidad is not null)
-        {
-            await _campoCantidad.SelectAsync();
-        }
+        var unidad = unidadId is { } u && producto.Unidades.Any(x => x.UnidadId == u) ? u : producto.UnidadSugeridaId;
+        await AgregarAsync(producto, 1, unidad);
     }
 
     private async Task AlEscape(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && (_seleccionado is not null || !string.IsNullOrEmpty(_texto)))
+        if (e.Key == "Escape" && !string.IsNullOrEmpty(_texto))
         {
-            await QuitarSeleccionAsync();
-        }
-    }
-
-    private async Task QuitarSeleccionAsync()
-    {
-        _seleccionado = null;
-        _texto = null;
-        _cantidad = 1;
-        await EnfocarBusquedaAsync();
-    }
-
-    private async Task AlTeclearCantidad(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await AgregarSeleccionadoAsync();
-        }
-    }
-
-    private async Task AgregarSeleccionadoAsync()
-    {
-        if (_seleccionado is not null)
-        {
-            await AgregarAsync(_seleccionado, _cantidad, _unidadId);
+            _texto = null;
+            await EnfocarBusquedaAsync();
         }
     }
 
@@ -496,14 +301,32 @@ else if (_listo)
 
         _lineaSeleccionada = Venta.Lineas.FirstOrDefault(l => l.Producto.Id == producto.Id && l.Unidad.UnidadId == unidadId)?.Id;
         _texto = null;
-        _cantidad = 1;
-        _seleccionado = null;
         await EnfocarBusquedaAsync();
     }
 
-    /// <summary>Código de la unidad del producto seleccionado (según _unidadId), para mostrarlo junto al nombre.</summary>
-    private string? UnidadSeleccionada() =>
-        _seleccionado?.Unidades.FirstOrDefault(u => u.UnidadId == _unidadId)?.Codigo;
+    /// <summary>Abre el modal para cambiar la cantidad de una línea (el botón [N] de la columna Cant.).</summary>
+    private async Task CambiarCantidadLineaAsync(LineaEnCurso linea)
+    {
+        _lineaSeleccionada = linea.Id;
+        var parametros = new DialogParameters<DialogoCantidad>
+        {
+            { d => d.CantidadActual, linea.Cantidad },
+            { d => d.Descripcion, $"{linea.Producto.Nombre} · {linea.Producto.Codigo}" },
+            { d => d.Unidad, linea.Unidad.Codigo },
+        };
+
+        var resultado = await MostrarAsync<DialogoCantidad>("Cantidad", parametros, MaxWidth.ExtraSmall);
+        if (resultado?.Data is decimal cantidad)
+        {
+            var r = await Venta.CambiarCantidadAsync(linea.Id, cantidad, CancellationToken.None);
+            if (!r.Exitoso)
+            {
+                Avisos.Add(r.Error!, Severity.Error);
+            }
+        }
+
+        await EnfocarBusquedaAsync();
+    }
 
     private async Task EnfocarBusquedaAsync()
     {
@@ -533,6 +356,7 @@ else if (_listo)
             { d => d.Descripcion, linea?.Producto.Nombre },
             { d => d.PorcentajeActual, linea?.DescuentoPorcentaje ?? 0 },
         };
+
         await MostrarAsync<DialogoDescuento>("Descuento", parametros, MaxWidth.Small);
     }
 
@@ -677,4 +501,158 @@ else if (_listo)
             _referencia.Dispose();
         }
     }
+
+    // ---- Paneles reutilizados por los dos modos (clásico y táctil) ----
+
+    /// <summary>Datos del cliente y el comprobante. En el modo clásico, debajo va el buscador de código.</summary>
+    private RenderFragment ContenidoCliente =>
+        @<div>
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <div>
+                    @if (_proximaFactura is { } numero)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block; white-space:nowrap;">Factura: @numero</MudText>
+                    }
+                    <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
+                    @if (Venta.Cliente.Documento is { } documento)
+                    {
+                        <MudText Typo="Typo.caption">RNC/Cédula @documento</MudText>
+                    }
+                    @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
+                    {
+                        <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
+                    }
+                    @if (Venta.CotizacionNumero is { } cotizacion)
+                    {
+                        <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
+                    }
+                </div>
+                @* Icono de cliente: abre la ventana para elegir/cambiar el cliente (igual que F3). *@
+                <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
+                               Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
+            </MudStack>
+            <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
+        </div>;
+
+    /// <summary>Totales, COBRAR y cancelar.</summary>
+    private RenderFragment PanelTotales =>
+        @<MudPaper Class="pa-4 d-flex flex-column" Elevation="1" Style="width:100%;">
+            @{ var totales = Venta.Totales; }
+            <MudStack Spacing="1">
+                <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>Subtotal (sin ITBIS)</MudText><MudText>@totales.Subtotal.ToString("N2")</MudText></MudStack>
+                <MudStack Row="true" Justify="Justify.SpaceBetween">
+                    <MudLink OnClick="AbrirDescuentoAsync">Descuento (F4)</MudLink>
+                    <MudText>@totales.Descuento.ToString("N2")</MudText>
+                </MudStack>
+                <MudStack Row="true" Justify="Justify.SpaceBetween"><MudText>ITBIS</MudText><MudText>@totales.Itbis.ToString("N2")</MudText></MudStack>
+                @if (Venta.PromocionFacturaNombre is { } promocionFactura)
+                {
+                    <MudText Typo="Typo.caption" Style="color:#15803D">Oferta en la factura: @promocionFactura</MudText>
+                }
+                @if (totales.Ahorro > 0)
+                {
+                    <MudStack Row="true" Justify="Justify.SpaceBetween">
+                        <MudText Style="color:#15803D; font-weight:600">Usted ahorra</MudText>
+                        <MudText Style="color:#15803D; font-weight:600">RD$ @totales.Ahorro.ToString("N2")</MudText>
+                    </MudStack>
+                }
+                <MudDivider Class="my-2" />
+                <MudText Typo="Typo.caption">TOTAL</MudText>
+                <span class="pos-total">RD$ @totales.Total.ToString("N2")</span>
+            </MudStack>
+            <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" FullWidth="true" Class="mt-4" Style="height: 64px; font-size: 1.2rem;"
+                       OnClick="CobrarAsync" Disabled="Venta.EstaVacia">
+                F12 · COBRAR
+            </MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Class="mt-2" OnClick="CancelarVentaAsync" Disabled="Venta.EstaVacia">
+                Cancelar venta
+            </MudButton>
+        </MudPaper>;
+
+    /// <summary>Tabla de la venta en curso. La celda Cant. es un botón con el número que abre el modal de cantidad.</summary>
+    private RenderFragment PanelVenta =>
+        @<MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%; height:100%; min-height: 300px;">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-2">
+                <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
+                <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
+            </MudStack>
+
+            @if (Venta.EstaVacia)
+            {
+                <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">
+                    @(_tactil ? "Toque un producto de arriba para agregarlo a la venta." : "Escanee o escriba un código, o pulse F2 para buscar un producto.")
+                </MudText>
+            }
+            else
+            {
+                <div class="pos-venta-scroll">
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead>
+                        @* Las columnas de la derecha tienen ancho fijo; "Producto" se queda con el resto para que la descripción no se parta. *@
+                        <tr>
+                            <th style="width:34px">#</th>
+                            <th>Producto</th>
+                            <th style="width:76px">Cant.</th>
+                            <th style="width:60px">Und</th>
+                            <th style="width:92px; text-align:right">Precio</th>
+                            <th style="width:100px; text-align:right">Total</th>
+                            @if (!_incluyeItbis)
+                            {
+                                <th style="width:88px; text-align:right">ITBIS</th>
+                            }
+                            <th style="width:44px"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* El último agregado va primero y la numeración baja: la línea más nueva queda arriba, con el número más alto. *@
+                        @{ var numero = Venta.Lineas.Count; }
+                        @foreach (var l in Venta.Lineas.Reverse())
+                        {
+                            var linea = l;
+                            <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
+                                <td>@(numero--)</td>
+                                <td>
+                                    @* Nombre (máx. 2 líneas; si no cabe se corta con "…" y el completo va en el tooltip) con el código al lado. *@
+                                    <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre<span class="pos-linea-codigo"> · @linea.Producto.Codigo</span></div>
+                                    @* La segunda línea solo aparece si hay etiqueta de precio, oferta o descuento. *@
+                                    @if (linea.Precio.Etiqueta is not null || linea.PromocionNombre is not null || linea.DescuentoPorcentaje > 0)
+                                    {
+                                        <MudText Typo="Typo.caption">
+                                            @if (linea.Precio.Etiqueta is { } etiqueta)
+                                            {
+                                                <span>@etiqueta</span>
+                                            }
+                                            @if (linea.PromocionNombre is { } oferta)
+                                            {
+                                                <span style="color:#15803D; font-weight:600">@(linea.Precio.Etiqueta is null ? "" : " · ")Oferta: @oferta@(linea.DescuentoPromocion > 0 ? $" (−{linea.DescuentoPromocion:N2})" : "")</span>
+                                            }
+                                            @if (linea.DescuentoPorcentaje > 0)
+                                            {
+                                                <span style="color:#C2410C">@(linea.Precio.Etiqueta is null && linea.PromocionNombre is null ? "" : " · ")Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.DescuentoManual.ToString("N2"))</span>
+                                            }
+                                        </MudText>
+                                    }
+                                </td>
+                                @* La cantidad es un botón: al tocarlo abre el modal para cambiarla. *@
+                                <td class="pos-cant-celda" title="Cambiar cantidad" @onclick="() => CambiarCantidadLineaAsync(linea)" @onclick:stopPropagation="true">
+                                    <span class="pos-cant-boton">@linea.Cantidad.ToString("0.####")</span>
+                                </td>
+                                <td>@linea.Unidad.Codigo</td>
+                                <td style="text-align:right">@PrecioUnitarioMostrado(linea).ToString("N2")</td>
+                                <td style="text-align:right"><b>@TotalLineaMostrado(linea).ToString("N2")</b></td>
+                                @if (!_incluyeItbis)
+                                {
+                                    <td style="text-align:right">@DesgloseLinea(linea).Itbis.ToString("N2")</td>
+                                }
+                                <td>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                                   OnClick="() => Venta.Quitar(linea.Id)" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                </div>
+            }
+        </MudPaper>;
 }

@@ -772,10 +772,15 @@ Orden de la lista: el último producto agregado queda ARRIBA y el número (#)
   va en descendente (la línea más nueva tiene el número más alto). Así, al
   agregar varios, siempre ve el recién agregado sin tener que desplazarse.
 
-Lista larga (muchos artículos): agregue 30-40 líneas. SOLO la lista de la
+Distribución de la pantalla (modo clásico): arriba a la IZQUIERDA el panel del
+  cliente, y en su ÚLTIMA FILA el campo de código; arriba a la DERECHA el panel
+  de totales con COBRAR; DEBAJO, a todo el ancho, la tabla de la venta; y abajo
+  la barra de botones. (En modo táctil la cuadrícula va a la izquierda, como antes.)
+
+Lista larga (muchos artículos): agregue 30-40 líneas. SOLO la tabla de la
   venta se desplaza, con su encabezado (#, Producto, Cant., …) fijo arriba;
-  el buscador de código, los totales y el botón COBRAR NO se mueven, siempre
-  quedan a la vista.
+  el panel del cliente, el campo de código y los totales con COBRAR NO se
+  mueven, siempre quedan a la vista.
 
 Nombre largo en la tabla: agregue un producto de nombre largo (ej. "Cerveza
   Corona Extra 355ml"). El código va AL LADO del nombre (en gris) y el nombre
@@ -786,9 +791,10 @@ Nombre largo en la tabla: agregue un producto de nombre largo (ej. "Cerveza
 
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la
-    línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no
-    lo cambia). Para otra cantidad, escriba antes la cantidad y un asterisco:
-    2*MAR-16 y Enter agrega 2 martillos; 3.5*CLV-3 agrega 3.5 libras.
+    línea se agrega al momento con CANTIDAD 1. No hay botón "Agregar". Para
+    otra cantidad de una vez, escriba antes la cantidad y un asterisco:
+    2*MAR-16 y Enter agrega 2 martillos; 3.5*CLV-3 agrega 3.5 libras. También
+    puede agregar con 1 y luego ajustar con el botón de cantidad (ver abajo).
   - Ese campo ("Código o código de barras") SOLO acepta códigos exactos. Si
     escribe una descripción ("cable") y Enter, avisa "No existe un producto
     con el código "cable". Para buscar por descripción pulse F2."
@@ -805,17 +811,15 @@ Cómo se agrega un producto a la venta:
     de esa fila es un DESPLEGABLE; elija ahí la presentación antes de aceptar.
     Si tiene una sola, muestra esa unidad fija (UND, FUNDA...). Ya NO hay
     selector de unidad en la pantalla de ventas.
-  - El producto elegido queda "Seleccionado" (muestra el código, el nombre y
-    la unidad) con el cursor en Cantidad: ponga la cantidad y Enter (o
-    Agregar). Para quitarlo sin agregarlo, pulse la X junto a "Seleccionado"
-    o Esc.
+  - Al elegir en F2 (Enter o doble clic), el producto SE AGREGA DIRECTO a la
+    tabla de la venta con cantidad 1 (ya no queda "seleccionado" bajo el campo).
   - Al escanear/escribir un código, se agrega en la unidad de ese código
     (CAB-12 entra en M y CAB-12R en ROLLO); para elegir otra presentación de
     un producto, búsquelo con F2 y elija la unidad en la fila.
-  - La CANTIDAD de una línea ya agregada NO se edita en la tabla (la columna
-    Cant. es solo texto): para corregirla, quite la línea con la papelera y
-    agréguela de nuevo con la cantidad correcta. La unidad igual: quítela y
-    agréguela de nuevo.
+  - CAMBIAR LA CANTIDAD: la celda "Cant." de cada línea es un BOTÓN con el
+    número; tóquelo y se abre un modal "Cantidad" donde escribe el valor y
+    pulsa Aceptar (Enter también acepta). La UNIDAD no se cambia en la tabla:
+    para otra presentación, quite la línea y agréguela de nuevo desde F2.
   En este manual, "MAR-16, cantidad 2" quiere decir 2*MAR-16 y Enter.
   Para quitar una línea, use su papelera.
 
@@ -850,18 +854,22 @@ Cómo se agrega un producto a la venta:
        Debería ver: "Escriba al menos 3 caracteres para buscar por
        descripción." y ningún producto. Añada una b ("cab"): queda CAB-12.
        Borre y escriba "12 cable" (palabras en otro orden): queda CAB-12. Con ↓ y ↑ la fila
-       marcada se mueve; doble clic en CAB-12.
-       Debería ver: queda seleccionado CAB-12 y Unidad ahora es un selector
-       con "M" y "ROLLO (100)". Pulse la X junto a "Seleccionado": se quita.
-     - Rollo desde la búsqueda: F2 > "cable" > Enter en CAB-12 > en Unidad
-       elija "ROLLO (100)" > en Cantidad deje 1 y pulse Enter (o Agregar).
+       marcada se mueve. En esa fila, la columna "Unidad" es un selector con
+       "M" y "ROLLO (100)" (porque CAB-12 tiene varias presentaciones).
+       Debería ver: al pulsar Enter (o doble clic), CAB-12 se AGREGA DIRECTO a
+       la tabla de la venta (ya no queda "seleccionado" ni hay X). Quítelo con
+       su papelera.
+     - Rollo desde la búsqueda: F2 > "cable" > en la fila de CAB-12 elija
+       "ROLLO (100)" en el selector de Unidad > Enter (o doble clic).
        Debería ver: una línea de Cable THHN #12 con Und "ROLLO", precio
-       3,500.00; en la venta la columna Und es texto, no un selector.
-       Quítela con su papelera.
-     - Los campos Código, Cantidad, Unidad y el botón Agregar van juntos en
-       una fila; solo el campo del código es ancho.
+       3,500.00; en la venta la columna Und es texto. Quítela con su papelera.
+     - El campo de código está en la ÚLTIMA FILA del panel del cliente (arriba
+       a la izquierda). No hay campos de Cantidad ni botón Agregar en pantalla.
      - 2*MAR-16 y Enter (o 2*7460000000016).
      - 3.5*CLV-3 y Enter (unidad LB).
+     - Botón de cantidad: en una línea ya agregada, toque el botón [N] de la
+       columna Cant., ponga 5 en el modal y Aceptar. Debería ver la línea con
+       cantidad 5 y el total recalculado.
      - F12 Cobrar. En "Formas de pago" ya NO viene nada predeterminado: pulse
        "+ Efectivo" (se propone el total) y ponga Recibido 1,500.00.
      - Pulse "Confirmar venta" (o Enter).
