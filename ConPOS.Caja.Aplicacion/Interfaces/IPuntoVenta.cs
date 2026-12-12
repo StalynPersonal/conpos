@@ -202,6 +202,9 @@ public interface IVentaEnCurso
     /// <summary>Aplica el descuento a una línea, o a todas si <paramref name="lineaId"/> es null. Lo valida IPuntoVentaService.</summary>
     void AplicarDescuento(Guid? lineaId, decimal porcentaje, string? autorizadoPor);
 
+    /// <summary>Base sin ITBIS sobre la que opera el descuento del alcance (una línea, o toda la venta si es null), antes del descuento manual.</summary>
+    decimal BaseDescuentoSinItbis(Guid? lineaId);
+
     ResultadoOperacion EstablecerCliente(string? nombre, string? documento, TipoComprobanteFiscal tipo);
 
     /// <summary>Cliente registrado: toma sus datos y su lista de precios (recalcula los precios no cotizados).</summary>
@@ -258,6 +261,15 @@ public interface IPuntoVentaService
 
     /// <summary>D3: la línea (o alguna, si es toda la venta) ya tiene promoción: el descuento manual requiere supervisor.</summary>
     bool DescuentoSobrePromocion(Guid? lineaId);
+
+    /// <summary>Base sin ITBIS del alcance (una línea, o toda la venta si es null) para convertir un descuento en monto a porcentaje.</summary>
+    decimal BaseDescuentoSinItbis(Guid? lineaId);
+
+    /// <summary>
+    /// Tope de descuento del cajero logueado: <c>RequiereAutorizacionSiempre</c> = cualquier descuento pide PIN;
+    /// si no, <c>TopePorcentaje</c> es el máximo que aplica sin PIN (null = sin límite).
+    /// </summary>
+    (bool RequiereAutorizacionSiempre, decimal? TopePorcentaje) TopeDescuentoActual();
 
     /// <summary>Si el servidor no permite vender en negativo y la venta deja algún producto sin existencia: el motivo.</summary>
     Task<string?> MotivoSinExistenciaAsync(CancellationToken cancellationToken);

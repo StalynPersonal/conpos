@@ -37,6 +37,20 @@ public sealed class PuntoVentaService(
     public bool DescuentoSobrePromocion(Guid? lineaId) =>
         venta.Lineas.Any(l => (lineaId is null || l.Id == lineaId) && l.DescuentoPromocion > 0);
 
+    public decimal BaseDescuentoSinItbis(Guid? lineaId) => venta.BaseDescuentoSinItbis(lineaId);
+
+    public (bool RequiereAutorizacionSiempre, decimal? TopePorcentaje) TopeDescuentoActual()
+    {
+        // Sin permiso Autorizar, cualquier descuento pide PIN. Con permiso, el tope es DescuentoMaximo (vacío o 0 = sin límite).
+        if (!sesion.TienePermiso(Permisos.Autorizar))
+        {
+            return (true, null);
+        }
+
+        var tope = sesion.Actual?.DescuentoMaximo;
+        return (false, tope is > 0 ? tope : null);
+    }
+
     public async Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken)
     {
         if (porcentaje is < 0 or > 100)

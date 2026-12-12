@@ -145,6 +145,25 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
         }
     }
 
+    public decimal BaseDescuentoSinItbis(Guid? lineaId)
+    {
+        // Base sobre la que el descuento manual opera (importe menos la promoción de línea), antes del
+        // descuento manual, expresada sin ITBIS. El % es lineal, así que monto = base × % / 100.
+        var seleccion = _lineas.Where(l => lineaId is null || l.Id == lineaId).ToList();
+        if (seleccion.Count == 0)
+        {
+            return 0m;
+        }
+
+        if (TipoComprobante == TipoComprobanteFiscal.RegimenesEspeciales)
+        {
+            return seleccion.Sum(l => Itbis.Desglosar(l.Importe - l.DescuentoPromocion, l.Producto.TasaItbis).BaseImponible);
+        }
+
+        return Itbis.DesglosarDocumento(seleccion.Select(l => (l.Importe - l.DescuentoPromocion, l.Producto.TasaItbis)))
+            .Sum(d => d.BaseImponible);
+    }
+
     public void AplicarDescuento(Guid? lineaId, decimal porcentaje, string? autorizadoPor)
     {
         if (porcentaje is < 0 or > 100)

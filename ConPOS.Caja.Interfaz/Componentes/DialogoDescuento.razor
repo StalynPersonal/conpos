@@ -10,7 +10,7 @@
         <MudStack Spacing="3" Style="min-width: 380px;">
             @if (LineaId is not null)
             {
-                <MudRadioGroup T="bool" @bind-Value="_todaLaVenta" @bind-Value:after="() => CambiarPorcentajeAsync(_porcentaje)">
+                <MudRadioGroup T="bool" @bind-Value="_todaLaVenta" @bind-Value:after="CambiarAlcanceAsync">
                     <MudRadio Value="false" Color="Color.Primary">Solo: @Descripcion</MudRadio>
                     <MudRadio Value="true" Color="Color.Primary">Toda la venta</MudRadio>
                 </MudRadioGroup>
@@ -19,11 +19,34 @@
             {
                 <MudText Typo="Typo.body2">Se aplicará a toda la venta.</MudText>
             }
-            <MudNumericField T="decimal" Value="_porcentaje" ValueChanged="CambiarPorcentajeAsync" Label="Descuento" Variant="Variant.Outlined"
-                             Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
+
+            @* Tipo de descuento: porcentaje o monto en pesos. *@
+            <MudRadioGroup T="bool" @bind-Value="_porMonto" @bind-Value:after="CambiarTipo">
+                <MudRadio Value="false" Color="Color.Primary">Porcentaje (%)</MudRadio>
+                <MudRadio Value="true" Color="Color.Primary">Monto (RD$)</MudRadio>
+            </MudRadioGroup>
+
+            @if (_porMonto)
+            {
+                <MudNumericField T="decimal" Value="_monto" ValueChanged="CambiarMontoAsync" Label="Descuento en monto" Variant="Variant.Outlined"
+                                 Min="0" Format="N2" Adornment="Adornment.Start" AdornmentText="RD$" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
+                <MudText Typo="Typo.caption">Equivale a @_porcentaje.ToString("0.##") % · sobre RD$ @_base.ToString("N2") (sin ITBIS)</MudText>
+            }
+            else
+            {
+                <MudNumericField T="decimal" Value="_porcentaje" ValueChanged="CambiarPorcentajeAsync" Label="Descuento" Variant="Variant.Outlined"
+                                 Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
+                <MudText Typo="Typo.caption">Equivale a RD$ @MontoEquivalente.ToString("N2") · sobre RD$ @_base.ToString("N2") (sin ITBIS)</MudText>
+            }
+
+            @if (!_requiereSiempre)
+            {
+                <MudText Typo="Typo.caption">Tu tope sin autorización: @(_tope is { } t ? $"{t:0.##} %" : "sin límite")</MudText>
+            }
+
             @if (_requierePin)
             {
-                <MudAlert Severity="Severity.Warning" Dense="true">@(_sobrePromocion ? "El artículo ya tiene una oferta: el descuento se calcula sobre el precio rebajado y requiere la autorización de un supervisor." : "Este descuento requiere la autorización de un supervisor.")</MudAlert>
+                <MudAlert Severity="Severity.Warning" Dense="true">@AvisoAutorizacion</MudAlert>
                 <MudTextField @bind-Value="_pin" Label="PIN del supervisor" Variant="Variant.Outlined" InputType="InputType.Password" OnKeyUp="AlPresionarTecla" />
             }
             <MudText Typo="Typo.caption">Escriba 0 para quitar el descuento.</MudText>
@@ -42,17 +65,62 @@
     [Parameter] public string? Descripcion { get; set; }
     [Parameter] public decimal PorcentajeActual { get; set; }
 
-    private bool _todaLaVenta, _requierePin, _sobrePromocion, _aplicando;
-    private decimal _porcentaje;
+    private bool _todaLaVenta, _porMonto, _requierePin, _sobrePromocion, _requiereSiempre, _aplicando;
+    private decimal _porcentaje, _monto, _base;
+    private decimal? _tope;
     private string? _pin, _error;
 
-    protected override async Task OnInitializedAsync() => await CambiarPorcentajeAsync(PorcentajeActual);
+    /// <summary>Alcance actual del descuento: la línea elegida, o toda la venta.</summary>
+    private Guid? Alcance => _todaLaVenta ? null : LineaId;
+
+    /// <summary>Monto en pesos (sin ITBIS) que representa el porcentaje actual sobre la base.</summary>
+    private decimal MontoEquivalente => Montos.Redondear(_base * _porcentaje / 100m);
+
+    private string AvisoAutorizacion => _sobrePromocion
+        ? "El artículo ya tiene una oferta: el descuento se calcula sobre el precio rebajado y requiere la autorización de un supervisor."
+        : "Este descuento requiere la autorización de un supervisor.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_requiereSiempre, _tope) = PuntoVenta.TopeDescuentoActual();
+        _base = PuntoVenta.BaseDescuentoSinItbis(Alcance);
+        _porcentaje = PorcentajeActual;
+        _monto = MontoEquivalente;
+        await RevisarAutorizacionAsync();
+    }
+
+    private async Task CambiarAlcanceAsync()
+    {
+        // Cambió línea ↔ toda la venta: la base cambia; se conserva el % y se recalcula el monto equivalente.
+        _base = PuntoVenta.BaseDescuentoSinItbis(Alcance);
+        _monto = MontoEquivalente;
+        await RevisarAutorizacionAsync();
+    }
+
+    private void CambiarTipo()
+    {
+        // Solo cambia la forma de entrada; el % es el valor canónico y el monto se deriva de él.
+        _monto = MontoEquivalente;
+    }
 
     private async Task CambiarPorcentajeAsync(decimal valor)
     {
         _porcentaje = valor;
-        _sobrePromocion = valor > 0 && PuntoVenta.DescuentoSobrePromocion(_todaLaVenta ? null : LineaId);
-        _requierePin = _sobrePromocion || await PuntoVenta.DescuentoRequiereAutorizacionAsync(valor, CancellationToken.None);
+        _monto = MontoEquivalente;
+        await RevisarAutorizacionAsync();
+    }
+
+    private async Task CambiarMontoAsync(decimal valor)
+    {
+        _monto = valor;
+        _porcentaje = _base > 0 ? Math.Round(valor / _base * 100m, 4) : 0m;
+        await RevisarAutorizacionAsync();
+    }
+
+    private async Task RevisarAutorizacionAsync()
+    {
+        _sobrePromocion = _porcentaje > 0 && PuntoVenta.DescuentoSobrePromocion(Alcance);
+        _requierePin = _sobrePromocion || await PuntoVenta.DescuentoRequiereAutorizacionAsync(_porcentaje, CancellationToken.None);
     }
 
     private async Task AlPresionarTecla(KeyboardEventArgs e)
@@ -65,8 +133,16 @@
 
     private async Task AplicarAsync()
     {
+        if (_porcentaje is < 0 or > 100)
+        {
+            _error = _porMonto
+                ? "El monto del descuento no puede ser mayor que el subtotal sin ITBIS."
+                : "El descuento debe estar entre 0% y 100%.";
+            return;
+        }
+
         _aplicando = true;
-        var resultado = await PuntoVenta.AplicarDescuentoAsync(_todaLaVenta ? null : LineaId, _porcentaje, _pin, CancellationToken.None);
+        var resultado = await PuntoVenta.AplicarDescuentoAsync(Alcance, _porcentaje, _pin, CancellationToken.None);
         _aplicando = false;
         if (resultado.Exitoso)
         {

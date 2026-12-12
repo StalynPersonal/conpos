@@ -103,8 +103,9 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 
 1. Pulse **F4**.
 2. Elija el alcance: **solo el artículo seleccionado** o **toda la venta**.
-3. Escriba el **descuento %** (0 lo quita). Si supera su tope o el artículo ya tiene oferta, pedirá el **PIN del supervisor**.
-4. Pulse **Aplicar**.
+3. Elija el tipo: **Porcentaje (%)** o **Monto (RD$)**. En monto escriba los pesos (calculados **sobre el subtotal sin ITBIS**) y debajo verá a qué **porcentaje** equivale; en porcentaje verá a cuántos **pesos** equivale. Escriba **0** para quitar el descuento.
+4. Debajo aparece su **tope sin autorización**. Si el descuento (o su equivalente en %) supera ese tope, o el artículo ya tiene oferta, pedirá el **PIN del supervisor** (y el supervisor tampoco puede pasar de su propio tope).
+5. Pulse **Aplicar**.
 
 ### 5.4 Cobrar (F12)
 
