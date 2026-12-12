@@ -250,6 +250,28 @@ html, body {
     flex: 0 0 auto;
 }
 
+/* Panel de cliente táctil: factura/comprobante a la izquierda, datos del cliente pegados a su derecha,
+   y el botón de cambiar cliente al extremo derecho. */
+.pos-cliente-tactil {
+    display: flex;
+    align-items: flex-start;
+    gap: 32px;
+}
+
+.pos-cliente-doc {
+    flex: 0 0 auto;
+}
+
+.pos-cliente-datos {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.pos-cliente-boton {
+    margin-left: auto; /* empuja solo el botón al extremo derecho */
+    flex: 0 0 auto;
+}
+
 /* Escáner de código entre el carrito y los totales (alto natural). */
 .pos-tactil-escaner {
     flex: 0 0 auto;

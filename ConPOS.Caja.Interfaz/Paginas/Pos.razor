@@ -33,7 +33,7 @@ else if (_listo)
            Derecha: el carrito, el escáner de código y, al fondo, los totales con el botón COBRAR. *@
         <div class="pos-tactil">
             <div class="pos-tactil-izq">
-                <MudPaper Class="pa-3 pos-tactil-cliente" Elevation="1">@ContenidoCliente</MudPaper>
+                <MudPaper Class="pa-3 pos-tactil-cliente" Elevation="1">@ContenidoClienteTactil</MudPaper>
                 <div class="pos-tactil-grid"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
             </div>
             <div class="pos-tactil-der">
@@ -556,6 +556,44 @@ else if (_listo)
                                Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
             </MudStack>
             <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
+        </div>;
+
+    /// <summary>
+    /// Panel de cliente del modo táctil (ancho): a la izquierda la factura y el comprobante; pegado a su derecha
+    /// los datos del cliente; y al extremo derecho el botón de cambiar cliente.
+    /// </summary>
+    private RenderFragment ContenidoClienteTactil =>
+        @<div class="pos-cliente-tactil">
+            @* Bloque izquierdo: número de factura y tipo de comprobante. *@
+            <div class="pos-cliente-doc">
+                @if (_proximaFactura is { } numero)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block; white-space:nowrap;">Factura: @numero</MudText>
+                }
+                <MudText Typo="Typo.caption" Style="display:block;">Comprobante fiscal:</MudText>
+                <MudText Typo="Typo.body2"><b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
+            </div>
+            @* Bloque de cliente, pegado a la derecha del anterior (no estirado al borde). *@
+            <div class="pos-cliente-datos">
+                <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
+                @if (Venta.Cliente.Documento is { } documento)
+                {
+                    <MudText Typo="Typo.caption" Style="display:block;">RNC/Cédula @documento</MudText>
+                }
+                @if (Venta.ClienteRegistrado is { CreditoHabilitado: true } registrado)
+                {
+                    <MudText Typo="Typo.caption" Style="display:block;">Crédito disponible RD$ @registrado.Disponible.ToString("N2")</MudText>
+                }
+                @if (Venta.CotizacionNumero is { } cotizacion)
+                {
+                    <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
+                }
+            </div>
+            @* Botón de cambiar cliente, al extremo derecho (igual que F3). *@
+            <div class="pos-cliente-boton">
+                <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
+                               Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
+            </div>
         </div>;
 
     /// <summary>Totales, COBRAR y cancelar.</summary>
