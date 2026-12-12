@@ -61,7 +61,11 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
     private async Task<CajaPrueba> CajaAsync()
     {
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First().Id;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal, numero, CancellationToken.None)).Codigo;
+        });
         var http = servidor.CreateClient();
         var id = Guid.CreateVersion7();
         var registro = await (await http.PostAsJsonAsync(RutasApi.RegistrarTerminal, new RegistrarTerminalRequest(id, codigo, "PC-COMERCIAL", "0.1.0")))

@@ -30,7 +30,8 @@ public sealed class CajaServidorTests(ServidorPruebas servidor) : IClassFixture<
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
         {
             var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First();
-            return (await s.GenerarCodigoRegistroAsync(sucursal.Id, CancellationToken.None)).Codigo;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal.Id, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal.Id, numero, CancellationToken.None)).Codigo;
         });
 
         // 2. La caja se registra y descarga empresa, roles y usuarios.

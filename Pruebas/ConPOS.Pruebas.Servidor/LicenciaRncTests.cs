@@ -62,7 +62,11 @@ public sealed class LicenciaRncTests(ServidorPruebas servidor) : IClassFixture<S
             Assert.False(estado.RncCoincide);
 
             var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-                (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First().Id;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal, numero, CancellationToken.None)).Codigo;
+        });
             var error = await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<ITerminalService, TerminalRegistradaDto>(s =>
                 s.RegistrarAsync(new RegistrarTerminalDto(Guid.NewGuid(), codigo, "PC-COPIADA", "1.0.0"), CancellationToken.None)));
             Assert.Contains("RNC", error.Message);

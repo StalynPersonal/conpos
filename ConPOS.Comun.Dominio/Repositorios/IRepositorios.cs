@@ -52,10 +52,12 @@ public interface ITerminalRepository
     Task<Terminal?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<Terminal>> ListarAsync(CancellationToken cancellationToken);
     Task<int> ContarActivasAsync(CancellationToken cancellationToken);
+
+    /// <summary>Siguiente número único de caja en toda la empresa (identidad interna; no se muestra como "Caja N").</summary>
     Task<int> SiguienteNumeroAsync(CancellationToken cancellationToken);
 
-    /// <summary>Siguiente número de caja dentro de la sucursal (cada sucursal numera sus cajas desde 1).</summary>
-    Task<int> SiguienteNumeroEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken);
+    /// <summary>Números de caja ya usados en la sucursal con su estado, para calcular cuáles están disponibles.</summary>
+    Task<IReadOnlyList<NumeroCajaEnSucursal>> ListarNumerosEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken);
     void Agregar(Terminal terminal);
 }
 

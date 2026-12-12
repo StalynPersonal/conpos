@@ -45,7 +45,7 @@ public sealed class RegistroCajaService(
         await almacenLocal.GuardarRegistroAsync(terminalId, servidor, respuesta, cancellationToken);
         ubicacionServidor.Establecer(servidor);
         await almacenLocal.RegistrarAuditoriaAsync(
-            "RegistroCaja", "Terminal", terminalId, $"Registrada como caja {respuesta.Numero} en {servidor}", null, cancellationToken);
+            "RegistroCaja", "Terminal", terminalId, $"Registrada como caja {respuesta.Configuracion.NumeroCaja} en {servidor}", null, cancellationToken);
 
         return ResultadoOperacion.Ok();
     }

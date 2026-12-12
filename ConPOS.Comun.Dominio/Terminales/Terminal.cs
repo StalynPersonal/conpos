@@ -11,6 +11,9 @@ public enum EstadoTerminal
     DadaDeBaja = 2,
 }
 
+/// <summary>Un número de caja usado en una sucursal, con su estado (para ofrecer números disponibles al registrar).</summary>
+public readonly record struct NumeroCajaEnSucursal(int Numero, EstadoTerminal Estado);
+
 /// <summary>Cómo se ve el POS de esta caja: la pantalla clásica (búsqueda) o la táctil (cuadrícula con imágenes).</summary>
 public enum ModoPos
 {

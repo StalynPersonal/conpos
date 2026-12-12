@@ -45,7 +45,11 @@ public sealed class RespaldosServidorTests(ServidorPruebas servidor) : IClassFix
     private async Task<(HttpClient Http, Guid Terminal)> CajaAsync()
     {
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First().Id;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal, numero, CancellationToken.None)).Codigo;
+        });
         var http = servidor.CreateClient();
         var id = Guid.CreateVersion7();
         var registro = await (await http.PostAsJsonAsync(RutasApi.RegistrarTerminal, new RegistrarTerminalRequest(id, codigo, "PC-RESPALDO", "0.1.0")))
@@ -191,7 +195,7 @@ public sealed class RegistroConcurrenteTests(ServidorPruebas servidor) : IClassF
         var codigos = new List<string>();
         for (var i = 0; i < 5; i++)
         {
-            codigos.Add(await servidor.EjecutarAsync<ITerminalService, string>(async s => (await s.GenerarCodigoRegistroAsync(sucursal, CancellationToken.None)).Codigo));
+            codigos.Add(await servidor.EjecutarAsync<ITerminalService, string>(async s => (await s.GenerarCodigoRegistroAsync(sucursal, 1, CancellationToken.None)).Codigo));
         }
 
         var respuestas = await Task.WhenAll(codigos.Select(codigo => servidor.CreateClient()

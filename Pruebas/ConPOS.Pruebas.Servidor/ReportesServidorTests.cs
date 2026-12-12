@@ -67,7 +67,11 @@ public sealed class ReportesServidorTests(ServidorPruebas servidor) : IClassFixt
     private async Task<(HttpClient Http, int Numero, Guid Turno, long ProximoE32)> CajaAsync(bool operar = true)
     {
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First().Id;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal, numero, CancellationToken.None)).Codigo;
+        });
         var http = servidor.CreateClient();
         var id = Guid.CreateVersion7();
         var registro = await (await http.PostAsJsonAsync(RutasApi.RegistrarTerminal, new RegistrarTerminalRequest(id, codigo, "PC-REPORTES", "0.1.0")))

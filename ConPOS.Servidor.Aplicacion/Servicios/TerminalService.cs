@@ -33,7 +33,7 @@ public sealed class TerminalService(
         return lista
             .Select(t => new TerminalDto(t.Id, t.Numero, t.NombreEquipo, nombres.GetValueOrDefault(t.SucursalId, "—"),
                 t.VersionApp, t.Estado, t.RegistradaEn, t.UltimaConexion, t.UltimaSincronizacion, t.OperacionesPendientes,
-                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId, t.ModoPos))
+                t.DesfaseRelojSegundos, t.DiscoLibreMb, t.HayHuecoSecuencia, rechazadas.GetValueOrDefault(t.Id), t.SucursalId, t.ModoPos, t.NumeroEnSucursal))
             .ToList();
     }
 
@@ -43,15 +43,64 @@ public sealed class TerminalService(
         return lista.Select(s => new SucursalDto(s.Id, s.Nombre, s.Direccion, s.Telefono, s.Correo)).ToList();
     }
 
-    public async Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<NumeroCajaDisponibleDto>> ListarNumerosDisponiblesAsync(Guid sucursalId, CancellationToken cancellationToken)
+    {
+        var usados = await terminales.ListarNumerosEnSucursalAsync(sucursalId, cancellationToken);
+        return CalcularDisponibles(usados);
+    }
+
+    /// <summary>
+    /// Números elegibles en la sucursal: del 1 al mayor usado que no estén ACTIVOS (dados de baja o huecos, marcados para reusar)
+    /// más el siguiente nuevo. El menor primero.
+    /// </summary>
+    private static IReadOnlyList<NumeroCajaDisponibleDto> CalcularDisponibles(IReadOnlyList<NumeroCajaEnSucursal> usados)
+    {
+        var activos = usados.Where(u => u.Estado == EstadoTerminal.Activa).Select(u => u.Numero).ToHashSet();
+        var existentes = usados.Select(u => u.Numero).ToHashSet();
+        var mayor = existentes.Count == 0 ? 0 : existentes.Max();
+
+        var disponibles = new List<NumeroCajaDisponibleDto>();
+        for (var numero = 1; numero <= mayor + 1; numero++)
+        {
+            if (activos.Contains(numero))
+            {
+                continue; // ocupado por una caja activa
+            }
+
+            disponibles.Add(new NumeroCajaDisponibleDto(numero, Reutilizada: existentes.Contains(numero)));
+        }
+
+        return disponibles;
+    }
+
+    public async Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, int numeroEnSucursal, CancellationToken cancellationToken)
     {
         var sucursal = await sucursales.ObtenerPorIdAsync(sucursalId, cancellationToken)
             ?? throw new DominioException("La sucursal no existe.");
 
-        var codigo = CodigoRegistro.Generar(sucursal.Id, reloj.GetUtcNow(), VigenciaCodigo);
+        await ValidarNumeroLibreAsync(sucursal.Id, sucursal.Nombre, numeroEnSucursal, cancellationToken);
+
+        var codigo = CodigoRegistro.Generar(sucursal.Id, numeroEnSucursal, reloj.GetUtcNow(), VigenciaCodigo);
         codigos.Agregar(codigo);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return new CodigoRegistroDto(codigo.Codigo, sucursal.Nombre, codigo.ExpiraEn);
+        return new CodigoRegistroDto(codigo.Codigo, sucursal.Nombre, codigo.NumeroEnSucursal, codigo.ExpiraEn);
+    }
+
+    /// <summary>Lanza DominioException si ese número ya pertenece a una caja ACTIVA de la sucursal.</summary>
+    private async Task ValidarNumeroLibreAsync(Guid sucursalId, string nombreSucursal, int numeroEnSucursal, CancellationToken cancellationToken)
+    {
+        if (numeroEnSucursal < 1)
+        {
+            throw new DominioException("El número de caja debe ser mayor que cero.");
+        }
+
+        var activos = (await terminales.ListarNumerosEnSucursalAsync(sucursalId, cancellationToken))
+            .Where(u => u.Estado == EstadoTerminal.Activa)
+            .Select(u => u.Numero);
+        if (activos.Contains(numeroEnSucursal))
+        {
+            throw new DominioException($"La Caja {numeroEnSucursal} de {nombreSucursal} ya está activa. Elija un número disponible.");
+        }
     }
 
     public async Task<TerminalRegistradaDto> RegistrarAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken)
@@ -94,11 +143,13 @@ public sealed class TerminalService(
             throw new DominioException($"Licencia agotada: {enUso} de {licencia.Cajas} cajas en uso.");
         }
 
+        // El número elegido viaja en el código; se revalida aquí por si otra caja lo ocupó entre generar y registrar.
+        await ValidarNumeroLibreAsync(codigo.SucursalId, "la sucursal", codigo.NumeroEnSucursal, cancellationToken);
+
         codigo.Usar(dto.TerminalId, ahora);
         var secreto = Terminal.GenerarSecreto();
         var numero = await terminales.SiguienteNumeroAsync(cancellationToken);
-        var numeroEnSucursal = await terminales.SiguienteNumeroEnSucursalAsync(codigo.SucursalId, cancellationToken);
-        var terminal = new Terminal(dto.TerminalId, numero, numeroEnSucursal, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
+        var terminal = new Terminal(dto.TerminalId, numero, codigo.NumeroEnSucursal, codigo.SucursalId, dto.NombreEquipo, dto.VersionApp, secreto, ahora);
         terminales.Agregar(terminal);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
 
@@ -161,7 +212,7 @@ public sealed class TerminalService(
         return new ConfiguracionTerminalDto(
             new EmpresaDto(empresa.Nombre, empresa.Rnc, empresa.NombreComercial, empresa.Direccion, empresa.Telefono, empresa.Correo),
             new SucursalDto(sucursal.Id, sucursal.Nombre, sucursal.Direccion, sucursal.Telefono, sucursal.Correo),
-            terminal.Numero,
+            terminal.NumeroEnSucursal,
             $"{sucursal.Codigo}{terminal.NumeroEnSucursal:D2}",
             almacen.Id,
             listaRoles.Select(r => new RolReplicaDto(r.Id, r.Nombre, r.Permisos.ToList(), r.ChangeVersion, r.Eliminado)).ToList(),

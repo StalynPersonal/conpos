@@ -53,7 +53,11 @@ public sealed class CajaPerdidaTests(ServidorPruebas servidor) : IClassFixture<S
         // La licencia es de una caja: la reinstalada no puede registrarse mientras la vieja siga activa.
         await using var nueva = await Entorno.CajaAsync();
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
-            (await s.GenerarCodigoRegistroAsync((await s.ListarSucursalesAsync(CancellationToken.None)).First().Id, CancellationToken.None)).Codigo);
+        {
+            var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First().Id;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal, numero, CancellationToken.None)).Codigo;
+        });
         var rechazo = await nueva.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo, CancellationToken.None);
         Assert.False(rechazo.Exitoso);
         Assert.Contains("1 de 1", rechazo.Error);

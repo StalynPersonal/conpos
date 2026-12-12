@@ -88,8 +88,11 @@ internal sealed class TerminalRepository(ConPOSDbContext db) : ITerminalReposito
     public async Task<int> SiguienteNumeroAsync(CancellationToken cancellationToken) =>
         (await db.Terminales.MaxAsync(t => (int?)t.Numero, cancellationToken) ?? 0) + 1;
 
-    public async Task<int> SiguienteNumeroEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken) =>
-        (await db.Terminales.Where(t => t.SucursalId == sucursalId).MaxAsync(t => (int?)t.NumeroEnSucursal, cancellationToken) ?? 0) + 1;
+    public async Task<IReadOnlyList<NumeroCajaEnSucursal>> ListarNumerosEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken) =>
+        await db.Terminales
+            .Where(t => t.SucursalId == sucursalId)
+            .Select(t => new NumeroCajaEnSucursal(t.NumeroEnSucursal, t.Estado))
+            .ToListAsync(cancellationToken);
 
     public void Agregar(Terminal terminal) => db.Terminales.Add(terminal);
 }

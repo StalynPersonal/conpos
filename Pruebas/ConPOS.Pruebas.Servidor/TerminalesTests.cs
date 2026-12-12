@@ -94,7 +94,8 @@ public sealed class TerminalesTests(ServidorPruebas servidor) : IClassFixture<Se
         await servidor.EjecutarAsync<ITerminalService, string>(async s =>
         {
             var sucursal = (await s.ListarSucursalesAsync(CancellationToken.None)).First();
-            return (await s.GenerarCodigoRegistroAsync(sucursal.Id, CancellationToken.None)).Codigo;
+            var numero = (await s.ListarNumerosDisponiblesAsync(sucursal.Id, CancellationToken.None)).First().Numero;
+            return (await s.GenerarCodigoRegistroAsync(sucursal.Id, numero, CancellationToken.None)).Codigo;
         });
 
     private static Task<HttpResponseMessage> Registrar(HttpClient http, Guid terminalId, string codigo) =>

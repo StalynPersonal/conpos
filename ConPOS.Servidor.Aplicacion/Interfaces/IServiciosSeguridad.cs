@@ -76,7 +76,11 @@ public interface ITerminalService
 {
     Task<IReadOnlyList<TerminalDto>> ListarAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(CancellationToken cancellationToken);
-    Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, CancellationToken cancellationToken);
+
+    /// <summary>Números de caja que se pueden elegir al registrar en esa sucursal (dados de baja/huecos para reusar + el siguiente nuevo); el menor primero.</summary>
+    Task<IReadOnlyList<NumeroCajaDisponibleDto>> ListarNumerosDisponiblesAsync(Guid sucursalId, CancellationToken cancellationToken);
+
+    Task<CodigoRegistroDto> GenerarCodigoRegistroAsync(Guid sucursalId, int numeroEnSucursal, CancellationToken cancellationToken);
     Task<TerminalRegistradaDto> RegistrarAsync(RegistrarTerminalDto dto, CancellationToken cancellationToken);
     Task<TerminalAutenticadaDto?> AutenticarAsync(Guid terminalId, string secreto, string versionApp, CancellationToken cancellationToken);
     Task<ConfiguracionTerminalDto> ObtenerConfiguracionAsync(Guid terminalId, CancellationToken cancellationToken);

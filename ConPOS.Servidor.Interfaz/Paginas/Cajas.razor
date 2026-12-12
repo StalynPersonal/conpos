@@ -14,22 +14,29 @@
 <AuthorizeView Policy="@Permisos.CajasRegistrar">
 <MudPaper Outlined="true" Class="pa-4 mb-4">
     <MudText Typo="Typo.h6" Class="mb-2">Registrar una caja nueva</MudText>
-    <MudText Typo="Typo.body2" Class="mb-3">Genere un código y escríbalo en la caja al instalarla. Sirve una sola vez y vence en 24 horas.</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">Elija la sucursal y el número de caja, genere el código y escríbalo en la caja al instalarla. Sirve una sola vez y vence en 24 horas.</MudText>
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.Wrap">
-        <MudSelect T="Guid" @bind-Value="_sucursalId" Label="Sucursal" Variant="Variant.Outlined" Style="min-width: 240px;">
+        <MudSelect T="Guid" Value="_sucursalId" ValueChanged="CambiarSucursalAsync" Label="Sucursal" Variant="Variant.Outlined" Style="min-width: 240px;">
             @foreach (var sucursal in _sucursales)
             {
                 <MudSelectItem T="Guid" Value="@sucursal.Id">@sucursal.Nombre</MudSelectItem>
             }
         </MudSelect>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GenerarCodigoAsync" Disabled="_sucursalId == Guid.Empty">
+        <MudSelect T="int" @bind-Value="_numeroCaja" Label="Número de caja" Variant="Variant.Outlined" Style="min-width: 260px;"
+                   Disabled="_disponibles.Count == 0">
+            @foreach (var n in _disponibles)
+            {
+                <MudSelectItem T="int" Value="@n.Numero">Caja @n.Numero — @(n.Reutilizada ? "reusar (continúa su numeración)" : "nueva")</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GenerarCodigoAsync" Disabled="_sucursalId == Guid.Empty || _numeroCaja < 1">
             Generar código de registro
         </MudButton>
     </MudStack>
     @if (_codigo is not null)
     {
         <MudAlert Severity="Severity.Success" Class="mt-4">
-            Código para <b>@_codigo.Sucursal</b>: <span style="font-family: monospace; font-size: 22px; letter-spacing: 2px;"><b>@_codigo.Codigo</b></span>
+            Código para <b>@_codigo.Sucursal · Caja @_codigo.NumeroCaja</b>: <span style="font-family: monospace; font-size: 22px; letter-spacing: 2px;"><b>@_codigo.Codigo</b></span>
             · vence @_codigo.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
         </MudAlert>
     }
@@ -51,7 +58,7 @@
         <MudTh>Pendientes</MudTh><MudTh>Reloj</MudTh><MudTh>Disco libre</MudTh><MudTh>Alertas</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd><b>Caja @context.Numero</b></MudTd>
+        <MudTd><b>Caja @context.NumeroEnSucursal</b></MudTd>
         <MudTd>@context.NombreEquipo</MudTd>
         <MudTd>@context.Sucursal</MudTd>
         <MudTd>@context.VersionApp</MudTd>
@@ -166,7 +173,7 @@
     private IReadOnlyList<OperacionRechazadaDto> _rechazadas = [];
     private string? _busqueda;
 
-    private bool CoincideCaja(TerminalDto t) => Coincide(_busqueda, t.Numero.ToString(), $"Caja {t.Numero}", t.NombreEquipo, t.Sucursal);
+    private bool CoincideCaja(TerminalDto t) => Coincide(_busqueda, t.NumeroEnSucursal.ToString(), $"Caja {t.NumeroEnSucursal}", t.NombreEquipo, t.Sucursal);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
     private static bool Coincide(string? busqueda, params string[] textos)
@@ -207,7 +214,9 @@
 
     private IReadOnlyList<TerminalDto> _terminales = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
+    private IReadOnlyList<NumeroCajaDisponibleDto> _disponibles = [];
     private Guid _sucursalId;
+    private int _numeroCaja;
     private CodigoRegistroDto? _codigo;
     private string? _error;
 
@@ -215,6 +224,7 @@
     {
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
         _sucursalId = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
+        await CargarDisponiblesAsync();
         await CargarAsync();
         await CargarRechazadasAsync();
     }
@@ -224,12 +234,28 @@
         _terminales = await Terminales.ListarAsync(CancellationToken.None);
     }
 
+    private async Task CambiarSucursalAsync(Guid sucursalId)
+    {
+        _sucursalId = sucursalId;
+        _codigo = null;
+        await CargarDisponiblesAsync();
+    }
+
+    /// <summary>Carga los números elegibles de la sucursal y preselecciona el menor disponible.</summary>
+    private async Task CargarDisponiblesAsync()
+    {
+        _disponibles = _sucursalId == Guid.Empty
+            ? []
+            : await Terminales.ListarNumerosDisponiblesAsync(_sucursalId, CancellationToken.None);
+        _numeroCaja = _disponibles.Count > 0 ? _disponibles[0].Numero : 0;
+    }
+
     private async Task GenerarCodigoAsync()
     {
         _error = null;
         try
         {
-            _codigo = await Terminales.GenerarCodigoRegistroAsync(_sucursalId, CancellationToken.None);
+            _codigo = await Terminales.GenerarCodigoRegistroAsync(_sucursalId, _numeroCaja, CancellationToken.None);
         }
         catch (DominioException ex)
         {
@@ -249,7 +275,7 @@
         try
         {
             await Terminales.CambiarModoPosAsync(terminal.Id, modo, CancellationToken.None);
-            Avisos.Add($"La Caja {terminal.Numero} ahora usa el POS {NombreModo(modo).ToLower()}. La caja lo aplica al sincronizar.", Severity.Success);
+            Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} ahora usa el POS {NombreModo(modo).ToLower()}. La caja lo aplica al sincronizar.", Severity.Success);
         }
         catch (DominioException ex)
         {
@@ -272,7 +298,7 @@
         try
         {
             await Terminales.DarDeBajaAsync(terminal.Id, CancellationToken.None);
-            Avisos.Add($"La Caja {terminal.Numero} quedó dada de baja.", Severity.Success);
+            Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} quedó dada de baja.", Severity.Success);
         }
         catch (DominioException ex)
         {
@@ -280,5 +306,6 @@
         }
 
         await CargarAsync();
+        await CargarDisponiblesAsync();
     }
 }

@@ -31,6 +31,7 @@ internal sealed class CodigoRegistroConfiguracion : IEntityTypeConfiguration<Cod
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Codigo).HasMaxLength(9).IsRequired();
+        builder.Property(e => e.NumeroEnSucursal).HasDefaultValue(1);
         builder.HasIndex(e => e.Codigo).IsUnique();
         builder.HasOne<Sucursal>().WithMany().HasForeignKey(e => e.SucursalId).OnDelete(DeleteBehavior.Restrict);
     }

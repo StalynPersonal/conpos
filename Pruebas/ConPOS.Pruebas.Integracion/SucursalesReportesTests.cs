@@ -32,7 +32,7 @@ public sealed class SucursalesReportesTests(ServidorPruebas servidor) : IClassFi
         // Caja 1 en la principal (vende 300) y caja 2 en la del norte (vende 100).
         await using var cajaPrincipal = await Entorno.CajaListaParaVenderAsync();
         await using var cajaNorte = await Entorno.CajaAsync();
-        var codigo = await servidor.EjecutarAsync<ITerminalService, CodigoRegistroDto>(s => s.GenerarCodigoRegistroAsync(norte.Id, CancellationToken.None));
+        var codigo = await servidor.EjecutarAsync<ITerminalService, CodigoRegistroDto>(s => s.GenerarCodigoRegistroAsync(norte.Id, 1, CancellationToken.None));
         Assert.True((await cajaNorte.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo.Codigo, CancellationToken.None)).Exitoso);
         Assert.True((await cajaNorte.SincronizarAsync()).Exitosa);
         Assert.True((await cajaNorte.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
