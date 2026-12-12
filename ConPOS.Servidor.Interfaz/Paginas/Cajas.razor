@@ -239,7 +239,9 @@
 
     private async Task CargarAsync()
     {
-        _terminales = await Terminales.ListarAsync(CancellationToken.None);
+        _terminales = (await Terminales.ListarAsync(CancellationToken.None))
+            .OrderByDescending(t => t.RegistradaEn)
+            .ToList();
     }
 
     private async Task CambiarSucursalAsync(Guid sucursalId)
