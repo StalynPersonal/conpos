@@ -74,6 +74,12 @@ html, body {
     line-height: 1.25;
 }
 
+/* El código va al lado del nombre, en gris y más pequeño, para ahorrar alto. */
+.pos-linea-codigo {
+    color: var(--mud-palette-text-secondary, #6B7280);
+    font-size: .8rem;
+}
+
 .pos-total {
     font-size: 2.2rem;
     font-weight: 700;

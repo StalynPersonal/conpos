@@ -150,23 +150,26 @@ else if (_listo)
                                 <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
                                     <td>@(numero--)</td>
                                     <td>
-                                        @* Máximo 2 líneas; si no cabe se corta con "…" y el nombre completo sale en el tooltip. *@
-                                        <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre</div>
-                                        <MudText Typo="Typo.caption">
-                                            @linea.Producto.Codigo
-                                            @if (linea.Precio.Etiqueta is { } etiqueta)
-                                            {
-                                                <span> · @etiqueta</span>
-                                            }
-                                            @if (linea.PromocionNombre is { } oferta)
-                                            {
-                                                <span style="color:#15803D; font-weight:600"> · Oferta: @oferta@(linea.DescuentoPromocion > 0 ? $" (−{linea.DescuentoPromocion:N2})" : "")</span>
-                                            }
-                                            @if (linea.DescuentoPorcentaje > 0)
-                                            {
-                                                <span style="color:#C2410C"> · Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.DescuentoManual.ToString("N2"))</span>
-                                            }
-                                        </MudText>
+                                        @* Nombre (máx. 2 líneas; si no cabe se corta con "…" y el completo va en el tooltip) con el código al lado para ahorrar alto. *@
+                                        <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre<span class="pos-linea-codigo"> · @linea.Producto.Codigo</span></div>
+                                        @* La segunda línea solo aparece si hay etiqueta de precio, oferta o descuento. *@
+                                        @if (linea.Precio.Etiqueta is not null || linea.PromocionNombre is not null || linea.DescuentoPorcentaje > 0)
+                                        {
+                                            <MudText Typo="Typo.caption">
+                                                @if (linea.Precio.Etiqueta is { } etiqueta)
+                                                {
+                                                    <span>@etiqueta</span>
+                                                }
+                                                @if (linea.PromocionNombre is { } oferta)
+                                                {
+                                                    <span style="color:#15803D; font-weight:600">@(linea.Precio.Etiqueta is null ? "" : " · ")Oferta: @oferta@(linea.DescuentoPromocion > 0 ? $" (−{linea.DescuentoPromocion:N2})" : "")</span>
+                                                }
+                                                @if (linea.DescuentoPorcentaje > 0)
+                                                {
+                                                    <span style="color:#C2410C">@(linea.Precio.Etiqueta is null && linea.PromocionNombre is null ? "" : " · ")Desc. @linea.DescuentoPorcentaje.ToString("0.##")% (−@linea.DescuentoManual.ToString("N2"))</span>
+                                                }
+                                            </MudText>
+                                        }
                                     </td>
                                     @* La cantidad se fija al agregar (campo de arriba); aquí solo se muestra. Para corregirla, borre la línea y agréguela de nuevo. *@
                                     <td>@linea.Cantidad.ToString("0.####")</td>
