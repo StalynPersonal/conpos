@@ -750,6 +750,11 @@ Atajos del punto de venta:
   Los mismos atajos están en la barra de abajo de la pantalla Vender: un
   clic en cualquiera (por ejemplo "F2 Buscar") hace lo mismo que la tecla.
 
+Próxima factura (solo informativo): bajo el título "Venta en curso" aparece
+  "Próxima factura: FAC-0101-000001", el número que tomaría la venta si la
+  cobra. Es solo una vista: NO se consume si cancela; el número se asigna de
+  verdad al cobrar (F12). Tras cobrar, el preview avanza al siguiente.
+
 Cómo se agrega un producto a la venta:
   - Escriba (o escanee) el código o el código de barras y pulse Enter: la
     línea se agrega al momento con la cantidad del campo "Cantidad" (1 si no

@@ -112,6 +112,16 @@ public sealed class PuntoVentaService(
               + string.Join("; ", faltantes.Select(f => $"{f.Codigo} pide {f.Requerido:0.##} y hay {Math.Max(0, f.Disponible):0.##}")) + ".";
     }
 
+    public async Task<string?> ProximoNumeroFacturaAsync(CancellationToken cancellationToken)
+    {
+        if (await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) is not { CodigoCaja: { Length: > 0 } codigo })
+        {
+            return null;
+        }
+
+        return Venta.FormatearNumero(codigo, await pos.ProximoNumeroVentaAsync(cancellationToken));
+    }
+
     public Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken) =>
         CobrarAsync(pagos, formato, new OpcionesCobro(), cancellationToken);
 

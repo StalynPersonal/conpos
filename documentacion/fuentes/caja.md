@@ -85,6 +85,8 @@ Al cerrar el turno, el sistema comparará con lo esperado.
 
 En la tabla **Venta en curso** cada fila muestra el producto (con la etiqueta de precio, la oferta en verde y el descuento en naranja), la cantidad (editable), la unidad, el precio y el total. La papelera borra la línea. Al hacer clic en una fila, la selecciona (para aplicarle un descuento).
 
+Bajo el título **Venta en curso** se muestra **Próxima factura: FAC-0101-000001**: el número que tomaría la venta si la cobra. Es solo informativo —no se reserva ni se gasta si cancela la venta—; el número se asigna de verdad al **cobrar** (F12), y después el aviso ya muestra el siguiente.
+
 ### 5.2 Elegir el cliente y el comprobante (F3)
 
 1. Pulse **F3**.

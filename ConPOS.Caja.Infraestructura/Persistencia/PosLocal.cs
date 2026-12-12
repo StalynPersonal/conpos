@@ -97,6 +97,19 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
     public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, CancellationToken cancellationToken) =>
         GuardarVentaAsync(crear, null, cancellationToken);
 
+    public async Task<long> ProximoNumeroVentaAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
+            ?? throw new DominioException("La caja no está registrada.");
+
+        // Misma cuenta que GuardarVentaAsync, pero sin consumir: solo se asigna de verdad al cobrar.
+        var ultimo = Math.Max(
+            await db.Ventas.Where(v => v.TerminalId == configuracion.TerminalId).MaxAsync(v => (long?)v.Numero, cancellationToken) ?? 0,
+            configuracion.UltimaVentaServidor);
+        return ultimo + 1;
+    }
+
     public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {

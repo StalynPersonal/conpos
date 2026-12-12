@@ -33,6 +33,9 @@ public interface IPosLocal
     /// <summary>Igual que la anterior; además guarda el conduce de despacho (si hay) y marca facturada la cotización de origen.</summary>
     Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken);
 
+    /// <summary>Número que tomaría la próxima venta (solo lectura, no consume nada). Misma cuenta que GuardarVentaAsync.</summary>
+    Task<long> ProximoNumeroVentaAsync(CancellationToken cancellationToken);
+
     /// <summary>Abono con el siguiente número de recibo de la caja y su operación pendiente.</summary>
     Task<Abono> GuardarAbonoAsync(Func<long, Abono> crear, CancellationToken cancellationToken);
 
@@ -258,6 +261,9 @@ public interface IPuntoVentaService
 
     /// <summary>Si el servidor no permite vender en negativo y la venta deja algún producto sin existencia: el motivo.</summary>
     Task<string?> MotivoSinExistenciaAsync(CancellationToken cancellationToken);
+
+    /// <summary>Número que tendría la próxima factura (p. ej. FAC-0101-000326), solo para mostrarlo; no reserva ni consume nada. Null si la caja no está registrada.</summary>
+    Task<string?> ProximoNumeroFacturaAsync(CancellationToken cancellationToken);
 
     Task<ResultadoOperacion> AplicarDescuentoAsync(Guid? lineaId, decimal porcentaje, string? pinSupervisor, CancellationToken cancellationToken);
 
