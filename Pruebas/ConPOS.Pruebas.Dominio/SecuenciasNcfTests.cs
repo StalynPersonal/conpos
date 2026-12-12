@@ -131,6 +131,66 @@ public sealed class SecuenciasNcfTests
         Assert.Equal(0, asignacion.LibresParaAnular);
     }
 
+    [Fact]
+    public void Un_bloque_creado_a_mano_nace_inactivo_y_la_caja_no_lo_usa_hasta_activarlo()
+    {
+        var rango = Rango(1, 1000);
+        var (desde, hasta) = rango.Tomar(50, Hoy);
+        var asignacion = AsignacionSecuencia.Manual(Guid.CreateVersion7(), rango, Guid.CreateVersion7(), desde, hasta, DateTimeOffset.UtcNow);
+
+        Assert.Equal(EstadoAsignacion.Inactiva, asignacion.Estado);
+        Assert.Throws<DominioException>(() => asignacion.RegistrarUso(1));   // inactiva: la caja todavía no la tiene
+
+        asignacion.Activar();
+        Assert.Equal(EstadoAsignacion.Activa, asignacion.Estado);
+        Assert.Throws<DominioException>(() => asignacion.Activar());   // ya no es inactiva
+        asignacion.RegistrarUso(1);
+        Assert.Equal(1, asignacion.Usadas);
+    }
+
+    [Fact]
+    public void Devolver_regresa_al_pool_solo_la_cola_del_rango()
+    {
+        var rango = Rango(1, 1000);
+        var (desde, hasta) = rango.Tomar(50, Hoy);   // 1–50, la cola
+        Assert.Equal(950, rango.Disponibles);
+
+        rango.Devolver(desde, hasta);
+        Assert.Equal(1000, rango.Disponibles);
+        Assert.Equal((1L, 50L), rango.Tomar(50, Hoy));   // vuelve a repartir los mismos números
+
+        // Con un bloque posterior, el anterior ya no es la cola: no se puede devolver.
+        rango.Tomar(50, Hoy);
+        Assert.Throws<DominioException>(() => rango.Devolver(1, 50));
+    }
+
+    [Fact]
+    public void Mover_restantes_recorta_la_cola_sin_usar_y_conserva_al_menos_una_en_el_origen()
+    {
+        var asignacion = Asignar(Rango(1, 1000), 500);   // 1–500, activa
+        asignacion.RegistrarUso(1);
+        asignacion.ReportarConsumo(200);   // usó hasta 200
+
+        Assert.Equal(300, asignacion.RestantesConocidas);
+        Assert.Throws<DominioException>(() => asignacion.RecortarRestantes(301));   // más de lo disponible
+
+        var movido = asignacion.RecortarRestantes(300);
+        Assert.Equal((201L, 500L), movido);
+        Assert.Equal(200, asignacion.Hasta);
+        Assert.Equal(0, asignacion.RestantesConocidas);
+    }
+
+    [Fact]
+    public void Mover_restantes_no_puede_vaciar_el_bloque_de_origen()
+    {
+        var asignacion = Asignar(Rango(1, 1000), 50);   // 1–50, sin usar
+        Assert.Equal(50, asignacion.RestantesConocidas);
+        Assert.Throws<DominioException>(() => asignacion.RecortarRestantes(50));   // dejaría el origen vacío
+        var movido = asignacion.RecortarRestantes(49);   // deja al menos una
+        Assert.Equal((2L, 50L), movido);
+        Assert.Equal(1, asignacion.Hasta);
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(100, 100)]

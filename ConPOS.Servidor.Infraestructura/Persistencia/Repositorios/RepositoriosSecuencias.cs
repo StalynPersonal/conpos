@@ -53,6 +53,8 @@ internal sealed class SecuenciaRepository(ConPOSDbContext db) : ISecuenciaReposi
 
     public void AgregarAsignacion(AsignacionSecuencia asignacion) => db.AsignacionesSecuencia.Add(asignacion);
 
+    public void EliminarAsignacion(AsignacionSecuencia asignacion) => db.AsignacionesSecuencia.Remove(asignacion);
+
     public async Task<IReadOnlyList<ParametroSecuencia>> ListarParametrosAsync(CancellationToken cancellationToken) =>
         await db.ParametrosSecuencia.AsNoTracking().ToListAsync(cancellationToken);
 

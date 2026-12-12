@@ -25,6 +25,21 @@ public interface ISecuenciaService
 
     Task<AsignacionDto> ConciliarAsync(Guid asignacionId, CancellationToken cancellationToken);
 
+    /// <summary>Asigna a mano un bloque a una caja: toma números del pool pero nace inactivo (la caja no lo recibe hasta activarlo).</summary>
+    Task<AsignacionDto> CrearAsignacionManualAsync(CrearAsignacionManualDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Activa un bloque inactivo: la caja lo recibe en su próxima sincronización.</summary>
+    Task ActivarAsignacionAsync(Guid asignacionId, CancellationToken cancellationToken);
+
+    /// <summary>Elimina un bloque inactivo; sus números vuelven al pool si es la cola del rango.</summary>
+    Task EliminarAsignacionInactivaAsync(Guid asignacionId, CancellationToken cancellationToken);
+
+    /// <summary>Cambia la cantidad de un bloque inactivo (solo si es la cola del rango).</summary>
+    Task<AsignacionDto> EditarAsignacionInactivaAsync(EditarAsignacionDto dto, CancellationToken cancellationToken);
+
+    /// <summary>Mueve las últimas secuencias sin usar de un bloque a otra caja, como bloque inactivo en el destino.</summary>
+    Task MoverRestantesAsync(MoverRestantesDto dto, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AlertaSecuenciaDto>> ObtenerAlertasAsync(CancellationToken cancellationToken);
 
     // ---- Caja ----

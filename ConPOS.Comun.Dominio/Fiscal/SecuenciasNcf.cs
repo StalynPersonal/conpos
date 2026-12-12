@@ -111,6 +111,20 @@ public sealed class RangoSecuencia : EntidadAuditable
         SiguienteLibre = Hasta + 1;
         return tramo;
     }
+
+    /// <summary>
+    /// Devuelve al pool el último tramo que se tomó (la cola), al eliminar o reducir una asignación
+    /// inactiva que aún no se usó. Solo se admite la cola: números anteriores nunca vuelven.
+    /// </summary>
+    public void Devolver(long desde, long hasta)
+    {
+        if (hasta != SiguienteLibre - 1 || desde < Desde || desde > hasta)
+        {
+            throw new DominioException("Solo se devuelve al pool el último bloque asignado del rango (la cola), sin bloques posteriores.");
+        }
+
+        SiguienteLibre = desde;
+    }
 }
 
 public enum EstadoAsignacion
@@ -126,6 +140,9 @@ public enum EstadoAsignacion
 
     /// <summary>Conciliada: se sabe qué se usó, qué es incierto y qué se debe anular ante la DGII.</summary>
     Conciliada = 4,
+
+    /// <summary>Creada a mano en el panel: la caja todavía no la recibe; se puede editar o eliminar antes de activarla.</summary>
+    Inactiva = 5,
 }
 
 /// <summary>
@@ -152,6 +169,17 @@ public sealed class AsignacionSecuencia : EntidadAuditable
         Vencimiento = rango.Vencimiento;
         AsignadaEn = ahora;
         Estado = EstadoAsignacion.Activa;
+    }
+
+    /// <summary>
+    /// Bloque creado a mano desde el panel (no por una solicitud de la caja): nace <see cref="EstadoAsignacion.Inactiva"/>.
+    /// Mientras esté inactiva se puede editar o eliminar; la caja no la recibe hasta que se active.
+    /// </summary>
+    public static AsignacionSecuencia Manual(Guid solicitudId, RangoSecuencia rango, Guid terminalId, long desde, long hasta, DateTimeOffset ahora)
+    {
+        var asignacion = new AsignacionSecuencia(solicitudId, rango, terminalId, desde, hasta, ahora);
+        asignacion.Estado = EstadoAsignacion.Inactiva;
+        return asignacion;
     }
 
     /// <summary>Id que generó la caja al pedirla: si la pide otra vez (reintento) recibe la misma.</summary>
@@ -209,6 +237,11 @@ public sealed class AsignacionSecuencia : EntidadAuditable
             throw new DominioException("La secuencia ya fue conciliada: no admite más comprobantes.");
         }
 
+        if (Estado == EstadoAsignacion.Inactiva)
+        {
+            throw new DominioException("La secuencia está inactiva: actívela antes de que la caja la use.");
+        }
+
         Usadas++;
         UltimaUsada = Math.Max(UltimaUsada ?? 0, secuencia);
         RevisarAgotada();
@@ -224,6 +257,51 @@ public sealed class AsignacionSecuencia : EntidadAuditable
 
         UltimaReportada = Math.Max(UltimaReportada ?? 0, Math.Min(ultimaUsada, Hasta));
         RevisarAgotada();
+    }
+
+    /// <summary>El administrador activa un bloque creado a mano: la caja lo recibe y empieza a usarlo al sincronizar.</summary>
+    public void Activar()
+    {
+        if (Estado != EstadoAsignacion.Inactiva)
+        {
+            throw new DominioException("Solo se activa un bloque inactivo.");
+        }
+
+        Estado = EstadoAsignacion.Activa;
+    }
+
+    /// <summary>
+    /// Separa del final del bloque las últimas <paramref name="cantidad"/> secuencias aún no usadas para
+    /// moverlas a otra caja: baja <see cref="Hasta"/> y devuelve el tramo recortado. Los números no vuelven
+    /// al pool, pasan contiguos de una caja a otra. Debe quedar al menos una secuencia en el origen.
+    /// </summary>
+    public (long Desde, long Hasta) RecortarRestantes(long cantidad)
+    {
+        if (Estado is not (EstadoAsignacion.Activa or EstadoAsignacion.Inactiva))
+        {
+            throw new DominioException("Solo se mueven restantes de un bloque activo o inactivo.");
+        }
+
+        if (cantidad < 1)
+        {
+            throw new DominioException("La cantidad a mover debe ser mayor que cero.");
+        }
+
+        if (cantidad > RestantesConocidas)
+        {
+            throw new DominioException($"El bloque solo tiene {RestantesConocidas:N0} secuencia(s) sin usar.");
+        }
+
+        var desde = Hasta - cantidad + 1;
+        if (desde <= Desde)
+        {
+            throw new DominioException("Debe quedar al menos una secuencia en la caja de origen.");
+        }
+
+        var tramo = (desde, Hasta);
+        Hasta = desde - 1;
+        RevisarAgotada();
+        return tramo;
     }
 
     /// <summary>La caja se dio de baja: el bloque queda congelado hasta conciliarlo.</summary>

@@ -852,7 +852,7 @@ Bloque de secuencias asignado en exclusiva a una caja (flujo 3.12). La caja cons
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `solicitud_id` | GUID | Id que generó la caja al pedir el bloque (único; evita duplicar en reintentos). |
+| `solicitud_id` | GUID | Id que generó la caja al pedir el bloque (único; evita duplicar en reintentos). En bloques creados a mano desde el panel lo genera el servidor. |
 | `rango_id` | GUID | FK → rangos_secuencia: rango del que salió el bloque. |
 | `terminal_id` | GUID | FK → terminales: caja a la que se asignó. |
 | `tipo` | enum TipoComprobanteFiscal | Tipo de comprobante. |
@@ -860,7 +860,7 @@ Bloque de secuencias asignado en exclusiva a una caja (flujo 3.12). La caja cons
 | `hasta` | entero largo | Último número del bloque. |
 | `vencimiento` | fecha | Vencimiento (heredado del rango). |
 | `asignada_en` | fecha/hora | Cuándo se asignó. |
-| `estado` | texto(20) | `Activa`, `Agotada`, `Congelada` o `Conciliada`. |
+| `estado` | texto(20) | `Inactiva` (creado a mano en el panel, la caja aún no lo recibe; editable o eliminable), `Activa`, `Agotada`, `Congelada` o `Conciliada`. |
 | `usadas` | entero largo | Números confirmados (ventas recibidas con e-NCF de este bloque). |
 | `ultima_usada` | entero largo | Mayor número confirmado. |
 | `ultima_reportada` | entero largo | Último número que la caja dice haber usado (latido). |

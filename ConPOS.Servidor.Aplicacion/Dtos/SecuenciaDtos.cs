@@ -1,4 +1,5 @@
 using ConPOS.Comun.Dominio.Fiscal;
+using ConPOS.Comun.Dominio.Terminales;
 
 namespace ConPOS.Servidor.Aplicacion.Dtos;
 
@@ -41,7 +42,17 @@ public sealed record AsignacionDto(
     long? AnularHasta,
     DateTimeOffset? ConciliadaEn,
     string? ConciliadaPor,
-    Guid? AnulacionId = null);
+    Guid? AnulacionId = null,
+    EstadoTerminal EstadoCaja = EstadoTerminal.Activa);
+
+/// <summary>Alta manual de un bloque para una caja (nace inactivo). <paramref name="Cantidad"/> números del siguiente tramo libre del tipo.</summary>
+public sealed record CrearAsignacionManualDto(TipoComprobanteFiscal Tipo, Guid TerminalId, int Cantidad);
+
+/// <summary>Cambia la cantidad de un bloque inactivo (equivale a eliminarlo y volver a crearlo).</summary>
+public sealed record EditarAsignacionDto(Guid AsignacionId, int Cantidad);
+
+/// <summary>Mueve las últimas <paramref name="Cantidad"/> secuencias sin usar de un bloque a otra caja (bloque inactivo en destino).</summary>
+public sealed record MoverRestantesDto(Guid AsignacionId, Guid TerminalDestinoId, long Cantidad);
 
 /// <param name="TerminalId">Null: valor general. Con caja: reemplaza al general solo para esa caja.</param>
 public sealed record ParametroSecuenciaDto(

@@ -72,11 +72,11 @@ public sealed class SecuenciaService(
 
     public async Task<IReadOnlyList<AsignacionDto>> ListarAsignacionesAsync(CancellationToken cancellationToken)
     {
-        var numeros = await NumerosCajaAsync(cancellationToken);
+        var cajas = await TerminalesPorIdAsync(cancellationToken);
         var lista = await secuencias.ListarAsignacionesAsync(cancellationToken);
         return lista
             .OrderBy(a => a.Estado == EstadoAsignacion.Conciliada).ThenByDescending(a => a.AsignadaEn)
-            .Select(a => Mapear(a, numeros.GetValueOrDefault(a.TerminalId)))
+            .Select(a => Mapear(a, cajas.GetValueOrDefault(a.TerminalId)))
             .ToList();
     }
 
@@ -146,8 +146,120 @@ public sealed class SecuenciaService(
         asignacion.Conciliar(usuario, reloj.GetUtcNow());
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
 
-        var numeros = await NumerosCajaAsync(cancellationToken);
-        return Mapear(asignacion, numeros.GetValueOrDefault(asignacion.TerminalId));
+        return await MapearUnaAsync(asignacion, cancellationToken);
+    }
+
+    public async Task<AsignacionDto> CrearAsignacionManualAsync(CrearAsignacionManualDto dto, CancellationToken cancellationToken)
+    {
+        var terminal = await TerminalActivaAsync(dto.TerminalId, cancellationToken);
+        if (!TiposConSecuencia.EsAdmitido(dto.Tipo))
+        {
+            throw new DominioException($"El tipo de comprobante {(int)dto.Tipo} no se usa en ConPOS.");
+        }
+
+        if (dto.Cantidad is < 1 or > ParametroSecuencia.CantidadMaxima)
+        {
+            throw new DominioException($"La cantidad debe estar entre 1 y {ParametroSecuencia.CantidadMaxima:N0}.");
+        }
+
+        var asignacion = await transaccion.EjecutarAsync(async ct =>
+        {
+            var hoy = Hoy;
+            var rango = (await secuencias.BloquearRangosLibresAsync(dto.Tipo, ct)).FirstOrDefault(r => !r.EstaVencido(hoy))
+                ?? throw new DominioException(
+                    $"No hay secuencias {TiposComprobante.Codigo(dto.Tipo)} disponibles en el servidor: registre un nuevo rango autorizado por la DGII.");
+
+            var (desde, hasta) = rango.Tomar(dto.Cantidad, hoy);
+            var nueva = AsignacionSecuencia.Manual(Guid.CreateVersion7(), rango, dto.TerminalId, desde, hasta, reloj.GetUtcNow());
+            secuencias.AgregarAsignacion(nueva);
+            return nueva;
+        }, cancellationToken);
+
+        return Mapear(asignacion, terminal);
+    }
+
+    public async Task ActivarAsignacionAsync(Guid asignacionId, CancellationToken cancellationToken)
+    {
+        var asignacion = await secuencias.ObtenerAsignacionAsync(asignacionId, cancellationToken)
+            ?? throw new DominioException("La asignación no existe.");
+        asignacion.Activar();
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    public async Task EliminarAsignacionInactivaAsync(Guid asignacionId, CancellationToken cancellationToken)
+    {
+        await transaccion.EjecutarAsync(async ct =>
+        {
+            var asignacion = await secuencias.ObtenerAsignacionAsync(asignacionId, ct)
+                ?? throw new DominioException("La asignación no existe.");
+            if (asignacion.Estado != EstadoAsignacion.Inactiva)
+            {
+                throw new DominioException("Solo se eliminan bloques inactivos (los que la caja todavía no recibió).");
+            }
+
+            var rango = await secuencias.ObtenerRangoAsync(asignacion.RangoId, ct)
+                ?? throw new DominioException("El rango de la asignación no existe.");
+            // Los números vuelven al pool solo si este es el último bloque del rango (la cola).
+            rango.Devolver(asignacion.Desde, asignacion.Hasta);
+            secuencias.EliminarAsignacion(asignacion);
+            return true;
+        }, cancellationToken);
+    }
+
+    public async Task<AsignacionDto> EditarAsignacionInactivaAsync(EditarAsignacionDto dto, CancellationToken cancellationToken)
+    {
+        if (dto.Cantidad is < 1 or > ParametroSecuencia.CantidadMaxima)
+        {
+            throw new DominioException($"La cantidad debe estar entre 1 y {ParametroSecuencia.CantidadMaxima:N0}.");
+        }
+
+        var asignacion = await transaccion.EjecutarAsync(async ct =>
+        {
+            var actual = await secuencias.ObtenerAsignacionAsync(dto.AsignacionId, ct)
+                ?? throw new DominioException("La asignación no existe.");
+            if (actual.Estado != EstadoAsignacion.Inactiva)
+            {
+                throw new DominioException("Solo se edita la cantidad de un bloque inactivo.");
+            }
+
+            var rango = await secuencias.ObtenerRangoAsync(actual.RangoId, ct)
+                ?? throw new DominioException("El rango de la asignación no existe.");
+
+            // Editar = devolver el bloque al pool (debe ser la cola) y volver a tomar la nueva cantidad.
+            rango.Devolver(actual.Desde, actual.Hasta);
+            secuencias.EliminarAsignacion(actual);
+            var (desde, hasta) = rango.Tomar(dto.Cantidad, Hoy);
+            var nueva = AsignacionSecuencia.Manual(Guid.CreateVersion7(), rango, actual.TerminalId, desde, hasta, reloj.GetUtcNow());
+            secuencias.AgregarAsignacion(nueva);
+            return nueva;
+        }, cancellationToken);
+
+        return await MapearUnaAsync(asignacion, cancellationToken);
+    }
+
+    public async Task MoverRestantesAsync(MoverRestantesDto dto, CancellationToken cancellationToken)
+    {
+        // La caja de destino debe existir y estar activa (recibirá el bloque al sincronizar tras activarlo).
+        await TerminalActivaAsync(dto.TerminalDestinoId, cancellationToken);
+
+        await transaccion.EjecutarAsync(async ct =>
+        {
+            var origen = await secuencias.ObtenerAsignacionAsync(dto.AsignacionId, ct)
+                ?? throw new DominioException("La asignación de origen no existe.");
+            if (origen.TerminalId == dto.TerminalDestinoId)
+            {
+                throw new DominioException("La caja de destino debe ser distinta de la de origen.");
+            }
+
+            var rango = await secuencias.ObtenerRangoAsync(origen.RangoId, ct)
+                ?? throw new DominioException("El rango de la asignación no existe.");
+
+            // Recorta la cola sin usar del bloque de origen (baja su Hasta); esos números no vuelven al pool.
+            var (desde, hasta) = origen.RecortarRestantes(dto.Cantidad);
+            var movido = AsignacionSecuencia.Manual(Guid.CreateVersion7(), rango, dto.TerminalDestinoId, desde, hasta, reloj.GetUtcNow());
+            secuencias.AgregarAsignacion(movido);
+            return true;
+        }, cancellationToken);
     }
 
     public async Task<IReadOnlyList<AlertaSecuenciaDto>> ObtenerAlertasAsync(CancellationToken cancellationToken)
@@ -294,10 +406,17 @@ public sealed class SecuenciaService(
     private async Task<Dictionary<Guid, int>> NumerosCajaAsync(CancellationToken cancellationToken) =>
         (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
 
+    private async Task<Dictionary<Guid, Terminal>> TerminalesPorIdAsync(CancellationToken cancellationToken) =>
+        (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id);
+
+    private async Task<AsignacionDto> MapearUnaAsync(AsignacionSecuencia a, CancellationToken cancellationToken) =>
+        Mapear(a, await terminales.ObtenerPorIdAsync(a.TerminalId, cancellationToken));
+
     private static AsignacionCajaDto MapearCaja(AsignacionSecuencia a) => new(a.Id, a.Tipo, a.Desde, a.Hasta, a.Vencimiento,
         a.UltimaUsada is null && a.UltimaReportada is null ? null : Math.Max(a.UltimaUsada ?? 0, a.UltimaReportada ?? 0));
 
-    private static AsignacionDto Mapear(AsignacionSecuencia a, int numeroCaja) => new(
-        a.Id, numeroCaja, a.TerminalId, a.Tipo, a.Desde, a.Hasta, a.Vencimiento, a.AsignadaEn, a.Estado, a.Usadas,
-        a.UltimaUsada, a.UltimaReportada, a.RestantesConocidas, a.Inciertas, a.AnularDesde, a.AnularHasta, a.ConciliadaEn, a.ConciliadaPor, a.AnulacionId);
+    private static AsignacionDto Mapear(AsignacionSecuencia a, Terminal? caja) => new(
+        a.Id, caja?.Numero ?? 0, a.TerminalId, a.Tipo, a.Desde, a.Hasta, a.Vencimiento, a.AsignadaEn, a.Estado, a.Usadas,
+        a.UltimaUsada, a.UltimaReportada, a.RestantesConocidas, a.Inciertas, a.AnularDesde, a.AnularHasta, a.ConciliadaEn, a.ConciliadaPor,
+        a.AnulacionId, caja?.Estado ?? EstadoTerminal.Activa);
 }

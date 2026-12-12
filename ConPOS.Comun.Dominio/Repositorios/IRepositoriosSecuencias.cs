@@ -34,6 +34,9 @@ public interface ISecuenciaRepository
 
     void AgregarAsignacion(AsignacionSecuencia asignacion);
 
+    /// <summary>Solo para bloques inactivos creados a mano que aún no recibió la caja.</summary>
+    void EliminarAsignacion(AsignacionSecuencia asignacion);
+
     Task<IReadOnlyList<ParametroSecuencia>> ListarParametrosAsync(CancellationToken cancellationToken);
 
     Task<ParametroSecuencia?> ObtenerParametroAsync(TipoComprobanteFiscal tipo, Guid? terminalId, CancellationToken cancellationToken);

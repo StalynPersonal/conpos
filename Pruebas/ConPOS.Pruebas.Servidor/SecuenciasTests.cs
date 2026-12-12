@@ -250,6 +250,82 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     }
 
     [Fact]
+    public async Task Asignacion_manual_nace_inactiva_se_edita_activa_y_la_caja_la_recibe_al_activar()
+    {
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.CreditoFiscal, 1, 1000, Vence), CancellationToken.None));
+        var (http, terminalId) = await RegistrarCajaAsync();
+
+        var creada = await ConServicioAsync(s => s.CrearAsignacionManualAsync(
+            new CrearAsignacionManualDto(TipoComprobanteFiscal.CreditoFiscal, terminalId, 50), CancellationToken.None));
+        Assert.Equal(EstadoAsignacion.Inactiva, creada.Estado);
+        Assert.Equal(50, creada.Hasta - creada.Desde + 1);
+
+        // Inactiva: la caja todavía no la recibe.
+        var antes = await http.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
+        Assert.DoesNotContain(antes!.Asignaciones, a => a.Tipo == (int)TipoComprobanteFiscal.CreditoFiscal);
+
+        // Editar la cantidad mientras es la cola: 50 -> 30, mismos números desde el inicio.
+        var editada = await ConServicioAsync(s => s.EditarAsignacionInactivaAsync(new EditarAsignacionDto(creada.Id, 30), CancellationToken.None));
+        Assert.Equal(30, editada.Hasta - editada.Desde + 1);
+        Assert.Equal(creada.Desde, editada.Desde);
+
+        // Activar: la caja ya la recibe en su próxima sincronización.
+        await ConServicioAsync(async s => { await s.ActivarAsignacionAsync(editada.Id, CancellationToken.None); return true; });
+        var despues = await http.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
+        Assert.Contains(despues!.Asignaciones, a => a.Tipo == (int)TipoComprobanteFiscal.CreditoFiscal && a.Desde == editada.Desde && a.Hasta == editada.Hasta);
+
+        // Ya activa, no se edita ni se elimina.
+        await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(s =>
+            s.EditarAsignacionInactivaAsync(new EditarAsignacionDto(editada.Id, 10), CancellationToken.None)));
+        await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s =>
+            { await s.EliminarAsignacionInactivaAsync(editada.Id, CancellationToken.None); return true; }));
+
+        // Un segundo bloque (cola): al eliminarlo, sus números vuelven al pool.
+        var disponiblesAntes = (await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)))
+            .Single(r => r.Tipo == TipoComprobanteFiscal.CreditoFiscal).Disponibles;
+        var cola = await ConServicioAsync(s => s.CrearAsignacionManualAsync(
+            new CrearAsignacionManualDto(TipoComprobanteFiscal.CreditoFiscal, terminalId, 40), CancellationToken.None));
+        await ConServicioAsync(async s => { await s.EliminarAsignacionInactivaAsync(cola.Id, CancellationToken.None); return true; });
+        var disponiblesDespues = (await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)))
+            .Single(r => r.Tipo == TipoComprobanteFiscal.CreditoFiscal).Disponibles;
+        Assert.Equal(disponiblesAntes, disponiblesDespues);
+    }
+
+    [Fact]
+    public async Task Mover_restantes_pasa_la_cola_sin_usar_a_otra_caja_como_bloque_inactivo()
+    {
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Compras, 1, 1000, Vence), CancellationToken.None));
+        var (_, terminalA) = await RegistrarCajaAsync();
+        var (httpB, terminalB) = await RegistrarCajaAsync();
+
+        // Bloque en la caja A (nace inactivo); se activa para que sea el escenario real de "mover restantes".
+        var origen = await ConServicioAsync(s => s.CrearAsignacionManualAsync(
+            new CrearAsignacionManualDto(TipoComprobanteFiscal.Compras, terminalA, 50), CancellationToken.None));
+        await ConServicioAsync(async s => { await s.ActivarAsignacionAsync(origen.Id, CancellationToken.None); return true; });
+
+        // No se puede mover a la misma caja.
+        await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s =>
+            { await s.MoverRestantesAsync(new MoverRestantesDto(origen.Id, terminalA, 20), CancellationToken.None); return true; }));
+
+        await ConServicioAsync(async s =>
+            { await s.MoverRestantesAsync(new MoverRestantesDto(origen.Id, terminalB, 20), CancellationToken.None); return true; });
+
+        var asignaciones = await ConServicioAsync(s => s.ListarAsignacionesAsync(CancellationToken.None));
+        var recortado = asignaciones.Single(a => a.Id == origen.Id);
+        Assert.Equal(30, recortado.Hasta - recortado.Desde + 1);   // la caja A conserva las primeras 30
+
+        var movido = asignaciones.Single(a => a.TerminalId == terminalB && a.Tipo == TipoComprobanteFiscal.Compras);
+        Assert.Equal(EstadoAsignacion.Inactiva, movido.Estado);   // en el destino nace inactivo
+        Assert.Equal(recortado.Hasta + 1, movido.Desde);          // contiguo al origen recortado
+        Assert.Equal(origen.Hasta, movido.Hasta);
+        Assert.Equal(20, movido.Hasta - movido.Desde + 1);
+
+        // Hasta activarlo, la caja B no lo recibe.
+        var deB = await httpB.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
+        Assert.DoesNotContain(deB!.Asignaciones, a => a.Tipo == (int)TipoComprobanteFiscal.Compras);
+    }
+
+    [Fact]
     public async Task El_latido_informa_el_consumo_y_la_baja_congela_para_conciliar()
     {
         var producto = await CrearProductoAsync("SEC-2");
