@@ -50,7 +50,7 @@ else if (_listo)
                 <div class="pos-tactil-grid"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
             </div>
             <div class="pos-tactil-der">
-                <div class="pos-tactil-carrito">@PanelVenta</div>
+                <div class="pos-tactil-carrito">@PanelCarritoTactil</div>
                 <div class="pos-tactil-totales">@PanelTotales</div>
             </div>
         </div>
@@ -689,6 +689,68 @@ else if (_listo)
                                 {
                                     <td style="text-align:right">@DesgloseLinea(linea).Itbis.ToString("N2")</td>
                                 }
+                                <td>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                                   OnClick="() => Venta.Quitar(linea.Id)" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                </div>
+            }
+        </MudPaper>;
+
+    /// <summary>Carrito compacto del modo táctil: solo Producto, Cant. y Total (estilo de la referencia).</summary>
+    private RenderFragment PanelCarritoTactil =>
+        @<MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%; height:100%; min-height: 200px;">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+                <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Color="Color.Primary" />
+                <MudText Typo="Typo.subtitle1"><b>Tu carrito · @Venta.Lineas.Count</b></MudText>
+            </MudStack>
+
+            @if (Venta.EstaVacia)
+            {
+                <MudText Typo="Typo.body2" Class="pa-6" Align="Align.Center">Toque un producto o escanee un código para agregarlo.</MudText>
+            }
+            else
+            {
+                <div class="pos-venta-scroll">
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th style="width:64px">Cant.</th>
+                            <th style="width:96px; text-align:right">Total</th>
+                            <th style="width:40px"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in Venta.Lineas.Reverse())
+                        {
+                            var linea = l;
+                            <tr class="@(linea.Id == _lineaSeleccionada ? "pos-fila-seleccionada" : "")" @onclick="() => _lineaSeleccionada = linea.Id" style="cursor:pointer">
+                                <td>
+                                    <div class="pos-linea-nombre" title="@linea.Producto.Nombre">@linea.Producto.Nombre<span class="pos-linea-codigo"> · @linea.Producto.Codigo</span></div>
+                                    @if (linea.PromocionNombre is not null || linea.DescuentoPorcentaje > 0)
+                                    {
+                                        <MudText Typo="Typo.caption">
+                                            @if (linea.PromocionNombre is { } oferta)
+                                            {
+                                                <span style="color:#15803D; font-weight:600">Oferta: @oferta</span>
+                                            }
+                                            @if (linea.DescuentoPorcentaje > 0)
+                                            {
+                                                <span style="color:#C2410C">@(linea.PromocionNombre is null ? "" : " · ")Desc. @linea.DescuentoPorcentaje.ToString("0.##")%</span>
+                                            }
+                                        </MudText>
+                                    }
+                                </td>
+                                @* La cantidad es un botón: al tocarlo abre el modal para cambiarla. *@
+                                <td class="pos-cant-celda" title="Cambiar cantidad" @onclick="() => CambiarCantidadLineaAsync(linea)" @onclick:stopPropagation="true">
+                                    <span class="pos-cant-boton">@linea.Cantidad.ToString("0.####")</span>
+                                </td>
+                                <td style="text-align:right"><b>@TotalLineaMostrado(linea).ToString("N2")</b></td>
                                 <td>
                                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
                                                    OnClick="() => Venta.Quitar(linea.Id)" />
