@@ -27,11 +27,26 @@ html, body {
     background: #E3ECFA !important;
 }
 
-/* La lista de la venta en curso: solo ella hace scroll (ventas largas), con el encabezado fijo arriba.
-   Así el buscador, los totales y COBRAR nunca se pierden de vista. */
+/* El POS ocupa todo el alto visible: la fila principal (venta + totales) crece para llenar el
+   espacio libre y la barra de atajos queda pegada abajo, sin huecos muertos. */
+.pos-pantalla {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: calc(100vh - var(--mud-appbar-height, 64px) - 32px);
+    min-height: 520px;
+}
+
+.pos-fila-principal {
+    flex: 1 1 auto;
+    min-height: 0; /* deja que la lista de adentro haga su propio scroll */
+}
+
+/* La lista de la venta en curso: crece con el panel y solo ella hace scroll (ventas largas),
+   con el encabezado fijo arriba. Así el buscador, los totales y COBRAR nunca se pierden de vista. */
 .pos-venta-scroll {
-    max-height: calc(100vh - 400px);
-    min-height: 180px;
+    flex: 1 1 auto;
+    min-height: 120px;
     overflow-y: auto;
 }
 

@@ -24,6 +24,7 @@
 }
 else if (_listo)
 {
+    <div class="pos-pantalla">
     @* Fila de arriba: el buscador (o la cuadrícula táctil) y el cliente, siempre a la misma altura. *@
     <MudGrid Spacing="3">
         <MudItem xs="12" md="8" Class="d-flex">
@@ -93,7 +94,10 @@ else if (_listo)
             <MudPaper Class="pa-3" Elevation="1" Style="width:100%;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
                     <div>
-                        <MudText Typo="Typo.caption">Cliente (F3)</MudText>
+                        @if (_proximaFactura is { } numero)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Próxima factura: @numero</MudText>
+                        }
                         <MudText Typo="Typo.subtitle1"><b>@Venta.Cliente.Nombre</b></MudText>
                         @if (Venta.Cliente.Documento is { } documento)
                         {
@@ -118,18 +122,12 @@ else if (_listo)
         </MudItem>
     </MudGrid>
 
-    @* Fila de abajo: la venta en curso y los totales, siempre a la misma altura. *@
-    <MudGrid Spacing="3" Class="mt-3">
+    @* Fila de abajo: la venta en curso y los totales. Crece para llenar el alto disponible. *@
+    <MudGrid Spacing="3" Class="pos-fila-principal">
         <MudItem xs="12" md="8" Class="d-flex">
-            <MudPaper Class="pa-3" Elevation="1" Style="width:100%; min-height: 380px;">
+            <MudPaper Class="pa-3 d-flex flex-column" Elevation="1" Style="width:100%; min-height: 380px;">
                 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-2">
-                    <div>
-                        <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
-                        @if (_proximaFactura is { } numero)
-                        {
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block;">Próxima factura: @numero</MudText>
-                        }
-                    </div>
+                    <MudText Typo="Typo.subtitle1"><b>Venta en curso · @Venta.Lineas.Count línea(s)</b></MudText>
                     <MudText Typo="Typo.caption">@(_incluyeItbis ? "Precios incluyen ITBIS" : "Precios sin ITBIS (se suma al vender)")</MudText>
                 </MudStack>
 
@@ -252,6 +250,7 @@ else if (_listo)
         {
             <button type="button" title="@($"{nombre} ({tecla})")" @onclick="() => AlPresionarAtajo(tecla)"><b>@tecla</b>@nombre</button>
         }
+    </div>
     </div>
 }
 

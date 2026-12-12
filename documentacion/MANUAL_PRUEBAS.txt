@@ -752,10 +752,11 @@ Atajos del punto de venta:
   del mismo tamaño y alineados en columna. Un clic en cualquiera (por
   ejemplo "F2 Productos") hace lo mismo que la tecla.
 
-Próxima factura (solo informativo): bajo el título "Venta en curso" aparece
-  "Próxima factura: FAC-0101-000001", el número que tomaría la venta si la
-  cobra. Es solo una vista: NO se consume si cancela; el número se asigna de
-  verdad al cobrar (F12). Tras cobrar, el preview avanza al siguiente.
+Próxima factura (solo informativo): en la tarjeta del cliente (arriba a la
+  derecha) aparece "Próxima factura: FAC-0101-000001", el número que tomaría
+  la venta si la cobra. Es solo una vista: NO se consume si cancela; el número
+  se asigna de verdad al cobrar (F12). Tras cobrar, el preview avanza al
+  siguiente.
 
 Orden de la lista: el último producto agregado queda ARRIBA y el número (#)
   va en descendente (la línea más nueva tiene el número más alto). Así, al
