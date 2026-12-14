@@ -269,7 +269,7 @@ Desde la fila puede **Anular no asignados** o **Eliminar** (si no se asignó nad
 
 **Cajas y comprobantes (asignar el tramo de cada caja):**
 
-1. Elija la **caja** en el desplegable de arriba (se muestra como *Caja N · Sucursal*).
+1. Elija la **sucursal** en el primer desplegable y luego la **caja** en el segundo (solo muestra las cajas de esa sucursal).
 2. Aparece una fila por cada tipo de comprobante con su tramo actual (**Desde–Hasta**, siguiente, restantes, vence) y los **rangos vigentes (DGII)** de ese tipo como guía.
 3. Pulse el **lápiz** ✏️ de la fila. En la ventana escriba **Desde** y **Hasta** del tramo que usará esa caja y pulse **Guardar**. El vencimiento lo toma del rango DGII donde cae el tramo. Si algo no es válido, el motivo aparece dentro de la misma ventana.
 4. La caja recibe el tramo en su próxima sincronización.

@@ -88,11 +88,18 @@
 
     <MudTabPanel Text="Cajas y comprobantes">
         <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
-            <MudSelect T="Guid?" Value="_cajaSeleccionada" ValueChanged="SeleccionarCajaAsync" Label="Caja" Variant="Variant.Outlined"
-                       Margin="Margin.Dense" Style="min-width: 260px;" ToStringFunc="EtiquetaCaja">
-                @foreach (var t in CajasDelSelector())
+            <MudSelect T="Guid?" Value="_sucursalSeleccionada" ValueChanged="SeleccionarSucursalAsync" Label="Sucursal" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Style="min-width: 220px;" ToStringFunc="NombreSucursal">
+                @foreach (var s in SucursalesDelSelector())
                 {
-                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">@EtiquetaCaja(t.Id)</MudSelectItem>
+                    <MudSelectItem T="Guid?" Value="@((Guid?)s.Id)">@s.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="Guid?" Value="_cajaSeleccionada" ValueChanged="SeleccionarCajaAsync" Label="Caja" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Style="min-width: 220px;" ToStringFunc="NombreCaja" Disabled="!CajasDeLaSucursal().Any()">
+                @foreach (var t in CajasDeLaSucursal())
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">@NombreCaja(t.Id)</MudSelectItem>
                 }
             </MudSelect>
             @if (_todasCajas.Any(t => t.Estado == EstadoTerminal.DadaDeBaja))
@@ -303,6 +310,7 @@
 
     // Vista por caja (pestaña Cajas y comprobantes).
     private IReadOnlyList<TerminalDto> _todasCajas = [];
+    private Guid? _sucursalSeleccionada;
     private Guid? _cajaSeleccionada;
     private TerminalDto? _cajaActual;
     private List<FilaComprobante> _filas = [];
@@ -334,7 +342,8 @@
 
         _todasCajas = (await Terminales.ListarAsync(CancellationToken.None))
             .OrderBy(t => t.Sucursal).ThenBy(t => t.NumeroEnSucursal).ToList();
-        _cajaSeleccionada = CajasDelSelector().FirstOrDefault()?.Id;
+        _sucursalSeleccionada = SucursalesDelSelector().Select(s => (Guid?)s.Id).FirstOrDefault();
+        _cajaSeleccionada = CajasDeLaSucursal().FirstOrDefault()?.Id;
         await CargarAsync();
     }
 
@@ -347,6 +356,29 @@
 
     private IEnumerable<TerminalDto> CajasDelSelector() =>
         _incluirBaja ? _todasCajas : _todasCajas.Where(t => t.Estado == EstadoTerminal.Activa);
+
+    /// <summary>Sucursales que tienen cajas (activas, o también dadas de baja si se incluyen), por nombre.</summary>
+    private IEnumerable<(Guid Id, string Nombre)> SucursalesDelSelector() =>
+        CajasDelSelector().Select(t => (t.SucursalId, t.Sucursal)).Distinct().OrderBy(s => s.Sucursal);
+
+    private IEnumerable<TerminalDto> CajasDeLaSucursal() =>
+        CajasDelSelector().Where(t => t.SucursalId == _sucursalSeleccionada).OrderBy(t => t.NumeroEnSucursal);
+
+    private string NombreSucursal(Guid? id) =>
+        id is null ? "Seleccione una sucursal" : _todasCajas.FirstOrDefault(t => t.SucursalId == id)?.Sucursal ?? "—";
+
+    /// <summary>"Caja 1" (la sucursal ya está en el otro desplegable).</summary>
+    private string NombreCaja(Guid? id) =>
+        _todasCajas.FirstOrDefault(t => t.Id == id) is { } t
+            ? $"Caja {t.NumeroEnSucursal}{(t.Estado == EstadoTerminal.DadaDeBaja ? " (dada de baja)" : "")}"
+            : "Seleccione una caja";
+
+    private async Task SeleccionarSucursalAsync(Guid? id)
+    {
+        _sucursalSeleccionada = id;
+        _cajaSeleccionada = CajasDeLaSucursal().FirstOrDefault()?.Id;
+        await CargarCajaAsync();
+    }
 
     /// <summary>Nombre legible de una caja para el desplegable (en vez del UUID): "Caja 1 · Malecon".</summary>
     private string EtiquetaCaja(Guid? id)
@@ -386,9 +418,14 @@
     private async Task AlCambiarIncluirBajaAsync(bool incluir)
     {
         _incluirBaja = incluir;
-        if (!CajasDelSelector().Any(t => t.Id == _cajaSeleccionada))
+        if (!SucursalesDelSelector().Any(s => s.Id == _sucursalSeleccionada))
         {
-            _cajaSeleccionada = CajasDelSelector().FirstOrDefault()?.Id;
+            _sucursalSeleccionada = SucursalesDelSelector().Select(s => (Guid?)s.Id).FirstOrDefault();
+        }
+
+        if (!CajasDeLaSucursal().Any(t => t.Id == _cajaSeleccionada))
+        {
+            _cajaSeleccionada = CajasDeLaSucursal().FirstOrDefault()?.Id;
         }
 
         await CargarCajaAsync();
