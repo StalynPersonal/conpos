@@ -246,12 +246,28 @@ public sealed class FacturacionService(
     public async Task<Guid> AnularNoAsignadosDeRangoAsync(Guid rangoId, CancellationToken cancellationToken)
     {
         var rango = await secuencias.ObtenerRangoAsync(rangoId, cancellationToken) ?? throw new DominioException("El rango no existe.");
-        var (desde, hasta) = rango.RetirarDisponibles();
-        var anulacion = new AnulacionSecuencia(rango.Tipo, desde, hasta,
-            $"Números no asignados del rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde}–{rango.Hasta}", null, rango.Id, reloj.GetUtcNow());
-        facturacion.AgregarAnulacion(anulacion);
+
+        // Con la asignación a mano los tramos de las cajas pueden estar en cualquier parte del rango: se anulan solo los
+        // huecos que no están en ningún bloque ni anulados antes (nunca un número que una caja tiene asignado).
+        var ocupados = (await secuencias.ListarAsignacionesAsync(cancellationToken)).Where(a => a.Tipo == rango.Tipo).Select(a => (a.Desde, a.Hasta))
+            .Concat((await facturacion.ListarAnulacionesAsync(cancellationToken)).Where(a => a.Tipo == rango.Tipo).Select(a => (a.Desde, a.Hasta)));
+        var libres = TramosLibres.Calcular(rango.Desde, rango.Hasta, ocupados);
+        if (libres.Count == 0)
+        {
+            throw new DominioException("El rango no tiene números sin asignar.");
+        }
+
+        var motivo = $"Números no asignados del rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde}–{rango.Hasta}";
+        var ahora = reloj.GetUtcNow();
+        var anulaciones = libres.Select(t => new AnulacionSecuencia(rango.Tipo, t.Desde, t.Hasta, motivo, null, rango.Id, ahora)).ToList();
+        foreach (var anulacion in anulaciones)
+        {
+            facturacion.AgregarAnulacion(anulacion);
+        }
+
+        rango.CerrarPool();
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return anulacion.Id;
+        return anulaciones[0].Id;
     }
 
     private void Aplicar(ComprobanteFiscal c, RespuestaDgii respuesta)

@@ -135,29 +135,28 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     }
 
     [Fact]
-    public async Task Sin_rango_se_informa_y_al_registrarlo_se_reparte_hasta_agotarlo()
+    public async Task Asignar_a_mano_exige_rango_vigente_y_consume_del_pool_hasta_agotarlo()
     {
-        await ConServicioAsync(async s =>
-        {
-            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.Gubernamental, null, true, 50, 10), CancellationToken.None);
-            return true;
-        });
-        var (http, _) = await RegistrarCajaAsync();
+        var (_, terminalId) = await RegistrarCajaAsync();
 
-        var sinRango = await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental);
-        Assert.Null(sinRango.Asignacion);
-        Assert.Contains("No hay secuencias E45", sinRango.Error);
-        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)),
-            a => a.Nivel == NivelAlerta.Error && a.Mensaje.Contains("E45"));
+        // Sin un rango del tipo no se puede asignar un tramo a la caja.
+        var sinRango = await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(s =>
+            s.GuardarComprobanteDeCajaAsync(new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.Gubernamental, 1, 50), CancellationToken.None)));
+        Assert.Contains("no cabe en ningún rango", sinRango.Message);
 
         await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Gubernamental, 1, 60, Vence), CancellationToken.None));
-        Assert.Contains(await ConServicioAsync(s => s.ObtenerAlertasAsync(CancellationToken.None)),
-            a => a.Nivel == NivelAlerta.Advertencia && a.Mensaje.Contains("Quedan 60 e-NCF E45"));
 
-        Assert.Equal((1L, 50L), ((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion! is var a1 ? (a1.Desde, a1.Hasta) : default));
-        Assert.Equal((51L, 60L), ((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion! is var a2 ? (a2.Desde, a2.Hasta) : default));
-        Assert.Null((await SolicitarAsync(http, TipoComprobanteFiscal.Gubernamental)).Asignacion);
+        // Asigna a mano 1–50 a la caja: quedan 10 números sin asignar en el rango.
+        var comprobante = await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.Gubernamental, 1, 50), CancellationToken.None));
+        Assert.NotNull(comprobante.Bloque);
+        Assert.Equal((1L, 50L), (comprobante.Bloque!.Desde, comprobante.Bloque.Hasta));
+        Assert.Equal(10, Assert.Single(await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)),
+            r => r.Tipo == TipoComprobanteFiscal.Gubernamental).Disponibles);
 
+        // Ampliar el mismo tramo a 1–60 consume el resto del rango: queda agotado.
+        await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.Gubernamental, 1, 60), CancellationToken.None));
         var rango = Assert.Single(await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)), r => r.Tipo == TipoComprobanteFiscal.Gubernamental);
         Assert.Equal("Agotado", rango.Estado);
         Assert.Equal(0, rango.Disponibles);
@@ -182,30 +181,29 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     }
 
     [Fact]
-    public async Task Un_tipo_deshabilitado_solo_se_asigna_a_la_caja_que_lo_tiene_habilitado()
+    public async Task No_se_asignan_a_mano_tramos_que_se_solapen_entre_cajas()
     {
         await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.RegimenesEspeciales, 1, 1000, Vence), CancellationToken.None));
-        var (httpA, terminalA) = await RegistrarCajaAsync();
-        var (httpB, _) = await RegistrarCajaAsync();
+        var (_, terminalA) = await RegistrarCajaAsync();
+        var (_, terminalB) = await RegistrarCajaAsync();
 
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
+        await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalA, TipoComprobanteFiscal.RegimenesEspeciales, 1, 20), CancellationToken.None));
 
-        await ConServicioAsync(async s =>
-        {
-            await s.GuardarParametroAsync(new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.RegimenesEspeciales, terminalA, true, 20, 5), CancellationToken.None);
-            return true;
-        });
+        // La caja B no puede tomar números que ya tiene A.
+        var choque = await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(s =>
+            s.GuardarComprobanteDeCajaAsync(new GuardarComprobanteCajaDto(terminalB, TipoComprobanteFiscal.RegimenesEspeciales, 15, 40), CancellationToken.None)));
+        Assert.Contains("se solapa", choque.Message);
 
-        var asignada = (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Asignacion!;
-        Assert.Equal(20, asignada.Hasta - asignada.Desde + 1);
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpB, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
+        // Un tramo fuera de todo rango autorizado tampoco se admite.
+        var fuera = await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(s =>
+            s.GuardarComprobanteDeCajaAsync(new GuardarComprobanteCajaDto(terminalB, TipoComprobanteFiscal.RegimenesEspeciales, 1001, 1100), CancellationToken.None)));
+        Assert.Contains("no cabe en ningún rango", fuera.Message);
 
-        var parametros = await ConServicioAsync(s => s.ListarParametrosAsync(CancellationToken.None));
-        Assert.Contains(parametros, p => p.Tipo == TipoComprobanteFiscal.RegimenesEspeciales && p.TerminalId == terminalA && p.Cantidad == 20);
-
-        // Quitar el valor propio: la caja vuelve al general (deshabilitado).
-        await ConServicioAsync(async s => { await s.EliminarParametroCajaAsync(TipoComprobanteFiscal.RegimenesEspeciales, terminalA, CancellationToken.None); return true; });
-        Assert.Contains("no está habilitado", (await SolicitarAsync(httpA, TipoComprobanteFiscal.RegimenesEspeciales)).Error);
+        // Contiguo sí: la caja B toma 21–40.
+        var compB = await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalB, TipoComprobanteFiscal.RegimenesEspeciales, 21, 40), CancellationToken.None));
+        Assert.Equal((21L, 40L), (compB.Bloque!.Desde, compB.Bloque.Hasta));
     }
 
     [Fact]
@@ -292,25 +290,51 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     }
 
     [Fact]
-    public async Task La_vista_por_caja_lista_los_tipos_habilitados_y_sus_bloques()
+    public async Task Anular_lo_no_asignado_respeta_los_tramos_de_las_cajas_y_lo_anulado_no_se_asigna()
     {
+        var rangoId = await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.GastosMenores, 1001, 1100, Vence), CancellationToken.None));
+        var (_, terminalId) = await RegistrarCajaAsync();
+
+        // Tramo a mano en medio del rango: quedan sin asignar 1001–1040 y 1061–1100.
+        await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.GastosMenores, 1041, 1060), CancellationToken.None));
+
+        await servidor.EjecutarAsync<IFacturacionService, Guid>(s => s.AnularNoAsignadosDeRangoAsync(rangoId, CancellationToken.None));
+
+        // Se anulan solo los huecos: el tramo de la caja nunca.
+        var anuladas = (await servidor.EjecutarAsync<IFacturacionService, IReadOnlyList<AnulacionDto>>(s => s.ListarAnulacionesAsync(CancellationToken.None)))
+            .Where(a => a.Tipo == TipoComprobanteFiscal.GastosMenores).OrderBy(a => a.Desde).Select(a => (a.Desde, a.Hasta)).ToList();
+        Assert.Equal(new[] { (1001L, 1040L), (1061L, 1100L) }, anuladas);
+        Assert.Equal(0, (await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None))).Single(r => r.Id == rangoId).Disponibles);
+
+        // Lo anulado ya no se puede asignar, ni ampliando el tramo de la caja.
+        var error = await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.GastosMenores, 1041, 1070), CancellationToken.None)));
+        Assert.Contains("ya anulados", error.Message);
+    }
+
+    [Fact]
+    public async Task La_vista_por_caja_lista_los_tipos_con_su_bloque_editable_y_los_rangos()
+    {
+        await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.NotaCredito, 1, 1000, Vence), CancellationToken.None));
         var (_, terminalId) = await RegistrarCajaAsync();
 
         var comprobantes = await ConServicioAsync(s => s.ListarComprobantesDeCajaAsync(terminalId, CancellationToken.None));
 
-        // E32 viene habilitado por omisión y aún sin bloques.
-        var consumo = Assert.Single(comprobantes, c => c.Tipo == TipoComprobanteFiscal.Consumo);
-        Assert.True(consumo.Habilitado);
-        Assert.Empty(consumo.Bloques);
-        // E41 (Compras) no está habilitado y esta caja no tiene bloques de ese tipo: no aparece.
-        Assert.DoesNotContain(comprobantes, c => c.Tipo == TipoComprobanteFiscal.Compras);
+        // Aparecen todos los tipos admitidos; E34 trae su rango vigente y todavía no tiene bloque.
+        var notaCredito = Assert.Single(comprobantes, c => c.Tipo == TipoComprobanteFiscal.NotaCredito);
+        Assert.Null(notaCredito.Bloque);
+        Assert.NotEmpty(notaCredito.Rangos);
+        Assert.Contains(comprobantes, c => c.Tipo == TipoComprobanteFiscal.Compras);
 
-        await ConServicioAsync(s => s.CrearAsignacionManualAsync(
-            new CrearAsignacionManualDto(TipoComprobanteFiscal.Consumo, terminalId, 30), CancellationToken.None));
+        // Al asignar a mano un tramo, aparece como bloque activo editable de la caja.
+        await ConServicioAsync(s => s.GuardarComprobanteDeCajaAsync(
+            new GuardarComprobanteCajaDto(terminalId, TipoComprobanteFiscal.NotaCredito, 1, 30), CancellationToken.None));
 
         comprobantes = await ConServicioAsync(s => s.ListarComprobantesDeCajaAsync(terminalId, CancellationToken.None));
-        var bloque = Assert.Single(comprobantes.Single(c => c.Tipo == TipoComprobanteFiscal.Consumo).Bloques);
-        Assert.Equal(EstadoAsignacion.Inactiva, bloque.Estado);
+        var bloque = comprobantes.Single(c => c.Tipo == TipoComprobanteFiscal.NotaCredito).Bloque;
+        Assert.NotNull(bloque);
+        Assert.Equal(EstadoAsignacion.Activa, bloque!.Estado);
         Assert.Equal(30, bloque.Hasta - bloque.Desde + 1);
     }
 

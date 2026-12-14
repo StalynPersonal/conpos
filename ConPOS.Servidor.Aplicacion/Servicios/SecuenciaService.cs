@@ -18,6 +18,7 @@ public sealed class SecuenciaService(
     ITerminalRepository terminales,
     ISucursalRepository sucursales,
     ISincronizacionRepository sincronizacion,
+    IFacturacionRepository facturacion,
     IUsuarioActual usuarioActual,
     ITransaccion transaccion,
     IUnidadDeTrabajo unidadDeTrabajo,
@@ -26,20 +27,32 @@ public sealed class SecuenciaService(
     /// <summary>Un rango que vence en menos de estos días con números sin asignar genera una alerta.</summary>
     public const int DiasAvisoVencimiento = 30;
 
+    /// <summary>Con esta cantidad de e-NCF restantes (o menos) en una caja se avisa para ampliar su tramo.</summary>
+    public const int UmbralAvisoCaja = 20;
+
     private DateOnly Hoy => HoraDominicana.Fecha(reloj.GetUtcNow());
 
     public async Task<IReadOnlyList<RangoDto>> ListarRangosAsync(CancellationToken cancellationToken)
     {
         var rangos = await secuencias.ListarRangosAsync(cancellationToken);
-        var usadas = (await secuencias.ListarAsignacionesAsync(cancellationToken))
+        var asignaciones = await secuencias.ListarAsignacionesAsync(cancellationToken);
+        // Con asignación manual del tramo, lo disponible se calcula por los números que no están en ningún bloque ni
+        // anulados ante la DGII (no por el puntero contiguo): así los huecos que queden al editar vuelven a estar libres.
+        var ocupados = OcupadosPorTipo(asignaciones, await facturacion.ListarAnulacionesAsync(cancellationToken));
+        var porRango = asignaciones
             .GroupBy(a => a.RangoId)
-            .ToDictionary(g => g.Key, g => g.Sum(a => a.Usadas));
+            .ToDictionary(g => g.Key, g => (Asignadas: g.Sum(a => a.Cantidad), Usadas: g.Sum(a => a.Usadas)));
         var hoy = Hoy;
 
         return rangos
             .OrderBy(r => r.Tipo).ThenBy(r => r.Desde)
-            .Select(r => new RangoDto(r.Id, r.Tipo, r.Desde, r.Hasta, r.Vencimiento, r.Cantidad, r.Asignadas, r.Disponibles,
-                usadas.GetValueOrDefault(r.Id), r.EstaVencido(hoy) ? "Vencido" : r.Disponibles == 0 ? "Agotado" : "Vigente"))
+            .Select(r =>
+            {
+                var (asignadas, usadas) = porRango.GetValueOrDefault(r.Id);
+                var disponibles = TramosLibres.Contar(r.Desde, r.Hasta, ocupados[r.Tipo]);
+                return new RangoDto(r.Id, r.Tipo, r.Desde, r.Hasta, r.Vencimiento, r.Cantidad, asignadas, disponibles,
+                    usadas, r.EstaVencido(hoy) ? "Vencido" : disponibles <= 0 ? "Agotado" : "Vigente");
+            })
             .ToList();
     }
 
@@ -61,7 +74,7 @@ public sealed class SecuenciaService(
     public async Task EliminarRangoAsync(Guid id, CancellationToken cancellationToken)
     {
         var rango = await secuencias.ObtenerRangoAsync(id, cancellationToken) ?? throw new DominioException("El rango no existe.");
-        if (rango.Asignadas > 0)
+        if ((await secuencias.ListarAsignacionesAsync(cancellationToken)).Any(a => a.RangoId == id))
         {
             throw new DominioException("No se puede eliminar un rango del que ya se asignaron números a las cajas.");
         }
@@ -84,81 +97,121 @@ public sealed class SecuenciaService(
     {
         var caja = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
             ?? throw new DominioException("La caja no existe.");
-        var parametros = await secuencias.ListarParametrosAsync(cancellationToken);
+        var hoy = Hoy;
         var bloques = (await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken))
             .GroupBy(a => a.Tipo)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<AsignacionDto>)g.OrderBy(a => a.Desde).Select(a => Mapear(a, caja)).ToList());
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var rangos = await secuencias.ListarRangosAsync(cancellationToken);
 
         var resultado = new List<ComprobanteCajaDto>();
         foreach (var tipo in TiposConSecuencia.Admitidos)
         {
-            var (habilitado, cantidad, _) = Efectivo(tipo, terminalId, parametros);
             var deTipo = bloques.GetValueOrDefault(tipo) ?? [];
-            // El tipo se muestra si está habilitado para la caja o si ya tiene bloques (para verlos y conciliarlos).
-            if (habilitado || deTipo.Count > 0)
-            {
-                resultado.Add(new ComprobanteCajaDto(tipo, habilitado, cantidad, deTipo));
-            }
+            // El tramo editable de la caja: su bloque activo/agotado/inactivo (uno). Los congelados/conciliados
+            // (solo de cajas dadas de baja) van aparte, de solo lectura, para conciliarlos.
+            var editable = deTipo.FirstOrDefault(a => a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada or EstadoAsignacion.Inactiva);
+            var congelados = deTipo
+                .Where(a => a.Estado is EstadoAsignacion.Congelada or EstadoAsignacion.Conciliada)
+                .OrderBy(a => a.Desde)
+                .Select(a => Mapear(a, caja))
+                .ToList();
+            var rangosTipo = rangos
+                .Where(r => r.Tipo == tipo && !r.EstaVencido(hoy))
+                .OrderBy(r => r.Desde)
+                .Select(r => new RangoDisponibleDto(r.Id, r.Desde, r.Hasta, r.Vencimiento))
+                .ToList();
+
+            resultado.Add(new ComprobanteCajaDto(tipo, editable is null ? null : Mapear(editable, caja), congelados, rangosTipo));
         }
 
         return resultado;
     }
 
-    public async Task<IReadOnlyList<ParametroSecuenciaDto>> ListarParametrosAsync(CancellationToken cancellationToken)
+    public async Task<ComprobanteCajaDto> GuardarComprobanteDeCajaAsync(GuardarComprobanteCajaDto dto, CancellationToken cancellationToken)
     {
-        var numeros = await NumerosCajaAsync(cancellationToken);
-        var guardados = await secuencias.ListarParametrosAsync(cancellationToken);
-        var resultado = new List<ParametroSecuenciaDto>();
-
-        foreach (var tipo in TiposConSecuencia.Admitidos)
+        await TerminalActivaAsync(dto.TerminalId, cancellationToken);
+        TiposConSecuencia.Validar(dto.Tipo);
+        if (dto.Desde < 1 || dto.Hasta < dto.Desde)
         {
-            var general = guardados.FirstOrDefault(p => p.Tipo == tipo && p.TerminalId is null);
-            if (general is not null)
+            throw new DominioException("El tramo no es válido: el final debe ser mayor o igual que el inicio.");
+        }
+
+        await transaccion.EjecutarAsync(async ct =>
+        {
+            var hoy = Hoy;
+            var codigo = TiposComprobante.Codigo(dto.Tipo);
+            var rango = (await secuencias.BloquearRangosAsync(dto.Tipo, ct))
+                .FirstOrDefault(r => dto.Desde >= r.Desde && dto.Hasta <= r.Hasta && !r.EstaVencido(hoy))
+                ?? throw new DominioException(
+                    $"El tramo {dto.Desde:N0}–{dto.Hasta:N0} no cabe en ningún rango {codigo} autorizado y vigente. Regístrelo o ajústelo en \"Rangos autorizados\".");
+
+            // El bloque editable de esta caja para el tipo (activo/agotado/inactivo). Debe haber a lo sumo uno.
+            var deCaja = (await secuencias.ListarAsignacionesDeCajaAsync(dto.TerminalId, ct))
+                .Where(a => a.Tipo == dto.Tipo && a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada or EstadoAsignacion.Inactiva)
+                .ToList();
+            if (deCaja.Count > 1)
             {
-                resultado.Add(new ParametroSecuenciaDto(tipo, null, null, general.Habilitado, general.Cantidad, general.Umbral, false));
+                throw new DominioException("Esta caja tiene varios bloques de este tipo (caso heredado); no se puede editar en línea.");
+            }
+
+            var actual = deCaja.FirstOrDefault();
+
+            // No se solapa con el tramo de ninguna otra asignación del mismo tipo (ni de otra caja, ni congelada/conciliada).
+            var choque = (await secuencias.ListarAsignacionesAsync(ct))
+                .FirstOrDefault(a => a.Tipo == dto.Tipo && a.Id != actual?.Id && dto.Desde <= a.Hasta && dto.Hasta >= a.Desde);
+            if (choque is not null)
+            {
+                var otra = await terminales.ObtenerPorIdAsync(choque.TerminalId, ct);
+                throw new DominioException(
+                    $"El tramo se solapa con {choque.Desde:N0}–{choque.Hasta:N0}, ya asignado a la Caja {otra?.NumeroEnSucursal ?? 0}. Elija números que no se repitan entre cajas.");
+            }
+
+            // Un número anulado ante la DGII (ANECF) no se puede volver a usar.
+            var anulado = (await facturacion.ListarAnulacionesAsync(ct))
+                .FirstOrDefault(a => a.Tipo == dto.Tipo && dto.Desde <= a.Hasta && dto.Hasta >= a.Desde);
+            if (anulado is not null)
+            {
+                throw new DominioException(
+                    $"El tramo incluye números {codigo} ya anulados ante la DGII ({anulado.Desde:N0}–{anulado.Hasta:N0}): no se pueden asignar.");
+            }
+
+            if (actual is null)
+            {
+                secuencias.AgregarAsignacion(new AsignacionSecuencia(Guid.CreateVersion7(), rango, dto.TerminalId, dto.Desde, dto.Hasta, reloj.GetUtcNow()));
             }
             else
             {
-                var (habilitado, cantidad, umbral) = ParametroSecuencia.Predeterminado(tipo);
-                resultado.Add(new ParametroSecuenciaDto(tipo, null, null, habilitado, cantidad, umbral, true));
+                actual.Redefinir(rango, dto.Desde, dto.Hasta, reloj.GetUtcNow());
             }
 
-            resultado.AddRange(guardados
-                .Where(p => p.Tipo == tipo && p.TerminalId is not null)
-                .Select(p => new ParametroSecuenciaDto(tipo, p.TerminalId, numeros.GetValueOrDefault(p.TerminalId!.Value), p.Habilitado, p.Cantidad, p.Umbral, false))
-                .OrderBy(p => p.NumeroCaja));
-        }
+            // El reparto por puntero (cajas sin actualizar que todavía piden solas) no debe entregar este tramo.
+            rango.ReservarHasta(dto.Hasta);
+            return true;
+        }, cancellationToken);
 
-        return resultado;
+        return (await ListarComprobantesDeCajaAsync(dto.TerminalId, cancellationToken)).First(c => c.Tipo == dto.Tipo);
     }
 
-    public async Task GuardarParametroAsync(GuardarParametroSecuenciaDto dto, CancellationToken cancellationToken)
+    public async Task QuitarComprobanteDeCajaAsync(Guid terminalId, TipoComprobanteFiscal tipo, CancellationToken cancellationToken)
     {
-        if (dto.TerminalId is { } terminalId && await terminales.ObtenerPorIdAsync(terminalId, cancellationToken) is null)
+        await transaccion.EjecutarAsync(async ct =>
         {
-            throw new DominioException("La caja no existe.");
-        }
+            var deCaja = (await secuencias.ListarAsignacionesDeCajaAsync(terminalId, ct))
+                .Where(a => a.Tipo == tipo && a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada or EstadoAsignacion.Inactiva)
+                .ToList();
+            foreach (var bloque in deCaja)
+            {
+                if (bloque.Usadas > 0 || bloque.UltimaReportada is not null)
+                {
+                    throw new DominioException(
+                        $"La caja ya emitió comprobantes {TiposComprobante.Codigo(tipo)}: no se puede quitar el tramo (déjelo o amplíelo).");
+                }
 
-        var parametro = await secuencias.ObtenerParametroAsync(dto.Tipo, dto.TerminalId, cancellationToken);
-        if (parametro is null)
-        {
-            secuencias.AgregarParametro(new ParametroSecuencia(dto.Tipo, dto.TerminalId, dto.Habilitado, dto.Cantidad, dto.Umbral));
-        }
-        else
-        {
-            parametro.Actualizar(dto.Habilitado, dto.Cantidad, dto.Umbral);
-        }
+                secuencias.EliminarAsignacion(bloque);
+            }
 
-        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-    }
-
-    public async Task EliminarParametroCajaAsync(TipoComprobanteFiscal tipo, Guid terminalId, CancellationToken cancellationToken)
-    {
-        if (await secuencias.ObtenerParametroAsync(tipo, terminalId, cancellationToken) is { } parametro)
-        {
-            secuencias.EliminarParametro(parametro);
-            await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        }
+            return true;
+        }, cancellationToken);
     }
 
     public async Task<AsignacionDto> ConciliarAsync(Guid asignacionId, CancellationToken cancellationToken)
@@ -291,36 +344,38 @@ public sealed class SecuenciaService(
         var hoy = Hoy;
         var rangos = await secuencias.ListarRangosAsync(cancellationToken);
         var asignaciones = await secuencias.ListarAsignacionesAsync(cancellationToken);
-        var parametros = await secuencias.ListarParametrosAsync(cancellationToken);
+        var cajas = await TerminalesPorIdAsync(cancellationToken);
         var alertas = new List<AlertaSecuenciaDto>();
 
-        foreach (var tipo in TiposConSecuencia.Admitidos)
+        // Disponible por rango: los números que no están en ningún bloque ni anulados (para teclear nuevos tramos).
+        var ocupados = OcupadosPorTipo(asignaciones, await facturacion.ListarAnulacionesAsync(cancellationToken));
+        long Disponibles(RangoSecuencia r) => TramosLibres.Contar(r.Desde, r.Hasta, ocupados[r.Tipo]);
+
+        // Pocos o ningún e-NCF por caja: ahora los tramos se asignan a mano, así que se avisa por caja y comprobante.
+        foreach (var bloque in asignaciones.Where(a => a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada))
         {
-            var general = Efectivo(tipo, null, parametros);
-            var enAlgunaCaja = general.Habilitado || parametros.Any(p => p.Tipo == tipo && p.TerminalId is not null && p.Habilitado);
-            if (!enAlgunaCaja)
+            if (cajas.GetValueOrDefault(bloque.TerminalId) is not { Estado: EstadoTerminal.Activa } caja)
             {
                 continue;
             }
 
-            var codigo = TiposComprobante.Codigo(tipo);
-            var disponibles = rangos.Where(r => r.Tipo == tipo && !r.EstaVencido(hoy)).Sum(r => r.Disponibles);
-            if (disponibles == 0)
+            var codigo = TiposComprobante.Codigo(bloque.Tipo);
+            if (bloque.Estado == EstadoAsignacion.Agotada || bloque.RestantesConocidas <= 0)
             {
                 alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Error,
-                    $"No quedan secuencias {codigo} para asignar a las cajas: solicite un nuevo rango a la DGII y regístrelo aquí."));
+                    $"La Caja {caja.NumeroEnSucursal} se quedó sin e-NCF {codigo}: amplíe su tramo o asígnele uno nuevo en \"Cajas y comprobantes\"."));
             }
-            else if (disponibles < 2L * general.Cantidad)
+            else if (bloque.RestantesConocidas <= UmbralAvisoCaja)
             {
                 alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
-                    $"Quedan {disponibles:N0} e-NCF {codigo} sin asignar (menos de dos asignaciones): solicite un nuevo rango a la DGII."));
+                    $"A la Caja {caja.NumeroEnSucursal} le quedan {bloque.RestantesConocidas:N0} e-NCF {codigo}: amplíe su tramo pronto."));
             }
         }
 
-        foreach (var rango in rangos.Where(r => r.Disponibles > 0 && !r.EstaVencido(hoy) && r.Vencimiento <= hoy.AddDays(DiasAvisoVencimiento)))
+        foreach (var rango in rangos.Where(r => Disponibles(r) > 0 && !r.EstaVencido(hoy) && r.Vencimiento <= hoy.AddDays(DiasAvisoVencimiento)))
         {
             alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
-                $"El rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde:N0}–{rango.Hasta:N0} vence el {rango.Vencimiento:dd/MM/yyyy} con {rango.Disponibles:N0} números sin asignar."));
+                $"El rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde:N0}–{rango.Hasta:N0} vence el {rango.Vencimiento:dd/MM/yyyy} con {Disponibles(rango):N0} números sin asignar."));
         }
 
         var congeladas = asignaciones.Count(a => a.Estado == EstadoAsignacion.Congelada);
@@ -337,10 +392,10 @@ public sealed class SecuenciaService(
                 $"{porAnular:N0} e-NCF libres de cajas dadas de baja deben anularse ante la DGII (ANECF): use \"Anular ante la DGII\" en Asignaciones."));
         }
 
-        foreach (var rango in rangos.Where(r => r.Disponibles > 0 && r.EstaVencido(hoy)))
+        foreach (var rango in rangos.Where(r => Disponibles(r) > 0 && r.EstaVencido(hoy)))
         {
             alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
-                $"El rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde:N0}–{rango.Hasta:N0} venció con {rango.Disponibles:N0} números sin usar: anúlelos ante la DGII."));
+                $"El rango {TiposComprobante.Codigo(rango.Tipo)} {rango.Desde:N0}–{rango.Hasta:N0} venció con {Disponibles(rango):N0} números sin usar: anúlelos ante la DGII."));
         }
 
         return alertas;
@@ -422,13 +477,17 @@ public sealed class SecuenciaService(
         return p is null ? ParametroSecuencia.Predeterminado(tipo) : (p.Habilitado, p.Cantidad, p.Umbral);
     }
 
+    /// <summary>Números ocupados de cada tipo: los bloques de las cajas y los tramos anulados ante la DGII.</summary>
+    private static ILookup<TipoComprobanteFiscal, (long Desde, long Hasta)> OcupadosPorTipo(
+        IEnumerable<AsignacionSecuencia> asignaciones, IEnumerable<AnulacionSecuencia> anulaciones) =>
+        asignaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta)))
+            .Concat(anulaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta))))
+            .ToLookup(x => x.Tipo, x => x.Tramo);
+
     private async Task<Comun.Dominio.Terminales.Terminal> TerminalActivaAsync(Guid terminalId, CancellationToken cancellationToken) =>
         await terminales.ObtenerPorIdAsync(terminalId, cancellationToken) is { EstaActiva: true } terminal
             ? terminal
             : throw new DominioException("La caja no está registrada o fue dada de baja.");
-
-    private async Task<Dictionary<Guid, int>> NumerosCajaAsync(CancellationToken cancellationToken) =>
-        (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
 
     private async Task<Dictionary<Guid, Terminal>> TerminalesPorIdAsync(CancellationToken cancellationToken) =>
         (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id);

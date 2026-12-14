@@ -153,27 +153,17 @@ public sealed class RespaldosServidorTests(ServidorPruebas servidor) : IClassFix
     [Fact]
     public async Task La_caja_recibe_tambien_sus_bloques_agotados_con_el_ultimo_numero_usado()
     {
-        await servidor.EjecutarAsync<ISecuenciaService>(s => s.GuardarParametroAsync(
-            new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.Consumo, null, true, 5, 1), CancellationToken.None));
-        try
-        {
-            var (http, _) = await CajaAsync();
-            var bloque = (await (await http.PostAsJsonAsync(RutasApi.SolicitarSecuencia, new SolicitarSecuenciaRequest(Guid.CreateVersion7(), 32, 0)))
-                .Content.ReadFromJsonAsync<SolicitarSecuenciaResponse>())!.Asignacion!;
+        var (http, _) = await CajaAsync();
+        var bloque = (await (await http.PostAsJsonAsync(RutasApi.SolicitarSecuencia, new SolicitarSecuenciaRequest(Guid.CreateVersion7(), 32, 0)))
+            .Content.ReadFromJsonAsync<SolicitarSecuenciaResponse>())!.Asignacion!;
 
-            // La caja informa en el latido que llegó al último número: el bloque queda agotado.
-            (await http.PostAsJsonAsync(RutasApi.Latido, new LatidoRequest("0.1.0", 0, DateTimeOffset.UtcNow, null,
-                [new ConsumoSecuenciaSync(bloque.Id, bloque.Hasta)]))).EnsureSuccessStatusCode();
+        // La caja informa en el latido que llegó al último número: el bloque queda agotado.
+        (await http.PostAsJsonAsync(RutasApi.Latido, new LatidoRequest("0.1.0", 0, DateTimeOffset.UtcNow, null,
+            [new ConsumoSecuenciaSync(bloque.Id, bloque.Hasta)]))).EnsureSuccessStatusCode();
 
-            var estado = await http.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
-            var agotado = Assert.Single(estado!.Asignaciones, a => a.Id == bloque.Id);
-            Assert.Equal(bloque.Hasta, agotado.UltimaUsada);
-        }
-        finally
-        {
-            await servidor.EjecutarAsync<ISecuenciaService>(s => s.GuardarParametroAsync(
-                new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.Consumo, null, true, 500, 100), CancellationToken.None));
-        }
+        var estado = await http.GetFromJsonAsync<SecuenciasCajaResponse>(RutasApi.Secuencias);
+        var agotado = Assert.Single(estado!.Asignaciones, a => a.Id == bloque.Id);
+        Assert.Equal(bloque.Hasta, agotado.UltimaUsada);
     }
 }
 

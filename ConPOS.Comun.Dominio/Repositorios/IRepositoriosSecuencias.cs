@@ -17,6 +17,12 @@ public interface ISecuenciaRepository
     /// </summary>
     Task<IReadOnlyList<RangoSecuencia>> BloquearRangosLibresAsync(TipoComprobanteFiscal tipo, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Todos los rangos del tipo, bloqueados (SELECT … FOR UPDATE) hasta el fin de la transacción: serializa
+    /// la edición manual del tramo de una caja (asignación directa de Desde/Hasta). Requiere transacción.
+    /// </summary>
+    Task<IReadOnlyList<RangoSecuencia>> BloquearRangosAsync(TipoComprobanteFiscal tipo, CancellationToken cancellationToken);
+
     void AgregarRango(RangoSecuencia rango);
 
     void EliminarRango(RangoSecuencia rango);

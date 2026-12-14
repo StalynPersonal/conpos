@@ -1,6 +1,11 @@
 # ADR 0010 — Asignación de secuencia e-NCF
 
-**Estado:** aceptada (fase 8)
+**Estado:** aceptada (fase 8) · **modificada el 14/12/2026**
+
+> **Cambio (14/12/2026):** la caja ya **no pide** bloques sola ni hay tamaño/umbral por tipo. El administrador asigna a
+> mano el tramo Desde–Hasta de cada caja y comprobante (panel → Secuencias e-NCF → Cajas y comprobantes), dentro de un
+> rango vigente y sin solaparse con otra caja ni con números anulados; la caja solo baja lo asignado. El panel avisa por
+> caja cuando quedan 20 o menos. Lo que sigue sobre solicitudes, umbral y parámetros describe el diseño original.
 
 ## Contexto
 - La caja vende sin conexión y cada venta necesita su e-NCF en el momento.

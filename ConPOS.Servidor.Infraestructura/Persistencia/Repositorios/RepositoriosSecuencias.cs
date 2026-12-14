@@ -30,6 +30,19 @@ internal sealed class SecuenciaRepository(ConPOSDbContext db) : ISecuenciaReposi
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<RangoSecuencia>> BloquearRangosAsync(TipoComprobanteFiscal tipo, CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("BloquearRangosAsync requiere una transacción (ITransaccion).");
+        }
+
+        var codigo = (int)tipo;
+        return await db.RangosSecuencia
+            .FromSql($"SELECT * FROM rangos_secuencia WHERE tipo = {codigo} ORDER BY vencimiento, desde FOR UPDATE")
+            .ToListAsync(cancellationToken);
+    }
+
     public void AgregarRango(RangoSecuencia rango) => db.RangosSecuencia.Add(rango);
 
     public void EliminarRango(RangoSecuencia rango) => db.RangosSecuencia.Remove(rango);

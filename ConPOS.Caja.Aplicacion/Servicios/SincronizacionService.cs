@@ -171,37 +171,16 @@ public sealed class SincronizacionService(
     }
 
     /// <summary>
-    /// Asignación de secuencia e-NCF (flujo 3.12). Primero baja las asignaciones activas: si una solicitud
-    /// anterior se asignó pero la respuesta no llegó, aparece aquí y no se pide de nuevo. Después, por cada
-    /// tipo habilitado con restantes en el umbral o por debajo, pide un bloque nuevo.
+    /// Asignación de secuencia e-NCF (flujo 3.12). La caja solo <b>baja</b> los tramos que el administrador le
+    /// asignó a mano en el panel (Secuencias e-NCF → Cajas y comprobantes); ya no pide bloques por su cuenta. Si
+    /// una solicitud anterior (de versiones previas) quedó asignada, también aparece aquí y se guarda igual.
     /// </summary>
     private async Task<int> AsignarSecuenciasAsync(List<string> avisos, CancellationToken cancellationToken)
     {
+        _ = avisos;
         var estado = await LlamarAsync(token => cliente.ObtenerSecuenciasAsync(token, cancellationToken), cancellationToken);
         var recibidas = await secuencias.GuardarAsignacionesAsync(estado.Asignaciones, cancellationToken);
         await secuencias.ConfirmarAlDiaAsync(estado.UltimosNumeros, cancellationToken);
-
-        foreach (var parametro in estado.Parametros.Where(p => p.Habilitado))
-        {
-            var tipo = (TipoComprobanteFiscal)parametro.Tipo;
-            var restantes = await secuencias.ContarRestantesAsync(tipo, cancellationToken);
-            if (restantes > parametro.Umbral)
-            {
-                continue;
-            }
-
-            var respuesta = await LlamarAsync(token => cliente.SolicitarSecuenciaAsync(
-                token, new SolicitarSecuenciaRequest(Guid.CreateVersion7(), parametro.Tipo, restantes), cancellationToken), cancellationToken);
-            if (respuesta.Asignacion is { } asignacion)
-            {
-                recibidas += await secuencias.GuardarAsignacionesAsync([asignacion], cancellationToken);
-            }
-            else
-            {
-                avisos.Add(respuesta.Error ?? $"El servidor no asignó e-NCF {TiposComprobante.Codigo(tipo)}.");
-            }
-        }
-
         return recibidas;
     }
 

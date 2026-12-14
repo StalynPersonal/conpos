@@ -54,25 +54,23 @@ public sealed record EditarAsignacionDto(Guid AsignacionId, int Cantidad);
 /// <summary>Mueve las últimas <paramref name="Cantidad"/> secuencias sin usar de un bloque a otra caja (bloque inactivo en destino).</summary>
 public sealed record MoverRestantesDto(Guid AsignacionId, Guid TerminalDestinoId, long Cantidad);
 
-/// <summary>Un tipo de comprobante de una caja con sus bloques asignados (vista por caja del panel).</summary>
-/// <param name="CantidadSugerida">Tamaño de bloque que aplica a la caja para este tipo (para prellenar al asignar).</param>
+/// <summary>
+/// Un tipo de comprobante en la vista editable por caja. <paramref name="Bloque"/> es el tramo que la caja usa
+/// (editable: Desde/Hasta/Vence); null si todavía no tiene. <paramref name="Congelados"/> son bloques de solo
+/// lectura (congelados/conciliados de una caja dada de baja). <paramref name="Rangos"/> son los rangos DGII
+/// vigentes del tipo, como guía para teclear un tramo válido.
+/// </summary>
 public sealed record ComprobanteCajaDto(
     TipoComprobanteFiscal Tipo,
-    bool Habilitado,
-    int CantidadSugerida,
-    IReadOnlyList<AsignacionDto> Bloques);
+    AsignacionDto? Bloque,
+    IReadOnlyList<AsignacionDto> Congelados,
+    IReadOnlyList<RangoDisponibleDto> Rangos);
 
-/// <param name="TerminalId">Null: valor general. Con caja: reemplaza al general solo para esa caja.</param>
-public sealed record ParametroSecuenciaDto(
-    TipoComprobanteFiscal Tipo,
-    Guid? TerminalId,
-    int? NumeroCaja,
-    bool Habilitado,
-    int Cantidad,
-    int Umbral,
-    bool EsPredeterminado);
+/// <summary>Rango DGII vigente de un tipo, para guiar la edición del tramo de una caja.</summary>
+public sealed record RangoDisponibleDto(Guid RangoId, long Desde, long Hasta, DateOnly Vencimiento);
 
-public sealed record GuardarParametroSecuenciaDto(TipoComprobanteFiscal Tipo, Guid? TerminalId, bool Habilitado, int Cantidad, int Umbral);
+/// <summary>Fija o amplía a mano el tramo [<paramref name="Desde"/>, <paramref name="Hasta"/>] de un comprobante en una caja.</summary>
+public sealed record GuardarComprobanteCajaDto(Guid TerminalId, TipoComprobanteFiscal Tipo, long Desde, long Hasta);
 
 public enum NivelAlerta
 {

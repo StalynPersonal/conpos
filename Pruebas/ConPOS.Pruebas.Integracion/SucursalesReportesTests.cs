@@ -34,6 +34,9 @@ public sealed class SucursalesReportesTests(ServidorPruebas servidor) : IClassFi
         await using var cajaNorte = await Entorno.CajaAsync();
         var codigo = await servidor.EjecutarAsync<ITerminalService, CodigoRegistroDto>(s => s.GenerarCodigoRegistroAsync(norte.Id, 1, CancellationToken.None));
         Assert.True((await cajaNorte.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo.Codigo, CancellationToken.None)).Exitoso);
+        // La caja no pide e-NCF sola: el administrador le asigna sus tramos.
+        var configuracionNorte = await cajaNorte.Obtener<IAlmacenLocal>().ObtenerConfiguracionAsync(CancellationToken.None);
+        await servidor.AsignarSecuenciasInicialesAsync(configuracionNorte!.TerminalId);
         Assert.True((await cajaNorte.SincronizarAsync()).Exitosa);
         Assert.True((await cajaNorte.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
         Assert.True((await cajaNorte.Obtener<ITurnoService>().AbrirAsync(0, CancellationToken.None)).Exitoso);

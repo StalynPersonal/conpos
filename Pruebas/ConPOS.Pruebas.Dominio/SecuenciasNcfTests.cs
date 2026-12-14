@@ -33,6 +33,32 @@ public sealed class SecuenciasNcfTests
     }
 
     [Fact]
+    public void Los_tramos_libres_son_los_huecos_entre_lo_asignado_y_lo_anulado()
+    {
+        // Ocupados desordenados y solapados entre sí (un bloque y una anulación dentro de él).
+        var ocupados = new[] { (41L, 60L), (1L, 10L), (45L, 50L), (95L, 120L) };
+
+        Assert.Equal(new[] { (11L, 40L), (61L, 94L) }, TramosLibres.Calcular(1, 100, ocupados));
+        Assert.Equal(64, TramosLibres.Contar(1, 100, ocupados));
+        Assert.Equal(new[] { (1L, 100L) }, TramosLibres.Calcular(1, 100, []));
+        Assert.Empty(TramosLibres.Calcular(1, 100, [(1L, 100L)]));
+    }
+
+    [Fact]
+    public void Un_tramo_asignado_a_mano_saca_al_puntero_de_su_camino()
+    {
+        var rango = Rango(1, 1000);
+
+        rango.ReservarHasta(300);                              // tramo a mano 201–300
+        Assert.Equal((301L, 400L), rango.Tomar(100, Hoy));      // una caja sin actualizar nunca recibe 201–300
+        rango.ReservarHasta(150);                              // un tramo anterior al puntero no lo mueve
+        Assert.Equal((401L, 410L), rango.Tomar(10, Hoy));
+
+        rango.CerrarPool();
+        Assert.Throws<DominioException>(() => rango.Tomar(1, Hoy));
+    }
+
+    [Fact]
     public void Un_rango_vencido_no_asigna()
     {
         var rango = Rango();

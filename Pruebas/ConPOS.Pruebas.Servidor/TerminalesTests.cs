@@ -128,12 +128,19 @@ public sealed class ReactivarTerminalTests(ServidorPruebas servidor) : IClassFix
             .Single(t => t.Id == cajaId);
         Assert.Equal(ConPOS.Comun.Dominio.Terminales.EstadoTerminal.Activa, activa.Estado);
 
-        // No se reactiva si su número ya lo tomó una caja nueva activa (se reusó).
+        // Un número no se repite en la sucursal: con la caja dada de baja, la nueva recibe otro número (no reusa el suyo)
+        // y la de baja se puede volver a activar con el mismo número de antes.
         await servidor.EjecutarAsync<ITerminalService>(s => s.DarDeBajaAsync(cajaId, CancellationToken.None));
-        Assert.Equal(HttpStatusCode.OK, (await Registrar(http, Guid.CreateVersion7(), await GenerarCodigoAsync())).StatusCode);
-        var choque = await Assert.ThrowsAsync<ConPOS.Comun.Dominio.Excepciones.DominioException>(() =>
-            servidor.EjecutarAsync<ITerminalService>(s => s.ReactivarAsync(cajaId, CancellationToken.None)));
-        Assert.Contains("ya está activa", choque.Message);
+        var nuevaId = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.OK, (await Registrar(http, nuevaId, await GenerarCodigoAsync())).StatusCode);
+        await servidor.EjecutarAsync<ITerminalService>(s => s.ReactivarAsync(cajaId, CancellationToken.None));
+
+        var cajas = await servidor.EjecutarAsync<ITerminalService, IReadOnlyList<TerminalDto>>(s => s.ListarAsync(CancellationToken.None));
+        var reactivada = cajas.Single(t => t.Id == cajaId);
+        var nueva = cajas.Single(t => t.Id == nuevaId);
+        Assert.Equal(ConPOS.Comun.Dominio.Terminales.EstadoTerminal.Activa, reactivada.Estado);
+        Assert.Equal(activa.NumeroEnSucursal, reactivada.NumeroEnSucursal);
+        Assert.NotEqual(reactivada.NumeroEnSucursal, nueva.NumeroEnSucursal);
     }
 
     private async Task<string> GenerarCodigoAsync() =>

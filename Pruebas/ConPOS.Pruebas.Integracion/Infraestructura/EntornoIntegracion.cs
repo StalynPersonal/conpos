@@ -60,7 +60,7 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
         return await db.Existencias.Where(e => e.ProductoId == producto && e.AlmacenId == almacen).Select(e => e.Cantidad).SingleAsync();
     }
 
-    public async Task RegistrarAsync(CajaPruebas caja)
+    public async Task RegistrarAsync(CajaPruebas caja, params ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal[] tipos)
     {
         var codigo = await servidor.EjecutarAsync<ITerminalService, string>(async s =>
         {
@@ -70,6 +70,11 @@ public sealed class EntornoIntegracion(ServidorPruebas servidor)
         });
         var registro = await caja.Obtener<IRegistroCajaService>().RegistrarAsync(servidor.Server.BaseAddress.ToString(), codigo, CancellationToken.None);
         Assert.True(registro.Exitoso, registro.Error);
+
+        // La caja ya no pide secuencias por su cuenta: el administrador le asigna los tramos a mano en el panel.
+        // La prueba hace lo mismo desde el servidor para que la caja los baje en su próxima sincronización.
+        var configuracion = await caja.Obtener<IAlmacenLocal>().ObtenerConfiguracionAsync(CancellationToken.None);
+        await servidor.AsignarSecuenciasInicialesAsync(configuracion!.TerminalId, tipos);
     }
 
     /// <summary>Caja con su red al servidor de pruebas (sin registrar todavía).</summary>

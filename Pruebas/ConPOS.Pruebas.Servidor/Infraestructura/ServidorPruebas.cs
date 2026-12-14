@@ -118,6 +118,32 @@ public sealed class ServidorPruebas : WebApplicationFactory<Program>, IAsyncLife
         }
     }
 
+    /// <summary>
+    /// Provisiona a mano los tramos de una caja, como hace el administrador en "Cajas y comprobantes" (la caja
+    /// ya no pide secuencias sola, flujo 3.12). Reparte un bloque contiguo del pool por cada tipo; omite los que
+    /// no tienen rango registrado. Por omisión, los comprobantes que la caja usa desde el inicio (E32, E31, E34).
+    /// </summary>
+    public async Task AsignarSecuenciasInicialesAsync(Guid terminalId, params ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal[] tipos)
+    {
+        tipos = tipos.Length > 0
+            ? tipos
+            :
+            [
+                ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal.Consumo,
+                ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal.CreditoFiscal,
+                ConPOS.Comun.Dominio.Fiscal.TipoComprobanteFiscal.NotaCredito,
+            ];
+
+        await EjecutarAsync<ISecuenciaService>(async s =>
+        {
+            foreach (var tipo in tipos)
+            {
+                // El servidor reparte el siguiente bloque contiguo del tipo; si no hay rango, devuelve un error que aquí se ignora.
+                await s.SolicitarAsync(terminalId, new SolicitudSecuenciaDto(Guid.NewGuid(), tipo, 0), CancellationToken.None);
+            }
+        });
+    }
+
     public async Task ConfigurarSiFaltaAsync()
     {
         CreateClient(); // arranca el servidor y aplica las migraciones

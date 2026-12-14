@@ -16,15 +16,14 @@ public interface ISecuenciaService
 
     Task<IReadOnlyList<AsignacionDto>> ListarAsignacionesAsync(CancellationToken cancellationToken);
 
-    /// <summary>Comprobantes de una caja (tipos habilitados y los que ya tienen bloques) con sus bloques, para la vista por caja.</summary>
+    /// <summary>Comprobantes de una caja (todos los tipos admitidos): el tramo editable, los congelados y los rangos vigentes.</summary>
     Task<IReadOnlyList<ComprobanteCajaDto>> ListarComprobantesDeCajaAsync(Guid terminalId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ParametroSecuenciaDto>> ListarParametrosAsync(CancellationToken cancellationToken);
+    /// <summary>Fija o amplía a mano el tramo [Desde, Hasta] de un comprobante en una caja (dentro de un rango DGII vigente y sin solape).</summary>
+    Task<ComprobanteCajaDto> GuardarComprobanteDeCajaAsync(GuardarComprobanteCajaDto dto, CancellationToken cancellationToken);
 
-    Task GuardarParametroAsync(GuardarParametroSecuenciaDto dto, CancellationToken cancellationToken);
-
-    /// <summary>Quita el valor propio de una caja: vuelve a usar el general.</summary>
-    Task EliminarParametroCajaAsync(TipoComprobanteFiscal tipo, Guid terminalId, CancellationToken cancellationToken);
+    /// <summary>Quita el tramo de un comprobante en una caja (solo si no emitió ninguno).</summary>
+    Task QuitarComprobanteDeCajaAsync(Guid terminalId, TipoComprobanteFiscal tipo, CancellationToken cancellationToken);
 
     Task<AsignacionDto> ConciliarAsync(Guid asignacionId, CancellationToken cancellationToken);
 

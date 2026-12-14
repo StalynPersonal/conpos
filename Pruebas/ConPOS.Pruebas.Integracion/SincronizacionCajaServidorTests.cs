@@ -161,60 +161,48 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
     }
 
     [Fact]
-    public async Task Al_quedar_pocos_e_ncf_la_caja_pide_otro_bloque_y_sigue_vendiendo_sin_huecos()
+    public async Task La_caja_vende_con_el_tramo_que_el_admin_le_asigno_sin_huecos()
     {
-        // Bloques pequeños para la prueba: 3 números, pedir más con 1 o menos.
-        await servidor.EjecutarAsync<ISecuenciaService>(s => s.GuardarParametroAsync(
-            new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.CreditoFiscal, null, true, 3, 1), CancellationToken.None));
-        try
+        await CrearProductoConExistenciaAsync("MVP-3", 10m, 100);
+        await using var caja = await CrearCajaConectadaAsync();
+        // La caja ya no pide secuencias sola: el administrador le asigna a mano los tramos de E32 y E31.
+        await RegistrarAsync(caja);
+        var motor = caja.Obtener<IMotorSincronizacion>();
+        Assert.True((await motor.SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+        Assert.Equal(100, await caja.Obtener<ISecuenciasLocales>().ContarRestantesAsync(TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None));
+
+        Assert.True((await caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
+        Assert.True((await caja.Obtener<ITurnoService>().AbrirAsync(0m, CancellationToken.None)).Exitoso);
+        var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("MVP-3", CancellationToken.None))!;
+
+        for (var i = 0; i < 5; i++)
         {
-            await CrearProductoConExistenciaAsync("MVP-3", 10m, 100);
-            await using var caja = await CrearCajaConectadaAsync();
-            await RegistrarAsync(caja);
-            var motor = caja.Obtener<IMotorSincronizacion>();
-            Assert.True((await motor.SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
-            Assert.Equal(3, await caja.Obtener<ISecuenciasLocales>().ContarRestantesAsync(TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None));
-
-            Assert.True((await caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
-            Assert.True((await caja.Obtener<ITurnoService>().AbrirAsync(0m, CancellationToken.None)).Exitoso);
-            var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("MVP-3", CancellationToken.None))!;
-            var encfs = new List<string>();
-
-            for (var i = 0; i < 5; i++)
-            {
-                var venta = caja.Obtener<IVentaEnCurso>();
-                await venta.AgregarAsync(enCaja, 1, enCaja.UnidadSugeridaId, CancellationToken.None);
-                venta.EstablecerCliente("Constructora Díaz", "101000002", TipoComprobanteFiscal.CreditoFiscal);
-                var cobro = await caja.Obtener<IPuntoVentaService>().CobrarAsync(
-                    [new DatosPago(MetodoPago.Efectivo, 20m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
-                Assert.True(cobro.Exitoso, cobro.Error);
-                var sincronizada = await motor.SincronizarAhoraAsync(CancellationToken.None);
-                Assert.True(sincronizada.Exitosa, sincronizada.Mensaje);
-            }
-
-            await using var alcance = servidor.Services.CreateAsyncScope();
-            var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
-            var configuracion = await caja.Obtener<IAlmacenLocal>().ObtenerConfiguracionAsync(CancellationToken.None);
-            encfs = await db.Ventas.Where(v => v.TerminalId == configuracion!.TerminalId).OrderBy(v => v.Numero).Select(v => v.ENcf!).ToListAsync();
-            var asignaciones = await db.AsignacionesSecuencia
-                .Where(a => a.TerminalId == configuracion!.TerminalId && a.Tipo == TipoComprobanteFiscal.CreditoFiscal)
-                .OrderBy(a => a.Desde).ToListAsync();
-
-            // 5 ventas con 5 e-NCF distintos, repartidos en bloques de 3 que la caja pidió sola.
-            Assert.Equal(5, encfs.Distinct().Count());
-            Assert.True(asignaciones.Count >= 2);
-            Assert.All(encfs, e =>
-            {
-                Assert.True(NumeroENcf.TryLeer(e, out _, out var n));
-                Assert.Contains(asignaciones, a => a.Contiene(n));
-            });
-            Assert.Equal(5, asignaciones.Sum(a => a.Usadas));
+            var venta = caja.Obtener<IVentaEnCurso>();
+            await venta.AgregarAsync(enCaja, 1, enCaja.UnidadSugeridaId, CancellationToken.None);
+            venta.EstablecerCliente("Constructora Díaz", "101000002", TipoComprobanteFiscal.CreditoFiscal);
+            var cobro = await caja.Obtener<IPuntoVentaService>().CobrarAsync(
+                [new DatosPago(MetodoPago.Efectivo, 20m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
+            Assert.True(cobro.Exitoso, cobro.Error);
+            var sincronizada = await motor.SincronizarAhoraAsync(CancellationToken.None);
+            Assert.True(sincronizada.Exitosa, sincronizada.Mensaje);
         }
-        finally
+
+        await using var alcance = servidor.Services.CreateAsyncScope();
+        var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
+        var configuracion = await caja.Obtener<IAlmacenLocal>().ObtenerConfiguracionAsync(CancellationToken.None);
+        var encfs = await db.Ventas.Where(v => v.TerminalId == configuracion!.TerminalId).OrderBy(v => v.Numero).Select(v => v.ENcf!).ToListAsync();
+        var asignaciones = await db.AsignacionesSecuencia
+            .Where(a => a.TerminalId == configuracion!.TerminalId && a.Tipo == TipoComprobanteFiscal.CreditoFiscal)
+            .OrderBy(a => a.Desde).ToListAsync();
+
+        // 5 ventas con 5 e-NCF distintos, todos dentro del tramo que el administrador asignó.
+        Assert.Equal(5, encfs.Distinct().Count());
+        Assert.All(encfs, e =>
         {
-            await servidor.EjecutarAsync<ISecuenciaService>(s => s.GuardarParametroAsync(
-                new GuardarParametroSecuenciaDto(TipoComprobanteFiscal.CreditoFiscal, null, true, 100, 20), CancellationToken.None));
-        }
+            Assert.True(NumeroENcf.TryLeer(e, out _, out var n));
+            Assert.Contains(asignaciones, a => a.Contiene(n));
+        });
+        Assert.Equal(5, asignaciones.Sum(a => a.Usadas));
     }
 
     [Fact]

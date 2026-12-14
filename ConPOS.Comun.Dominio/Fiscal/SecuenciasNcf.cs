@@ -125,6 +125,52 @@ public sealed class RangoSecuencia : EntidadAuditable
 
         SiguienteLibre = desde;
     }
+
+    /// <summary>
+    /// El administrador asignó a mano un tramo que termina en <paramref name="hasta"/>: el reparto contiguo por
+    /// puntero (cajas de versiones anteriores que todavía piden solas) sigue después de él, para que nunca
+    /// entregue números ya asignados a mano.
+    /// </summary>
+    public void ReservarHasta(long hasta)
+    {
+        if (hasta >= SiguienteLibre)
+        {
+            SiguienteLibre = Math.Min(hasta, Hasta) + 1;
+        }
+    }
+
+    /// <summary>Sus números sin asignar se anularon ante la DGII: el pool ya no reparte nada de este rango.</summary>
+    public void CerrarPool() => SiguienteLibre = Hasta + 1;
+}
+
+/// <summary>Cálculo de los números de un rango que no están asignados a ninguna caja ni anulados.</summary>
+public static class TramosLibres
+{
+    /// <summary>Tramos de [<paramref name="desde"/>, <paramref name="hasta"/>] que no cubre ninguno de los <paramref name="ocupados"/> (pueden solaparse entre sí).</summary>
+    public static IReadOnlyList<(long Desde, long Hasta)> Calcular(long desde, long hasta, IEnumerable<(long Desde, long Hasta)> ocupados)
+    {
+        var libres = new List<(long Desde, long Hasta)>();
+        var siguiente = desde;
+        foreach (var (d, h) in ocupados.Where(o => o.Hasta >= desde && o.Desde <= hasta).OrderBy(o => o.Desde))
+        {
+            if (d > siguiente)
+            {
+                libres.Add((siguiente, d - 1));
+            }
+
+            siguiente = Math.Max(siguiente, h + 1);
+            if (siguiente > hasta)
+            {
+                return libres;
+            }
+        }
+
+        libres.Add((siguiente, hasta));
+        return libres;
+    }
+
+    public static long Contar(long desde, long hasta, IEnumerable<(long Desde, long Hasta)> ocupados) =>
+        Calcular(desde, hasta, ocupados).Sum(t => t.Hasta - t.Desde + 1);
 }
 
 public enum EstadoAsignacion
@@ -302,6 +348,55 @@ public sealed class AsignacionSecuencia : EntidadAuditable
         Hasta = desde - 1;
         RevisarAgotada();
         return tramo;
+    }
+
+    /// <summary>
+    /// Redefine el tramo [<paramref name="desde"/>, <paramref name="hasta"/>] de un bloque que el administrador
+    /// asigna a mano (flujo editable de "Cajas y comprobantes"). Si la caja ya usó números, el inicio no se
+    /// mueve y el final no puede bajar de lo ya consumido: solo se amplía o recorta la cola sin usar. El rango
+    /// aporta el vencimiento; el no-solape con otras cajas lo valida el servicio.
+    /// </summary>
+    public void Redefinir(RangoSecuencia rango, long desde, long hasta, DateTimeOffset ahora)
+    {
+        if (Estado is not (EstadoAsignacion.Activa or EstadoAsignacion.Agotada or EstadoAsignacion.Inactiva))
+        {
+            throw new DominioException("Solo se edita el tramo de un bloque activo, agotado o inactivo.");
+        }
+
+        if (rango.Tipo != Tipo)
+        {
+            throw new DominioException("El tramo debe pertenecer a un rango del mismo tipo de comprobante.");
+        }
+
+        if (desde < rango.Desde || hasta > rango.Hasta || hasta < desde)
+        {
+            throw new DominioException("El tramo no pertenece al rango autorizado.");
+        }
+
+        if (UltimaUsada is not null || UltimaReportada is not null)
+        {
+            if (desde != Desde)
+            {
+                throw new DominioException("La caja ya emitió comprobantes de este bloque: no se puede cambiar el número inicial.");
+            }
+
+            if (hasta < UltimoConocido)
+            {
+                throw new DominioException($"La caja ya usó hasta el {UltimoConocido:N0}: el final no puede ser menor.");
+            }
+        }
+
+        RangoId = rango.Id;
+        Desde = desde;
+        Hasta = hasta;
+        Vencimiento = rango.Vencimiento;
+        AsignadaEn = ahora;
+        if (Estado == EstadoAsignacion.Agotada)
+        {
+            Estado = EstadoAsignacion.Activa;
+        }
+
+        RevisarAgotada();
     }
 
     /// <summary>La caja se dio de baja: el bloque queda congelado hasta conciliarlo.</summary>
