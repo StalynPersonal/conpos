@@ -88,10 +88,10 @@
     <MudTabPanel Text="Cajas y comprobantes">
         <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
             <MudSelect T="Guid?" Value="_cajaSeleccionada" ValueChanged="SeleccionarCajaAsync" Label="Caja" Variant="Variant.Outlined"
-                       Margin="Margin.Dense" Style="min-width: 260px;">
+                       Margin="Margin.Dense" Style="min-width: 260px;" ToStringFunc="EtiquetaCaja">
                 @foreach (var t in CajasDelSelector())
                 {
-                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.NumeroEnSucursal · @t.Sucursal@(t.Estado == EstadoTerminal.DadaDeBaja ? " (dada de baja)" : "")</MudSelectItem>
+                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">@EtiquetaCaja(t.Id)</MudSelectItem>
                 }
             </MudSelect>
             @if (_todasCajas.Any(t => t.Estado == EstadoTerminal.DadaDeBaja))
@@ -186,7 +186,7 @@
                 {
                     <tr>
                         <td>@TiposComprobante.Codigo(p.Tipo) · @TiposComprobante.Nombre(p.Tipo)</td>
-                        <td>@(p.TerminalId is null ? "Todas las cajas" : $"Solo Caja {p.NumeroCaja}")@(p.EsPredeterminado ? " (valor de fábrica)" : "")</td>
+                        <td>@(p.TerminalId is null ? "Todas las cajas" : $"Solo {EtiquetaCaja(p.TerminalId)}")@(p.EsPredeterminado ? " (valor de fábrica)" : "")</td>
                         <td><MudSwitch T="bool" @bind-Value="p.Habilitado" Color="Color.Primary" Disabled="!_gestionar" /></td>
                         <td><MudNumericField T="int" @bind-Value="p.Cantidad" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Style="max-width: 140px;" ReadOnly="!_gestionar" /></td>
                         <td><MudNumericField T="int" @bind-Value="p.Umbral" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Style="max-width: 140px;" ReadOnly="!_gestionar" /></td>
@@ -216,10 +216,10 @@
                         <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="Guid?" @bind-Value="_cajaId" Label="Caja" Placeholder="Seleccione una caja" Variant="Variant.Outlined" Style="min-width: 200px;">
+                <MudSelect T="Guid?" @bind-Value="_cajaId" Label="Caja" Placeholder="Seleccione una caja" Variant="Variant.Outlined" Style="min-width: 220px;" ToStringFunc="EtiquetaCaja">
                     @foreach (var t in _cajas)
                     {
-                        <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.Numero</MudSelectItem>
+                        <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">@EtiquetaCaja(t.Id)</MudSelectItem>
                     }
                 </MudSelect>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="AgregarParametroCaja" Disabled="_cajaId is null">Agregar</MudButton>
@@ -313,13 +313,13 @@
             @if (_origenMover is { } o)
             {
                 <MudText Typo="Typo.body2">
-                    Desde <b>Caja @o.NumeroCaja</b> · @TiposComprobante.Codigo(o.Tipo) · @o.Restantes.ToString("N0") sin usar.
+                    Desde <b>@EtiquetaCaja(o.TerminalId)</b> · @TiposComprobante.Codigo(o.Tipo) · @o.Restantes.ToString("N0") sin usar.
                 </MudText>
             }
-            <MudSelect T="Guid?" @bind-Value="_moverDestino" Label="Caja de destino" Placeholder="Seleccione la caja" Variant="Variant.Outlined">
+            <MudSelect T="Guid?" @bind-Value="_moverDestino" Label="Caja de destino" Placeholder="Seleccione la caja" Variant="Variant.Outlined" ToStringFunc="EtiquetaCaja">
                 @foreach (var t in _cajas.Where(c => _origenMover is null || c.Id != _origenMover.TerminalId))
                 {
-                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.NumeroEnSucursal · @t.Sucursal</MudSelectItem>
+                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">@EtiquetaCaja(t.Id)</MudSelectItem>
                 }
             </MudSelect>
             <MudNumericField T="long" @bind-Value="_moverCantidad" Label="Cuántas mover" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
@@ -421,6 +421,20 @@
 
     private IEnumerable<TerminalDto> CajasDelSelector() =>
         _incluirBaja ? _todasCajas : _todasCajas.Where(t => t.Estado == EstadoTerminal.Activa);
+
+    /// <summary>Nombre legible de una caja para el desplegable (en vez del UUID): "Caja 1 · Malecon".</summary>
+    private string EtiquetaCaja(Guid? id)
+    {
+        if (id is null)
+        {
+            return "Seleccione una caja";
+        }
+
+        var t = _todasCajas.FirstOrDefault(t => t.Id == id);
+        return t is null
+            ? "—"
+            : $"Caja {t.NumeroEnSucursal} · {t.Sucursal}{(t.Estado == EstadoTerminal.DadaDeBaja ? " (dada de baja)" : "")}";
+    }
 
     private async Task CargarCajaAsync()
     {
@@ -691,10 +705,10 @@
         var indice = _parametros.FindLastIndex(p => p.Tipo == _cajaTipo) + 1;
         _parametros.Insert(indice, new ParametroEditable
         {
-            Tipo = _cajaTipo, TerminalId = cajaId, NumeroCaja = caja.Numero,
+            Tipo = _cajaTipo, TerminalId = cajaId, NumeroCaja = caja.NumeroEnSucursal,
             Habilitado = general.Habilitado, Cantidad = general.Cantidad, Umbral = general.Umbral,
         });
-        _mensaje = $"Ajuste los valores de la Caja {caja.Numero} y pulse Guardar.";
+        _mensaje = $"Ajuste los valores de {EtiquetaCaja(cajaId)} y pulse Guardar.";
     }
 
     private static string NombreEstado(EstadoAsignacion estado) => estado switch
