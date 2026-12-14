@@ -83,6 +83,42 @@ public sealed class SecuenciaService(
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 
+    public async Task EditarRangoAsync(EditarRangoDto dto, CancellationToken cancellationToken)
+    {
+        var rango = await secuencias.ObtenerRangoAsync(dto.Id, cancellationToken) ?? throw new DominioException("El rango no existe.");
+        var codigo = TiposComprobante.Codigo(rango.Tipo);
+
+        // Lo ya entregado a las cajas o anulado ante la DGII no puede quedar fuera del rango corregido.
+        var tramos = (await secuencias.ListarAsignacionesAsync(cancellationToken))
+            .Where(a => a.RangoId == rango.Id)
+            .Select(a => (a.Desde, a.Hasta))
+            .Concat((await facturacion.ListarAnulacionesAsync(cancellationToken))
+                .Where(a => a.Tipo == rango.Tipo && (a.RangoId == rango.Id || rango.SeSolapaCon(a.Desde, a.Hasta)))
+                .Select(a => (a.Desde, a.Hasta)))
+            .ToList();
+        if (tramos.Count > 0)
+        {
+            var minimo = tramos.Min(t => t.Desde);
+            var maximo = tramos.Max(t => t.Hasta);
+            if (dto.Desde > minimo || dto.Hasta < maximo)
+            {
+                throw new DominioException(
+                    $"Ya hay números {codigo} del {minimo:N0} al {maximo:N0} asignados a cajas o anulados: el rango corregido debe cubrirlos. " +
+                    "Reduzca o quite primero esas secuencias en «Cajas y comprobantes».");
+            }
+        }
+
+        var solapado = (await secuencias.ListarRangosAsync(rango.Tipo, cancellationToken))
+            .FirstOrDefault(r => r.Id != rango.Id && r.SeSolapaCon(dto.Desde, dto.Hasta));
+        if (solapado is not null)
+        {
+            throw new DominioException($"El rango se solapa con el rango {codigo} {solapado.Desde:N0}–{solapado.Hasta:N0} ya registrado.");
+        }
+
+        rango.Corregir(dto.Desde, dto.Hasta, dto.Vencimiento);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AsignacionDto>> ListarAsignacionesAsync(CancellationToken cancellationToken)
     {
         var cajas = await TerminalesPorIdAsync(cancellationToken);

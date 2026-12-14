@@ -7,6 +7,8 @@ namespace ConPOS.Servidor.Aplicacion.Dtos;
 
 public sealed record RegistrarRangoDto(TipoComprobanteFiscal Tipo, long Desde, long Hasta, DateOnly Vencimiento);
 
+public sealed record EditarRangoDto(Guid Id, long Desde, long Hasta, DateOnly Vencimiento);
+
 /// <param name="Usadas">Confirmadas: ventas recibidas con un e-NCF del rango.</param>
 public sealed record RangoDto(
     Guid Id,

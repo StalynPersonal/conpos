@@ -165,6 +165,27 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
         await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s => { await s.EliminarRangoAsync(rango.Id, CancellationToken.None); return true; }));
         var otro = await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Gubernamental, 61, 80, Vence), CancellationToken.None));
         await ConServicioAsync(async s => { await s.EliminarRangoAsync(otro, CancellationToken.None); return true; });
+
+        // Corregir un rango mal digitado: no puede dejar fuera lo ya asignado a la caja (1–60)...
+        var corto = await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s =>
+        {
+            await s.EditarRangoAsync(new EditarRangoDto(rango.Id, 1, 40, Vence), CancellationToken.None);
+            return true;
+        }));
+        Assert.Contains("debe cubrirlos", corto.Message);
+
+        // ...ni solaparse con otro rango del tipo; ampliarlo sí, y lo nuevo queda disponible.
+        var vecino = await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Gubernamental, 200, 300, Vence), CancellationToken.None));
+        await Assert.ThrowsAsync<DominioException>(() => ConServicioAsync(async s =>
+        {
+            await s.EditarRangoAsync(new EditarRangoDto(rango.Id, 1, 250, Vence), CancellationToken.None);
+            return true;
+        }));
+        await ConServicioAsync(async s => { await s.EditarRangoAsync(new EditarRangoDto(rango.Id, 1, 100, Vence.AddMonths(1)), CancellationToken.None); return true; });
+        var corregido = Assert.Single(await ConServicioAsync(s => s.ListarRangosAsync(CancellationToken.None)), r => r.Id == rango.Id);
+        Assert.Equal((1L, 100L, 40L, "Vigente"), (corregido.Desde, corregido.Hasta, corregido.Disponibles, corregido.Estado));
+        Assert.Equal(Vence.AddMonths(1), corregido.Vencimiento);
+        await ConServicioAsync(async s => { await s.EliminarRangoAsync(vecino, CancellationToken.None); return true; });
     }
 
     [Fact]

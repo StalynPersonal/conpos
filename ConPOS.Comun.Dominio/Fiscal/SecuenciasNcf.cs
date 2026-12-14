@@ -141,6 +141,28 @@ public sealed class RangoSecuencia : EntidadAuditable
 
     /// <summary>Sus números sin asignar se anularon ante la DGII: el pool ya no reparte nada de este rango.</summary>
     public void CerrarPool() => SiguienteLibre = Hasta + 1;
+
+    /// <summary>
+    /// Corrige los datos copiados de la autorización de la DGII (un error al digitar). El servicio verifica antes que
+    /// el rango nuevo siga cubriendo todo lo ya asignado o anulado y que no se solape con otro del mismo tipo.
+    /// </summary>
+    public void Corregir(long desde, long hasta, DateOnly vencimiento)
+    {
+        if (desde < 1 || hasta > NumeroENcf.SecuenciaMaxima)
+        {
+            throw new DominioException("Las secuencias deben estar entre 1 y 9999999999.");
+        }
+
+        if (hasta < desde)
+        {
+            throw new DominioException("El final del rango no puede ser menor que el inicio.");
+        }
+
+        Desde = desde;
+        Hasta = hasta;
+        Vencimiento = vencimiento;
+        SiguienteLibre = Math.Clamp(SiguienteLibre, desde, hasta + 1);
+    }
 }
 
 /// <summary>Cálculo de los números de un rango que no están asignados a ninguna caja ni anulados.</summary>

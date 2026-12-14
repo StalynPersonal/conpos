@@ -14,6 +14,12 @@ public interface ISecuenciaService
     /// <summary>Solo se elimina un rango del que todavía no se asignó nada (por ejemplo, cargado por error).</summary>
     Task EliminarRangoAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Corrige un rango mal digitado (desde, hasta, vencimiento). El rango corregido debe seguir cubriendo las
+    /// secuencias ya asignadas a cajas y los números anulados, y no solaparse con otro rango del mismo tipo.
+    /// </summary>
+    Task EditarRangoAsync(EditarRangoDto dto, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AsignacionDto>> ListarAsignacionesAsync(CancellationToken cancellationToken);
 
     /// <summary>Comprobantes de una caja (todos los tipos admitidos): el tramo editable, los congelados y los rangos vigentes.</summary>

@@ -72,6 +72,12 @@
                     {
                         <MudButton Size="Size.Small" Color="Color.Warning" OnClick="() => AnularRangoAsync(r.Id)">Anular no asignados</MudButton>
                     }
+                    @if (_gestionar)
+                    {
+                        <MudTooltip Text="Corregir rango (error al digitar)">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Corregir rango" OnClick="() => EditarRango(r)" />
+                        </MudTooltip>
+                    }
                     @if (_gestionar && r.Asignadas == 0)
                     {
                         <MudTooltip Text="Eliminar (todavía no se asignó nada)">
@@ -218,14 +224,20 @@
 </MudTabs>
 
 <MudDialog @bind-Visible="_dialogoRango" Options="_opcionesDialogo">
-    <TitleContent><MudText Typo="Typo.h6">Registrar rango autorizado</MudText></TitleContent>
+    <TitleContent><MudText Typo="Typo.h6">@(_rangoEditado is null ? "Registrar rango autorizado" : $"Corregir rango {TiposComprobante.Codigo(_nuevoTipo)}")</MudText></TitleContent>
     <DialogContent>
         @if (_errorRango is not null)
         {
             <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorRango</MudAlert>
         }
         <MudStack Spacing="3" Class="pb-2">
-            <MudSelect T="TipoComprobanteFiscal" @bind-Value="_nuevoTipo" Label="Tipo de comprobante" Variant="Variant.Outlined">
+            @if (_rangoEditado is { } editado && editado.Asignadas > 0)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    Este rango ya tiene @editado.Asignadas.ToString("N0") números asignados a cajas: el rango corregido debe seguir cubriéndolos.
+                </MudAlert>
+            }
+            <MudSelect T="TipoComprobanteFiscal" @bind-Value="_nuevoTipo" Label="Tipo de comprobante" Variant="Variant.Outlined" Disabled="@(_rangoEditado is not null)">
                 @foreach (var tipo in TiposConSecuencia.Admitidos)
                 {
                     <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
@@ -239,7 +251,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoRango = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarRangoAsync">Registrar rango</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegistrarRangoAsync">@(_rangoEditado is null ? "Registrar rango" : "Guardar")</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -323,6 +335,7 @@
 
     private bool _dialogoRango;
     private string? _errorRango;
+    private RangoDto? _rangoEditado;
 
     // Modal del lápiz: asignar o editar el tramo de un comprobante en la caja.
     private bool _dialogoTramo;
@@ -456,8 +469,20 @@
 
     private void NuevoRango()
     {
+        _rangoEditado = null;
         _nuevoDesde = 1;
         _nuevoHasta = 0;
+        _errorRango = null;
+        _dialogoRango = true;
+    }
+
+    private void EditarRango(RangoDto rango)
+    {
+        _rangoEditado = rango;
+        _nuevoTipo = rango.Tipo;
+        _nuevoDesde = rango.Desde;
+        _nuevoHasta = rango.Hasta;
+        _nuevoVence = rango.Vencimiento.ToDateTime(TimeOnly.MinValue);
         _errorRango = null;
         _dialogoRango = true;
     }
@@ -474,7 +499,14 @@
 
         try
         {
-            await Servicio.RegistrarRangoAsync(new RegistrarRangoDto(_nuevoTipo, _nuevoDesde, _nuevoHasta, DateOnly.FromDateTime(vence)), CancellationToken.None);
+            if (_rangoEditado is { } editado)
+            {
+                await Servicio.EditarRangoAsync(new EditarRangoDto(editado.Id, _nuevoDesde, _nuevoHasta, DateOnly.FromDateTime(vence)), CancellationToken.None);
+            }
+            else
+            {
+                await Servicio.RegistrarRangoAsync(new RegistrarRangoDto(_nuevoTipo, _nuevoDesde, _nuevoHasta, DateOnly.FromDateTime(vence)), CancellationToken.None);
+            }
         }
         catch (DominioException ex)
         {
@@ -489,7 +521,8 @@
 
         _dialogoRango = false;
         _error = null;
-        _mensaje = $"Rango {TiposComprobante.Codigo(_nuevoTipo)} registrado.";
+        _mensaje = $"Rango {TiposComprobante.Codigo(_nuevoTipo)} {(_rangoEditado is null ? "registrado" : "corregido")}.";
+        _rangoEditado = null;
         await CargarAsync();
     }
 
