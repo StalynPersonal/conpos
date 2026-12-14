@@ -38,12 +38,13 @@
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
             <MudText Typo="Typo.body2">Copie los datos tal como aparecen en la autorización de la DGII. Los rangos de un mismo tipo no pueden solaparse.</MudText>
             <MudSpacer />
+            <MudSwitch T="bool" @bind-Value="_soloVigentes" Color="Color.Success" Label="Solo vigentes" />
             @if (_gestionar)
             {
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevoRango">Registrar rango autorizado</MudButton>
             }
         </MudStack>
-        <MudTable T="RangoDto" Items="_rangos" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
+        <MudTable T="RangoDto" Items="RangosVisibles"Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent>
                 <MudTh>Tipo</MudTh><MudTh>Desde</MudTh><MudTh>Hasta</MudTh><MudTh>Vence</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
                 <MudTh Style="text-align: right;">Asignadas</MudTh><MudTh Style="text-align: right;">Sin asignar</MudTh><MudTh Style="text-align: right;">Usadas</MudTh>
@@ -306,6 +307,10 @@
 
     private IReadOnlyList<AlertaSecuenciaDto> _alertas = [];
     private IReadOnlyList<RangoDto> _rangos = [];
+    private bool _soloVigentes;
+
+    private IEnumerable<RangoDto> RangosVisibles =>
+        _soloVigentes ? _rangos.Where(r => r.Estado == "Vigente") : _rangos;
     private string? _error, _mensaje;
 
     // Vista por caja (pestaña Cajas y comprobantes).
