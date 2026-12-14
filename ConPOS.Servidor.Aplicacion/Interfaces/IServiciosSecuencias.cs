@@ -16,6 +16,9 @@ public interface ISecuenciaService
 
     Task<IReadOnlyList<AsignacionDto>> ListarAsignacionesAsync(CancellationToken cancellationToken);
 
+    /// <summary>Comprobantes de una caja (tipos habilitados y los que ya tienen bloques) con sus bloques, para la vista por caja.</summary>
+    Task<IReadOnlyList<ComprobanteCajaDto>> ListarComprobantesDeCajaAsync(Guid terminalId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ParametroSecuenciaDto>> ListarParametrosAsync(CancellationToken cancellationToken);
 
     Task GuardarParametroAsync(GuardarParametroSecuenciaDto dto, CancellationToken cancellationToken);

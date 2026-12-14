@@ -7,6 +7,7 @@
 @inject ITerminalService Terminales
 @inject IFacturacionService Facturacion
 @inject IAuthorizationService Autorizacion
+@inject NavigationManager Navegacion
 
 <PageTitle>Secuencias e-NCF · ConPOS</PageTitle>
 
@@ -84,103 +85,93 @@
         </MudTable>
     </MudTabPanel>
 
-    <MudTabPanel Text="Asignaciones a cajas">
-        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
-            <MudTextField @bind-Value="_busquedaAsignacion" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por caja, tipo o estado"
-                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 320px;" />
-            <MudSwitch T="bool" @bind-Value="_soloActivas" Color="Color.Primary" Label="Solo cajas activas" />
+    <MudTabPanel Text="Cajas y comprobantes">
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+            <MudSelect T="Guid?" Value="_cajaSeleccionada" ValueChanged="SeleccionarCajaAsync" Label="Caja" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Style="min-width: 260px;">
+                @foreach (var t in CajasDelSelector())
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.NumeroEnSucursal · @t.Sucursal@(t.Estado == EstadoTerminal.DadaDeBaja ? " (dada de baja)" : "")</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_todasCajas.Any(t => t.Estado == EstadoTerminal.DadaDeBaja))
+            {
+                <MudSwitch T="bool" Value="_incluirBaja" ValueChanged="AlCambiarIncluirBajaAsync" Color="Color.Default" Label="Incluir cajas dadas de baja" />
+            }
             <MudSpacer />
             @if (_gestionar)
             {
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddCard" OnClick="AbrirAsignar">Asignar a caja</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddBusiness" OnClick="@(() => Navegacion.NavigateTo("/admin/cajas"))">Registrar caja</MudButton>
             }
         </MudStack>
-        <MudText Typo="Typo.body2" Class="mb-3">
-            Las cajas piden bloques solas al sincronizar. Además puede <b>asignar a mano</b> un bloque a una caja: nace <b>inactivo</b> (la
-            caja no lo recibe hasta que lo active), y mientras esté inactivo puede cambiarle la cantidad o eliminarlo.
-        </MudText>
-        <MudTable T="AsignacionDto" Items="_asignaciones" Filter="CoincideAsignacion" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent>
-                <MudTh>Caja</MudTh><MudTh>Tipo</MudTh><MudTh>Bloque</MudTh><MudTh>Vence</MudTh><MudTh>Asignada</MudTh><MudTh Style="text-align: right;">Usadas</MudTh>
-                <MudTh>Último confirmado</MudTh><MudTh>Último según la caja</MudTh><MudTh Style="text-align: right;">Restantes</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd>
-                    <b>Caja @context.NumeroCaja</b>
-                    @if (context.EstadoCaja == EstadoTerminal.DadaDeBaja)
+
+        @if (_cajaActual is { } caja)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">
+                Equipo: <b>@caja.NombreEquipo</b> · Sucursal: @caja.Sucursal ·
+                Estado: <MudChip T="string" Size="Size.Small" Color="@(caja.Estado == EstadoTerminal.Activa ? Color.Success : Color.Error)">@(caja.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")</MudChip>
+            </MudText>
+
+            <MudSimpleTable Dense="true" Hover="true" Bordered="true">
+                <thead>
+                    <tr>
+                        <th>Tipo</th><th>Nombre</th><th style="text-align:right;">Desde</th><th style="text-align:right;">Hasta</th>
+                        <th style="text-align:right;">Siguiente</th><th style="text-align:right;">Restantes</th><th>Vence</th><th>Estado</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var comp in _comprobantes)
                     {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text" Class="ml-1">dada de baja</MudChip>
-                    }
-                </MudTd>
-                <MudTd>@TiposComprobante.Codigo(context.Tipo)</MudTd>
-                <MudTd Style="font-family: monospace;">@NumeroENcf.Formatear(context.Tipo, context.Desde) – @NumeroENcf.Formatear(context.Tipo, context.Hasta)</MudTd>
-                <MudTd>@context.Vencimiento.ToString("dd/MM/yyyy")</MudTd>
-                <MudTd Style="white-space: nowrap;">@context.AsignadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd Style="text-align: right;">@context.Usadas.ToString("N0") de @((context.Hasta - context.Desde + 1).ToString("N0"))</MudTd>
-                <MudTd>@(context.UltimaUsada?.ToString("N0") ?? "—")</MudTd>
-                <MudTd>@(context.UltimaReportada?.ToString("N0") ?? "—")</MudTd>
-                <MudTd Style="text-align: right;">@context.Restantes.ToString("N0")</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@NombreEstado(context.Estado)</MudChip></MudTd>
-                <MudTd>
-                    @{ var a = context; }
-                    @if (_gestionar && a.Estado == EstadoAsignacion.Inactiva)
-                    {
-                        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => ActivarAsync(a.Id)">Activar</MudButton>
-                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => AbrirEditar(a)">Editar</MudButton>
-                            @if (a.Restantes > 1)
+                        @if (comp.Bloques.Count == 0)
+                        {
+                            <tr>
+                                <td><b>@TiposComprobante.Codigo(comp.Tipo)</b></td>
+                                <td>@TiposComprobante.Nombre(comp.Tipo)</td>
+                                <td colspan="6" style="color: var(--mud-palette-text-secondary);">— sin bloques asignados —</td>
+                                <td>
+                                    @if (_gestionar && caja.Estado == EstadoTerminal.Activa)
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AbrirAsignar(comp)">Asignar</MudButton>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var a in comp.Bloques)
                             {
-                                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => AbrirMover(a)">Mover</MudButton>
+                                <tr>
+                                    <td><b>@TiposComprobante.Codigo(a.Tipo)</b></td>
+                                    <td>@TiposComprobante.Nombre(a.Tipo)</td>
+                                    <td style="text-align:right; font-family:monospace;">@a.Desde.ToString("N0")</td>
+                                    <td style="text-align:right; font-family:monospace;">@a.Hasta.ToString("N0")</td>
+                                    <td style="text-align:right; font-family:monospace;">@(a.Restantes > 0 ? Siguiente(a).ToString("N0") : "—")</td>
+                                    <td style="text-align:right;">@a.Restantes.ToString("N0")</td>
+                                    <td>@a.Vencimiento.ToString("dd/MM/yyyy")</td>
+                                    <td><MudChip T="string" Size="Size.Small" Color="@ColorEstado(a.Estado)">@NombreEstado(a.Estado)</MudChip></td>
+                                    <td>@AccionesBloque(a)</td>
+                                </tr>
                             }
-                            <MudTooltip Text="Eliminar bloque inactivo">
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Eliminar bloque" OnClick="() => EliminarAsignacionAsync(a.Id)" />
-                            </MudTooltip>
-                        </MudStack>
+                        }
                     }
-                    else if (_gestionar && a.Estado == EstadoAsignacion.Activa && a.Restantes > 1)
-                    {
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AbrirMover(a)">Mover restantes</MudButton>
-                    }
-                    else if (_gestionar && a.Estado == EstadoAsignacion.Congelada)
-                    {
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => ConciliarAsync(a.Id)">Conciliar</MudButton>
-                    }
-                    else if (a.Estado == EstadoAsignacion.Conciliada)
-                    {
-                        <MudText Typo="Typo.caption" Style="display:block; min-width: 220px;">
-                            Usadas: @a.Usadas.ToString("N0") · Inciertas (no se reutilizan): @(a.Inciertas?.ToString("N0") ?? "0")<br />
-                            @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
-                            {
-                                <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
-                                @if (a.AnulacionId is null && _gestionar)
-                                {
-                                    <br />
-                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
-                                }
-                                else
-                                {
-                                    <span> · anulación solicitada (ver Facturación electrónica)</span>
-                                }
-                            }
-                            else
-                            {
-                                <span>Nada que anular.</span>
-                            }
-                            <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
-                        </MudText>
-                    }
-                </MudTd>
-            </RowTemplate>
-            <NoRecordsContent>
-                <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busquedaAsignacion) ? "Las cajas piden su primera asignación al sincronizar." : $"Ninguna asignación coincide con \"{_busquedaAsignacion.Trim()}\".")</MudText>
-            </NoRecordsContent>
-            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
-        </MudTable>
-        <MudText Typo="Typo.body2" Class="mt-3">
-            Al dar de baja una caja sus bloques quedan <b>congelados</b>. Conciliar separa los números usados (ventas recibidas), los
-            inciertos (la caja dijo haberlos usado pero no llegaron: nunca se reutilizan) y los libres, que deben anularse ante la DGII
-            (ANECF): pulse "Anular ante la DGII" y se envía con la facturación electrónica.
-        </MudText>
+                </tbody>
+            </MudSimpleTable>
+
+            @if (_gestionar && caja.Estado == EstadoTerminal.Activa)
+            {
+                <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddCard" OnClick="() => AbrirAsignar(null)">Asignar bloque a esta caja</MudButton>
+            }
+
+            <MudText Typo="Typo.body2" Class="mt-3">
+                <b>Siguiente</b> es el próximo número que usará la caja. Un bloque <b>inactivo</b> lo creó usted a mano: edítelo, muévalo o
+                elimínelo, y pulse <b>Activar</b> para que la caja lo reciba. Al dar de baja una caja sus bloques quedan <b>congelados</b>:
+                <b>Concilie</b> para separar usados, inciertos y libres (estos se anulan ante la DGII, ANECF).
+            </MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">No hay cajas @(_incluirBaja ? "" : "activas ")registradas. Pulse <b>Registrar caja</b> para generar el código de registro.</MudText>
+        }
     </MudTabPanel>
 
     <MudTabPanel Text="Parámetros de asignación">
@@ -273,12 +264,10 @@
             <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorAccion</MudAlert>
         }
         <MudStack Spacing="3" Class="pb-2">
-            <MudSelect T="Guid?" @bind-Value="_asignarCaja" Label="Caja" Placeholder="Seleccione una caja" Variant="Variant.Outlined">
-                @foreach (var t in _cajas)
-                {
-                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.Numero</MudSelectItem>
-                }
-            </MudSelect>
+            @if (_cajaActual is { } caja)
+            {
+                <MudText Typo="Typo.body2">Caja: <b>Caja @caja.NumeroEnSucursal · @caja.Sucursal</b></MudText>
+            }
             <MudSelect T="TipoComprobanteFiscal" @bind-Value="_asignarTipo" Label="Tipo de comprobante" Variant="Variant.Outlined">
                 @foreach (var tipo in TiposConSecuencia.Admitidos)
                 {
@@ -330,7 +319,7 @@
             <MudSelect T="Guid?" @bind-Value="_moverDestino" Label="Caja de destino" Placeholder="Seleccione la caja" Variant="Variant.Outlined">
                 @foreach (var t in _cajas.Where(c => _origenMover is null || c.Id != _origenMover.TerminalId))
                 {
-                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.Numero</MudSelectItem>
+                    <MudSelectItem T="Guid?" Value="@((Guid?)t.Id)">Caja @t.NumeroEnSucursal · @t.Sucursal</MudSelectItem>
                 }
             </MudSelect>
             <MudNumericField T="long" @bind-Value="_moverCantidad" Label="Cuántas mover" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />
@@ -363,11 +352,16 @@
 
     private IReadOnlyList<AlertaSecuenciaDto> _alertas = [];
     private IReadOnlyList<RangoDto> _rangos = [];
-    private IReadOnlyList<AsignacionDto> _asignaciones = [];
     private List<ParametroEditable> _parametros = [];
     private IReadOnlyList<TerminalDto> _cajas = [];
-    private string? _error, _mensaje, _busquedaAsignacion;
-    private bool _soloActivas = true;
+    private string? _error, _mensaje;
+
+    // Vista por caja (pestaña Cajas y comprobantes).
+    private IReadOnlyList<TerminalDto> _todasCajas = [];
+    private Guid? _cajaSeleccionada;
+    private TerminalDto? _cajaActual;
+    private IReadOnlyList<ComprobanteCajaDto> _comprobantes = [];
+    private bool _incluirBaja;
 
     private bool _dialogoRango;
     private string? _errorRango;
@@ -402,16 +396,19 @@
             _gestionar = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.SecuenciasGestionar)).Succeeded;
         }
 
-        _cajas = (await Terminales.ListarAsync(CancellationToken.None)).Where(t => t.Estado == EstadoTerminal.Activa).OrderBy(t => t.Numero).ToList();
+        _todasCajas = (await Terminales.ListarAsync(CancellationToken.None))
+            .OrderBy(t => t.Sucursal).ThenBy(t => t.NumeroEnSucursal).ToList();
+        _cajas = _todasCajas.Where(t => t.Estado == EstadoTerminal.Activa).ToList();
         _cajaId = _cajas.FirstOrDefault()?.Id;
+        _cajaSeleccionada = CajasDelSelector().FirstOrDefault()?.Id;
         await CargarAsync();
+        await CargarCajaAsync();
     }
 
     private async Task CargarAsync()
     {
         _alertas = await Servicio.ObtenerAlertasAsync(CancellationToken.None);
         _rangos = await Servicio.ListarRangosAsync(CancellationToken.None);
-        _asignaciones = await Servicio.ListarAsignacionesAsync(CancellationToken.None);
         _parametros = (await Servicio.ListarParametrosAsync(CancellationToken.None))
             .Select(p => new ParametroEditable
             {
@@ -419,7 +416,38 @@
                 Habilitado = p.Habilitado, Cantidad = p.Cantidad, Umbral = p.Umbral,
             })
             .ToList();
+        await CargarCajaAsync();
     }
+
+    private IEnumerable<TerminalDto> CajasDelSelector() =>
+        _incluirBaja ? _todasCajas : _todasCajas.Where(t => t.Estado == EstadoTerminal.Activa);
+
+    private async Task CargarCajaAsync()
+    {
+        _cajaActual = _todasCajas.FirstOrDefault(t => t.Id == _cajaSeleccionada);
+        _comprobantes = _cajaActual is not null
+            ? await Servicio.ListarComprobantesDeCajaAsync(_cajaActual.Id, CancellationToken.None)
+            : [];
+    }
+
+    private async Task SeleccionarCajaAsync(Guid? id)
+    {
+        _cajaSeleccionada = id;
+        await CargarCajaAsync();
+    }
+
+    private async Task AlCambiarIncluirBajaAsync(bool incluir)
+    {
+        _incluirBaja = incluir;
+        if (!CajasDelSelector().Any(t => t.Id == _cajaSeleccionada))
+        {
+            _cajaSeleccionada = CajasDelSelector().FirstOrDefault()?.Id;
+        }
+
+        await CargarCajaAsync();
+    }
+
+    private static long Siguiente(AsignacionDto a) => a.Hasta - a.Restantes + 1;
 
     private async Task EjecutarAsync(Func<Task> accion, string mensaje)
     {
@@ -476,25 +504,55 @@
         await CargarAsync();
     }
 
-    /// <summary>Busca por caja, tipo y estado sin distinguir mayúsculas ni tildes; oculta cajas dadas de baja si se pide.</summary>
-    private bool CoincideAsignacion(AsignacionDto a)
-    {
-        if (_soloActivas && a.EstadoCaja == EstadoTerminal.DadaDeBaja)
+    /// <summary>Acciones de un bloque según su estado (reutilizado por cada fila de la tabla por caja).</summary>
+    private RenderFragment AccionesBloque(AsignacionDto a) =>@<text>
+        @if (_gestionar && a.Estado == EstadoAsignacion.Inactiva)
         {
-            return false;
+            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" OnClick="() => ActivarAsync(a.Id)">Activar</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => AbrirEditar(a)">Editar</MudButton>
+                @if (a.Restantes > 1)
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => AbrirMover(a)">Mover</MudButton>
+                }
+                <MudTooltip Text="Eliminar bloque inactivo">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Eliminar bloque" OnClick="() => EliminarAsignacionAsync(a.Id)" />
+                </MudTooltip>
+            </MudStack>
         }
-
-        var texto = _busquedaAsignacion?.Trim();
-        if (string.IsNullOrEmpty(texto))
+        else if (_gestionar && a.Estado == EstadoAsignacion.Activa && a.Restantes > 1)
         {
-            return true;
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AbrirMover(a)">Mover restantes</MudButton>
         }
-
-        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
-        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
-        return new[] { $"Caja {a.NumeroCaja}", TiposComprobante.Codigo(a.Tipo), TiposComprobante.Nombre(a.Tipo), NombreEstado(a.Estado) }
-            .Any(x => comparador.IndexOf(x, texto, opciones) >= 0);
-    }
+        else if (_gestionar && a.Estado == EstadoAsignacion.Congelada)
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => ConciliarAsync(a.Id)">Conciliar</MudButton>
+        }
+        else if (a.Estado == EstadoAsignacion.Conciliada)
+        {
+            <MudText Typo="Typo.caption" Style="display:block; min-width: 220px;">
+                Usadas: @a.Usadas.ToString("N0") · Inciertas (no se reutilizan): @(a.Inciertas?.ToString("N0") ?? "0")<br />
+                @if (a.AnularDesde is { } d && a.AnularHasta is { } h)
+                {
+                    <span>Anular ante la DGII: @NumeroENcf.Formatear(a.Tipo, d) – @NumeroENcf.Formatear(a.Tipo, h)</span>
+                    @if (a.AnulacionId is null && _gestionar)
+                    {
+                        <br />
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Class="mt-1" OnClick="() => AnularAsignacionAsync(a.Id)">Anular ante la DGII</MudButton>
+                    }
+                    else
+                    {
+                        <span> · anulación solicitada (ver Facturación electrónica)</span>
+                    }
+                }
+                else
+                {
+                    <span>Nada que anular.</span>
+                }
+                <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+            </MudText>
+        }
+    </text>;
 
     private Task EliminarRangoAsync(Guid id) =>
         EjecutarAsync(() => Servicio.EliminarRangoAsync(id, CancellationToken.None), "Rango eliminado.");
@@ -508,12 +566,12 @@
     private Task ConciliarAsync(Guid id) =>
         EjecutarAsync(() => Servicio.ConciliarAsync(id, CancellationToken.None), "Secuencia conciliada.");
 
-    private void AbrirAsignar()
+    private void AbrirAsignar(ComprobanteCajaDto? comp)
     {
         _errorAccion = null;
-        _asignarCaja = _cajas.FirstOrDefault()?.Id;
-        _asignarTipo = TipoComprobanteFiscal.Consumo;
-        _asignarCantidad = 50;
+        _asignarCaja = _cajaSeleccionada;
+        _asignarTipo = comp?.Tipo ?? _comprobantes.FirstOrDefault()?.Tipo ?? TipoComprobanteFiscal.Consumo;
+        _asignarCantidad = comp?.CantidadSugerida ?? 50;
         _dialogoAsignar = true;
     }
 

@@ -80,6 +80,30 @@ public sealed class SecuenciaService(
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ComprobanteCajaDto>> ListarComprobantesDeCajaAsync(Guid terminalId, CancellationToken cancellationToken)
+    {
+        var caja = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
+            ?? throw new DominioException("La caja no existe.");
+        var parametros = await secuencias.ListarParametrosAsync(cancellationToken);
+        var bloques = (await secuencias.ListarAsignacionesDeCajaAsync(terminalId, cancellationToken))
+            .GroupBy(a => a.Tipo)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<AsignacionDto>)g.OrderBy(a => a.Desde).Select(a => Mapear(a, caja)).ToList());
+
+        var resultado = new List<ComprobanteCajaDto>();
+        foreach (var tipo in TiposConSecuencia.Admitidos)
+        {
+            var (habilitado, cantidad, _) = Efectivo(tipo, terminalId, parametros);
+            var deTipo = bloques.GetValueOrDefault(tipo) ?? [];
+            // El tipo se muestra si está habilitado para la caja o si ya tiene bloques (para verlos y conciliarlos).
+            if (habilitado || deTipo.Count > 0)
+            {
+                resultado.Add(new ComprobanteCajaDto(tipo, habilitado, cantidad, deTipo));
+            }
+        }
+
+        return resultado;
+    }
+
     public async Task<IReadOnlyList<ParametroSecuenciaDto>> ListarParametrosAsync(CancellationToken cancellationToken)
     {
         var numeros = await NumerosCajaAsync(cancellationToken);

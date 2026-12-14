@@ -292,6 +292,29 @@ public sealed class SecuenciasTests(ServidorPruebas servidor) : IClassFixture<Se
     }
 
     [Fact]
+    public async Task La_vista_por_caja_lista_los_tipos_habilitados_y_sus_bloques()
+    {
+        var (_, terminalId) = await RegistrarCajaAsync();
+
+        var comprobantes = await ConServicioAsync(s => s.ListarComprobantesDeCajaAsync(terminalId, CancellationToken.None));
+
+        // E32 viene habilitado por omisión y aún sin bloques.
+        var consumo = Assert.Single(comprobantes, c => c.Tipo == TipoComprobanteFiscal.Consumo);
+        Assert.True(consumo.Habilitado);
+        Assert.Empty(consumo.Bloques);
+        // E41 (Compras) no está habilitado y esta caja no tiene bloques de ese tipo: no aparece.
+        Assert.DoesNotContain(comprobantes, c => c.Tipo == TipoComprobanteFiscal.Compras);
+
+        await ConServicioAsync(s => s.CrearAsignacionManualAsync(
+            new CrearAsignacionManualDto(TipoComprobanteFiscal.Consumo, terminalId, 30), CancellationToken.None));
+
+        comprobantes = await ConServicioAsync(s => s.ListarComprobantesDeCajaAsync(terminalId, CancellationToken.None));
+        var bloque = Assert.Single(comprobantes.Single(c => c.Tipo == TipoComprobanteFiscal.Consumo).Bloques);
+        Assert.Equal(EstadoAsignacion.Inactiva, bloque.Estado);
+        Assert.Equal(30, bloque.Hasta - bloque.Desde + 1);
+    }
+
+    [Fact]
     public async Task Mover_restantes_pasa_la_cola_sin_usar_a_otra_caja_como_bloque_inactivo()
     {
         await ConServicioAsync(s => s.RegistrarRangoAsync(new RegistrarRangoDto(TipoComprobanteFiscal.Compras, 1, 1000, Vence), CancellationToken.None));

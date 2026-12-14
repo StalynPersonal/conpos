@@ -255,7 +255,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 14. Secuencias e-NCF
 
-**Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Ver secuencias e-NCF* (registrar rangos, asignaciones y conciliación necesita *Gestionar secuencias*). Pestañas: **Rangos autorizados**, **Asignaciones a cajas** y **Parámetros de asignación**.
+**Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Ver secuencias e-NCF* (registrar rangos, asignaciones y conciliación necesita *Gestionar secuencias*). Pestañas: **Rangos autorizados**, **Cajas y comprobantes** y **Parámetros de asignación**.
 
 **Registrar un rango autorizado por la DGII:**
 
@@ -265,13 +265,14 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 Desde la fila puede **Anular no asignados** (si el rango venció) o **Eliminar** (si no se asignó nada).
 
-**Asignaciones a cajas:** muestra qué bloque de números tiene cada caja, cuántos usó y los restantes. El interruptor **Solo cajas activas** (activado por omisión) oculta los bloques de cajas dadas de baja, que además se marcan con la etiqueta *dada de baja*. Según el estado puede **Conciliar** un bloque o **Anular ante la DGII** los números libres (ANECF).
+**Cajas y comprobantes:** elija una **caja** en el desplegable de arriba y abajo aparece una tabla con sus comprobantes (los tipos habilitados y los que ya tengan bloques), cada uno con su rango (**Desde–Hasta**), el próximo número (**Siguiente**), los **restantes**, el vencimiento y el estado. El botón **Registrar caja** lleva a *Cajas y sincronización* para dar de alta una caja nueva. Para ver cajas dadas de baja (y conciliarlas) active **Incluir cajas dadas de baja**.
 
-Normalmente las cajas piden sus bloques solas al sincronizar, pero también puede repartirlos a mano:
+Normalmente las cajas piden sus bloques solas al sincronizar, pero también puede repartirlos a mano desde esta vista:
 
-- **Asignar a caja:** pulse el botón, elija la **caja**, el **tipo** y la **cantidad**. Se toman los números del siguiente tramo libre del tipo y el bloque nace **inactivo**: la caja todavía no lo recibe.
+- **Asignar bloque a esta caja** (o **Asignar** en la fila de un tipo sin bloques): elija el **tipo** y la **cantidad**. Se toman los números del siguiente tramo libre del tipo y el bloque nace **inactivo**: la caja todavía no lo recibe.
 - Mientras un bloque esté **inactivo** puede **Editar** su cantidad o **Eliminarlo** (los números que se quiten vuelven al pool si el bloque es el último tramo tomado del rango), y con **Activar** la caja lo recibe en su próxima sincronización.
 - **Mover restantes:** en un bloque activo (o inactivo) con números sin usar, mueve la **cola** sin usar a **otra caja**. Se recorta el bloque de origen y se crea un bloque **inactivo** en el destino; actívelo cuando la caja de origen haya sincronizado el recorte, para que ningún número quede asignado a dos cajas a la vez. Los números no vuelven al pool: pasan contiguos de una caja a otra.
+- En una caja **dada de baja** sus bloques salen **congelados**: pulse **Conciliar** y luego **Anular ante la DGII** los números libres (ANECF).
 
 **Parámetros de asignación:** por cada tipo de comprobante configure si está **habilitado**, cuántos números se asignan por bloque y con cuántos restantes la caja pide más; **Guarde**. Abajo puede fijar un valor propio para una caja específica.
 

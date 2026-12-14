@@ -54,6 +54,14 @@ public sealed record EditarAsignacionDto(Guid AsignacionId, int Cantidad);
 /// <summary>Mueve las últimas <paramref name="Cantidad"/> secuencias sin usar de un bloque a otra caja (bloque inactivo en destino).</summary>
 public sealed record MoverRestantesDto(Guid AsignacionId, Guid TerminalDestinoId, long Cantidad);
 
+/// <summary>Un tipo de comprobante de una caja con sus bloques asignados (vista por caja del panel).</summary>
+/// <param name="CantidadSugerida">Tamaño de bloque que aplica a la caja para este tipo (para prellenar al asignar).</param>
+public sealed record ComprobanteCajaDto(
+    TipoComprobanteFiscal Tipo,
+    bool Habilitado,
+    int CantidadSugerida,
+    IReadOnlyList<AsignacionDto> Bloques);
+
 /// <param name="TerminalId">Null: valor general. Con caja: reemplaza al general solo para esa caja.</param>
 public sealed record ParametroSecuenciaDto(
     TipoComprobanteFiscal Tipo,
