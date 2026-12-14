@@ -112,6 +112,19 @@ el administrador fija el tramo de cada caja y comprobante en **Cajas y comproban
 - **Caja** (`SincronizacionService.AsignarSecuenciasAsync`): solo baja los tramos asignados; no solicita.
 - Sin migraciones: `ParametroSecuencia` y `SolicitarAsync` quedan sin uso desde el panel (el endpoint sigue para cajas
   antiguas y para las pruebas).
+
+### Comprobantes de caja y del panel; corregir rangos (14/12/2026)
+
+- **Quién emite cada tipo** (`TiposConSecuencia.DeCaja` / `DelPanel`): la caja emite E31, E32, E34, E44 y E45; el panel
+  emite E33 (nota de débito), E41 (compras) y E43 (gastos menores), tomando el número del rango con el puntero.
+  *Cajas y comprobantes* lista solo los de caja, y asignar a una caja un tipo del panel se rechaza (también en
+  `CrearAsignacionManualAsync` y en la solicitud de cajas antiguas). Rangos autorizados muestra la columna **Lo emite**
+  (Caja / Panel) y el interruptor **Solo vigentes**.
+- **Lo que tomó el panel cuenta como ocupado** (`RangoSecuencia.TomadoPorElPanel`, `TramosLibres.OcupadosPorTipo`): en
+  disponibles, usadas, alertas, anular no asignados (antes podía anular números ya emitidos en el panel), eliminar y
+  corregir el rango. Antes una caja podía recibir números E41/E43 ya usados por el panel.
+- **Corregir un rango** (lápiz, `EditarRangoAsync` + `RangoSecuencia.Corregir`): desde, hasta y vencimiento; debe cubrir lo
+  asignado, emitido o anulado y no solaparse con otro rango del tipo. Eliminar solo si no se usó ningún número.
 - **Pruebas**: el ayudante `ServidorPruebas.AsignarSecuenciasInicialesAsync` provisiona los tramos de una caja (lo usa
   `EntornoIntegracion.RegistrarAsync`). Nuevas: asignar a mano exige rango, sin solapes entre cajas, anular respeta los
   tramos, vista por caja, `TramosLibres` y `ReservarHasta`. Se corrigió además `ReactivarTerminalTests`, que seguía

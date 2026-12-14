@@ -38,7 +38,8 @@ public sealed class SecuenciaService(
         var asignaciones = await secuencias.ListarAsignacionesAsync(cancellationToken);
         // Con asignación manual del tramo, lo disponible se calcula por los números que no están en ningún bloque ni
         // anulados ante la DGII (no por el puntero contiguo): así los huecos que queden al editar vuelven a estar libres.
-        var ocupados = OcupadosPorTipo(asignaciones, await facturacion.ListarAnulacionesAsync(cancellationToken));
+        var anulaciones = await facturacion.ListarAnulacionesAsync(cancellationToken);
+        var ocupados = TramosLibres.OcupadosPorTipo(rangos, asignaciones, anulaciones);
         var porRango = asignaciones
             .GroupBy(a => a.RangoId)
             .ToDictionary(g => g.Key, g => (Asignadas: g.Sum(a => a.Cantidad), Usadas: g.Sum(a => a.Usadas)));
@@ -49,6 +50,15 @@ public sealed class SecuenciaService(
             .Select(r =>
             {
                 var (asignadas, usadas) = porRango.GetValueOrDefault(r.Id);
+                if (r.TomadoPorElPanel is { } tomado)
+                {
+                    // Tipo del panel: lo tomado por el puntero se emitió, salvo lo que se anuló al cerrar el rango.
+                    var anulados = TramosLibres.Superpuestos(tomado.Desde, tomado.Hasta,
+                        anulaciones.Where(a => a.Tipo == r.Tipo).Select(a => (a.Desde, a.Hasta)));
+                    usadas = (int)(tomado.Hasta - tomado.Desde + 1 - anulados);
+                    asignadas = usadas;
+                }
+
                 var disponibles = TramosLibres.Contar(r.Desde, r.Hasta, ocupados[r.Tipo]);
                 return new RangoDto(r.Id, r.Tipo, r.Desde, r.Hasta, r.Vencimiento, r.Cantidad, asignadas, disponibles,
                     usadas, r.EstaVencido(hoy) ? "Vencido" : disponibles <= 0 ? "Agotado" : "Vigente");
@@ -79,6 +89,12 @@ public sealed class SecuenciaService(
             throw new DominioException("No se puede eliminar un rango del que ya se asignaron números a las cajas.");
         }
 
+        if (rango.TomadoPorElPanel is not null
+            || (await facturacion.ListarAnulacionesAsync(cancellationToken)).Any(a => a.Tipo == rango.Tipo && rango.SeSolapaCon(a.Desde, a.Hasta)))
+        {
+            throw new DominioException("No se puede eliminar un rango del que ya se emitieron o anularon números.");
+        }
+
         secuencias.EliminarRango(rango);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
@@ -96,6 +112,11 @@ public sealed class SecuenciaService(
                 .Where(a => a.Tipo == rango.Tipo && (a.RangoId == rango.Id || rango.SeSolapaCon(a.Desde, a.Hasta)))
                 .Select(a => (a.Desde, a.Hasta)))
             .ToList();
+        if (rango.TomadoPorElPanel is { } tomado)
+        {
+            tramos.Add(tomado);
+        }
+
         if (tramos.Count > 0)
         {
             var minimo = tramos.Min(t => t.Desde);
@@ -140,7 +161,8 @@ public sealed class SecuenciaService(
         var rangos = await secuencias.ListarRangosAsync(cancellationToken);
 
         var resultado = new List<ComprobanteCajaDto>();
-        foreach (var tipo in TiposConSecuencia.Admitidos)
+        // Solo los comprobantes que emite la caja (E33, E41 y E43 se emiten en el panel, directo del rango).
+        foreach (var tipo in TiposConSecuencia.DeCaja)
         {
             var deTipo = bloques.GetValueOrDefault(tipo) ?? [];
             // El tramo editable de la caja: su bloque activo/agotado/inactivo (uno). Los congelados/conciliados
@@ -167,6 +189,12 @@ public sealed class SecuenciaService(
     {
         await TerminalActivaAsync(dto.TerminalId, cancellationToken);
         TiposConSecuencia.Validar(dto.Tipo);
+        if (TiposConSecuencia.EmiteElPanel(dto.Tipo))
+        {
+            throw new DominioException(
+                $"El {TiposComprobante.Codigo(dto.Tipo)} se emite en el panel, no en la caja: toma sus números directamente del rango autorizado.");
+        }
+
         if (dto.Desde < 1 || dto.Hasta < dto.Desde)
         {
             throw new DominioException("La secuencia no es válida: el final debe ser mayor o igual que el inicio.");
@@ -268,6 +296,11 @@ public sealed class SecuenciaService(
         if (!TiposConSecuencia.EsAdmitido(dto.Tipo))
         {
             throw new DominioException($"El tipo de comprobante {(int)dto.Tipo} no se usa en ConPOS.");
+        }
+
+        if (TiposConSecuencia.EmiteElPanel(dto.Tipo))
+        {
+            throw new DominioException($"El {TiposComprobante.Codigo(dto.Tipo)} se emite en el panel, no en la caja.");
         }
 
         if (dto.Cantidad is < 1 or > ParametroSecuencia.CantidadMaxima)
@@ -384,7 +417,7 @@ public sealed class SecuenciaService(
         var alertas = new List<AlertaSecuenciaDto>();
 
         // Disponible por rango: los números que no están en ningún bloque ni anulados (para teclear nuevos tramos).
-        var ocupados = OcupadosPorTipo(asignaciones, await facturacion.ListarAnulacionesAsync(cancellationToken));
+        var ocupados = TramosLibres.OcupadosPorTipo(rangos, asignaciones, await facturacion.ListarAnulacionesAsync(cancellationToken));
         long Disponibles(RangoSecuencia r) => TramosLibres.Contar(r.Desde, r.Hasta, ocupados[r.Tipo]);
 
         // Pocos o ningún e-NCF por caja: ahora los tramos se asignan a mano, así que se avisa por caja y comprobante.
@@ -449,7 +482,7 @@ public sealed class SecuenciaService(
         return new SecuenciasCajaDto(
             // También las agotadas: una caja restaurada desde un respaldo debe saber que ya las gastó.
             asignaciones.Where(a => a.Estado is EstadoAsignacion.Activa or EstadoAsignacion.Agotada).Select(MapearCaja).ToList(),
-            TiposConSecuencia.Admitidos.Select(t =>
+            TiposConSecuencia.DeCaja.Select(t =>
             {
                 var p = Efectivo(t, terminalId, parametros);
                 return new ParametroCajaDto(t, p.Habilitado, p.Cantidad, p.Umbral);
@@ -463,6 +496,11 @@ public sealed class SecuenciaService(
         if (!TiposConSecuencia.EsAdmitido(solicitud.Tipo))
         {
             return new ResultadoSolicitudDto(null, $"El tipo de comprobante {(int)solicitud.Tipo} no se usa en ConPOS.");
+        }
+
+        if (TiposConSecuencia.EmiteElPanel(solicitud.Tipo))
+        {
+            return new ResultadoSolicitudDto(null, $"El {TiposComprobante.Codigo(solicitud.Tipo)} se emite en el panel, no en la caja.");
         }
 
         var codigo = TiposComprobante.Codigo(solicitud.Tipo);
@@ -512,13 +550,6 @@ public sealed class SecuenciaService(
             ?? parametros.FirstOrDefault(x => x.Tipo == tipo && x.TerminalId is null);
         return p is null ? ParametroSecuencia.Predeterminado(tipo) : (p.Habilitado, p.Cantidad, p.Umbral);
     }
-
-    /// <summary>Números ocupados de cada tipo: los bloques de las cajas y los tramos anulados ante la DGII.</summary>
-    private static ILookup<TipoComprobanteFiscal, (long Desde, long Hasta)> OcupadosPorTipo(
-        IEnumerable<AsignacionSecuencia> asignaciones, IEnumerable<AnulacionSecuencia> anulaciones) =>
-        asignaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta)))
-            .Concat(anulaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta))))
-            .ToLookup(x => x.Tipo, x => x.Tramo);
 
     private async Task<Comun.Dominio.Terminales.Terminal> TerminalActivaAsync(Guid terminalId, CancellationToken cancellationToken) =>
         await terminales.ObtenerPorIdAsync(terminalId, cancellationToken) is { EstaActiva: true } terminal

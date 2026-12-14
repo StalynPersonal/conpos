@@ -16,6 +16,20 @@ public static class TiposConSecuencia
 
     public static bool EsAdmitido(TipoComprobanteFiscal tipo) => Admitidos.Contains(tipo);
 
+    /// <summary>
+    /// Los que se emiten solo en el panel (nota de débito, compras, gastos menores): no se asignan a cajas; el panel
+    /// toma sus números directamente del rango, en orden, con el puntero <see cref="RangoSecuencia.SiguienteLibre"/>.
+    /// </summary>
+    public static IReadOnlyList<TipoComprobanteFiscal> DelPanel { get; } =
+    [
+        TipoComprobanteFiscal.NotaDebito, TipoComprobanteFiscal.Compras, TipoComprobanteFiscal.GastosMenores,
+    ];
+
+    /// <summary>Los que emite la caja en el POS: son los únicos que se asignan por caja.</summary>
+    public static IReadOnlyList<TipoComprobanteFiscal> DeCaja { get; } = [.. Admitidos.Except(DelPanel)];
+
+    public static bool EmiteElPanel(TipoComprobanteFiscal tipo) => DelPanel.Contains(tipo);
+
     public static void Validar(TipoComprobanteFiscal tipo)
     {
         if (!EsAdmitido(tipo))
@@ -143,6 +157,13 @@ public sealed class RangoSecuencia : EntidadAuditable
     public void CerrarPool() => SiguienteLibre = Hasta + 1;
 
     /// <summary>
+    /// En un tipo del panel, los números ya tomados por el puntero (emitidos, o anulados al cerrar el pool). Cuentan
+    /// como ocupados: no se reparten, no se anulan de nuevo y el rango corregido debe cubrirlos.
+    /// </summary>
+    public (long Desde, long Hasta)? TomadoPorElPanel =>
+        TiposConSecuencia.EmiteElPanel(Tipo) && SiguienteLibre > Desde ? (Desde, SiguienteLibre - 1) : null;
+
+    /// <summary>
     /// Corrige los datos copiados de la autorización de la DGII (un error al digitar). El servicio verifica antes que
     /// el rango nuevo siga cubriendo todo lo ya asignado o anulado y que no se solape con otro del mismo tipo.
     /// </summary>
@@ -193,6 +214,21 @@ public static class TramosLibres
 
     public static long Contar(long desde, long hasta, IEnumerable<(long Desde, long Hasta)> ocupados) =>
         Calcular(desde, hasta, ocupados).Sum(t => t.Hasta - t.Desde + 1);
+
+    /// <summary>
+    /// Números ocupados de cada tipo: los bloques de las cajas, los tramos anulados ante la DGII y, en los tipos del
+    /// panel, lo que el panel ya tomó de cada rango.
+    /// </summary>
+    public static ILookup<TipoComprobanteFiscal, (long Desde, long Hasta)> OcupadosPorTipo(
+        IEnumerable<RangoSecuencia> rangos, IEnumerable<AsignacionSecuencia> asignaciones, IEnumerable<AnulacionSecuencia> anulaciones) =>
+        asignaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta)))
+            .Concat(anulaciones.Select(a => (a.Tipo, Tramo: (a.Desde, a.Hasta))))
+            .Concat(rangos.Where(r => r.TomadoPorElPanel is not null).Select(r => (r.Tipo, Tramo: r.TomadoPorElPanel!.Value)))
+            .ToLookup(x => x.Tipo, x => x.Tramo);
+
+    /// <summary>Cuántos números de [desde, hasta] caen dentro de los tramos dados (que no se solapan entre sí).</summary>
+    public static long Superpuestos(long desde, long hasta, IEnumerable<(long Desde, long Hasta)> tramos) =>
+        tramos.Sum(t => Math.Max(0, Math.Min(hasta, t.Hasta) - Math.Max(desde, t.Desde) + 1));
 }
 
 public enum EstadoAsignacion

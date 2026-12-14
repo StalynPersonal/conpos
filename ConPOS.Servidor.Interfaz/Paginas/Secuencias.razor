@@ -46,17 +46,31 @@
         </MudStack>
         <MudTable T="RangoDto" Items="RangosVisibles"Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
             <HeaderContent>
-                <MudTh>Tipo</MudTh><MudTh>Desde</MudTh><MudTh>Hasta</MudTh><MudTh>Vence</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
+                <MudTh>Tipo</MudTh><MudTh>Lo emite</MudTh><MudTh>Desde</MudTh><MudTh>Hasta</MudTh><MudTh>Vence</MudTh><MudTh Style="text-align: right;">Cantidad</MudTh>
                 <MudTh Style="text-align: right;">Asignadas</MudTh><MudTh Style="text-align: right;">Sin asignar</MudTh><MudTh Style="text-align: right;">Usadas</MudTh>
                 <MudTh>Consumo</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@TiposComprobante.Codigo(context.Tipo)</b></MudTd>
+                <MudTd>
+                    @if (TiposConSecuencia.EmiteElPanel(context.Tipo))
+                    {
+                        <MudTooltip Text="Se emite en el panel: toma los números del rango en orden, no se asigna a cajas">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary">Panel</MudChip>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Se emite en las cajas: asigne secuencias en «Cajas y comprobantes»">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">Caja</MudChip>
+                        </MudTooltip>
+                    }
+                </MudTd>
                 <MudTd>@context.Desde.ToString("N0")</MudTd>
                 <MudTd>@context.Hasta.ToString("N0")</MudTd>
                 <MudTd>@context.Vencimiento.ToString("dd/MM/yyyy")</MudTd>
                 <MudTd Style="text-align: right;">@context.Cantidad.ToString("N0")</MudTd>
-                <MudTd Style="text-align: right;">@context.Asignadas.ToString("N0")</MudTd>
+                <MudTd Style="text-align: right;">@(TiposConSecuencia.EmiteElPanel(context.Tipo) ? "—" : context.Asignadas.ToString("N0"))</MudTd>
                 <MudTd Style="text-align: right;">@context.Disponibles.ToString("N0")</MudTd>
                 <MudTd Style="text-align: right;">@context.Usadas.ToString("N0")</MudTd>
                 <MudTd Style="min-width: 110px;">
@@ -78,9 +92,9 @@
                             <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Corregir rango" OnClick="() => EditarRango(r)" />
                         </MudTooltip>
                     }
-                    @if (_gestionar && r.Asignadas == 0)
+                    @if (_gestionar && r.Asignadas == 0 && r.Disponibles == r.Cantidad)
                     {
-                        <MudTooltip Text="Eliminar (todavía no se asignó nada)">
+                        <MudTooltip Text="Eliminar (todavía no se usó ningún número)">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Eliminar rango" OnClick="() => EliminarRangoAsync(r.Id)" />
                         </MudTooltip>
                     }
@@ -119,6 +133,10 @@
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddBusiness" OnClick="@(() => Navegacion.NavigateTo("/admin/cajas"))">Registrar caja</MudButton>
             }
         </MudStack>
+        <MudText Typo="Typo.caption" Class="mb-2" Style="display: block;">
+            Aquí están los comprobantes que emite la caja. E33 (nota de débito), E41 (compras) y E43 (gastos menores) se emiten en el panel
+            y toman sus números directamente del rango autorizado: no se asignan a cajas.
+        </MudText>
 
         @if (_cajaActual is { } caja)
         {
@@ -234,13 +252,14 @@
             @if (_rangoEditado is { } editado && editado.Asignadas > 0)
             {
                 <MudAlert Severity="Severity.Info" Dense="true">
-                    Este rango ya tiene @editado.Asignadas.ToString("N0") números asignados a cajas: el rango corregido debe seguir cubriéndolos.
+                    Este rango ya tiene @editado.Asignadas.ToString("N0") números @(TiposConSecuencia.EmiteElPanel(editado.Tipo) ? "emitidos en el panel" : "asignados a cajas"):
+                    el rango corregido debe seguir cubriéndolos.
                 </MudAlert>
             }
             <MudSelect T="TipoComprobanteFiscal" @bind-Value="_nuevoTipo" Label="Tipo de comprobante" Variant="Variant.Outlined" Disabled="@(_rangoEditado is not null)">
                 @foreach (var tipo in TiposConSecuencia.Admitidos)
                 {
-                    <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo)</MudSelectItem>
+                    <MudSelectItem T="TipoComprobanteFiscal" Value="tipo">@TiposComprobante.Codigo(tipo) · @TiposComprobante.Nombre(tipo) (@(TiposConSecuencia.EmiteElPanel(tipo) ? "panel" : "caja"))</MudSelectItem>
                 }
             </MudSelect>
             <MudNumericField T="long" @bind-Value="_nuevoDesde" Label="Desde" Variant="Variant.Outlined" Min="1" HideSpinButtons="true" />

@@ -45,6 +45,29 @@ public sealed class SecuenciasNcfTests
     }
 
     [Fact]
+    public void Lo_que_toma_el_panel_cuenta_como_ocupado_solo_en_sus_tipos()
+    {
+        Assert.Equal([TipoComprobanteFiscal.NotaDebito, TipoComprobanteFiscal.Compras, TipoComprobanteFiscal.GastosMenores], TiposConSecuencia.DelPanel);
+        Assert.DoesNotContain(TiposConSecuencia.DeCaja, TiposConSecuencia.EmiteElPanel);
+
+        var gastos = Rango(1, 100, TipoComprobanteFiscal.GastosMenores);
+        Assert.Null(gastos.TomadoPorElPanel);
+        gastos.Tomar(1, Hoy);
+        gastos.Tomar(1, Hoy);
+        Assert.Equal((1L, 2L), gastos.TomadoPorElPanel);
+
+        // En un tipo de caja, el puntero no cuenta: ahí mandan los bloques asignados.
+        var consumo = Rango(1, 100);
+        consumo.Tomar(10, Hoy);
+        Assert.Null(consumo.TomadoPorElPanel);
+
+        var ocupados = TramosLibres.OcupadosPorTipo([gastos, consumo], [], []);
+        Assert.Equal(98, TramosLibres.Contar(1, 100, ocupados[TipoComprobanteFiscal.GastosMenores]));
+        Assert.Equal(100, TramosLibres.Contar(1, 100, ocupados[TipoComprobanteFiscal.Consumo]));
+        Assert.Equal(3, TramosLibres.Superpuestos(1, 10, [(9L, 20L), (1L, 1L)]));
+    }
+
+    [Fact]
     public void Un_tramo_asignado_a_mano_saca_al_puntero_de_su_camino()
     {
         var rango = Rango(1, 1000);

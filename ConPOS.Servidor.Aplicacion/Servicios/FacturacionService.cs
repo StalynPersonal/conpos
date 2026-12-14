@@ -250,7 +250,9 @@ public sealed class FacturacionService(
         // Con la asignación a mano los tramos de las cajas pueden estar en cualquier parte del rango: se anulan solo los
         // huecos que no están en ningún bloque ni anulados antes (nunca un número que una caja tiene asignado).
         var ocupados = (await secuencias.ListarAsignacionesAsync(cancellationToken)).Where(a => a.Tipo == rango.Tipo).Select(a => (a.Desde, a.Hasta))
-            .Concat((await facturacion.ListarAnulacionesAsync(cancellationToken)).Where(a => a.Tipo == rango.Tipo).Select(a => (a.Desde, a.Hasta)));
+            .Concat((await facturacion.ListarAnulacionesAsync(cancellationToken)).Where(a => a.Tipo == rango.Tipo).Select(a => (a.Desde, a.Hasta)))
+            // En un tipo del panel, lo que el panel ya emitió de este rango tampoco se anula.
+            .Concat(rango.TomadoPorElPanel is { } tomado ? [tomado] : []);
         var libres = TramosLibres.Calcular(rango.Desde, rango.Hasta, ocupados);
         if (libres.Count == 0)
         {

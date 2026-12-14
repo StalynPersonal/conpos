@@ -265,12 +265,23 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 2. Elija el **tipo de comprobante** e indique **desde**, **hasta** y la **fecha de vencimiento**.
 3. Pulse guardar. La tabla muestra cuántas secuencias hay, cuántas se asignaron, cuántas se usaron y el % de consumo.
 
-Desde la fila puede **Anular no asignados** o **Eliminar** (si no se asignó nada). *Anular no asignados* anula ante la DGII (ANECF) solo los números que no están en la secuencia de ninguna caja; los de las cajas nunca se anulan, y lo anulado ya no se puede asignar.
+La columna **Lo emite** dice quién usa cada tipo:
+
+- **Caja**: E31, E32, E34, E44 y E45 se emiten en el POS. Sus números se reparten a las cajas en *Cajas y comprobantes*.
+- **Panel**: E33 (nota de débito), E41 (compras) y E43 (gastos menores) se emiten aquí en el panel. Toman sus números del rango en orden, uno por comprobante; no se asignan a cajas (la columna *Asignadas* muestra "—" y *Usadas* cuenta lo que emitió el panel).
+
+El interruptor **Solo vigentes** oculta los rangos vencidos o agotados.
+
+Desde la fila puede:
+
+- **Corregir** (lápiz ✏️) un rango mal digitado: cambie desde, hasta o vencimiento (el tipo no se cambia). El rango corregido debe seguir cubriendo lo ya asignado a cajas, emitido en el panel o anulado, y no puede solaparse con otro rango del mismo tipo.
+- **Eliminar** (papelera), solo si todavía no se usó ningún número del rango.
+- **Anular no asignados**, cuando el rango venció: anula ante la DGII (ANECF) solo los números que nadie usó; los de las cajas y los ya emitidos en el panel nunca se anulan, y lo anulado ya no se puede asignar.
 
 **Cajas y comprobantes (asignar la secuencia de cada caja):**
 
 1. Elija la **sucursal** en el primer desplegable y luego la **caja** en el segundo (solo muestra las cajas de esa sucursal).
-2. Aparece una fila por cada tipo de comprobante con su secuencia actual (**Desde–Hasta**, siguiente, restantes, vence) y los **rangos vigentes (DGII)** de ese tipo como guía.
+2. Aparece una fila por cada comprobante que emite la caja (E31, E32, E34, E44 y E45) con su secuencia actual (**Desde–Hasta**, siguiente, restantes, vence) y los **rangos vigentes (DGII)** de ese tipo como guía.
 3. Pulse el **lápiz** ✏️ de la fila. En la ventana escriba **Desde** y **Hasta** de la secuencia que usará esa caja y pulse **Guardar**. El vencimiento lo toma del rango DGII donde cae la secuencia. Si algo no es válido, el motivo aparece dentro de la misma ventana.
 4. La caja recibe la secuencia en su próxima sincronización.
 
