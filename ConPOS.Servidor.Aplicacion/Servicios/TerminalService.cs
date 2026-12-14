@@ -51,24 +51,22 @@ public sealed class TerminalService(
     }
 
     /// <summary>
-    /// Números elegibles en la sucursal: del 1 al mayor usado que no estén ACTIVOS (dados de baja o huecos, marcados para reusar)
-    /// más el siguiente nuevo. El menor primero.
+    /// Números elegibles en la sucursal: solo números NUEVOS (que no pertenecen a ninguna caja, activa o dada de baja),
+    /// del 1 al mayor usado más el siguiente. Un número no se repite por sucursal: para reusarlo, elimine antes la caja
+    /// dada de baja que lo tenía. El menor primero.
     /// </summary>
     private static IReadOnlyList<NumeroCajaDisponibleDto> CalcularDisponibles(IReadOnlyList<NumeroCajaEnSucursal> usados)
     {
-        var activos = usados.Where(u => u.Estado == EstadoTerminal.Activa).Select(u => u.Numero).ToHashSet();
         var existentes = usados.Select(u => u.Numero).ToHashSet();
         var mayor = existentes.Count == 0 ? 0 : existentes.Max();
 
         var disponibles = new List<NumeroCajaDisponibleDto>();
         for (var numero = 1; numero <= mayor + 1; numero++)
         {
-            if (activos.Contains(numero))
+            if (!existentes.Contains(numero))
             {
-                continue; // ocupado por una caja activa
+                disponibles.Add(new NumeroCajaDisponibleDto(numero));
             }
-
-            disponibles.Add(new NumeroCajaDisponibleDto(numero, Reutilizada: existentes.Contains(numero)));
         }
 
         return disponibles;
@@ -79,7 +77,7 @@ public sealed class TerminalService(
         var sucursal = await sucursales.ObtenerPorIdAsync(sucursalId, cancellationToken)
             ?? throw new DominioException("La sucursal no existe.");
 
-        await ValidarNumeroLibreAsync(sucursal.Id, sucursal.Nombre, numeroEnSucursal, cancellationToken);
+        await ValidarNumeroNuevoAsync(sucursal.Id, sucursal.Nombre, numeroEnSucursal, cancellationToken);
 
         var generadoPor = (await usuarioActual.ObtenerAsync(cancellationToken)).Usuario ?? string.Empty;
         var codigo = CodigoRegistro.Generar(sucursal.Id, numeroEnSucursal, generadoPor, reloj.GetUtcNow(), VigenciaCodigo);
@@ -102,6 +100,22 @@ public sealed class TerminalService(
         if (activos.Contains(numeroEnSucursal))
         {
             throw new DominioException($"La Caja {numeroEnSucursal} de {nombreSucursal} ya está activa. Elija un número disponible.");
+        }
+    }
+
+    /// <summary>Lanza DominioException si el número ya pertenece a cualquier caja de la sucursal (activa o dada de baja): no se repite.</summary>
+    private async Task ValidarNumeroNuevoAsync(Guid sucursalId, string nombreSucursal, int numeroEnSucursal, CancellationToken cancellationToken)
+    {
+        if (numeroEnSucursal < 1)
+        {
+            throw new DominioException("El número de caja debe ser mayor que cero.");
+        }
+
+        var existentes = (await terminales.ListarNumerosEnSucursalAsync(sucursalId, cancellationToken)).Select(u => u.Numero);
+        if (existentes.Contains(numeroEnSucursal))
+        {
+            throw new DominioException(
+                $"La Caja {numeroEnSucursal} de {nombreSucursal} ya existe. Elija un número nuevo; si está dada de baja, reactívela o elimínela para reusar el número.");
         }
     }
 
@@ -146,7 +160,7 @@ public sealed class TerminalService(
         }
 
         // El número elegido viaja en el código; se revalida aquí por si otra caja lo ocupó entre generar y registrar.
-        await ValidarNumeroLibreAsync(codigo.SucursalId, "la sucursal", codigo.NumeroEnSucursal, cancellationToken);
+        await ValidarNumeroNuevoAsync(codigo.SucursalId, "la sucursal", codigo.NumeroEnSucursal, cancellationToken);
 
         codigo.Usar(dto.TerminalId, ahora);
         var secreto = Terminal.GenerarSecreto();
@@ -249,6 +263,25 @@ public sealed class TerminalService(
             asignacion.Descongelar();
         }
 
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+    }
+
+    public async Task EliminarAsync(Guid terminalId, CancellationToken cancellationToken)
+    {
+        var terminal = await terminales.ObtenerPorIdAsync(terminalId, cancellationToken)
+            ?? throw new DominioException("La caja no existe.");
+        if (terminal.EstaActiva)
+        {
+            throw new DominioException("Dé de baja la caja antes de eliminarla.");
+        }
+
+        if (await terminales.TieneHistorialAsync(terminalId, cancellationToken))
+        {
+            throw new DominioException(
+                "No se puede eliminar: la caja ya operó (tiene ventas, operaciones o bloques de secuencias). Déjela dada de baja o reactívela.");
+        }
+
+        terminales.Eliminar(terminal);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
 

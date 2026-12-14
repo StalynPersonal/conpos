@@ -94,7 +94,14 @@ internal sealed class TerminalRepository(ConPOSDbContext db) : ITerminalReposito
             .Select(t => new NumeroCajaEnSucursal(t.NumeroEnSucursal, t.Estado))
             .ToListAsync(cancellationToken);
 
+    public async Task<bool> TieneHistorialAsync(Guid terminalId, CancellationToken cancellationToken) =>
+        await db.OperacionesRecibidas.AnyAsync(o => o.TerminalId == terminalId, cancellationToken)
+        || await db.Ventas.AnyAsync(v => v.TerminalId == terminalId, cancellationToken)
+        || await db.AsignacionesSecuencia.AnyAsync(a => a.TerminalId == terminalId, cancellationToken);
+
     public void Agregar(Terminal terminal) => db.Terminales.Add(terminal);
+
+    public void Eliminar(Terminal terminal) => db.Terminales.Remove(terminal);
 }
 
 internal sealed class CodigoRegistroRepository(ConPOSDbContext db) : ICodigoRegistroRepository

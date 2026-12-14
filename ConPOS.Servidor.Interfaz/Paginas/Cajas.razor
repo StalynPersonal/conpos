@@ -26,7 +26,7 @@
                    Disabled="_disponibles.Count == 0">
             @foreach (var n in _disponibles)
             {
-                <MudSelectItem T="int" Value="@n.Numero">Caja @n.Numero — @(n.Reutilizada ? "reusar (continúa su numeración)" : "nueva")</MudSelectItem>
+                <MudSelectItem T="int" Value="@n.Numero">Caja @n.Numero</MudSelectItem>
             }
         </MudSelect>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GenerarCodigoAsync" Disabled="_sucursalId == Guid.Empty || _numeroCaja < 1">
@@ -117,7 +117,7 @@
             }
         </MudTd>
         <MudTd>
-            @* No es un interruptor: dar de baja reinstala (otra caja, nuevo código). Solo se reactiva la MISMA si fue una baja por error. *@
+            @* Un número no se repite por sucursal: dar de baja y reactivar son la misma caja. Para reusar el número, elimine la caja dada de baja (si nunca operó). *@
             <MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTerminal.Activa ? Color.Success : Color.Default)">
                 @(context.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
             </MudChip>
@@ -139,6 +139,9 @@
                 {
                     <MudTooltip Text="Reactivar (baja por error)">
                         <MudIconButton Icon="@Icons.Material.Filled.Restore" Size="Size.Small" Color="Color.Success" OnClick="() => ReactivarAsync(t)" />
+                    </MudTooltip>
+                    <MudTooltip Text="Eliminar (libera el número; solo si nunca operó)">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => EliminarAsync(t)" />
                     </MudTooltip>
                 }
             </AuthorizeView>
@@ -341,6 +344,30 @@
         {
             await Terminales.ReactivarAsync(terminal.Id, CancellationToken.None);
             Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} quedó activa de nuevo.", Severity.Success);
+        }
+        catch (DominioException ex)
+        {
+            Avisos.Add(ex.Message, Severity.Error);
+        }
+
+        await CargarAsync();
+        await CargarDisponiblesAsync();
+    }
+
+    private async Task EliminarAsync(TerminalDto terminal)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Eliminar la caja",
+            $"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} ({terminal.NombreEquipo}) se borrará por completo y su número quedará libre para registrar otra caja. Solo se puede si nunca operó (sin ventas, operaciones ni bloques de secuencias). Esta acción no se puede deshacer. ¿Eliminarla?",
+            yesText: "Sí, eliminar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Terminales.EliminarAsync(terminal.Id, CancellationToken.None);
+            Avisos.Add($"La Caja {terminal.NumeroEnSucursal} de {terminal.Sucursal} se eliminó y su número quedó libre.", Severity.Success);
         }
         catch (DominioException ex)
         {

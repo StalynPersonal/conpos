@@ -310,19 +310,19 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 **Registrar una caja nueva:**
 
 1. En **Registrar una caja nueva** elija la **sucursal**. Aparece el selector **Número de caja** con los números disponibles de esa sucursal.
-2. Elija el número. El número de caja es **por sucursal** (cada sucursal tiene su Caja 1, su Caja 2, …). Un número que pertenece a una caja **dada de baja** se ofrece marcado como *reusar (continúa su numeración)*; los demás salen como *nueva*. Normalmente se deja el menor disponible.
+2. Elija el número. El número de caja es **por sucursal** (cada sucursal tiene su Caja 1, su Caja 2, …). **Un número no se repite dentro de una sucursal:** el selector solo ofrece números **nuevos** (el menor libre y el siguiente al mayor usado). Un número que ya pertenece a una caja —activa o dada de baja— no vuelve a aparecer; para volver a usarlo primero hay que **eliminar** esa caja dada de baja (ver abajo). Normalmente se deja el menor disponible.
 3. Pulse **Generar código de registro**, copie el **código** (vale por un tiempo limitado) y úselo en la caja al registrarla.
 
-Si reusa el número de una caja dada de baja, la caja reinstalada **continúa la numeración** de facturas, cobros, cotizaciones, devoluciones y turnos donde la dejó la anterior (no vuelve a empezar en 1).
+**Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia, pero la caja **conserva su número** (sigue listada como dada de baja): el número no se libera con solo darla de baja. Luego puede **reactivarla** (si fue un error) o **eliminarla** (si nunca operó). Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
 
-**Dar de baja una caja:** en su fila pulse el icono rojo **Dar de baja** (🚫) y confirme en el aviso. Se libera su puesto de licencia y su número queda disponible para **reusar** al registrar otra caja en esa sucursal. Si una operación de una caja fue rechazada por un error técnico, puede **Reprocesarla** desde el panel de operaciones rechazadas.
+**Reactivar una caja dada de baja (solo si fue un error):** en la fila de una caja dada de baja aparece el icono verde **Reactivar** (↻). Vuelve a poner en servicio **esa misma** caja —mismo equipo, mismo número y credenciales— y le devuelve sus secuencias de e-NCF congeladas; ocupa de nuevo un puesto de licencia. Úselo solo cuando la baja fue un error y **no** se reinstaló el equipo. No se puede reactivar si no quedan puestos de licencia libres.
 
-**Reactivar una caja dada de baja (solo si fue un error):** en la fila de una caja dada de baja aparece el icono verde **Reactivar** (↻). Vuelve a poner en servicio **esa misma** caja —mismo equipo, mismo número y credenciales— y le devuelve sus secuencias de e-NCF congeladas; ocupa de nuevo un puesto de licencia. Úselo solo cuando la baja fue un error y **no** se reinstaló el equipo. No se puede reactivar si su número ya lo tomó una caja nueva activa, ni si no quedan puestos de licencia libres. Para un equipo reinstalado o reemplazado, no se reactiva: se **registra de nuevo reusando el número**.
+**Eliminar una caja dada de baja:** junto a *Reactivar* aparece el icono rojo **Eliminar** (🗑). Borra la caja por completo y **libera su número** para registrar otra caja en esa sucursal. Solo se permite si la caja **nunca operó** (sin ventas, sin operaciones sincronizadas y sin bloques de secuencias e-NCF); si ya operó, el sistema lo impide y conviene dejarla dada de baja. Úselo para quitar cajas que se registraron por error o de prueba.
 
 **Recuperar una caja (equipo dañado o reinstalación):** la base de cada caja, sus respaldos y sus logs viven en `C:\ProgramData\ConPOS\Caja`, fuera de la carpeta del programa, así que reinstalar no los borra. Hay dos caminos:
 
 - **Si conserva la base de datos** (o un respaldo): es el camino preferido. Restaure esa base en el equipo (cópiela a esa carpeta o use *Restaurar* desde la caja) y **no** hace falta darla de baja ni registrarla de nuevo: mantiene su número e historial. Al abrir avisa "se restauró desde un respaldo" y, tras **sincronizar**, vuelve a vender.
-- **Si no conserva la base** (reinstalación limpia): **dé de baja** la caja perdida, registre la nueva **reusando su número** (pasos de arriba) y sincronice. Continúa la numeración; lo que la caja perdida no sincronizó se considera perdido.
+- **Si no conserva la base** (reinstalación limpia): **dé de baja** la caja perdida y registre la nueva con un **número nuevo** de la sucursal, luego sincronice. Como el número anterior ya operó, no se reutiliza; lo que la caja perdida no sincronizó se considera perdido.
 
 ---
 

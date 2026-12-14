@@ -58,7 +58,13 @@ public interface ITerminalRepository
 
     /// <summary>Números de caja ya usados en la sucursal con su estado, para calcular cuáles están disponibles.</summary>
     Task<IReadOnlyList<NumeroCajaEnSucursal>> ListarNumerosEnSucursalAsync(Guid sucursalId, CancellationToken cancellationToken);
+
+    /// <summary>true si la caja ya operó (ventas, operaciones sincronizadas o bloques de secuencias): no se puede eliminar.</summary>
+    Task<bool> TieneHistorialAsync(Guid terminalId, CancellationToken cancellationToken);
+
     void Agregar(Terminal terminal);
+
+    void Eliminar(Terminal terminal);
 }
 
 public interface ICodigoRegistroRepository

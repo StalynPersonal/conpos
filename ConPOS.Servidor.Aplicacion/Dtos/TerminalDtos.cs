@@ -24,9 +24,8 @@ public sealed record TerminalDto(
 
 public sealed record CodigoRegistroDto(string Codigo, string Sucursal, int NumeroCaja, DateTimeOffset ExpiraEn);
 
-/// <summary>Un número de caja que se puede elegir al registrar en una sucursal (ordenados: el menor primero).</summary>
-/// <param name="Reutilizada">true si ese número ya existió (caja dada de baja) y al reusarlo continúa su numeración; false si es nuevo.</param>
-public sealed record NumeroCajaDisponibleDto(int Numero, bool Reutilizada);
+/// <summary>Un número de caja nuevo que se puede elegir al registrar en una sucursal (ordenados: el menor primero).</summary>
+public sealed record NumeroCajaDisponibleDto(int Numero);
 
 public sealed record SucursalDto(Guid Id, string Nombre, string? Direccion, string? Telefono = null, string? Correo = null);
 

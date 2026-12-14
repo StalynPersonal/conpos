@@ -89,6 +89,9 @@ public interface ITerminalService
     /// <summary>Reactiva una caja dada de baja por error (misma caja, mismo número y secreto); consume un puesto de licencia y descongela sus secuencias.</summary>
     Task ReactivarAsync(Guid terminalId, CancellationToken cancellationToken);
 
+    /// <summary>Elimina una caja dada de baja que nunca operó (libera su número en la sucursal). Falla si tiene historial.</summary>
+    Task EliminarAsync(Guid terminalId, CancellationToken cancellationToken);
+
     Task CambiarModoPosAsync(Guid terminalId, ModoPos modo, CancellationToken cancellationToken);
 }
 
