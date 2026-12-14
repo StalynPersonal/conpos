@@ -127,14 +127,8 @@
                         {
                             <tr>
                                 <td><b>@TiposComprobante.Codigo(fila.Tipo)</b> · @TiposComprobante.Nombre(fila.Tipo)</td>
-                                <td style="text-align:right;">
-                                    <MudNumericField T="long?" @bind-Value="fila.Desde" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1"
-                                                     HideSpinButtons="true" Style="max-width: 130px;" ReadOnly="!_gestionar || fila.InicioFijo" />
-                                </td>
-                                <td style="text-align:right;">
-                                    <MudNumericField T="long?" @bind-Value="fila.Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1"
-                                                     HideSpinButtons="true" Style="max-width: 130px;" ReadOnly="!_gestionar" />
-                                </td>
+                                <td style="text-align:right; font-family:monospace;">@(fila.Bloque?.Desde.ToString("N0") ?? "—")</td>
+                                <td style="text-align:right; font-family:monospace;">@(fila.Bloque?.Hasta.ToString("N0") ?? "—")</td>
                                 <td style="text-align:right; font-family:monospace;">@(fila.Bloque is { Restantes: > 0 } b ? Siguiente(b).ToString("N0") : "—")</td>
                                 <td style="text-align:right;">@(fila.Bloque?.Restantes.ToString("N0") ?? "—")</td>
                                 <td>@(fila.Bloque is { } vb ? vb.Vencimiento.ToString("dd/MM/yyyy") : "—")</td>
@@ -152,7 +146,19 @@
                                     @if (_gestionar)
                                     {
                                         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="() => GuardarComprobanteAsync(fila)">Guardar</MudButton>
+                                            @if (fila.Bloque is null && fila.Rangos.Count == 0)
+                                            {
+                                                <MudTooltip Text="Registre primero un rango autorizado de este tipo">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Disabled="true" aria-label="Asignar tramo" />
+                                                </MudTooltip>
+                                            }
+                                            else
+                                            {
+                                                <MudTooltip Text="@(fila.Bloque is null ? "Asignar tramo" : "Editar tramo")">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
+                                                                   aria-label="Editar tramo" OnClick="() => AbrirTramo(fila)" />
+                                                </MudTooltip>
+                                            }
                                             @if (fila.Bloque is not null)
                                             {
                                                 <MudTooltip Text="Quitar el tramo (solo si no emitió ninguno)">
@@ -168,9 +174,9 @@
                 </MudSimpleTable>
 
                 <MudText Typo="Typo.body2" Class="mt-3">
-                    Teclee <b>Desde</b> y <b>Hasta</b> dentro de un rango vigente y pulse <b>Guardar</b>: la caja recibe el tramo al
-                    sincronizar. Para darle más números, <b>amplíe el Hasta</b>. Si ya emitió comprobantes del tramo, el inicio queda fijo.
-                    Dos cajas nunca pueden compartir un número.
+                    Pulse el lápiz para asignar o editar el tramo <b>Desde–Hasta</b> de cada comprobante (dentro de un rango vigente): la
+                    caja lo recibe al sincronizar. Para darle más números, <b>amplíe el Hasta</b>. Si ya emitió comprobantes del tramo, el
+                    inicio queda fijo. Dos cajas nunca pueden compartir un número.
                 </MudText>
             }
             else
@@ -229,16 +235,60 @@
     </DialogActions>
 </MudDialog>
 
+<MudDialog @bind-Visible="_dialogoTramo" Options="_opcionesDialogo">
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            @(_filaEditada?.Bloque is null ? "Asignar tramo" : "Editar tramo")
+            @if (_filaEditada is { } f)
+            {
+                <span> · @TiposComprobante.Codigo(f.Tipo)</span>
+            }
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_filaEditada is { } fila)
+        {
+            @if (_errorTramo is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorTramo</MudAlert>
+            }
+            <MudStack Spacing="3" Class="pb-2">
+                <MudText Typo="Typo.body2">
+                    <b>@TiposComprobante.Nombre(fila.Tipo)</b> · @EtiquetaCaja(_cajaActual?.Id)
+                </MudText>
+                <MudText Typo="Typo.body2">
+                    Rangos vigentes (DGII):
+                    @if (fila.Rangos.Count == 0)
+                    {
+                        <span style="color: var(--mud-palette-error);">ninguno</span>
+                    }
+                    else
+                    {
+                        <b style="font-family:monospace;">@string.Join(" · ", fila.Rangos.Select(r => $"{r.Desde:N0}–{r.Hasta:N0} (vence {r.Vencimiento:dd/MM/yyyy})"))</b>
+                    }
+                </MudText>
+                <MudNumericField T="long?" @bind-Value="_tramoDesde" Label="Desde" Variant="Variant.Outlined" Min="1" HideSpinButtons="true"
+                                 ReadOnly="fila.InicioFijo" HelperText="@(fila.InicioFijo ? "La caja ya emitió comprobantes de este tramo: el inicio queda fijo." : null)" />
+                <MudNumericField T="long?" @bind-Value="_tramoHasta" Label="Hasta" Variant="Variant.Outlined" Min="1" HideSpinButtons="true"
+                                 HelperText="@(fila.Bloque is { } b && fila.InicioFijo ? $"Ya usó hasta el {Siguiente(b) - 1:N0}: el final no puede ser menor." : null)" />
+                <MudText Typo="Typo.caption">El vencimiento lo toma del rango donde cae el tramo. No puede repetir números de otra caja ni números anulados.</MudText>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoTramo = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarTramoAsync">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
 
-    /// <summary>Fila editable de un comprobante en una caja: su tramo Desde/Hasta a mano.</summary>
+    /// <summary>Un comprobante en una caja: su tramo Desde/Hasta (se edita en el modal del lápiz).</summary>
     private sealed class FilaComprobante
     {
         public TipoComprobanteFiscal Tipo { get; init; }
-        public long? Desde { get; set; }
-        public long? Hasta { get; set; }
         public AsignacionDto? Bloque { get; init; }
         public IReadOnlyList<AsignacionDto> Congelados { get; init; } = [];
         public IReadOnlyList<RangoDisponibleDto> Rangos { get; init; } = [];
@@ -260,6 +310,12 @@
 
     private bool _dialogoRango;
     private string? _errorRango;
+
+    // Modal del lápiz: asignar o editar el tramo de un comprobante en la caja.
+    private bool _dialogoTramo;
+    private FilaComprobante? _filaEditada;
+    private long? _tramoDesde, _tramoHasta;
+    private string? _errorTramo;
 
     private TipoComprobanteFiscal _nuevoTipo = TipoComprobanteFiscal.Consumo;
     private long _nuevoDesde = 1, _nuevoHasta;
@@ -318,8 +374,6 @@
             Bloque = c.Bloque,
             Congelados = c.Congelados,
             Rangos = c.Rangos,
-            Desde = c.Bloque?.Desde,
-            Hasta = c.Bloque?.Hasta,
         }).ToList();
     }
 
@@ -441,31 +495,45 @@
     private Task ConciliarAsync(Guid id) =>
         EjecutarAsync(() => Servicio.ConciliarAsync(id, CancellationToken.None), "Secuencia conciliada.");
 
-    private async Task GuardarComprobanteAsync(FilaComprobante fila)
+    /// <summary>Abre el modal con el tramo actual; sin tramo, sugiere el inicio del primer rango vigente.</summary>
+    private void AbrirTramo(FilaComprobante fila)
     {
-        if (_cajaActual is not { } caja)
+        _filaEditada = fila;
+        _tramoDesde = fila.Bloque?.Desde ?? fila.Rangos.FirstOrDefault()?.Desde;
+        _tramoHasta = fila.Bloque?.Hasta;
+        _errorTramo = null;
+        _dialogoTramo = true;
+    }
+
+    /// <summary>Los errores se muestran dentro del modal; el aviso de éxito, arriba como los demás de la pantalla.</summary>
+    private async Task GuardarTramoAsync()
+    {
+        if (_cajaActual is not { } caja || _filaEditada is not { } fila)
         {
             return;
         }
 
-        _error = null;
-        _mensaje = null;
-        if (fila.Desde is not { } desde || fila.Hasta is not { } hasta)
+        _errorTramo = null;
+        if (_tramoDesde is not { } desde || _tramoHasta is not { } hasta)
         {
-            _error = $"Indique Desde y Hasta para {TiposComprobante.Codigo(fila.Tipo)}.";
+            _errorTramo = "Indique Desde y Hasta.";
             return;
         }
 
         try
         {
             await Servicio.GuardarComprobanteDeCajaAsync(new GuardarComprobanteCajaDto(caja.Id, fila.Tipo, desde, hasta), CancellationToken.None);
-            _mensaje = $"Tramo {TiposComprobante.Codigo(fila.Tipo)} guardado: la caja lo recibe al sincronizar.";
-            await CargarAsync();
         }
         catch (DominioException ex)
         {
-            _error = ex.Message;
+            _errorTramo = ex.Message;
+            return;
         }
+
+        _dialogoTramo = false;
+        _error = null;
+        _mensaje = $"Tramo {TiposComprobante.Codigo(fila.Tipo)} guardado: la caja lo recibe al sincronizar.";
+        await CargarAsync();
     }
 
     private Task QuitarComprobanteAsync(TipoComprobanteFiscal tipo) =>
