@@ -274,6 +274,15 @@
     private async Task GenerarCodigoAsync()
     {
         _error = null;
+        var sucursal = _sucursales.FirstOrDefault(s => s.Id == _sucursalId)?.Nombre ?? "la sucursal elegida";
+        var confirma = await Dialogos.ShowMessageBoxAsync("Generar código de registro",
+            (MarkupString)$"Se generará el código para registrar la <b>Caja {_numeroCaja}</b> de la sucursal <b>{System.Net.WebUtility.HtmlEncode(sucursal)}</b>. ¿Está seguro?",
+            yesText: "Sí, generar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
         try
         {
             _codigo = await Terminales.GenerarCodigoRegistroAsync(_sucursalId, _numeroCaja, CancellationToken.None);
