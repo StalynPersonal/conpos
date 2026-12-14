@@ -13,8 +13,8 @@
 
 <MudText Typo="Typo.h4" Class="mb-2">Secuencias e-NCF</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    Registre los rangos que autoriza la DGII y, en <b>Cajas y comprobantes</b>, asigne a mano a cada caja el tramo
-    <b>Desde–Hasta</b> de cada comprobante. La caja usa su tramo sin conexión; cuando le queden pocos, amplíelo usted. Un número
+    Registre los rangos que autoriza la DGII y, en <b>Cajas y comprobantes</b>, asigne a mano a cada caja la secuencia
+    <b>Desde–Hasta</b> de cada comprobante. La caja usa su secuencia sin conexión; cuando le queden pocos números, amplíela usted. Un número
     asignado a una caja no se usa en otra ni vuelve a usarse.
 </MudText>
 
@@ -156,20 +156,20 @@
                                             @if (fila.Bloque is null && fila.Rangos.Count == 0)
                                             {
                                                 <MudTooltip Text="Registre primero un rango autorizado de este tipo">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Disabled="true" aria-label="Asignar tramo" />
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Disabled="true" aria-label="Asignar secuencia" />
                                                 </MudTooltip>
                                             }
                                             else
                                             {
-                                                <MudTooltip Text="@(fila.Bloque is null ? "Asignar tramo" : "Editar tramo")">
+                                                <MudTooltip Text="@(fila.Bloque is null ? "Asignar secuencia" : "Editar secuencia")">
                                                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
-                                                                   aria-label="Editar tramo" OnClick="() => AbrirTramo(fila)" />
+                                                                   aria-label="Editar secuencia" OnClick="() => AbrirTramo(fila)" />
                                                 </MudTooltip>
                                             }
                                             @if (fila.Bloque is not null)
                                             {
-                                                <MudTooltip Text="Quitar el tramo (solo si no emitió ninguno)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar tramo" OnClick="() => QuitarComprobanteAsync(fila.Tipo)" />
+                                                <MudTooltip Text="Quitar la secuencia (solo si no emitió ningún comprobante)">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Quitar secuencia" OnClick="() => QuitarComprobanteAsync(fila.Tipo)" />
                                                 </MudTooltip>
                                             }
                                         </MudStack>
@@ -181,14 +181,14 @@
                 </MudSimpleTable>
 
                 <MudText Typo="Typo.body2" Class="mt-3">
-                    Pulse el lápiz para asignar o editar el tramo <b>Desde–Hasta</b> de cada comprobante (dentro de un rango vigente): la
-                    caja lo recibe al sincronizar. Para darle más números, <b>amplíe el Hasta</b>. Si ya emitió comprobantes del tramo, el
+                    Pulse el lápiz para asignar o editar la secuencia <b>Desde–Hasta</b> de cada comprobante (dentro de un rango vigente): la
+                    caja lo recibe al sincronizar. Para darle más números, <b>amplíe el Hasta</b>. Si ya emitió comprobantes de la secuencia, el
                     inicio queda fijo. Dos cajas nunca pueden compartir un número.
                 </MudText>
             }
             else
             {
-                <MudText Typo="Typo.body2" Class="mb-2">Caja dada de baja: sus tramos quedan <b>congelados</b>. <b>Concilie</b> cada uno para separar usados, inciertos y libres (estos se anulan ante la DGII, ANECF).</MudText>
+                <MudText Typo="Typo.body2" Class="mb-2">Caja dada de baja: sus secuencias quedan <b>congeladas</b>. <b>Concilie</b> cada una para separar usados, inciertos y libres (estos se anulan ante la DGII, ANECF).</MudText>
                 <MudSimpleTable Dense="true" Hover="true" Bordered="true">
                     <thead>
                         <tr><th>Comprobante</th><th style="text-align:right;">Desde</th><th style="text-align:right;">Hasta</th><th style="text-align:right;">Restantes</th><th>Estado</th><th></th></tr>
@@ -245,7 +245,7 @@
 <MudDialog @bind-Visible="_dialogoTramo" Options="_opcionesDialogo">
     <TitleContent>
         <MudText Typo="Typo.h6">
-            @(_filaEditada?.Bloque is null ? "Asignar tramo" : "Editar tramo")
+            @(_filaEditada?.Bloque is null ? "Asignar secuencia" : "Editar secuencia")
             @if (_filaEditada is { } f)
             {
                 <span> · @TiposComprobante.Codigo(f.Tipo)</span>
@@ -275,10 +275,10 @@
                     }
                 </MudText>
                 <MudNumericField T="long?" @bind-Value="_tramoDesde" Label="Desde" Variant="Variant.Outlined" Min="1" HideSpinButtons="true"
-                                 ReadOnly="fila.InicioFijo" HelperText="@(fila.InicioFijo ? "La caja ya emitió comprobantes de este tramo: el inicio queda fijo." : null)" />
+                                 ReadOnly="fila.InicioFijo" HelperText="@(fila.InicioFijo ? "La caja ya emitió comprobantes de esta secuencia: el inicio queda fijo." : null)" />
                 <MudNumericField T="long?" @bind-Value="_tramoHasta" Label="Hasta" Variant="Variant.Outlined" Min="1" HideSpinButtons="true"
                                  HelperText="@(fila.Bloque is { } b && fila.InicioFijo ? $"Ya usó hasta el {Siguiente(b) - 1:N0}: el final no puede ser menor." : null)" />
-                <MudText Typo="Typo.caption">El vencimiento lo toma del rango donde cae el tramo. No puede repetir números de otra caja ni números anulados.</MudText>
+                <MudText Typo="Typo.caption">El vencimiento lo toma del rango donde cae la secuencia. No puede repetir números de otra caja ni números anulados.</MudText>
             </MudStack>
         }
     </DialogContent>
@@ -569,14 +569,14 @@
 
         _dialogoTramo = false;
         _error = null;
-        _mensaje = $"Tramo {TiposComprobante.Codigo(fila.Tipo)} guardado: la caja lo recibe al sincronizar.";
+        _mensaje = $"Secuencia {TiposComprobante.Codigo(fila.Tipo)} guardada: la caja lo recibe al sincronizar.";
         await CargarAsync();
     }
 
     private Task QuitarComprobanteAsync(TipoComprobanteFiscal tipo) =>
         _cajaActual is { } caja
             ? EjecutarAsync(() => Servicio.QuitarComprobanteDeCajaAsync(caja.Id, tipo, CancellationToken.None),
-                $"Tramo {TiposComprobante.Codigo(tipo)} quitado de la caja.")
+                $"Secuencia {TiposComprobante.Codigo(tipo)} quitada de la caja.")
             : Task.CompletedTask;
 
     private static string NombreEstado(EstadoAsignacion estado) => estado switch

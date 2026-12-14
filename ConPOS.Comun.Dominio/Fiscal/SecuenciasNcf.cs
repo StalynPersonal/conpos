@@ -360,17 +360,17 @@ public sealed class AsignacionSecuencia : EntidadAuditable
     {
         if (Estado is not (EstadoAsignacion.Activa or EstadoAsignacion.Agotada or EstadoAsignacion.Inactiva))
         {
-            throw new DominioException("Solo se edita el tramo de un bloque activo, agotado o inactivo.");
+            throw new DominioException("Solo se edita la secuencia de un bloque activo, agotado o inactivo.");
         }
 
         if (rango.Tipo != Tipo)
         {
-            throw new DominioException("El tramo debe pertenecer a un rango del mismo tipo de comprobante.");
+            throw new DominioException("La secuencia debe pertenecer a un rango del mismo tipo de comprobante.");
         }
 
         if (desde < rango.Desde || hasta > rango.Hasta || hasta < desde)
         {
-            throw new DominioException("El tramo no pertenece al rango autorizado.");
+            throw new DominioException("La secuencia no pertenece al rango autorizado.");
         }
 
         if (UltimaUsada is not null || UltimaReportada is not null)

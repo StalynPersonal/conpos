@@ -133,7 +133,7 @@ public sealed class SecuenciaService(
         TiposConSecuencia.Validar(dto.Tipo);
         if (dto.Desde < 1 || dto.Hasta < dto.Desde)
         {
-            throw new DominioException("El tramo no es válido: el final debe ser mayor o igual que el inicio.");
+            throw new DominioException("La secuencia no es válida: el final debe ser mayor o igual que el inicio.");
         }
 
         await transaccion.EjecutarAsync(async ct =>
@@ -143,7 +143,7 @@ public sealed class SecuenciaService(
             var rango = (await secuencias.BloquearRangosAsync(dto.Tipo, ct))
                 .FirstOrDefault(r => dto.Desde >= r.Desde && dto.Hasta <= r.Hasta && !r.EstaVencido(hoy))
                 ?? throw new DominioException(
-                    $"El tramo {dto.Desde:N0}–{dto.Hasta:N0} no cabe en ningún rango {codigo} autorizado y vigente. Regístrelo o ajústelo en \"Rangos autorizados\".");
+                    $"La secuencia {dto.Desde:N0}–{dto.Hasta:N0} no cabe en ningún rango {codigo} autorizado y vigente. Regístrelo o ajústelo en \"Rangos autorizados\".");
 
             // El bloque editable de esta caja para el tipo (activo/agotado/inactivo). Debe haber a lo sumo uno.
             var deCaja = (await secuencias.ListarAsignacionesDeCajaAsync(dto.TerminalId, ct))
@@ -163,7 +163,7 @@ public sealed class SecuenciaService(
             {
                 var otra = await terminales.ObtenerPorIdAsync(choque.TerminalId, ct);
                 throw new DominioException(
-                    $"El tramo se solapa con {choque.Desde:N0}–{choque.Hasta:N0}, ya asignado a la Caja {otra?.NumeroEnSucursal ?? 0}. Elija números que no se repitan entre cajas.");
+                    $"La secuencia se solapa con {choque.Desde:N0}–{choque.Hasta:N0}, ya asignado a la Caja {otra?.NumeroEnSucursal ?? 0}. Elija números que no se repitan entre cajas.");
             }
 
             // Un número anulado ante la DGII (ANECF) no se puede volver a usar.
@@ -172,7 +172,7 @@ public sealed class SecuenciaService(
             if (anulado is not null)
             {
                 throw new DominioException(
-                    $"El tramo incluye números {codigo} ya anulados ante la DGII ({anulado.Desde:N0}–{anulado.Hasta:N0}): no se pueden asignar.");
+                    $"La secuencia incluye números {codigo} ya anulados ante la DGII ({anulado.Desde:N0}–{anulado.Hasta:N0}): no se pueden asignar.");
             }
 
             if (actual is null)
@@ -204,7 +204,7 @@ public sealed class SecuenciaService(
                 if (bloque.Usadas > 0 || bloque.UltimaReportada is not null)
                 {
                     throw new DominioException(
-                        $"La caja ya emitió comprobantes {TiposComprobante.Codigo(tipo)}: no se puede quitar el tramo (déjelo o amplíelo).");
+                        $"La caja ya emitió comprobantes {TiposComprobante.Codigo(tipo)}: no se puede quitar la secuencia (déjela o amplíela).");
                 }
 
                 secuencias.EliminarAsignacion(bloque);
@@ -363,12 +363,12 @@ public sealed class SecuenciaService(
             if (bloque.Estado == EstadoAsignacion.Agotada || bloque.RestantesConocidas <= 0)
             {
                 alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Error,
-                    $"La Caja {caja.NumeroEnSucursal} se quedó sin e-NCF {codigo}: amplíe su tramo o asígnele uno nuevo en \"Cajas y comprobantes\"."));
+                    $"La Caja {caja.NumeroEnSucursal} se quedó sin e-NCF {codigo}: amplíe su secuencia o asígnele una nueva en \"Cajas y comprobantes\"."));
             }
             else if (bloque.RestantesConocidas <= UmbralAvisoCaja)
             {
                 alertas.Add(new AlertaSecuenciaDto(NivelAlerta.Advertencia,
-                    $"A la Caja {caja.NumeroEnSucursal} le quedan {bloque.RestantesConocidas:N0} e-NCF {codigo}: amplíe su tramo pronto."));
+                    $"A la Caja {caja.NumeroEnSucursal} le quedan {bloque.RestantesConocidas:N0} e-NCF {codigo}: amplíe su secuencia pronto."));
             }
         }
 

@@ -257,7 +257,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Menú: Secuencias e-NCF** (`/admin/secuencias`), permiso *Ver secuencias e-NCF* (registrar rangos, asignaciones y conciliación necesita *Gestionar secuencias*). Pestañas: **Rangos autorizados** y **Cajas y comprobantes**.
 
-> Las cajas **no piden e-NCF solas**: usted les asigna a mano, en *Cajas y comprobantes*, el tramo de números de cada comprobante. Una caja nueva no puede emitir un tipo de comprobante hasta que le asigne su tramo.
+> Las cajas **no piden e-NCF solas**: usted les asigna a mano, en *Cajas y comprobantes*, la secuencia de números de cada comprobante. Una caja nueva no puede emitir un tipo de comprobante hasta que le asigne su secuencia.
 
 **Registrar un rango autorizado por la DGII:**
 
@@ -265,25 +265,25 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 2. Elija el **tipo de comprobante** e indique **desde**, **hasta** y la **fecha de vencimiento**.
 3. Pulse guardar. La tabla muestra cuántas secuencias hay, cuántas se asignaron, cuántas se usaron y el % de consumo.
 
-Desde la fila puede **Anular no asignados** o **Eliminar** (si no se asignó nada). *Anular no asignados* anula ante la DGII (ANECF) solo los números que no están en el tramo de ninguna caja; los de las cajas nunca se anulan, y lo anulado ya no se puede asignar.
+Desde la fila puede **Anular no asignados** o **Eliminar** (si no se asignó nada). *Anular no asignados* anula ante la DGII (ANECF) solo los números que no están en la secuencia de ninguna caja; los de las cajas nunca se anulan, y lo anulado ya no se puede asignar.
 
-**Cajas y comprobantes (asignar el tramo de cada caja):**
+**Cajas y comprobantes (asignar la secuencia de cada caja):**
 
 1. Elija la **sucursal** en el primer desplegable y luego la **caja** en el segundo (solo muestra las cajas de esa sucursal).
-2. Aparece una fila por cada tipo de comprobante con su tramo actual (**Desde–Hasta**, siguiente, restantes, vence) y los **rangos vigentes (DGII)** de ese tipo como guía.
-3. Pulse el **lápiz** ✏️ de la fila. En la ventana escriba **Desde** y **Hasta** del tramo que usará esa caja y pulse **Guardar**. El vencimiento lo toma del rango DGII donde cae el tramo. Si algo no es válido, el motivo aparece dentro de la misma ventana.
-4. La caja recibe el tramo en su próxima sincronización.
+2. Aparece una fila por cada tipo de comprobante con su secuencia actual (**Desde–Hasta**, siguiente, restantes, vence) y los **rangos vigentes (DGII)** de ese tipo como guía.
+3. Pulse el **lápiz** ✏️ de la fila. En la ventana escriba **Desde** y **Hasta** de la secuencia que usará esa caja y pulse **Guardar**. El vencimiento lo toma del rango DGII donde cae la secuencia. Si algo no es válido, el motivo aparece dentro de la misma ventana.
+4. La caja recibe la secuencia en su próxima sincronización.
 
 Si un tipo no tiene rango vigente, el lápiz sale desactivado: registre primero el rango en *Rangos autorizados*.
 
 Reglas al guardar:
 
-- El tramo debe caber completo dentro de un rango autorizado y vigente del mismo tipo.
+- La secuencia debe caber completa dentro de un rango autorizado y vigente del mismo tipo.
 - No puede repetir números de otra caja (ni de una caja dada de baja) ni números ya anulados ante la DGII.
-- Si la caja ya emitió comprobantes de ese tramo, el **Desde** queda fijo y el **Hasta** no puede bajar de lo ya usado: solo se amplía (o recorta lo que no usó).
-- **Quitar** elimina el tramo solo si la caja todavía no emitió ningún comprobante con él.
+- Si la caja ya emitió comprobantes de esa secuencia, el **Desde** queda fijo y el **Hasta** no puede bajar de lo ya usado: solo se amplía (o recorta lo que no usó).
+- **Quitar** elimina la secuencia solo si la caja todavía no emitió ningún comprobante con él.
 
-Cuando a una caja le quedan **20 e-NCF o menos** de un tipo, arriba aparece un aviso para que amplíe su tramo; si se queda sin ninguno, el aviso es un error (la caja no puede emitir ese comprobante hasta que lo amplíe).
+Cuando a una caja le quedan **20 e-NCF o menos** de un tipo, arriba aparece un aviso para que amplíe su secuencia; si se queda sin ninguno, el aviso es un error (la caja no puede emitir ese comprobante hasta que lo amplíe).
 
 En una caja **dada de baja** (active **Incluir cajas dadas de baja**) sus bloques salen **congelados** y de solo lectura: pulse **Conciliar** y luego **Anular ante la DGII** los números libres (ANECF).
 
