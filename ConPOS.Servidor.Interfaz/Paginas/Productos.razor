@@ -81,7 +81,7 @@
 <MudTable T="ProductoResumenDto" @ref="_tabla" ServerData="CargarAsync" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
         <MudTh Style="width: 44px;"></MudTh><MudTh>Código</MudTh><MudTh>Producto</MudTh><MudTh>Categoría</MudTh><MudTh>Unidad</MudTh>
-        <MudTh Style="text-align: right;">Precio detalle</MudTh><MudTh>ITBIS</MudTh><MudTh Style="text-align: right;">Versión</MudTh>
+        <MudTh Style="text-align: right;">Precio detalle</MudTh><MudTh>ITBIS</MudTh>
         <MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -108,7 +108,6 @@
         <MudTd>@context.Unidad</MudTd>
         <MudTd Style="text-align: right;">@(context.PrecioDetalle?.ToString("N2") ?? "—")</MudTd>
         <MudTd>@((int)context.TasaItbis)%</MudTd>
-        <MudTd Style="text-align: right; font-family: monospace; color: #4B5563;">@context.ChangeVersion</MudTd>
         <MudTd>
             @if (_gestionar)
             {
