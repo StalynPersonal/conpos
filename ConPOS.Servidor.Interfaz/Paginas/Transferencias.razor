@@ -5,6 +5,7 @@
 @inject ITransferenciaService ServicioTransferencias
 @inject IInventarioService ServicioInventario
 @inject ISnackbar Avisos
+@inject IDialogService Dialogos
 
 <PageTitle>Transferencias · ConPOS</PageTitle>
 
@@ -263,6 +264,13 @@
 
     private async Task CancelarAsync(Guid id)
     {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Anular transferencia",
+            "Se anulará la transferencia y la mercancía volverá al almacén de origen. ¿Está seguro?",
+            yesText: "Sí, anular", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
         try
         {
             await ServicioTransferencias.CancelarAsync(id, CancellationToken.None);

@@ -3,6 +3,7 @@
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Inventario
 @inject IConteoService ServicioConteos
+@inject IDialogService Dialogos
 
 <PageTitle>Conteo · ConPOS</PageTitle>
 
@@ -115,7 +116,17 @@ else
         _ok = "Conteo aplicado: las diferencias quedaron registradas como ajustes.";
     });
 
-    private Task CancelarAsync() => Ejecutar(() => ServicioConteos.CancelarAsync(Id, CancellationToken.None));
+    private async Task CancelarAsync()
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Cancelar conteo",
+            "Se cancelará el conteo y se perderán las cantidades contadas; no se aplicará ningún ajuste. ¿Está seguro?",
+            yesText: "Sí, cancelar conteo", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+        await Ejecutar(() => ServicioConteos.CancelarAsync(Id, CancellationToken.None));
+    }
 
     private async Task Ejecutar(Func<Task> accion)
     {

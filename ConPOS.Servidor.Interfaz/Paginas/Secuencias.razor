@@ -590,14 +590,41 @@
         }
     }
 
-    private Task AnularAsignacionAsync(Guid id) =>
-        EjecutarAsync(() => Facturacion.AnularLibresDeAsignacionAsync(id, CancellationToken.None), "Anulación solicitada: se envía a la DGII con la facturación electrónica.");
+    private async Task AnularAsignacionAsync(Guid id)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Anular ante la DGII",
+            "Los números sin usar de esta secuencia se anularán ante la DGII y no se podrán volver a usar. ¿Está seguro?",
+            yesText: "Sí, anular", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+        await EjecutarAsync(() => Facturacion.AnularLibresDeAsignacionAsync(id, CancellationToken.None), "Anulación solicitada: se envía a la DGII con la facturación electrónica.");
+    }
 
-    private Task AnularRangoAsync(Guid id) =>
-        EjecutarAsync(() => Facturacion.AnularNoAsignadosDeRangoAsync(id, CancellationToken.None), "Los números no asignados salieron del pool y su anulación se envía a la DGII.");
+    private async Task AnularRangoAsync(Guid id)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Anular no asignados",
+            "Los números del rango que no se han asignado a ninguna caja se anularán ante la DGII y no se podrán volver a usar. ¿Está seguro?",
+            yesText: "Sí, anular", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+        await EjecutarAsync(() => Facturacion.AnularNoAsignadosDeRangoAsync(id, CancellationToken.None), "Los números no asignados salieron del pool y su anulación se envía a la DGII.");
+    }
 
-    private Task ConciliarAsync(Guid id) =>
-        EjecutarAsync(() => Servicio.ConciliarAsync(id, CancellationToken.None), "Secuencia conciliada.");
+    private async Task ConciliarAsync(Guid id)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Conciliar secuencia",
+            "Se cerrará la secuencia de la caja dada de baja con lo que haya reportado: los números sin usar quedarán listos para anularse ante la DGII y no se podrán volver a usar. ¿Está seguro?",
+            yesText: "Sí, conciliar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+        await EjecutarAsync(() => Servicio.ConciliarAsync(id, CancellationToken.None), "Secuencia conciliada.");
+    }
 
     /// <summary>Abre el modal con el tramo actual; sin tramo, sugiere el inicio del primer rango vigente.</summary>
     private void AbrirTramo(FilaComprobante fila)
