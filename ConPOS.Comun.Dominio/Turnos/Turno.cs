@@ -406,9 +406,16 @@ public sealed record CuadreTurno(
     int CantidadAbonos = 0,
     decimal Reembolsos = 0,
     int CantidadDevoluciones = 0,
-    decimal PagosSuplidores = 0)
+    decimal PagosSuplidores = 0,
+    IReadOnlyList<CobroPorMetodo>? AbonosOtrosMetodos = null)
 {
     public decimal EfectivoEsperado => FondoInicial + VentasEfectivo + AbonosEfectivo + Entradas - Salidas - Retiros - Reembolsos - PagosSuplidores;
+
+    /// <summary>Lo que debe haber de una forma de pago: el efectivo de la gaveta, o lo cobrado en ventas más los abonos de clientes.</summary>
+    public decimal EsperadoDe(MetodoPago metodo) => metodo == MetodoPago.Efectivo
+        ? EfectivoEsperado
+        : (Cobros.FirstOrDefault(c => c.Metodo == metodo)?.Monto ?? 0m)
+          + (AbonosOtrosMetodos?.Where(a => a.Metodo == metodo).Sum(a => a.Monto) ?? 0m);
 
     /// <param name="pagosBrutos">Por método: cantidad y suma de lo entregado (en efectivo incluye el cambio).</param>
     /// <param name="cambioEntregado">Suma del cambio devuelto en las ventas del turno.</param>
@@ -422,7 +429,8 @@ public sealed record CuadreTurno(
         decimal abonosEfectivo = 0,
         int cantidadAbonos = 0,
         decimal reembolsosEfectivo = 0,
-        int cantidadDevoluciones = 0)
+        int cantidadDevoluciones = 0,
+        IReadOnlyCollection<CobroPorMetodo>? abonosOtrosMetodos = null)
     {
         var cobros = pagosBrutos
             .GroupBy(p => p.Metodo)
@@ -449,6 +457,11 @@ public sealed record CuadreTurno(
             cantidadAbonos,
             reembolsosEfectivo,
             cantidadDevoluciones,
-            movimientos.Where(m => m.Tipo == TipoMovimientoCaja.PagoSuplidor).Sum(m => m.Monto));
+            movimientos.Where(m => m.Tipo == TipoMovimientoCaja.PagoSuplidor).Sum(m => m.Monto),
+            abonosOtrosMetodos?.Where(a => a.Metodo != MetodoPago.Efectivo)
+                .GroupBy(a => a.Metodo)
+                .Select(g => new CobroPorMetodo(g.Key, g.Sum(a => a.Transacciones), g.Sum(a => a.Monto)))
+                .OrderBy(a => a.Metodo)
+                .ToList());
     }
 }

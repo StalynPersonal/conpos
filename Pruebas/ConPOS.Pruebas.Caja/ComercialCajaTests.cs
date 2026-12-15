@@ -201,6 +201,27 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_abono_con_tarjeta_suma_al_esperado_de_tarjeta_del_cierre()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 2);
+        Assert.True((await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 900m, null))).Exitoso);
+
+        var abono = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 400m, MetodoPago.Tarjeta, "APR-9", FormatoImpresion.NoImprimir, CancellationToken.None);
+        Assert.True(abono.Exitoso, abono.Error);
+
+        var cierre = await _caja.Obtener<ITurnoService>().CerrarAsync([], 1000m,
+            new Dictionary<MetodoPago, decimal> { [MetodoPago.Tarjeta] = 400m }, CancellationToken.None);
+        Assert.True(cierre.Exitoso, cierre.Error);
+
+        await using var db = await DbAsync();
+        var turno = await db.Turnos.Include(t => t.CuadreMetodos).SingleAsync();
+        var tarjeta = turno.CuadreMetodos.Single(m => m.Metodo == MetodoPago.Tarjeta);
+        Assert.Equal((400m, 400m), (tarjeta.Esperado, tarjeta.Declarado));   // antes: esperado 0, salía como sobrante
+        Assert.Equal(1000m, turno.CuadreMetodos.Single(m => m.Metodo == MetodoPago.Efectivo).Esperado);
+    }
+
+    [Fact]
     public async Task La_cotizacion_guarda_el_precio_y_al_facturarla_se_puede_respetar()
     {
         await ElegirAsync(_constructora);

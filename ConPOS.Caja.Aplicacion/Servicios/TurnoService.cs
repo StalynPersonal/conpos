@@ -159,7 +159,7 @@ public sealed class TurnoService(
             return Resultado<Guid>.Falla("El efectivo contado no puede ser negativo.");
         }
 
-        decimal Esperado(MetodoPago metodo) => cuadre.Cobros.FirstOrDefault(c => c.Metodo == metodo)?.Monto ?? 0m;
+        decimal Esperado(MetodoPago metodo) => cuadre.EsperadoDe(metodo);
         decimal Declarado(MetodoPago metodo) => declaradoNoEfectivo.TryGetValue(metodo, out var m) ? m : 0m;
 
         var metodos = new List<DeclaracionCuadre> { new(MetodoPago.Efectivo, cuadre.EfectivoEsperado, efectivoDeclarado) };

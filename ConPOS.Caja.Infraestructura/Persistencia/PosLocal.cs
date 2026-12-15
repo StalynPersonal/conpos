@@ -336,7 +336,8 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             abonos.Where(a => a.Metodo == MetodoPago.Efectivo).Sum(a => a.Monto),
             abonos.Count,
             devoluciones.Where(d => d.FormaReembolso == FormaReembolso.Efectivo).Sum(d => d.Total),
-            devoluciones.Count);
+            devoluciones.Count,
+            abonos.Where(a => a.Metodo != MetodoPago.Efectivo).Select(a => new CobroPorMetodo(a.Metodo, 1, a.Monto)).ToList());
     }
 
     public async Task<IReadOnlyList<MovimientoCajaDto>> ListarMovimientosCajaAsync(Guid turnoId, CancellationToken cancellationToken)
