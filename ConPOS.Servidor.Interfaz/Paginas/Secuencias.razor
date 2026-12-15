@@ -1,4 +1,4 @@
-@page "/admin/secuencias"
+﻿@page "/admin/secuencias"
 @attribute [Authorize(Policy = Permisos.SecuenciasVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @using ConPOS.Comun.Dominio.Fiscal
@@ -8,6 +8,7 @@
 @inject IFacturacionService Facturacion
 @inject IAuthorizationService Autorizacion
 @inject NavigationManager Navegacion
+@inject IDialogService Dialogos
 
 <PageTitle>Secuencias e-NCF · ConPOS</PageTitle>
 
@@ -95,7 +96,7 @@
                     @if (_gestionar && r.Asignadas == 0 && r.Disponibles == r.Cantidad)
                     {
                         <MudTooltip Text="Eliminar (todavía no se usó ningún número)">
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Eliminar rango" OnClick="() => EliminarRangoAsync(r.Id)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Eliminar rango" OnClick="() => EliminarRangoAsync(r)" />
                         </MudTooltip>
                     }
                 </MudTd>
@@ -577,8 +578,17 @@
         }
     </text>;
 
-    private Task EliminarRangoAsync(Guid id) =>
-        EjecutarAsync(() => Servicio.EliminarRangoAsync(id, CancellationToken.None), "Rango eliminado.");
+    private async Task EliminarRangoAsync(RangoDto r)
+    {
+        var codigo = TiposComprobante.Codigo(r.Tipo);
+        var confirma = await Dialogos.ShowMessageBoxAsync("Eliminar rango",
+            $"Se eliminará el rango {codigo} {r.Desde:N0}–{r.Hasta:N0} (vence {r.Vencimiento:dd/MM/yyyy}). Esta acción no se puede deshacer. ¿Está seguro?",
+            yesText: "Sí, eliminar", cancelText: "Cancelar");
+        if (confirma == true)
+        {
+            await EjecutarAsync(() => Servicio.EliminarRangoAsync(r.Id, CancellationToken.None), $"Rango {codigo} eliminado.");
+        }
+    }
 
     private Task AnularAsignacionAsync(Guid id) =>
         EjecutarAsync(() => Facturacion.AnularLibresDeAsignacionAsync(id, CancellationToken.None), "Anulación solicitada: se envía a la DGII con la facturación electrónica.");
@@ -630,11 +640,23 @@
         await CargarAsync();
     }
 
-    private Task QuitarComprobanteAsync(TipoComprobanteFiscal tipo) =>
-        _cajaActual is { } caja
-            ? EjecutarAsync(() => Servicio.QuitarComprobanteDeCajaAsync(caja.Id, tipo, CancellationToken.None),
-                $"Secuencia {TiposComprobante.Codigo(tipo)} quitada de la caja.")
-            : Task.CompletedTask;
+    private async Task QuitarComprobanteAsync(TipoComprobanteFiscal tipo)
+    {
+        if (_cajaActual is not { } caja)
+        {
+            return;
+        }
+
+        var codigo = TiposComprobante.Codigo(tipo);
+        var confirma = await Dialogos.ShowMessageBoxAsync("Quitar secuencia",
+            $"Se quitará la secuencia {codigo} de {EtiquetaCaja(caja.Id)}. ¿Está seguro?",
+            yesText: "Sí, quitar", cancelText: "Cancelar");
+        if (confirma == true)
+        {
+            await EjecutarAsync(() => Servicio.QuitarComprobanteDeCajaAsync(caja.Id, tipo, CancellationToken.None),
+                $"Secuencia {codigo} quitada de la caja.");
+        }
+    }
 
     private static string NombreEstado(EstadoAsignacion estado) => estado switch
     {

@@ -1,7 +1,8 @@
-@* Pestaña "Roles" de Usuarios y permisos: crear, editar y borrar roles, marcando cada permiso por módulo (ADR 0020). *@
+﻿@* Pestaña "Roles" de Usuarios y permisos: crear, editar y borrar roles, marcando cada permiso por módulo (ADR 0020). *@
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IUsuarioService Servicio
 @inject ISnackbar Avisos
+@inject IDialogService Dialogos
 
 <MudText Typo="Typo.body2" Class="my-3">
     Cada rol es un grupo de permisos y cada usuario tiene un rol. Marcar <b>Gestionar</b> incluye automáticamente <b>Ver</b>.
@@ -273,6 +274,14 @@
 
     private async Task BorrarAsync(RolDto r)
     {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Borrar rol",
+            $"Se borrará el rol {r.Nombre}. Esta acción no se puede deshacer. ¿Está seguro?",
+            yesText: "Sí, borrar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
         try
         {
             await Servicio.EliminarRolAsync(r.Id, CancellationToken.None);
