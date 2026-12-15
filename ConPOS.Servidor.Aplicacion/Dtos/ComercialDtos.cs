@@ -103,5 +103,9 @@ public sealed record CotizacionConsultaDto(Cotizacion Cotizacion);
 
 public sealed record VentaParaDevolucionDto(Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto);
 
+/// <summary>Devolución para reimprimir su nota de crédito desde una caja.</summary>
+/// <param name="Comprobante">Null si el e-CF todavía no llegó al servidor.</param>
+public sealed record DevolucionParaReimprimirDto(Devolucion Devolucion, Venta Venta, ComprobanteFiscal? Comprobante);
+
 /// <param name="UsadoEnOtrasCajas">Lo pagado con la nota en cajas distintas de la que consulta.</param>
 public sealed record NotaCreditoSaldoDto(string ENcf, decimal Total, Guid TerminalId, string Cliente, decimal UsadoEnOtrasCajas);

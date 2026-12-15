@@ -256,6 +256,27 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         return await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
     }
 
+    public async Task<Devolucion?> BuscarDevolucionAsync(string numeroOENcf, CancellationToken cancellationToken)
+    {
+        var texto = numeroOENcf.Trim().ToUpperInvariant();
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var consulta = db.Devoluciones.AsNoTracking().Include(d => d.Lineas);
+        if (NumeroENcf.TryLeer(texto, out _, out _))
+        {
+            return await consulta.FirstOrDefaultAsync(d => d.ENcf == texto, cancellationToken);
+        }
+
+        // DEV-0101-000015 (o el anterior DEV-C2-000015) o solo el consecutivo: se compara el número completo.
+        var consecutivo = texto.Split('-')[^1];
+        if (!long.TryParse(consecutivo, out var numero))
+        {
+            return null;
+        }
+
+        var candidata = await consulta.FirstOrDefaultAsync(d => d.Numero == numero, cancellationToken);
+        return candidata is not null && (texto == consecutivo || candidata.NumeroTexto == texto) ? candidata : null;
+    }
+
     public async Task<Devolucion?> ObtenerDevolucionPorENcfAsync(string encf, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

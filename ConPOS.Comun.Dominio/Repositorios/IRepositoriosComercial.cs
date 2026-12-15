@@ -73,6 +73,12 @@ public interface IDevolucionRepository
 
     /// <summary>La devolución cuya nota de crédito tiene ese e-NCF (E34).</summary>
     Task<Devolucion?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// La devolución, con sus líneas, por el e-NCF de su nota (E34...) o por su número: DEV-0101-000001
+    /// (código de sucursal y caja) o el anterior DEV-C2-000001.
+    /// </summary>
+    Task<Devolucion?> BuscarConLineasAsync(string texto, CancellationToken cancellationToken);
 }
 
 public interface IConduceRepository

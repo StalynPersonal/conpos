@@ -188,7 +188,8 @@ public sealed class DespachoService(
 public sealed partial class ConsultasCajaService(
     ICotizacionRepository cotizaciones,
     IVentaRepository ventas,
-    IDevolucionRepository devoluciones) : IConsultasCajaService
+    IDevolucionRepository devoluciones,
+    IFacturacionRepository facturacion) : IConsultasCajaService
 {
     public async Task<Cotizacion?> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken)
     {
@@ -224,6 +225,18 @@ public sealed partial class ConsultasCajaService(
 
         var usado = await ventas.UsadoComoPagoAsync(texto, terminalConsulta, cancellationToken);
         return new NotaCreditoSaldoDto(texto, nota.Total, nota.TerminalId, nota.ClienteNombre, usado);
+    }
+
+    public async Task<DevolucionParaReimprimirDto?> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken)
+    {
+        if (await devoluciones.BuscarConLineasAsync(texto, cancellationToken) is not { } devolucion
+            || await ventas.ObtenerAsync(devolucion.VentaId, cancellationToken) is not { } venta)
+        {
+            return null;
+        }
+
+        var comprobante = devolucion.ENcf is { } encf ? await facturacion.ObtenerPorENcfAsync(encf, cancellationToken) : null;
+        return new DevolucionParaReimprimirDto(devolucion, venta, comprobante);
     }
 
     [GeneratedRegex(@"^COT-C(\d+)-(\d+)$")]

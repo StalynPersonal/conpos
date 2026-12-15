@@ -181,6 +181,9 @@ public sealed class RegistroYSesionTests
         public Task<ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.NotaCreditoConsultaResponse>> ObtenerNotaCreditoAsync(
             string token, string encf, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<ResultadoServidor<ConPOS.Comun.Contratos.Sincronizacion.DevolucionConsultaResponse>> ObtenerDevolucionAsync(
+            string token, string texto, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

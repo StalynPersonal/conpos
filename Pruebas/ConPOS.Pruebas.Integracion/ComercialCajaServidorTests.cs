@@ -129,6 +129,19 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         Assert.Equal((200m, 100m), (vistaDesdeB.Valor!.Total, vistaDesdeB.Valor.UsadoEnOtrasCajas));
         Assert.Equal(0m, (await cajaA.Obtener<IConsultasServidor>().ObtenerNotaCreditoAsync(notaB, CancellationToken.None)).Valor!.UsadoEnOtrasCajas);
 
+        // ---- Caja A reimprime la nota de crédito de la caja B: no la tiene, la pide al servidor ----
+        var numeroB = (await cajaB.Obtener<IDevolucionService>().ListarDelTurnoAsync(CancellationToken.None)).Single().Numero;
+        // Aquí no hay impresora PDF: que falle justo al imprimir prueba que la encontró en el servidor y la armó (la
+        // impresión de la copia ya la cubren las pruebas de la caja).
+        foreach (var texto in new[] { notaB, numeroB })
+        {
+            var copia = await cajaA.Obtener<IDevolucionService>().ReimprimirAsync(texto, FormatoImpresion.NoImprimir, CancellationToken.None);
+            Assert.Contains("no está disponible en este equipo", copia.Mensaje);
+        }
+
+        Assert.Contains("No existe la devolución",
+            (await cajaA.Obtener<IDevolucionService>().ReimprimirAsync("DEV-9999-000001", FormatoImpresion.NoImprimir, CancellationToken.None)).Mensaje);
+
         // ---- Sin servidor, la caja B ya no puede devolver ventas de otra caja ----
         var otraVez = await devoluciones.BuscarVentaAsync("E319999999999", CancellationToken.None);
         Assert.False(otraVez.Exitoso);

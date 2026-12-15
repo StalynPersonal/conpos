@@ -86,8 +86,20 @@
 }
 
 <MudPaper Elevation="1" Class="pa-3 mt-4">
-    <MudText Typo="Typo.subtitle1" Class="mb-1"><b>Devoluciones del turno</b></MudText>
-    <MudText Typo="Typo.body2" Class="mb-2">Solo esta caja. Las reimpresiones salen marcadas como COPIA, no abren la gaveta y quedan registradas.</MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-1"><b>Reimprimir una nota de crédito</b></MudText>
+    <MudText Typo="Typo.body2" Class="mb-2">
+        Las reimpresiones salen marcadas como COPIA, no abren la gaveta y quedan registradas. Para una de otro turno o de otra caja, búsquela por
+        su número o su e-NCF (la de otra caja necesita conexión con el servidor).
+    </MudText>
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudTextField @bind-Value="_reimprimir" Label="Número (DEV-0101-000001) o e-NCF (E34...)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 360px;" />
+        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+            <MudButton OnClick="() => ReimprimirBuscadaAsync(FormatoImpresion.Termica80)" Disabled="_imprimiendo || string.IsNullOrWhiteSpace(_reimprimir)">Térmica</MudButton>
+            <MudButton OnClick="() => ReimprimirBuscadaAsync(FormatoImpresion.NoImprimir)" Disabled="_imprimiendo || string.IsNullOrWhiteSpace(_reimprimir)">PDF</MudButton>
+        </MudButtonGroup>
+    </MudStack>
+
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Devoluciones del turno (esta caja)</MudText>
     @if (_devoluciones.Count == 0)
     {
         <MudText Typo="Typo.body2">Todavía no hay devoluciones en este turno.</MudText>
@@ -121,7 +133,7 @@
 @code {
     private static readonly int[] Tamanos = [10, 25, 50];
 
-    private string? _texto, _error, _motivo, _pin;
+    private string? _texto, _error, _motivo, _pin, _reimprimir;
     private bool _trabajando, _imprimiendo;
     private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
     private VentaParaDevolverDto? _venta;
@@ -137,7 +149,13 @@
         _devoluciones = await Servicio.ListarDelTurnoAsync(CancellationToken.None);
     }
 
-    private async Task ReimprimirAsync(Guid devolucionId, FormatoImpresion formato)
+    private Task ReimprimirAsync(Guid devolucionId, FormatoImpresion formato) =>
+        ImprimirCopiaAsync(() => Servicio.ReimprimirAsync(devolucionId, formato, CancellationToken.None));
+
+    private Task ReimprimirBuscadaAsync(FormatoImpresion formato) =>
+        ImprimirCopiaAsync(() => Servicio.ReimprimirAsync(_reimprimir ?? string.Empty, formato, CancellationToken.None));
+
+    private async Task ImprimirCopiaAsync(Func<Task<ResultadoImpresion>> imprimir)
     {
         if (_imprimiendo)
         {
@@ -147,7 +165,7 @@
         _imprimiendo = true;
         try
         {
-            var resultado = await Servicio.ReimprimirAsync(devolucionId, formato, CancellationToken.None);
+            var resultado = await imprimir();
             if (!resultado.Exitoso)
             {
                 Avisos.Add(resultado.Mensaje!, Severity.Warning);

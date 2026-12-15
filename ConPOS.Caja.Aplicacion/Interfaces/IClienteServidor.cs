@@ -58,6 +58,9 @@ public interface IClienteServidor
     /// <summary>Nota de crédito de cualquier caja y lo que otras cajas ya pagaron con ella (requiere conexión).</summary>
     Task<ResultadoServidor<NotaCreditoConsultaResponse>> ObtenerNotaCreditoAsync(string token, string encf, CancellationToken cancellationToken);
 
+    /// <summary>Devolución de cualquier caja por número o e-NCF, para reimprimir su nota de crédito (requiere conexión).</summary>
+    Task<ResultadoServidor<DevolucionConsultaResponse>> ObtenerDevolucionAsync(string token, string texto, CancellationToken cancellationToken);
+
     /// <summary>El servidor envía el PDF por correo con su configuración SMTP.</summary>
     Task<ResultadoServidor<string>> EnviarCorreoAsync(string token, EnviarCorreoRequest solicitud, CancellationToken cancellationToken);
 

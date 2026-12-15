@@ -140,6 +140,16 @@ internal sealed class ComprobantesFiscalesLocal(
         return firmados;
     }
 
+    public async Task<string> UrlTimbreAsync(
+        bool esResumen, string? rncComprador, string encf, DateOnly fechaEmision, decimal montoTotal, DateTimeOffset fechaFirma, string codigoSeguridad,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var configuracion = await db.Configuracion.AsNoTracking().FirstAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken);
+        return UrlsDgii.Timbre(configuracion.AmbienteDgii, esResumen, new string(configuracion.EmpresaRnc.Where(char.IsAsciiDigit).ToArray()),
+            rncComprador, encf, fechaEmision, montoTotal, fechaFirma, codigoSeguridad);
+    }
+
     public async Task<DatosFiscalesImpresionDto?> ObtenerParaImpresionAsync(Guid ventaId, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

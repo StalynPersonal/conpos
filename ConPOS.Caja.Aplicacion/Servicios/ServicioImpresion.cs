@@ -215,8 +215,18 @@ public sealed class ServicioImpresion(
             return ResultadoImpresion.Falla("La devolución no existe en esta caja.");
         }
 
-        var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(devolucionId, cancellationToken);
+        return await ImprimirNotaCreditoAsync(devolucion, fiscal, formato, esCopia, abrirGaveta, cancellationToken);
+    }
+
+    public Task<ResultadoImpresion> ImprimirCopiaDevolucionAsync(
+        Devolucion devolucion, DatosFiscalesImpresionDto? fiscal, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        ImprimirNotaCreditoAsync(devolucion, fiscal, formato, esCopia: true, abrirGaveta: false, cancellationToken);
+
+    private async Task<ResultadoImpresion> ImprimirNotaCreditoAsync(
+        Devolucion devolucion, DatosFiscalesImpresionDto? fiscal, FormatoImpresion formato, bool esCopia, bool abrirGaveta, CancellationToken cancellationToken)
+    {
+        var p = await parametros.ObtenerAsync(cancellationToken);
         var politica = await politicas.ObtenerAsync(TipoDocumento.NotaCredito, cancellationToken);
         var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket, politica);
         var resultado = await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta && !esCopia, formato);

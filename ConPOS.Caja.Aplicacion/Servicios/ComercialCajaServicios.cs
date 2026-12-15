@@ -31,6 +31,9 @@ public sealed class ConsultasServidor(
     public Task<Resultado<NotaCreditoConsultaResponse?>> ObtenerNotaCreditoAsync(string encf, CancellationToken cancellationToken) =>
         LlamarAsync(token => cliente.ObtenerNotaCreditoAsync(token, encf, cancellationToken), cancellationToken);
 
+    public Task<Resultado<DevolucionConsultaResponse?>> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken) =>
+        LlamarAsync(token => cliente.ObtenerDevolucionAsync(token, texto, cancellationToken), cancellationToken);
+
     public async Task<ResultadoOperacion> EnviarCorreoAsync(EnviarCorreoRequest solicitud, CancellationToken cancellationToken)
     {
         var resultado = await LlamarAsync(token => cliente.EnviarCorreoAsync(token, solicitud, cancellationToken), cancellationToken);
@@ -673,6 +676,16 @@ public sealed class DevolucionService(
             return Resultado<VentaConDevuelto>.Falla($"No existe una venta con el e-NCF {encf}.");
         }
 
+        var venta = VentaDelServidor(r);
+        var delServidor = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
+        IReadOnlyDictionary<Guid, DevueltoLinea> DevueltoCon(IReadOnlyList<DevolucionLocal> locales) =>
+            DevolucionLocal.Sumar(locales.Where(d => pendientes.Contains(d.Id) || !conocidas.Contains(d.Id)), delServidor);
+        return Resultado<VentaConDevuelto>.Ok(new VentaConDevuelto(venta, DevueltoCon(antes), true, DevueltoCon));
+    }
+
+    /// <summary>La venta que mandó el servidor, armada como en la caja que la hizo.</summary>
+    private static Venta VentaDelServidor(VentaDevolucionResponse r)
+    {
         var v = r.Venta;
         var venta = Venta.Registrar(v.Id, r.TerminalId, r.NumeroCaja, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario,
             new ClienteVenta(v.ClienteNombre, v.ClienteDocumento), (TipoComprobanteFiscal)v.TipoComprobante,
@@ -682,10 +695,65 @@ public sealed class DevolucionService(
             v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
             v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
-        var delServidor = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
-        IReadOnlyDictionary<Guid, DevueltoLinea> DevueltoCon(IReadOnlyList<DevolucionLocal> locales) =>
-            DevolucionLocal.Sumar(locales.Where(d => pendientes.Contains(d.Id) || !conocidas.Contains(d.Id)), delServidor);
-        return Resultado<VentaConDevuelto>.Ok(new VentaConDevuelto(venta, DevueltoCon(antes), true, DevueltoCon));
+        return venta;
+    }
+
+    public async Task<ResultadoImpresion> ReimprimirAsync(string numeroOENcf, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        var texto = numeroOENcf?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return ResultadoImpresion.Falla("Escriba el número de la devolución (DEV-0101-000001) o el e-NCF de la nota (E34...).");
+        }
+
+        if (await pos.BuscarDevolucionAsync(texto, cancellationToken) is { } local)
+        {
+            return await ReimprimirAsync(local.Id, formato, cancellationToken);
+        }
+
+        if (!texto.StartsWith("DEV-", StringComparison.Ordinal) && !NumeroENcf.TryLeer(texto, out _, out _))
+        {
+            return ResultadoImpresion.Falla($"No hay una devolución {texto} en esta caja. Si es de otra caja, escriba su número completo (DEV-0101-000001) o el e-NCF.");
+        }
+
+        var consulta = await servidor.ObtenerDevolucionAsync(texto, cancellationToken);
+        if (!consulta.Exitoso)
+        {
+            return ResultadoImpresion.Falla($"La devolución no está en esta caja y no hay conexión con el servidor para buscarla. ({consulta.Error})");
+        }
+
+        if (consulta.Valor is not { } r)
+        {
+            return ResultadoImpresion.Falla($"No existe la devolución {texto}.");
+        }
+
+        // Se arma la devolución con la venta original, igual que en la caja que la hizo (mismas líneas y totales).
+        Devolucion devolucion;
+        try
+        {
+            var d = r.Devolucion;
+            devolucion = Devolucion.Registrar(d.Id, r.TerminalId, r.NumeroCaja, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo,
+                VentaDelServidor(r.Venta), new Dictionary<Guid, DevueltoLinea>(),
+                d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), (FormaReembolso)d.FormaReembolso, d.CodigoCaja);
+            if (d.ENcf is { } encf)
+            {
+                devolucion.AsignarENcf(encf);
+            }
+        }
+        catch (DominioException ex)
+        {
+            return ResultadoImpresion.Falla($"No se pudo armar la devolución que mandó el servidor: {ex.Message}");
+        }
+
+        DatosFiscalesImpresionDto? fiscal = null;
+        if (r.Fiscal is { } f && devolucion.ENcf is { } encfNota)
+        {
+            var url = await comprobantes.UrlTimbreAsync(f.EsResumen, f.RncComprador, encfNota, HoraDominicana.Fecha(devolucion.Fecha), f.MontoTotal,
+                f.FechaFirma, f.CodigoSeguridad, cancellationToken);
+            fiscal = new DatosFiscalesImpresionDto((EstadoFiscal)f.Estado, f.CodigoSeguridad, f.FechaFirma, url);
+        }
+
+        return await impresion.ImprimirCopiaDevolucionAsync(devolucion, fiscal, formato, cancellationToken);
     }
 
     private sealed record VentaConDevuelto(

@@ -65,6 +65,12 @@ public interface IPosLocal
     Task<IReadOnlyList<Cotizacion>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
     Task<Devolucion?> ObtenerDevolucionAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Devolución de esta caja, con sus líneas, por el e-NCF de su nota, por su número (DEV-0101-000001) o solo
+    /// por el consecutivo. Null si no está aquí.
+    /// </summary>
+    Task<Devolucion?> BuscarDevolucionAsync(string numeroOENcf, CancellationToken cancellationToken);
+
     /// <summary>Devolución de esta caja cuya nota de crédito tiene ese e-NCF.</summary>
     Task<Devolucion?> ObtenerDevolucionPorENcfAsync(string encf, CancellationToken cancellationToken);
 
@@ -326,6 +332,9 @@ public interface IServicioImpresion
     Task<ResultadoImpresion> ImprimirCotizacionAsync(Guid cotizacionId, FormatoImpresion formato, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirDevolucionAsync(Guid devolucionId, FormatoImpresion formato, bool esCopia, bool abrirGaveta, CancellationToken cancellationToken);
+
+    /// <summary>Copia de la nota de crédito de una devolución que no está en esta caja (la trajo el servidor).</summary>
+    Task<ResultadoImpresion> ImprimirCopiaDevolucionAsync(Devolucion devolucion, DatosFiscalesImpresionDto? fiscal, FormatoImpresion formato, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirConduceAsync(Guid ventaId, FormatoImpresion formato, CancellationToken cancellationToken);
 

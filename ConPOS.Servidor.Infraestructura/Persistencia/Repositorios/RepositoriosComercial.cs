@@ -125,6 +125,27 @@ internal sealed class DevolucionRepository(ConPOSDbContext db) : IDevolucionRepo
     public Task<Devolucion?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken) =>
         db.Devoluciones.AsNoTracking().FirstOrDefaultAsync(d => d.ENcf == encf, cancellationToken);
 
+    public async Task<Devolucion?> BuscarConLineasAsync(string texto, CancellationToken cancellationToken)
+    {
+        var t = texto.Trim().ToUpperInvariant();
+        var consulta = db.Devoluciones.AsNoTracking().Include(d => d.Lineas);
+        if (t.StartsWith('E'))
+        {
+            return await consulta.FirstOrDefaultAsync(d => d.ENcf == t, cancellationToken);
+        }
+
+        // DEV-{códigoSucursalYCaja}-{consecutivo} o el formato anterior DEV-C{nºcaja}-{consecutivo}.
+        var partes = t.Split('-');
+        if (partes is not ["DEV", var caja, var numeroTexto] || !long.TryParse(numeroTexto, out var numero))
+        {
+            return null;
+        }
+
+        return caja.StartsWith('C') && int.TryParse(caja[1..], out var numeroCaja)
+            ? await consulta.FirstOrDefaultAsync(d => d.CodigoCaja == null && d.NumeroCaja == numeroCaja && d.Numero == numero, cancellationToken)
+            : await consulta.FirstOrDefaultAsync(d => d.CodigoCaja == caja && d.Numero == numero, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
         await db.Devoluciones.AsNoTracking().OrderByDescending(d => d.Fecha).Take(maximo).ToListAsync(cancellationToken);
 }

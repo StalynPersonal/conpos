@@ -331,8 +331,19 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         Assert.Contains("*** COPIA ***", ticket.ComoTexto());
         Assert.EndsWith("(copia)", ticket.Titulo);
         Assert.False(_termica.Gavetas.Last());
+        // También se busca por número completo, solo por el consecutivo o por el e-NCF de la nota.
+        foreach (var texto in new[] { listada.Numero, "1", " e340000000001 " })
+        {
+            var otra = await devoluciones.ReimprimirAsync(texto, FormatoImpresion.Termica80, CancellationToken.None);
+            Assert.True(otra.Exitoso, otra.Mensaje);
+            Assert.Contains("*** COPIA ***", _termica.Tickets.Last().ComoTexto());
+        }
+
+        // Una que no está aquí y no tiene forma de número de otra caja: se pide el número completo o el e-NCF.
+        Assert.Contains("Si es de otra caja", (await devoluciones.ReimprimirAsync("99", FormatoImpresion.Termica80, CancellationToken.None)).Mensaje);
+
         await using var db = await DbAsync();
-        Assert.Equal(1, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion" && r.Entidad == "Devolucion"));
+        Assert.Equal(4, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion" && r.Entidad == "Devolucion"));
     }
 
     [Fact]

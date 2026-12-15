@@ -23,6 +23,9 @@ public sealed class ConsultasEndpoints : IEndpointModule
         grupo.MapGet("/ventas/{encf}", ObtenerVenta)
             .WithSummary("Venta de cualquier caja por su e-NCF, con lo ya devuelto (para una devolución)");
 
+        grupo.MapGet("/devoluciones/{texto}", ObtenerDevolucion)
+            .WithSummary("Devolución de cualquier caja por número o e-NCF, con su venta y su e-CF (para reimprimir la nota de crédito)");
+
         grupo.MapGet("/notas-credito/{encf}", ObtenerNotaCredito)
             .WithSummary("Nota de crédito de cualquier caja, con lo que otras cajas ya pagaron con ella (para usarla como pago)");
     }
@@ -63,9 +66,31 @@ public sealed class ConsultasEndpoints : IEndpointModule
             return TypedResults.NotFound();
         }
 
-        var v = datos.Venta;
+        return TypedResults.Ok(VentaParaCaja(datos.Venta, datos.Devuelto));
+    }
+
+    private static async Task<Results<Ok<DevolucionConsultaResponse>, NotFound>> ObtenerDevolucion(
+        string texto, IConsultasCajaService servicio, CancellationToken cancellationToken)
+    {
+        if (await servicio.ObtenerDevolucionAsync(texto, cancellationToken) is not { } datos)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var d = datos.Devolucion;
+        var c = datos.Comprobante;
+        return TypedResults.Ok(new DevolucionConsultaResponse(
+            new DevolucionSync(d.Id, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId, (int)d.FormaReembolso, d.ENcf,
+                d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja),
+            d.TerminalId, d.NumeroCaja,
+            VentaParaCaja(datos.Venta, new Dictionary<Guid, DevueltoLinea>()),
+            c is null ? null : new ComprobanteImpresionSync((int)c.Estado, c.CodigoSeguridad, c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen)));
+    }
+
+    private static VentaDevolucionResponse VentaParaCaja(Venta v, IReadOnlyDictionary<Guid, DevueltoLinea> devuelto)
+    {
         var diasCredito = v.FechaLimitePago is { } limite ? limite.DayNumber - Comun.Dominio.Comun.HoraDominicana.Fecha(v.Fecha).DayNumber : 0;
-        return TypedResults.Ok(new VentaDevolucionResponse(
+        return new VentaDevolucionResponse(
             new VentaSync(v.Id, v.TurnoId, v.Numero, v.Fecha, v.UsuarioId, v.Usuario, v.ClienteNombre, v.ClienteDocumento, (int)v.TipoComprobante,
                 v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
                     l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
@@ -73,6 +98,6 @@ public sealed class ConsultasEndpoints : IEndpointModule
                 v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
                 v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre),
             v.TerminalId, v.NumeroCaja, v.NumeroTexto,
-            datos.Devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList()));
+            devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList());
     }
 }

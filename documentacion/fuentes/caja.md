@@ -168,7 +168,11 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 3. Elija el **motivo**. No se entrega dinero: la nota de crédito queda como **crédito a favor** del cliente, que la puede usar como forma de pago en otra compra.
 4. Escriba el **PIN** si se lo pide y pulse **Registrar devolución** (imprime la nota de crédito).
 
-**Reimprimir una devolución:** debajo, en **Devoluciones del turno**, aparecen las devoluciones de esta caja en el turno. En la fila, pulse **Térmica** o **PDF**: la nota de crédito sale marcada como **COPIA**, no abre la gaveta y la reimpresión queda registrada.
+**Reimprimir una nota de crédito:** debajo, en **Reimprimir una nota de crédito**:
+- Las del turno aparecen en **Devoluciones del turno (esta caja)**: pulse **Térmica** o **PDF** en la fila.
+- Una de otro turno o de **otra caja**: escriba su número (`DEV-0102-000004`) o su e-NCF (`E340000000004`) y pulse **Térmica** o **PDF**. Si es de esta caja basta el consecutivo (`4`). Si no está en esta caja, se pide al servidor (necesita conexión).
+
+La nota sale marcada como **COPIA**, con su código de seguridad y su QR, no abre la gaveta y la reimpresión queda registrada.
 
 ---
 

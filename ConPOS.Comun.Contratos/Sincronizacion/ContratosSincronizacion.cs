@@ -239,6 +239,15 @@ public sealed record DevueltoLineaSync(Guid LineaVentaId, decimal Cantidad, deci
 /// <summary>Nota de crédito para usarla como pago.</summary>
 /// <param name="TerminalId">Caja que emitió la nota.</param>
 /// <param name="UsadoEnOtrasCajas">Lo pagado con ella en cajas distintas de la que consulta (lo de la propia caja lo sabe ella).</param>
+/// <summary>Devolución de cualquier caja para reimprimir su nota de crédito: la devolución, su venta y los datos fiscales.</summary>
+/// <param name="NumeroCaja">Caja que hizo la devolución.</param>
+/// <param name="Fiscal">Null si el comprobante todavía no llegó al servidor.</param>
+public sealed record DevolucionConsultaResponse(
+    DevolucionSync Devolucion, Guid TerminalId, int NumeroCaja, VentaDevolucionResponse Venta, ComprobanteImpresionSync? Fiscal);
+
+/// <summary>Lo que hace falta del e-CF para su representación impresa (código de seguridad y QR).</summary>
+public sealed record ComprobanteImpresionSync(int Estado, string CodigoSeguridad, DateTimeOffset FechaFirma, decimal MontoTotal, string? RncComprador, bool EsResumen);
+
 public sealed record NotaCreditoConsultaResponse(string ENcf, decimal Total, Guid TerminalId, string Cliente, decimal UsadoEnOtrasCajas);
 
 /// <summary>Existencia confirmada del almacén de la caja.</summary>

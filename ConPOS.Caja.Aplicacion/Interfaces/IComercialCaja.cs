@@ -168,6 +168,12 @@ public interface IDevolucionService
 
     /// <summary>Vuelve a imprimir la nota de crédito marcada como COPIA (sin abrir la gaveta) y lo audita.</summary>
     Task<ResultadoImpresion> ReimprimirAsync(Guid devolucionId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reimprime (COPIA) la nota de crédito de cualquier devolución, buscada por número (DEV-0101-000001, o solo el
+    /// consecutivo si es de esta caja) o por e-NCF. Si no está en esta caja la pide al servidor (requiere conexión).
+    /// </summary>
+    Task<ResultadoImpresion> ReimprimirAsync(string numeroOENcf, FormatoImpresion formato, CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -193,6 +199,9 @@ public interface IConsultasServidor
 
     /// <summary>Null si no existe. Falla si no hay conexión.</summary>
     Task<Resultado<Comun.Contratos.Sincronizacion.NotaCreditoConsultaResponse?>> ObtenerNotaCreditoAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>Null si no existe. Falla si no hay conexión.</summary>
+    Task<Resultado<Comun.Contratos.Sincronizacion.DevolucionConsultaResponse?>> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken);
 
     /// <summary>Pide al servidor enviar un PDF por correo (requiere conexión).</summary>
     Task<ResultadoOperacion> EnviarCorreoAsync(Comun.Contratos.Sistema.EnviarCorreoRequest solicitud, CancellationToken cancellationToken);

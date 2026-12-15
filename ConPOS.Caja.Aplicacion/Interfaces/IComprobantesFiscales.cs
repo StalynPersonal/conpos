@@ -31,6 +31,11 @@ public interface IComprobantesFiscales
 
     Task<DatosFiscalesImpresionDto?> ObtenerParaImpresionAsync(Guid ventaId, CancellationToken cancellationToken);
 
+    /// <summary>URL del QR de consulta en la DGII de un comprobante de otra caja (misma empresa y ambiente).</summary>
+    Task<string> UrlTimbreAsync(
+        bool esResumen, string? rncComprador, string encf, DateOnly fechaEmision, decimal montoTotal, DateTimeOffset fechaFirma, string codigoSeguridad,
+        CancellationToken cancellationToken);
+
     /// <summary>Firmados que el servidor aún no recibió.</summary>
     Task<IReadOnlyList<ComprobanteSync>> ObtenerParaSubirAsync(int maximo, CancellationToken cancellationToken);
 
