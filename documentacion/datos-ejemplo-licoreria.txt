@@ -69,9 +69,13 @@ Formato del número de factura: FAC-{códigoSucursal}{nCaja}-{secuencia}
                             Ej.: FAC-0101-000001 (sucursal 01, caja 1, consecutivo).
                             El formato es fijo; lo que se define es el código de
                             cada sucursal (2 dígitos) y el número de cada caja.
-Regla de descuentos:        cualquier descuento pide PIN de supervisor; cada
-                            supervisor aprueba hasta su propio tope (campo del
-                            usuario/rol, ese sí configurable).
+Regla de descuentos:        cualquier descuento pide PIN de supervisor. El
+                            supervisor (rol con permiso de autorizar) descuenta
+                            sin PIN y aprueba con su PIN hasta su propio tope
+                            ("Descuento máximo %" del usuario; 0 = sin límite).
+                            No hay descuento máximo general de empresa.
+                            Si a una línea con descuento autorizado se le SUBE
+                            la cantidad, la caja vuelve a pedir el PIN.
 Tope de crédito sin conexión: RD$ 20,000 por caja (sobre eso, estando sin
                             conexión al servidor, pide PIN de supervisor). HOY
                             es un valor fijo: no hay pantalla para cambiarlo.
@@ -320,15 +324,26 @@ Kits (descuentan sus componentes del inventario):
 ================================================================================
  10. SECUENCIAS e-NCF (RANGOS AUTORIZADOS POR LA DGII)
 ================================================================================
-  Tipo | Descripción              | Desde      | Hasta      | Vence
-  E31  | Crédito fiscal           | 0000000001 | 0000005000 | 2026-12-31
-  E32  | Consumo                  | 0000000001 | 0000050000 | 2026-12-31
-  E34  | Nota de crédito          | 0000000001 | 0000001000 | 2026-12-31
-  E43  | Gastos menores           | 0000000001 | 0000000500 | 2026-12-31
-  E44  | Régimen especial         | 0000000001 | 0000000500 | 2026-12-31
-  E45  | Gubernamental            | 0000000001 | 0000000500 | 2026-12-31
+Se registran en el panel > Secuencias e-NCF > Rangos autorizados.
 
-  Asignación por caja: bloques de 100 por tipo; umbral de reposición: 20.
+  Tipo | Descripción              | Desde      | Hasta      | Vence      | Lo emite
+  E31  | Crédito fiscal           | 0000000001 | 0000005000 | 2027-12-31 | Cajas
+  E32  | Consumo                  | 0000000001 | 0000050000 | 2027-12-31 | Cajas
+  E33  | Nota de débito           | 0000000001 | 0000000200 | 2027-12-31 | Panel
+  E34  | Nota de crédito          | 0000000001 | 0000001000 | 2027-12-31 | Cajas
+  E43  | Gastos menores           | 0000000001 | 0000000500 | 2027-12-31 | Panel
+  E44  | Régimen especial         | 0000000001 | 0000000500 | 2027-12-31 | Cajas
+  E45  | Gubernamental            | 0000000001 | 0000000500 | 2027-12-31 | Cajas
+
+Asignación a las cajas: MANUAL, en la pestaña "Cajas y comprobantes". Por cada
+caja y tipo se escribe el tramo Desde–Hasta (no se repite entre cajas). La caja
+ya no pide números sola: cuando le queden pocos, se le amplía el tramo en el
+panel y lo recibe al sincronizar. Ejemplo:
+  Caja 0101 (Centro, 1):       E32 1–1000      | E31 1–200    | E34 1–100
+  Caja 0201 (Las Colinas, 1):  E32 1001–2000   | E31 201–400  | E34 101–200
+E33 y E43 no se asignan a cajas: los emite el panel (E33 desde Ventas, con el
+permiso "Registrar cobros y emitir notas de débito (E33)"; E43 desde Finanzas >
+Gastos).
 
 
 ================================================================================
@@ -387,6 +402,8 @@ VENTA 4 — Mixta (efectivo + transferencia), con descuento (E32)
   Descuento 10% (PIN supervisor 1234) = -189.00 -> 1,701.00
   ITBIS: 306.18 | TOTAL: 2,007.18
   Pago: efectivo 1,000.00 + transferencia 1,007.18
+  (Si después se sube la cantidad de esa línea a 2, la caja vuelve a pedir el
+   PIN; sin PIN, el descuento se quita.)
 
 VENTA 5 — Régimen especial (E44)
   Cliente: Hotel Las Colinas (1-30-55555-5)
@@ -415,7 +432,15 @@ Devolución de la VENTA 2 (ref. e-NCF original E31 0101-...)
   Autoriza: carlos (PIN 1234)
   2  Ron Barceló Añejo 1L @ 440.00 = 880.00
   ITBIS: 158.40 | TOTAL NC: 1,038.40
-  Efecto: reingreso al inventario + rebaja de la cuenta por cobrar del cliente
+  Código de modificación: 3 (corrige montos), porque es una devolución parcial.
+  Solo lleva código 1 (anula) si en ESA nota se devuelve la factura completa.
+  Efecto: reingreso al inventario + reembolso "Mismo medio de pago" (la VENTA 2 se
+          pagó con tarjeta: reverso, no sale efectivo de la gaveta).
+  Límite: no se puede devolver más de lo vendido menos lo ya devuelto (aquí
+          quedan 4 rones por devolver), aunque se intente desde otra caja.
+
+Devolución de una venta a CRÉDITO (ej.: VENTA 3) -> forma de reembolso
+"Rebajar del crédito" (la caja la propone sola): baja el saldo de la cuenta por cobrar del cliente.
 
 
 ================================================================================
@@ -447,7 +472,11 @@ Cierre (cuadre ciego — el cajero cuenta sin ver lo esperado):
   Fondo 2,000 + ventas efectivo + abonos + entradas - salidas - retiros - reembolsos
   Efectivo contado: 3,850.00
   Diferencia: +20.00 (dentro de la tolerancia de 50.00)
-  El cuadre por forma de pago lo revisa el panel (menú Cuadres).
+  El cajero también declara lo cobrado con tarjeta y transferencia, sin ver
+  lo esperado. El cuadre por forma de pago lo hace el panel (menú Cuadres):
+  ahí lo esperado de tarjeta = ventas con tarjeta + abonos de clientes con
+  tarjeta (igual con transferencia y cheque). El efectivo usa la tolerancia;
+  las demás formas de pago deben cuadrar exactas.
 
 
 ================================================================================
@@ -465,9 +494,13 @@ Cierre (cuadre ciego — el cajero cuenta sin ver lo esperado):
 ================================================================================
 Cuentas por cobrar (CxC):
   Cliente                 | Documento      | Monto     | Vence      | Estado
-  Bar La Terraza EIRL     | Venta 3 (E31)  | 3,681.60  | 2026-12-20 | Pendiente
-  Colmado La Esquina SRL  | Venta 2 (E31)  | 5,890.56  | 2026-12-18 | Parcial (abonó 3,000)
-  (Abono: recibo de ingreso, NO es e-CF. El saldo se consolida en el panel.)
+  Bar La Terraza EIRL     | Venta 3 (E31)  | 3,681.60  | 2026-12-30 | Parcial (abonó 1,500.00 con tarjeta)
+  (La VENTA 2 del Colmado La Esquina se pagó con tarjeta: no genera CxC.)
+  (Abono: recibo de ingreso, NO es e-CF. El saldo se consolida en el panel.
+   Un abono con tarjeta o transferencia suma al esperado de esa forma de pago
+   en el cuadre del turno; solo el abono en efectivo entra a la gaveta.)
+  Nota de débito (E33): si hay que cobrarle algo más al cliente sobre una
+  factura (ej.: cargo por mora), se emite desde el panel > Ventas.
 
 Cuentas por pagar (CxP):
   Suplidor                        | Factura        | Monto      | Vence      | Estado
