@@ -16,8 +16,16 @@
 <MudGrid>
     <MudItem xs="12" md="5">
         <MudPaper Class="pa-4" Elevation="1">
-            <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Cliente (nombre o RNC/cédula)" Variant="Variant.Outlined"
-                          Immediate="true" DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+            <div class="d-flex align-center" style="gap: 8px;">
+                <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Cliente (nombre o RNC/cédula)" Variant="Variant.Outlined"
+                              Immediate="true" DebounceInterval="250" AutoFocus="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              OnKeyUp="AlTeclearAsync" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => BuscarAsync(_busqueda)">Buscar</MudButton>
+            </div>
+            @if (_buscado && _encontrados.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mt-2">Ningún cliente registrado coincide con la búsqueda.</MudText>
+            }
             @foreach (var c in _encontrados)
             {
                 <MudPaper Outlined="true" Class="pa-2 mt-2" Style="cursor:pointer;" @onclick="() => SeleccionarAsync(c)">
@@ -127,16 +135,22 @@
         _monto = _elegidas.Values.Sum();
     }
 
+    private bool _buscado;
+
     private async Task BuscarAsync(string? texto)
     {
         _busqueda = texto;
-        _encontrados = string.IsNullOrWhiteSpace(texto) || texto.Trim().Length < 2 ? [] : await Clientes.BuscarAsync(texto, 15, CancellationToken.None);
+        _buscado = !string.IsNullOrWhiteSpace(texto) && texto.Trim().Length >= 2;
+        _encontrados = _buscado ? await Clientes.BuscarAsync(texto!, 15, CancellationToken.None) : [];
     }
+
+    private Task AlTeclearAsync(KeyboardEventArgs e) => e.Key == "Enter" ? BuscarAsync(_busqueda) : Task.CompletedTask;
 
     private async Task SeleccionarAsync(ClienteCajaDto cliente)
     {
         _encontrados = [];
         _busqueda = null;
+        _buscado = false;
         _error = null;
         _cliente = cliente;
         _elegidas.Clear();
