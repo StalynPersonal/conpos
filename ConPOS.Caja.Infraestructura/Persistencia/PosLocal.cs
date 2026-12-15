@@ -204,13 +204,14 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             return cotizacion;
         }, cancellationToken);
 
-    public Task<Devolucion> GuardarDevolucionAsync(Func<long, Devolucion> crear, CancellationToken cancellationToken) =>
+    public Task<Devolucion> GuardarDevolucionAsync(
+        string encfVenta, Func<long, IReadOnlyList<DevolucionLocal>, Devolucion> crear, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
             var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
                 ?? throw new DominioException("La caja no está registrada.");
             var ultimo = Math.Max(await db.Devoluciones.MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0, configuracion.UltimaDevolucionServidor);
-            var devolucion = crear(ultimo + 1);
+            var devolucion = crear(ultimo + 1, await DevolucionesDeVentaAsync(db, encfVenta, cancellationToken));
 
             // La nota de crédito toma su e-NCF E34 en la misma transacción (ADR 0010).
             var (encf, _) = await SecuenciasLocales.TomarAsync(db, TipoComprobanteFiscal.NotaCredito, HoraDominicana.Fecha(devolucion.Fecha), cancellationToken);
@@ -279,15 +280,28 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             : null;
     }
 
-    public async Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoLocalAsync(Guid ventaId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DevolucionLocal>> DevolucionesDeVentaAsync(string encfVenta, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await DevolucionesDeVentaAsync(db, encfVenta, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<DevolucionLocal>> DevolucionesDeVentaAsync(CajaDbContext db, string encfVenta, CancellationToken cancellationToken)
+    {
         var filas = await db.Devoluciones.AsNoTracking()
-            .Where(d => d.VentaId == ventaId)
+            .Where(d => d.ENcfOriginal == encfVenta)
             .SelectMany(d => d.Lineas)
-            .Select(l => new { l.LineaVentaId, l.Cantidad, l.Total })
+            .Select(l => new { Id = l.DevolucionId, l.LineaVentaId, l.Cantidad, l.Total })
             .ToListAsync(cancellationToken);
-        return filas.GroupBy(f => f.LineaVentaId).ToDictionary(g => g.Key, g => new DevueltoLinea(g.Sum(f => f.Cantidad), g.Sum(f => f.Total)));
+        var ids = filas.Select(f => f.Id).Distinct().ToList();
+        var enviadas = await db.OperacionesPendientes.AsNoTracking()
+            .Where(o => o.Tipo == OperacionPendiente.Devolucion && o.Enviada && ids.Contains(o.EntidadId))
+            .Select(o => o.EntidadId)
+            .ToListAsync(cancellationToken);
+        return filas.GroupBy(f => f.Id)
+            .Select(d => new DevolucionLocal(d.Key, enviadas.Contains(d.Key), d.GroupBy(f => f.LineaVentaId)
+                .ToDictionary(g => g.Key, g => new DevueltoLinea(g.Sum(f => f.Cantidad), g.Sum(f => f.Total)))))
+            .ToList();
     }
 
     public async Task<CuadreTurno> CalcularCuadreAsync(Turno turno, CancellationToken cancellationToken)

@@ -137,12 +137,25 @@
 
     private async Task RegistrarAsync()
     {
+        if (_trabajando || _venta is null)
+        {
+            return;
+        }
+
         _trabajando = true;
         _error = null;
-        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
-        var lineas = _cantidades.Where(c => c.Value > 0).Select(c => new DatosLineaDevolucion(c.Key, c.Value)).ToList();
-        var resultado = await Servicio.RegistrarAsync(_venta!, lineas, _motivo ?? string.Empty, _forma, _pin, formato, CancellationToken.None);
-        _trabajando = false;
+        Resultado<DevolucionRegistradaDto> resultado;
+        try
+        {
+            var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+            var lineas = _cantidades.Where(c => c.Value > 0).Select(c => new DatosLineaDevolucion(c.Key, c.Value)).ToList();
+            resultado = await Servicio.RegistrarAsync(_venta, lineas, _motivo ?? string.Empty, _forma, _pin, formato, CancellationToken.None);
+        }
+        finally
+        {
+            _trabajando = false;
+        }
+
         _pin = null;
         if (resultado.Valor is { } d)
         {

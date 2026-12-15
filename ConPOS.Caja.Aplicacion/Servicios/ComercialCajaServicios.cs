@@ -515,7 +515,7 @@ public sealed class DevolucionService(
             return Resultado<VentaParaDevolverDto>.Falla(encontrada.Error!);
         }
 
-        var (venta, devuelto, deOtraCaja) = encontrada.Valor;
+        var (venta, devuelto, deOtraCaja, _) = encontrada.Valor;
         return Resultado<VentaParaDevolverDto>.Ok(new VentaParaDevolverDto(
             venta.Id, venta.NumeroTexto, venta.ENcf!, venta.Fecha, venta.ClienteNombre, venta.EsCredito, venta.Total,
             venta.Lineas.OrderBy(l => l.Orden).Select(l => new LineaParaDevolverDto(
@@ -589,9 +589,11 @@ public sealed class DevolucionService(
         Devolucion devolucion;
         try
         {
-            devolucion = await pos.GuardarDevolucionAsync(numero => Devolucion.Registrar(
+            // Lo ya devuelto se vuelve a sumar dentro de la transacción: una devolución que se guardó mientras
+            // tanto (doble clic, otra pantalla) cuenta, y no se puede devolver más de lo vendido.
+            devolucion = await pos.GuardarDevolucionAsync(datos.Venta.ENcf!, (numero, locales) => Devolucion.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
-                autorizadoPor, motivo, datos.Venta, datos.Devuelto, lineas, forma, configuracion.CodigoCaja), cancellationToken);
+                autorizadoPor, motivo, datos.Venta, datos.DevueltoCon(locales), lineas, forma, configuracion.CodigoCaja), cancellationToken);
         }
         catch (DominioException ex)
         {
@@ -607,38 +609,46 @@ public sealed class DevolucionService(
 
     /// <summary>
     /// La venta de esta caja (con lo devuelto aquí) o, si no está, la del servidor por su e-NCF (con lo
-    /// devuelto en todas las cajas). Sin servidor no se puede devolver una venta de otra caja.
+    /// devuelto en todas las cajas más lo que esta caja devolvió y todavía no subió). Sin servidor no se puede
+    /// devolver una venta de otra caja. <c>DevueltoCon</c> recalcula lo devuelto con las devoluciones locales
+    /// leídas dentro de la transacción que guarda la nueva.
     /// </summary>
-    private async Task<Resultado<(Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto, bool DeOtraCaja)>> ObtenerVentaAsync(
-        string texto, CancellationToken cancellationToken)
+    private async Task<Resultado<VentaConDevuelto>> ObtenerVentaAsync(string texto, CancellationToken cancellationToken)
     {
         if (await pos.BuscarVentaAsync(texto, cancellationToken) is { } local)
         {
             if (local.ENcf is null)
             {
-                return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla("La venta no tiene e-NCF.");
+                return Resultado<VentaConDevuelto>.Falla("La venta no tiene e-NCF.");
             }
 
-            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Ok((local, await pos.DevueltoLocalAsync(local.Id, cancellationToken), false));
+            var propias = await pos.DevolucionesDeVentaAsync(local.ENcf, cancellationToken);
+            return Resultado<VentaConDevuelto>.Ok(new VentaConDevuelto(local, DevolucionLocal.Sumar(propias), false, locales => DevolucionLocal.Sumar(locales)));
         }
 
         var encf = texto.Trim().ToUpperInvariant();
         if (!NumeroENcf.TryLeer(encf, out _, out _))
         {
-            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla(
+            return Resultado<VentaConDevuelto>.Falla(
                 "No se encontró la venta en esta caja. Si es de otra caja, búsquela por su e-NCF.");
         }
+
+        // Antes de consultar al servidor: las devoluciones de esta caja que él todavía no conoce. Si una se sube
+        // justo en medio, cuenta dos veces (se rechaza de más, nunca se devuelve de más).
+        var antes = await pos.DevolucionesDeVentaAsync(encf, cancellationToken);
+        var conocidas = antes.Select(d => d.Id).ToHashSet();
+        var pendientes = antes.Where(d => !d.Enviada).Select(d => d.Id).ToHashSet();
 
         var remota = await servidor.ObtenerVentaAsync(encf, cancellationToken);
         if (!remota.Exitoso)
         {
-            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla(
+            return Resultado<VentaConDevuelto>.Falla(
                 $"La venta no es de esta caja y no hay conexión con el servidor: no se puede devolver sin consultarla. ({remota.Error})");
         }
 
         if (remota.Valor is not { } r)
         {
-            return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Falla($"No existe una venta con el e-NCF {encf}.");
+            return Resultado<VentaConDevuelto>.Falla($"No existe una venta con el e-NCF {encf}.");
         }
 
         var v = r.Venta;
@@ -650,7 +660,13 @@ public sealed class DevolucionService(
             v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
             v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
-        var devuelto = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
-        return Resultado<(Venta, IReadOnlyDictionary<Guid, DevueltoLinea>, bool)>.Ok((venta, devuelto, true));
+        var delServidor = r.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
+        IReadOnlyDictionary<Guid, DevueltoLinea> DevueltoCon(IReadOnlyList<DevolucionLocal> locales) =>
+            DevolucionLocal.Sumar(locales.Where(d => pendientes.Contains(d.Id) || !conocidas.Contains(d.Id)), delServidor);
+        return Resultado<VentaConDevuelto>.Ok(new VentaConDevuelto(venta, DevueltoCon(antes), true, DevueltoCon));
     }
+
+    private sealed record VentaConDevuelto(
+        Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto, bool DeOtraCaja,
+        Func<IReadOnlyList<DevolucionLocal>, IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoCon);
 }

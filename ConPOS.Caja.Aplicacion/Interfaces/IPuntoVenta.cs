@@ -52,9 +52,12 @@ public interface IPosLocal
 
     /// <summary>
     /// En una transacción: siguiente número de devolución, e-NCF E34, reingreso de inventario por línea y
-    /// operación pendiente. Sin e-NCF E34 disponible no se guarda nada.
+    /// operación pendiente. Sin e-NCF E34 disponible no se guarda nada. <paramref name="crear"/> recibe las
+    /// devoluciones que esta caja ya tiene de esa venta, leídas dentro de la transacción (con el bloqueo de
+    /// escritura): así dos devoluciones a la vez no pueden pasar ambas lo vendido.
     /// </summary>
-    Task<Devolucion> GuardarDevolucionAsync(Func<long, Devolucion> crear, CancellationToken cancellationToken);
+    Task<Devolucion> GuardarDevolucionAsync(
+        string encfVenta, Func<long, IReadOnlyList<DevolucionLocal>, Devolucion> crear, CancellationToken cancellationToken);
 
     Task<Abono?> ObtenerAbonoAsync(Guid id, CancellationToken cancellationToken);
     Task<Cotizacion?> ObtenerCotizacionAsync(Guid id, CancellationToken cancellationToken);
@@ -66,8 +69,8 @@ public interface IPosLocal
     /// <summary>Venta de esta caja por su número (FAC-0101-000015) o su e-NCF.</summary>
     Task<Venta?> BuscarVentaAsync(string numeroOENcf, CancellationToken cancellationToken);
 
-    /// <summary>Lo devuelto en esta caja de cada línea de la venta.</summary>
-    Task<IReadOnlyDictionary<Guid, DevueltoLinea>> DevueltoLocalAsync(Guid ventaId, CancellationToken cancellationToken);
+    /// <summary>Las devoluciones de esta caja de la venta con ese e-NCF (y si ya se enviaron al servidor).</summary>
+    Task<IReadOnlyList<DevolucionLocal>> DevolucionesDeVentaAsync(string encfVenta, CancellationToken cancellationToken);
 
     Task<CuadreTurno> CalcularCuadreAsync(Turno turno, CancellationToken cancellationToken);
 
@@ -333,4 +336,14 @@ public interface IImpresoraPaginas
     IReadOnlyList<string> ImpresorasInstaladas();
 
     Task GuardarPdfAsync(ContenidoPagina contenido, string ruta, CancellationToken cancellationToken);
+}
+
+/// <summary>Una devolución de esta caja: lo devuelto por línea de la venta y si ya se envió al servidor.</summary>
+public sealed record DevolucionLocal(Guid Id, bool Enviada, IReadOnlyDictionary<Guid, DevueltoLinea> Lineas)
+{
+    /// <summary>Suma lo devuelto por línea de varias devoluciones (y lo que se le pase de antes).</summary>
+    public static IReadOnlyDictionary<Guid, DevueltoLinea> Sumar(IEnumerable<DevolucionLocal> devoluciones, IReadOnlyDictionary<Guid, DevueltoLinea>? base_ = null) =>
+        devoluciones.SelectMany(d => d.Lineas).Concat(base_ ?? new Dictionary<Guid, DevueltoLinea>())
+            .GroupBy(l => l.Key)
+            .ToDictionary(g => g.Key, g => new DevueltoLinea(g.Sum(l => l.Value.Cantidad), g.Sum(l => l.Value.Total)));
 }

@@ -93,7 +93,15 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
             "Mercancía dañada", FormaReembolso.RebajaCredito, PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
         Assert.True(devolucion.Exitoso, devolucion.Error);
         Assert.StartsWith("E34", devolucion.Valor!.ENcf);
+
+        // Antes de subirla, la caja B no deja devolver más de lo que queda (10 vendidos − 2 ya devueltos aquí), aunque
+        // el servidor todavía no conozca esa devolución y la pantalla se haya buscado antes (doble clic).
+        var deMas = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(encontrada.Valor.Lineas[0].LineaVentaId, 9)],
+            "Mercancía dañada", FormaReembolso.RebajaCredito, PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
+        Assert.False(deMas.Exitoso);
+        Assert.Equal(2m, (await devoluciones.BuscarVentaAsync(encf, CancellationToken.None)).Valor!.Lineas[0].Devuelto);
         Assert.True((await cajaB.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+        Assert.Equal(2m, (await devoluciones.BuscarVentaAsync(encf, CancellationToken.None)).Valor!.Lineas[0].Devuelto);
 
         // ---- Servidor: inventario 50 - 10 + 2, saldo 600 - 200; la caja A se entera del saldo ----
         Assert.Equal(42m, await ExistenciaAsync(producto, almacen));
