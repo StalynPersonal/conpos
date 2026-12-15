@@ -78,6 +78,45 @@
                                 Los precios cambiaron: con los de hoy el total sería RD$ @c.TotalActual.ToString("N2"). Elija qué precio respetar.
                             </MudAlert>
                         }
+
+                        @* Detalle de los artículos cotizados (precios de la cotización). *@
+                        <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
+                            <MudSimpleTable Dense="true">
+                                <thead>
+                                    <tr>
+                                        <th>Artículo</th>
+                                        <th style="text-align: right;">Cant.</th>
+                                        <th style="text-align: right;">Precio</th>
+                                        <th style="text-align: right;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var l in c.Lineas)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @l.Descripcion
+                                                <div class="mud-text-secondary" style="font-size: 0.75rem;">
+                                                    @l.Codigo
+                                                    @if (l.DescuentoPorcentaje > 0)
+                                                    {
+                                                        <span> · desc. @l.DescuentoPorcentaje.ToString("0.##")%</span>
+                                                    }
+                                                    @if (l.DescuentoPromocion > 0)
+                                                    {
+                                                        <span> · @(l.PromocionNombre ?? "promoción") -@l.DescuentoPromocion.ToString("N2")</span>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td style="text-align: right; white-space: nowrap;">@l.Cantidad.ToString("0.###") @l.Unidad</td>
+                                            <td style="text-align: right;">@l.PrecioUnitario.ToString("N2")</td>
+                                            <td style="text-align: right;">@l.Total.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                        <MudText Typo="Typo.subtitle2" Align="Align.Right" Class="mt-2"><b>TOTAL RD$ @c.Total.ToString("N2")</b></MudText>
                     </MudPaper>
                 }
                 else
