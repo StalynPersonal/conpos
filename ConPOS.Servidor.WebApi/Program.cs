@@ -24,6 +24,7 @@ try
     builder.Services
         .AddApplication()
         .AddInfrastructure(builder.Configuration)
+        .AddServiciosDelPanel()
         .AddPresentation();
 
     // Envío de comprobantes a la DGII en segundo plano (las pruebas lo apagan y lo ejecutan a mano).

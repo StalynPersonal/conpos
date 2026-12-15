@@ -1,4 +1,4 @@
-﻿@page "/admin/productos"
+@page "/admin/productos"
 @attribute [Authorize(Policy = Permisos.ProductosVer)]
 @using ConPOS.Comun.Dominio.Catalogo
 @inject IProductoService ServicioProductos
@@ -185,26 +185,7 @@
         var usuario = (await EstadoAutenticacion).User;
         _gestionar = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ProductosGestionar)).Succeeded;
         _puedePrecios = (await Autorizacion.AuthorizeAsync(usuario, Permisos.ProductosPrecios)).Succeeded;
-        _categorias = await EnBdAsync(() => Catalogo.ListarCategoriasAsync(false, CancellationToken.None));
-    }
-
-    /// <summary>
-    /// Una sola consulta a la vez: la página comparte el DbContext del circuito y la tabla pide sus datos
-    /// mientras la carga inicial todavía corre; dos consultas a la vez rompen EF Core y la tabla se queda en "Buscando...".
-    /// </summary>
-    private readonly SemaphoreSlim _bd = new(1, 1);
-
-    private async Task<T> EnBdAsync<T>(Func<Task<T>> consulta, CancellationToken cancellationToken = default)
-    {
-        await _bd.WaitAsync(cancellationToken);
-        try
-        {
-            return await consulta();
-        }
-        finally
-        {
-            _bd.Release();
-        }
+        _categorias = await Catalogo.ListarCategoriasAsync(false, CancellationToken.None);
     }
 
     /// <summary>Paginado en el servidor: con 50,000 productos solo viaja la página que se ve.</summary>
@@ -212,8 +193,8 @@
     {
         try
         {
-            var pagina = await EnBdAsync(() => ServicioProductos.BuscarAsync(
-                new FiltroProductosDto(_texto, _categoriaId, _soloActivos, estado.Page + 1, estado.PageSize), cancellationToken), cancellationToken);
+            var pagina = await ServicioProductos.BuscarAsync(
+                new FiltroProductosDto(_texto, _categoriaId, _soloActivos, estado.Page + 1, estado.PageSize), cancellationToken);
             return new TableData<ProductoResumenDto> { Items = pagina.Elementos, TotalItems = pagina.Total };
         }
         catch (OperationCanceledException)
