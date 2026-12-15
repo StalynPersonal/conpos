@@ -197,8 +197,21 @@
             ? new DatosConduceDto(_destino, _direccion, _contacto, _telefono,
                 Venta.Lineas.Select(l => new LineaConduceEnCurso(l.Id, PorEntregar(l.Id))).Where(l => l.Cantidad > 0).ToList())
             : null;
-        var resultado = await PuntoVenta.CobrarAsync(pagos, _formato, new OpcionesCobro(_pin, conduce), CancellationToken.None);
-        _confirmando = false;
+        Resultado<VentaRegistradaDto> resultado;
+        try
+        {
+            resultado = await PuntoVenta.CobrarAsync(pagos, _formato, new OpcionesCobro(_pin, conduce), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // Algo inesperado (p. ej., la base ocupada): no se sabe si la venta quedó guardada. Que lo revise antes de volver a cobrar.
+            resultado = Resultado<VentaRegistradaDto>.Falla(
+                $"No se pudo completar el cobro: {ex.Message} Revise en \"Ventas del turno\" si la venta quedó guardada antes de volver a cobrar.");
+        }
+        finally
+        {
+            _confirmando = false;
+        }
 
         if (resultado.Valor is { } registrada)
         {

@@ -600,8 +600,26 @@ public sealed class DevolucionService(
             return Resultado<DevolucionRegistradaDto>.Falla(ex.Message);
         }
 
-        var emision = await comprobantes.EmitirAsync(devolucion.Id, cancellationToken);
-        var impreso = await impresion.ImprimirDevolucionAsync(devolucion.Id, formato, esCopia: false, abrirGaveta: forma == FormaReembolso.Efectivo, cancellationToken);
+        // La devolución ya está guardada: firma e impresión no pueden hacerla parecer fallida (se repetiría).
+        ResultadoEmisionDto emision;
+        try
+        {
+            emision = await comprobantes.EmitirAsync(devolucion.Id, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            emision = new ResultadoEmisionDto(false, ex.Message);
+        }
+
+        ResultadoImpresion impreso;
+        try
+        {
+            impreso = await impresion.ImprimirDevolucionAsync(devolucion.Id, formato, esCopia: false, abrirGaveta: forma == FormaReembolso.Efectivo, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            impreso = ResultadoImpresion.Falla($"La devolución se guardó, pero no se pudo imprimir: {ex.Message}");
+        }
         return Resultado<DevolucionRegistradaDto>.Ok(new DevolucionRegistradaDto(
             devolucion.Id, devolucion.NumeroTexto, devolucion.ENcf, devolucion.Total, forma, impreso,
             emision.Firmado ? null : $"La nota de crédito no se pudo firmar: {emision.Error} Se firmará automáticamente cuando se corrija."));

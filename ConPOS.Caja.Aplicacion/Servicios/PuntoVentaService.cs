@@ -234,15 +234,33 @@ public sealed class PuntoVentaService(
 
         venta.Limpiar();
 
+        // De aquí en adelante la venta YA está guardada y cobrada: ningún error puede llegar al cajero como si el
+        // cobro hubiera fallado (volvería a cobrar). Firma e impresión se reintentan o se reimprimen después.
         // e-CF: se firma antes de imprimir (el ticket lleva el código de seguridad y el QR). Si no se puede
-        // firmar, la venta ya quedó guardada: el comprobante se firma después y se avisa al cajero.
-        var emision = await comprobantes.EmitirAsync(registrada.Id, cancellationToken);
+        // firmar, el comprobante se firma después y se avisa al cajero.
+        ResultadoEmisionDto emision;
+        try
+        {
+            emision = await comprobantes.EmitirAsync(registrada.Id, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            emision = new ResultadoEmisionDto(false, ex.Message);
+        }
 
         var conEfectivo = registrada.Pagos.Any(p => p.Metodo == MetodoPago.Efectivo);
-        var resultadoImpresion = await impresion.ImprimirVentaAsync(registrada.Id, formato, esCopia: false, abrirGaveta: conEfectivo, cancellationToken);
-        if (datosConduce is not null)
+        ResultadoImpresion resultadoImpresion;
+        try
         {
-            await impresion.ImprimirConduceAsync(registrada.Id, formato, cancellationToken);
+            resultadoImpresion = await impresion.ImprimirVentaAsync(registrada.Id, formato, esCopia: false, abrirGaveta: conEfectivo, cancellationToken);
+            if (datosConduce is not null)
+            {
+                await impresion.ImprimirConduceAsync(registrada.Id, formato, cancellationToken);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            resultadoImpresion = ResultadoImpresion.Falla($"La venta se guardó, pero no se pudo imprimir: {ex.Message}");
         }
 
         return Resultado<VentaRegistradaDto>.Ok(new VentaRegistradaDto(
