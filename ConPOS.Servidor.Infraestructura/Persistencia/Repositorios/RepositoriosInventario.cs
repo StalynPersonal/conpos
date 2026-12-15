@@ -2,6 +2,7 @@ using ConPOS.Comun.Dominio.Empresas;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Servidor.Infraestructura.Persistencia.Contextos;
+using ConPOS.Servidor.Infraestructura.Persistencia.Interceptores;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConPOS.Servidor.Infraestructura.Persistencia.Repositorios;
@@ -18,6 +19,11 @@ internal sealed class Transaccion(ConPOSDbContext db) : ITransaccion
         }
 
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // El candado de versiones se toma ANTES que cualquier fila (existencias, rangos…). Si se dejara para el
+        // guardado, el panel tendría la fila y esperaría el candado mientras la sincronización, que ya tiene el
+        // candado, espera la fila: interbloqueo y una de las dos operaciones fallaba. Todas lo toman en el mismo orden.
+        await db.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_xact_lock({InterceptorAuditoria.CandadoVersiones})", cancellationToken);
         var resultado = await operacion(cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);

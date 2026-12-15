@@ -1,6 +1,7 @@
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Inventario;
+using ConPOS.Comun.Dominio.Repositorios;
 using ConPOS.Pruebas.Infraestructura;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
@@ -132,6 +133,50 @@ public sealed class InventarioServidorTests(ServidorPruebas servidor) : IClassFi
         var conteo = await servidor.EjecutarAsync<IConteoService, ConteoDto?>(s => s.ObtenerAsync(conteoId, CancellationToken.None));
         Assert.Null(conteo!.Lineas.Single().CantidadContada);
         Assert.Equal(0, conteo.Contadas);
+    }
+
+    [Fact]
+    public async Task El_panel_y_la_sincronizacion_tocando_el_mismo_producto_no_se_interbloquean()
+    {
+        var producto = await CrearProductoAsync("INV-CANDADO");
+        await Mover(producto, TipoMovimiento.Compra, 10, 10m);
+        var panelTieneLaFila = new TaskCompletionSource();
+        var seguir = new TaskCompletionSource();
+
+        // Panel: bloquea la existencia, espera, la modifica y guarda (el guardado toma el candado de versiones).
+        var panel = Task.Run(async () =>
+        {
+            await using var alcance = servidor.Services.CreateAsyncScope();
+            var sp = alcance.ServiceProvider;
+            await sp.GetRequiredService<ITransaccion>().EjecutarAsync(async ct =>
+            {
+                var existencia = await sp.GetRequiredService<IInventarioRepository>().ObtenerParaActualizarAsync(producto, _almacenPrincipal, ct);
+                panelTieneLaFila.SetResult();
+                await seguir.Task;
+                sp.GetRequiredService<ConPOSDbContext>().Entry(existencia).Property(e => e.Cantidad).CurrentValue = existencia.Cantidad + 1;
+                return 0;
+            }, CancellationToken.None);
+        });
+
+        // Sincronización: toma el candado de versiones y luego la misma existencia.
+        await panelTieneLaFila.Task;
+        var sincronizacion = Task.Run(async () =>
+        {
+            await using var alcance = servidor.Services.CreateAsyncScope();
+            var sp = alcance.ServiceProvider;
+            await sp.GetRequiredService<ITransaccion>().EjecutarAsync(async ct =>
+            {
+                await sp.GetRequiredService<ISincronizacionRepository>().BloquearAsync(ct);
+                await sp.GetRequiredService<IInventarioRepository>().ObtenerParaActualizarAsync(producto, _almacenPrincipal, ct);
+                return 0;
+            }, CancellationToken.None);
+        });
+
+        await Task.Delay(300);   // la sincronización llega a esperar mientras el panel tiene la fila
+        seguir.SetResult();
+
+        // Antes: PostgreSQL detectaba el interbloqueo (40P01) y una de las dos fallaba.
+        await Task.WhenAll(panel, sincronizacion).WaitAsync(TimeSpan.FromSeconds(30));
     }
 
     [Fact]
