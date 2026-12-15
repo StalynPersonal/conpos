@@ -296,7 +296,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         Assert.Equal((0m, 1100m), (cuadre.Reembolsos, cuadre.EfectivoEsperado));
         Assert.Equal(FormaReembolso.CreditoAFavor, devolucion.Valor.Forma);
         Assert.False(_termica.Gavetas.Last());
-        Assert.Contains("Presente esta nota como forma de pago.", _termica.Tickets.Last().ComoTexto());
+        Assert.DoesNotContain("Reembolso", _termica.Tickets.Last().ComoTexto());
 
         // No se puede devolver más de lo que queda (6).
         var otra = await devoluciones.BuscarVentaAsync(venta.Valor.Numero, CancellationToken.None);

@@ -106,11 +106,12 @@ public static partial class FormateadorTicket
             t.Fila("e-NCF:", encf);
         }
 
+        // Primero la nota (número y fecha); debajo, la factura que modifica.
+        t.Fila("Devolución:", devolucion.NumeroTexto);
+        t.Fila("Fecha:", Fecha(devolucion.Fecha));
         t.Fila("Modifica e-NCF:", devolucion.ENcfOriginal);
         t.Fila("Fecha factura:", Fecha(devolucion.FechaVenta));
         t.Fila("Venta:", devolucion.NumeroVenta);
-        t.Fila("Devolución:", devolucion.NumeroTexto);
-        t.Fila("Fecha:", Fecha(devolucion.Fecha));
         t.Texto($"Cliente: {devolucion.ClienteNombre}");
         if (devolucion.ClienteDocumento is { } documento)
         {
@@ -129,15 +130,6 @@ public static partial class FormateadorTicket
         t.Fila("Subtotal (sin ITBIS)", Monto(devolucion.Subtotal));
         t.Fila("ITBIS", Monto(devolucion.Itbis));
         t.Fila("TOTAL", "RD$ " + Monto(devolucion.Total), negrita: true);
-        if (devolucion.FormaReembolso == FormaReembolso.CreditoAFavor)
-        {
-            t.Centro("Crédito a favor del cliente.");
-            t.Centro("Presente esta nota como forma de pago.");
-        }
-        else
-        {
-            t.Fila("Reembolso:", FormasReembolso.Nombre(devolucion.FormaReembolso));
-        }
         t.Fila("Autorizó:", devolucion.AutorizadoPor);
         Politica(t, politica);
         t.Separador();
