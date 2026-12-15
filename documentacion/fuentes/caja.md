@@ -107,6 +107,8 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 4. Debajo aparece su **tope sin autorización**. Si el descuento (o su equivalente en %) supera ese tope, o el artículo ya tiene oferta, pedirá el **PIN del supervisor** (y el supervisor tampoco puede pasar de su propio tope).
 5. Pulse **Aplicar**.
 
+> **Si sube la cantidad de un artículo con descuento autorizado por PIN** (con el botón [N] o volviendo a escanearlo), el descuento se quita y la ventana de descuento se abre sola para pedir **otra vez el PIN** del supervisor: lo autorizó para la cantidad de antes, no para más. Si pulsa *Cancelar*, el artículo queda sin descuento. Bajar la cantidad no lo afecta.
+
 ### 5.4 Cobrar (F12)
 
 1. Pulse **F12 · COBRAR**.

@@ -319,7 +319,30 @@ else if (_listo)
 
         _lineaSeleccionada = Venta.Lineas.FirstOrDefault(l => l.Producto.Id == producto.Id && l.Unidad.UnidadId == unidadId)?.Id;
         _texto = null;
+        await PedirPinOtraVezAsync(resultado);
         await EnfocarBusquedaAsync();
+    }
+
+    /// <summary>
+    /// Subió la cantidad de una línea con descuento autorizado por PIN: el descuento se quitó y se vuelve a pedir
+    /// el PIN para aplicarlo a la cantidad nueva. Si se cancela, la línea queda sin descuento.
+    /// </summary>
+    private async Task PedirPinOtraVezAsync(ResultadoOperacion resultado)
+    {
+        if (resultado.DescuentoRetirado is not { } porcentaje || Venta.Lineas.FirstOrDefault(l => l.Id == _lineaSeleccionada) is not { } linea)
+        {
+            return;
+        }
+
+        var parametros = new DialogParameters<DialogoDescuento>
+        {
+            { d => d.LineaId, linea.Id },
+            { d => d.Descripcion, linea.Producto.Nombre },
+            { d => d.PorcentajeActual, porcentaje },
+            { d => d.Aviso, $"Subió la cantidad: el descuento de {porcentaje:0.##}% necesita autorización otra vez. Si cancela, la línea queda sin descuento." },
+        };
+
+        await MostrarAsync<DialogoDescuento>("Descuento", parametros, MaxWidth.Small);
     }
 
     /// <summary>Abre el modal para cambiar la cantidad de una línea (el botón [N] de la columna Cant.).</summary>
@@ -340,6 +363,10 @@ else if (_listo)
             if (!r.Exitoso)
             {
                 Avisos.Add(r.Error!, Severity.Error);
+            }
+            else
+            {
+                await PedirPinOtraVezAsync(r);
             }
         }
 

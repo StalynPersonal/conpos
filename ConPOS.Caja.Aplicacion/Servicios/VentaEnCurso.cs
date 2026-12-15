@@ -88,9 +88,11 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
         }
 
         var detalle = await ImporteDetalleAsync(producto.Id, nuevaCantidad, unidadId, precio.Valor, cancellationToken);
+        decimal? retirado = null;
         if (existente >= 0)
         {
-            _lineas[existente] = _lineas[existente] with { Cantidad = nuevaCantidad, Precio = precio.Valor, ImporteDetalle = detalle };
+            (_lineas[existente], retirado) = SinDescuentoSiSube(
+                _lineas[existente], _lineas[existente] with { Cantidad = nuevaCantidad, Precio = precio.Valor, ImporteDetalle = detalle });
         }
         else
         {
@@ -99,8 +101,17 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
 
         AplicarPromociones();
         Cambio?.Invoke();
-        return ResultadoOperacion.Ok();
+        return new ResultadoOperacion(true, null, retirado);
     }
+
+    /// <summary>
+    /// Un descuento autorizado con PIN vale para la cantidad que vio el supervisor. Si la cantidad sube, se quita
+    /// y se devuelve su porcentaje para volver a pedir el PIN. Bajar la cantidad no lo afecta.
+    /// </summary>
+    private static (LineaEnCurso Linea, decimal? Retirado) SinDescuentoSiSube(LineaEnCurso anterior, LineaEnCurso nueva) =>
+        nueva.Cantidad > anterior.Cantidad && anterior.DescuentoPorcentaje > 0 && anterior.AutorizadoPor is not null
+            ? (nueva with { DescuentoPorcentaje = 0, AutorizadoPor = null }, anterior.DescuentoPorcentaje)
+            : (nueva, null);
 
     public async Task<ResultadoOperacion> CambiarCantidadAsync(Guid lineaId, decimal cantidad, CancellationToken cancellationToken)
     {
@@ -112,12 +123,14 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
 
         await LeerPromocionesAsync(false, cancellationToken);
         var linea = _lineas[indice];
+        decimal? retirado;
         if (linea.PrecioCotizado)
         {
-            _lineas[indice] = linea with { Cantidad = cantidad, Precio = PrecioFijo(linea.Producto, linea.Unidad, cantidad, linea.Precio.PrecioUnidadVendida, linea.Precio) };
+            (_lineas[indice], retirado) = SinDescuentoSiSube(
+                linea, linea with { Cantidad = cantidad, Precio = PrecioFijo(linea.Producto, linea.Unidad, cantidad, linea.Precio.PrecioUnidadVendida, linea.Precio) });
             AplicarPromociones();
             Cambio?.Invoke();
-            return ResultadoOperacion.Ok();
+            return new ResultadoOperacion(true, null, retirado);
         }
 
         var precio = await CalcularAsync(linea.Producto.Id, cantidad, linea.Unidad.UnidadId, cancellationToken);
@@ -126,14 +139,14 @@ public sealed class VentaEnCurso(ICatalogoLocal catalogo, TimeProvider reloj) : 
             return ResultadoOperacion.Falla(precio.Error!);
         }
 
-        _lineas[indice] = linea with
+        (_lineas[indice], retirado) = SinDescuentoSiSube(linea, linea with
         {
             Cantidad = cantidad, Precio = precio.Valor,
             ImporteDetalle = await ImporteDetalleAsync(linea.Producto.Id, cantidad, linea.Unidad.UnidadId, precio.Valor, cancellationToken),
-        };
+        });
         AplicarPromociones();
         Cambio?.Invoke();
-        return ResultadoOperacion.Ok();
+        return new ResultadoOperacion(true, null, retirado);
     }
 
     public void Quitar(Guid lineaId)

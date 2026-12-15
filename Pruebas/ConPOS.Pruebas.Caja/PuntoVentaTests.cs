@@ -213,6 +213,35 @@ public sealed class PuntoVentaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Subir_la_cantidad_de_una_linea_con_descuento_autorizado_vuelve_a_pedir_el_pin()
+    {
+        await EntrarAsync();
+        await AbrirTurnoAsync();
+        await AgregarAsync("MAN-01", 1);
+        var linea = Assert.Single(Venta.Lineas);
+        Assert.True((await PuntoVenta.AplicarDescuentoAsync(linea.Id, 40, PinSupervisor, CancellationToken.None)).Exitoso);
+
+        // Bajar o dejar igual la cantidad no toca el descuento.
+        var igual = await Venta.CambiarCantidadAsync(linea.Id, 1, CancellationToken.None);
+        Assert.Null(igual.DescuentoRetirado);
+        Assert.Equal(40m, Assert.Single(Venta.Lineas).DescuentoPorcentaje);
+
+        // Subir la cantidad lo quita y avisa el porcentaje para volver a pedir el PIN.
+        var subio = await Venta.CambiarCantidadAsync(linea.Id, 200, CancellationToken.None);
+        Assert.True(subio.Exitoso);
+        Assert.Equal(40m, subio.DescuentoRetirado);
+        Assert.Equal((0m, (string?)null), (Assert.Single(Venta.Lineas).DescuentoPorcentaje, Venta.Lineas[0].AutorizadoPor));
+
+        // Volver a escanear el producto (se junta en la misma línea) también.
+        Assert.True((await PuntoVenta.AplicarDescuentoAsync(linea.Id, 40, PinSupervisor, CancellationToken.None)).Exitoso);
+        var producto = await _caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("MAN-01", CancellationToken.None);
+        var escaneo = await Venta.AgregarAsync(producto!, 1, producto!.UnidadSugeridaId, CancellationToken.None);
+        Assert.Equal(40m, escaneo.DescuentoRetirado);
+        Assert.Equal(0m, Assert.Single(Venta.Lineas).DescuentoPorcentaje);
+        Venta.Limpiar();
+    }
+
+    [Fact]
     public async Task Cada_supervisor_autoriza_y_descuenta_hasta_su_tope_y_sin_tope_sin_limite()
     {
         // El cajero siempre pide PIN. El supervisor con tope 5 % no aprueba 7 %.

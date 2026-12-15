@@ -39,7 +39,11 @@ public sealed record SesionUsuario(
     DateTimeOffset IniciadaEn,
     decimal? DescuentoMaximo = null);
 
-public sealed record ResultadoOperacion(bool Exitoso, string? Error)
+/// <param name="DescuentoRetirado">
+/// Al subir la cantidad de una línea con descuento autorizado por PIN, el descuento se quitó: este es su porcentaje,
+/// para volver a pedir el PIN (un supervisor autorizó el descuento para la cantidad de antes, no para más).
+/// </param>
+public sealed record ResultadoOperacion(bool Exitoso, string? Error, decimal? DescuentoRetirado = null)
 {
     public static ResultadoOperacion Ok() => new(true, null);
     public static ResultadoOperacion Falla(string error) => new(false, error);

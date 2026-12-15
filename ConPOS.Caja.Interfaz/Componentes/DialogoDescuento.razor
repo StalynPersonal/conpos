@@ -3,6 +3,10 @@
 <MudDialog>
     <TitleContent>Descuento</TitleContent>
     <DialogContent>
+        @if (Aviso is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-3">@Aviso</MudAlert>
+        }
         @if (_error is not null)
         {
             <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
@@ -64,6 +68,9 @@
     [Parameter] public Guid? LineaId { get; set; }
     [Parameter] public string? Descripcion { get; set; }
     [Parameter] public decimal PorcentajeActual { get; set; }
+
+    /// <summary>Por qué se abrió solo (p. ej., subió la cantidad de una línea con descuento autorizado).</summary>
+    [Parameter] public string? Aviso { get; set; }
 
     private bool _todaLaVenta, _porMonto, _requierePin, _sobrePromocion, _requiereSiempre, _aplicando;
     private decimal _porcentaje, _monto, _base;
