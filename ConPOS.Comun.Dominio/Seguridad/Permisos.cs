@@ -169,7 +169,7 @@ public static class Permisos
         new(SuplidoresVer, "Suplidores", "Ver suplidores"),
         new(SuplidoresGestionar, "Suplidores", "Crear y editar suplidores"),
         new(FinanzasCxcVer, "Finanzas", "Ver cuentas por cobrar"),
-        new(FinanzasCxcGestionar, "Finanzas", "Registrar cobros"),
+        new(FinanzasCxcGestionar, "Finanzas", "Registrar cobros y emitir notas de débito (E33)"),
         new(FinanzasCxpVer, "Finanzas", "Ver cuentas por pagar"),
         new(FinanzasCxpGestionar, "Finanzas", "Registrar pagos a suplidores"),
         new(FinanzasGastosVer, "Finanzas", "Ver gastos"),

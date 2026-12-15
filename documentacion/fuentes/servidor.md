@@ -59,7 +59,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 - **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, el reembolso, el motivo y quién la autorizó.
 - **Cotizaciones:** cliente, quién atendió, validez y estado.
 
-**Emitir una nota de débito (E33):**
+**Emitir una nota de débito (E33):** requiere el permiso *Registrar cobros y emitir notas de débito (E33)* (Finanzas); sin él, el botón no aparece.
 
 1. Vaya a la pestaña **Notas de débito** y pulse **Emitir nota de débito**.
 2. En la ventana escriba el **e-NCF de la venta** que va a modificar, el **concepto**, el **monto con ITBIS**, la **tasa de ITBIS** (18 % / 16 % / exento) y el **motivo**.

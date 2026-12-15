@@ -2,6 +2,7 @@
 @using ConPOS.Comun.Dominio.Ventas
 @inject IVentaService ServicioVentas
 @inject INotaDebitoService NotasDebito
+@inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
 @using ConPOS.Comun.Dominio.Catalogo
 @using ConPOS.Comun.Dominio.Documentos
@@ -106,7 +107,10 @@
             <MudTextField @bind-Value="_busquedaNota" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente o concepto"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaNotaDebito">Emitir nota de débito</MudButton>
+            @if (_puedeEmitirNotaDebito)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaNotaDebito">Emitir nota de débito</MudButton>
+            }
         </MudStack>
         <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -171,6 +175,11 @@
     private bool _emitiendo, _dialogoNota;
     private string? _errorNota;
 
+    [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
+
+    /// <summary>La E33 aumenta la deuda del cliente y consume un e-NCF: requiere el permiso de gestionar cuentas por cobrar.</summary>
+    private bool _puedeEmitirNotaDebito;
+
     private void NuevaNotaDebito()
     {
         _nd = new NotaEditable();
@@ -180,6 +189,11 @@
 
     private async Task EmitirNotaDebitoAsync()
     {
+        if (!_puedeEmitirNotaDebito || _emitiendo)
+        {
+            return;
+        }
+
         _emitiendo = true;
         _errorNota = null;
         try
@@ -231,6 +245,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _puedeEmitirNotaDebito = (await Autorizacion.AuthorizeAsync((await EstadoAutenticacion).User, Permisos.FinanzasCxcGestionar)).Succeeded;
         _ventas = await ServicioVentas.ListarRecientesAsync(200, CancellationToken.None);
         _devoluciones = await ServicioVentas.ListarDevolucionesAsync(200, CancellationToken.None);
         _cotizaciones = await ServicioVentas.ListarCotizacionesAsync(200, CancellationToken.None);
