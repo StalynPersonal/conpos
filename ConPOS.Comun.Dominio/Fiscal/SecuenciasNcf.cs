@@ -179,10 +179,19 @@ public sealed class RangoSecuencia : EntidadAuditable
             throw new DominioException("El final del rango no puede ser menor que el inicio.");
         }
 
+        // Si todavía no se tomó nada, el puntero sigue al inicio nuevo: al bajar el "desde" (100–200 → 1–200)
+        // los números 1–99 no pueden quedar como "ya emitidos".
+        var nadaTomado = SiguienteLibre == Desde;
+        if (!nadaTomado && desde < Desde && TiposConSecuencia.EmiteElPanel(Tipo))
+        {
+            throw new DominioException(
+                "Ya se emitieron números de este rango en el panel: no se puede bajar el inicio. Registre los números que faltan como otro rango.");
+        }
+
         Desde = desde;
         Hasta = hasta;
         Vencimiento = vencimiento;
-        SiguienteLibre = Math.Clamp(SiguienteLibre, desde, hasta + 1);
+        SiguienteLibre = nadaTomado ? desde : Math.Clamp(SiguienteLibre, desde, hasta + 1);
     }
 }
 

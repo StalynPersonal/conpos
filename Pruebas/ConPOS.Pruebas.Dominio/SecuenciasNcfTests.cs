@@ -68,6 +68,27 @@ public sealed class SecuenciasNcfTests
     }
 
     [Fact]
+    public void Corregir_un_rango_sin_usar_hacia_abajo_no_deja_numeros_como_emitidos()
+    {
+        var gastos = Rango(100, 200, TipoComprobanteFiscal.GastosMenores);
+        gastos.Corregir(1, 200, FinDeAnio);
+        Assert.Equal(1, gastos.SiguienteLibre);
+        Assert.Null(gastos.TomadoPorElPanel);
+        Assert.Equal(200, gastos.Disponibles);
+
+        var consumo = Rango(100, 200);
+        consumo.Corregir(1, 200, FinDeAnio);
+        Assert.Equal(1, consumo.SiguienteLibre);
+
+        // Con números ya emitidos en el panel no se puede bajar el inicio (quedarían como emitidos sin serlo).
+        var usado = Rango(100, 200, TipoComprobanteFiscal.GastosMenores);
+        usado.Tomar(1, Hoy);
+        Assert.Throws<DominioException>(() => usado.Corregir(1, 200, FinDeAnio));
+        usado.Corregir(100, 150, FinDeAnio);
+        Assert.Equal((100L, 100L), usado.TomadoPorElPanel);
+    }
+
+    [Fact]
     public void Un_tramo_asignado_a_mano_saca_al_puntero_de_su_camino()
     {
         var rango = Rango(1, 1000);
