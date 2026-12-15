@@ -26,6 +26,16 @@ public sealed class AutenticacionService(IUsuarioRepository usuarios, IRolReposi
             return null;
         }
 
+        return await DatosAsync(usuario, cancellationToken);
+    }
+
+    public async Task<UsuarioAutenticadoDto?> VigenteAsync(Guid usuarioId, CancellationToken cancellationToken) =>
+        await usuarios.ObtenerPorIdAsync(usuarioId, cancellationToken) is { Activo: true, Eliminado: false } usuario
+            ? await DatosAsync(usuario, cancellationToken)
+            : null;
+
+    private async Task<UsuarioAutenticadoDto> DatosAsync(Usuario usuario, CancellationToken cancellationToken)
+    {
         var rol = await roles.ObtenerPorIdAsync(usuario.RolId, cancellationToken);
         return new UsuarioAutenticadoDto(
             usuario.Id,

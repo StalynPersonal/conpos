@@ -8,6 +8,7 @@ using ConPOS.Servidor.WebApi.Seguridad;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -32,6 +33,7 @@ public static class DependencyInjection
         // Panel de administración (Blazor Server + MudBlazor) en /admin
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddCascadingAuthenticationState();
+        services.AddScoped<AuthenticationStateProvider, RevalidadorSesionPanel>();
         services.AddMudServices();
 
         return services;
@@ -54,6 +56,7 @@ public static class DependencyInjection
                 opciones.LogoutPath = CuentaEndpoints.RutaSalir;
                 opciones.ExpireTimeSpan = TimeSpan.FromHours(10);
                 opciones.SlidingExpiration = true;
+                opciones.Events.OnValidatePrincipal = SesionPanel.ValidarCookieAsync;
                 // La API nunca redirige al login: responde 401/403.
                 opciones.Events.OnRedirectToLogin = contexto => ResponderSiEsApi(contexto, StatusCodes.Status401Unauthorized);
                 opciones.Events.OnRedirectToAccessDenied = contexto => ResponderSiEsApi(contexto, StatusCodes.Status403Forbidden);

@@ -34,6 +34,9 @@ public interface IAutenticacionService
 {
     /// <summary>Devuelve el usuario si las credenciales son válidas y está activo; si no, <c>null</c>.</summary>
     Task<UsuarioAutenticadoDto?> AutenticarAsync(string nombreUsuario, string contrasena, CancellationToken cancellationToken);
+
+    /// <summary>Datos actuales de un usuario con sesión abierta; <c>null</c> si ya no existe o fue desactivado.</summary>
+    Task<UsuarioAutenticadoDto?> VigenteAsync(Guid usuarioId, CancellationToken cancellationToken);
 }
 
 public interface IUsuarioService
