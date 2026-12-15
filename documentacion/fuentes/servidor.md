@@ -275,7 +275,7 @@ El interruptor **Solo vigentes** oculta los rangos vencidos o agotados.
 Desde la fila puede:
 
 - **Corregir** (lápiz ✏️) un rango mal digitado: cambie desde, hasta o vencimiento (el tipo no se cambia). El rango corregido debe seguir cubriendo lo ya asignado a cajas, emitido en el panel o anulado, y no puede solaparse con otro rango del mismo tipo.
-- **Eliminar** (papelera), solo si todavía no se usó ningún número del rango.
+- **Eliminar** (papelera), solo si todavía no se usó ningún número del rango. El sistema pregunta **«¿Está seguro?»** antes de borrarlo; con **Cancelar** no se borra nada.
 - **Anular no asignados**, cuando el rango venció: anula ante la DGII (ANECF) solo los números que nadie usó; los de las cajas y los ya emitidos en el panel nunca se anulan, y lo anulado ya no se puede asignar.
 
 **Cajas y comprobantes (asignar la secuencia de cada caja):**
@@ -292,7 +292,7 @@ Reglas al guardar:
 - La secuencia debe caber completa dentro de un rango autorizado y vigente del mismo tipo.
 - No puede repetir números de otra caja (ni de una caja dada de baja) ni números ya anulados ante la DGII.
 - Si la caja ya emitió comprobantes de esa secuencia, el **Desde** queda fijo y el **Hasta** no puede bajar de lo ya usado: solo se amplía (o recorta lo que no usó).
-- **Quitar** elimina la secuencia solo si la caja todavía no emitió ningún comprobante con él.
+- **Quitar** elimina la secuencia solo si la caja todavía no emitió ningún comprobante con él. Antes de quitarla, el sistema pide confirmación.
 
 Cuando a una caja le quedan **20 e-NCF o menos** de un tipo, arriba aparece un aviso para que amplíe su secuencia; si se queda sin ninguno, el aviso es un error (la caja no puede emitir ese comprobante hasta que lo amplíe).
 
@@ -398,7 +398,7 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 1. En **Roles** pulse **Nuevo rol** (o el lápiz para editar).
 2. Escriba el **nombre** y la **descripción**.
 3. Marque los **permisos**: aparecen en **paneles plegables por módulo** (Caja, Productos, Inventario, Compras, Clientes, Finanzas, etc.). Dentro de cada módulo marque *Ver* y las acciones que correspondan; las que se incluyen solas (por la regla "Gestionar incluye Ver") salen marcadas y en gris.
-4. Pulse guardar. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador no puede perder **Gestionar roles y permisos** (si no, nadie podría volver a editar los roles).
+4. Pulse guardar. Para borrar un rol use la papelera y confirme en el aviso. Los roles del sistema y los que tienen usuarios no se pueden borrar; el Administrador no puede perder **Gestionar roles y permisos** (si no, nadie podría volver a editar los roles).
 
 **Mi cuenta (cambiar mis datos y mi contraseña).** Cualquier usuario, sin importar sus permisos, puede pulsar **su nombre** en la barra de arriba (arriba a la derecha) para abrir **Mi cuenta**. Ahí ve su **usuario** y su **rol** (que no se cambian desde aquí) y puede:
 
