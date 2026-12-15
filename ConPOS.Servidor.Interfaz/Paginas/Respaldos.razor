@@ -34,7 +34,7 @@
     }
     @if (r.Configuracion.UltimoError is { } fallo)
     {
-        <MudAlert Severity="Severity.Error" Class="mb-3">El último intento falló (@r.Configuracion.UltimoIntento?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")): @fallo</MudAlert>
+        <MudAlert Severity="Severity.Error" Class="mb-3">El último intento falló (@r.Configuracion.UltimoIntento?.EnRd().ToString("dd/MM/yyyy HH:mm")): @fallo</MudAlert>
     }
 
     <MudGrid>
@@ -60,7 +60,7 @@
                         <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
                     }
                     <MudText Typo="Typo.caption">
-                        Último respaldo correcto: @(r.Configuracion.UltimoExitoso?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "nunca")
+                        Último respaldo correcto: @(r.Configuracion.UltimoExitoso?.EnRd().ToString("dd/MM/yyyy HH:mm") ?? "nunca")
                         @(r.Configuracion.UltimoArchivo is { } u ? $" · {u}" : "")
                     </MudText>
                 </MudStack>
@@ -75,7 +75,7 @@
                     <HeaderContent><MudTh>Archivo</MudTh><MudTh>Fecha</MudTh><MudTh Style="text-align: right;">Tamaño</MudTh><MudTh></MudTh></HeaderContent>
                     <RowTemplate>
                         <MudTd Style="font-family: monospace;">@context.Archivo</MudTd>
-                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
                         <MudTd Style="white-space: nowrap; text-align: right;">
                             <MudTooltip Text="Descargar">
@@ -104,7 +104,7 @@
                         <MudTd>@(string.IsNullOrWhiteSpace(context.Sucursal) ? "—" : context.Sucursal)</MudTd>
                         <MudTd Style="white-space: nowrap;">@(context.NumeroEnSucursal is { } n ? $"Caja {n}" : $"Caja {context.NumeroCaja}")</MudTd>
                         <MudTd Style="font-family: monospace;">@Path.GetFileName(context.Archivo)</MudTd>
-                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd Style="text-align: right;">@Tamano(context.Bytes)</MudTd>
                         <MudTd Style="text-align: right;">
                             <MudTooltip Text="Descargar">
@@ -153,8 +153,8 @@
     private Formulario _f = new();
     private bool _trabajando, _ejecutar;
     private string? _mensaje, _error, _busquedaCaja;
-    private DateTime? _desde = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-    private DateTime? _hasta = DateTime.Today;
+    private DateTime? _desde = new(FechasPanel.Hoy.Year, FechasPanel.Hoy.Month, 1);
+    private DateTime? _hasta = FechasPanel.Hoy;
 
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
@@ -249,7 +249,7 @@
     {
         _error = _mensaje = null;
         var confirma = await Dialogos.ShowMessageBoxAsync("Restaurar la base del servidor",
-            $"Se reemplazará TODA la base de datos actual con el contenido de «{archivo.Archivo}» ({archivo.Fecha.ToLocalTime():dd/MM/yyyy HH:mm}). " +
+            $"Se reemplazará TODA la base de datos actual con el contenido de «{archivo.Archivo}» ({archivo.Fecha.EnRd():dd/MM/yyyy HH:mm}). " +
             "Todo lo registrado después de ese respaldo se perderá y no hay vuelta atrás. " +
             "Haga esto solo con las cajas detenidas y conviene respaldar primero el estado actual. ¿Restaurar?",
             yesText: "Sí, restaurar", cancelText: "Cancelar");

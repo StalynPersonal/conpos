@@ -365,7 +365,7 @@
 
     private TipoComprobanteFiscal _nuevoTipo = TipoComprobanteFiscal.Consumo;
     private long _nuevoDesde = 1, _nuevoHasta;
-    private DateTime? _nuevoVence = new DateTime(DateTime.Today.Year + 1, 12, 31);
+    private DateTime? _nuevoVence = new DateTime(FechasPanel.Hoy.Year + 1, 12, 31);
 
     private bool _gestionar;
 
@@ -489,9 +489,12 @@
 
     private void NuevoRango()
     {
+        // Todo en blanco: si antes se corrigió un rango, no se arrastran su tipo ni su vencimiento.
         _rangoEditado = null;
+        _nuevoTipo = TipoComprobanteFiscal.Consumo;
         _nuevoDesde = 1;
         _nuevoHasta = 0;
+        _nuevoVence = new DateTime(FechasPanel.Hoy.Year + 1, 12, 31);
         _errorRango = null;
         _dialogoRango = true;
     }
@@ -573,7 +576,7 @@
                 {
                     <span>Nada que anular.</span>
                 }
-                <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                <br />Por @a.ConciliadaPor, @a.ConciliadaEn?.EnRd().ToString("dd/MM/yyyy HH:mm")
             </MudText>
         }
     </text>;

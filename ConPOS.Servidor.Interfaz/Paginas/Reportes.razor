@@ -39,7 +39,7 @@
             </MudText>
             <MudStack Row="true" Spacing="2">
                 <MudSelect T="int" @bind-Value="_anio" Label="Año" Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @for (var a = DateTime.Today.Year; a >= DateTime.Today.Year - 4; a--)
+                    @for (var a = FechasPanel.Hoy.Year; a >= FechasPanel.Hoy.Year - 4; a--)
                     {
                         <MudSelectItem T="int" Value="@a">@a</MudSelectItem>
                     }
@@ -135,11 +135,11 @@
     private IReadOnlyList<AlmacenDto> _almacenes = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
     private Guid? _sucursal;
-    private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
+    private DateTime? _desde = new DateTime(FechasPanel.Hoy.Year, FechasPanel.Hoy.Month, 1), _hasta = FechasPanel.Hoy;
     private AgrupacionPeriodo _agrupacion = AgrupacionPeriodo.Dia;
     private Guid? _almacen;
     private string? _codigo;
-    private int _anio = DateTime.Today.AddMonths(-1).Year, _mes = DateTime.Today.AddMonths(-1).Month;
+    private int _anio = FechasPanel.Hoy.AddMonths(-1).Year, _mes = FechasPanel.Hoy.AddMonths(-1).Month;
     private bool _cargando, _costos, _exportar;
     private string? _error;
 
@@ -157,7 +157,7 @@
     }
 
     private SolicitudReporteDto Solicitud() => new(
-        _definicion.Tipo, DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), _agrupacion, _almacen,
+        _definicion.Tipo, DateOnly.FromDateTime(_desde ?? FechasPanel.Hoy), DateOnly.FromDateTime(_hasta ?? FechasPanel.Hoy), _agrupacion, _almacen,
         _definicion.UsaSucursal ? _sucursal : null, _definicion.UsaFiltroCodigo ? _codigo : null, _costos);
 
     private void Elegir(DefinicionReporteDto definicion)
@@ -171,7 +171,7 @@
 
     private void Rango(int opcion)
     {
-        var hoy = DateTime.Today;
+        var hoy = FechasPanel.Hoy;
         var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
         (_desde, _hasta) = opcion switch
         {

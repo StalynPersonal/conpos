@@ -27,7 +27,7 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd><b>@context.Numero</b></MudTd>
-        <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd>@context.Cliente</MudTd>
         <MudTd>
             @Destino(context.Destino)
@@ -83,7 +83,7 @@
                 <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorDialogo</MudAlert>
             }
             <MudText Typo="Typo.body2">
-                @c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @Destino(c.Destino)
+                @c.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm") · @Destino(c.Destino)
                 @(c.Direccion is null ? "" : $"· {c.Direccion}") @(c.Contacto is null ? "" : $"· {c.Contacto}") @(c.Telefono is null ? "" : $"· {c.Telefono}")
             </MudText>
             <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
@@ -126,7 +126,7 @@
                 {
                     <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-1" Wrap="Wrap.Wrap">
                         <MudText Typo="Typo.caption">
-                            <b>#@e.Secuencia</b> · @e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor@(string.IsNullOrWhiteSpace(e.Cedula) ? "" : $" (céd. {e.Cedula})") · @e.Detalle (@e.Usuario)
+                            <b>#@e.Secuencia</b> · @e.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor@(string.IsNullOrWhiteSpace(e.Cedula) ? "" : $" (céd. {e.Cedula})") · @e.Detalle (@e.Usuario)
                         </MudText>
                         <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Print"
                                    Href="@Comprobante(c.Id, e.Secuencia, "termico")" Target="_blank">Imprimir (térmico 80 mm)</MudButton>

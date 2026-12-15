@@ -78,7 +78,7 @@
                         <HeaderContent><MudTh>Recibo</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh Style="text-align:right">Monto</MudTh><MudTh Style="text-align:center">Nota</MudTh></HeaderContent>
                         <RowTemplate>
                             <MudTd>@context.Numero</MudTd>
-                            <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
+                            <MudTd>@context.Fecha.EnRd().ToString("dd/MM HH:mm")</MudTd>
                             <MudTd>@context.Cliente</MudTd>
                             <MudTd Style="text-align:right">@context.Monto.ToString("N2")@(context.SinAplicar > 0 ? $" (a favor {context.SinAplicar:N2})" : "")</MudTd>
                             <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Abono" DocumentoId="context.Id" Titulo="@($"Recibo {context.Numero}")" /></MudTd>
@@ -129,7 +129,7 @@
                     <MudTd>@context.Suplidor</MudTd>
                     <MudTd Style="font-family:monospace">@context.Documento</MudTd>
                     <MudTd>@context.Origen</MudTd>
-                    <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
                     <MudTd Style="@($"color:{(context.DiasParaVencer < 0 ? "#B91C1C" : context.DiasParaVencer <= 7 ? "#B45309" : "inherit")}")">
                         @context.Vencimiento.ToString("dd/MM/yyyy") @(context.DiasParaVencer < 0 ? $"(vencida hace {-context.DiasParaVencer} d)" : "")
                     </MudTd>
@@ -148,7 +148,7 @@
                 <HeaderContent><MudTh>Pago</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Método</MudTh><MudTh>Referencia</MudTh><MudTh Style="text-align:right">Monto</MudTh></HeaderContent>
                 <RowTemplate>
                     <MudTd>@context.Numero</MudTd>
-                    <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
                     <MudTd>@context.Suplidor</MudTd>
                     <MudTd>@context.Metodo</MudTd>
                     <MudTd>@(context.Referencia ?? "—")</MudTd>
@@ -206,7 +206,7 @@
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd>@context.Numero</MudTd>
-                    <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
                     <MudTd>@(context.Categoria ?? SinCategoria)</MudTd>
                     <MudTd>@context.Descripcion @(context.Proveedor is { } pr ? $"· {pr}" : "")</MudTd>
                     <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
@@ -390,7 +390,7 @@
     private FormularioPago _pago = new();
     private FormularioGasto _g = new();
     private GastoDto? _clasificando;
-    private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
+    private DateTime? _desde = new DateTime(FechasPanel.Hoy.Year, FechasPanel.Hoy.Month, 1), _hasta = FechasPanel.Hoy;
     private string? _nuevaCategoria, _mensaje, _error;
     private int _tipoCategoria = 2;
 
@@ -446,7 +446,7 @@
     }
 
     private async Task CargarGastosAsync() =>
-        _gastos = await Servicio.ResumirGastosAsync(DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), CancellationToken.None);
+        _gastos = await Servicio.ResumirGastosAsync(DateOnly.FromDateTime(_desde ?? FechasPanel.Hoy), DateOnly.FromDateTime(_hasta ?? FechasPanel.Hoy), CancellationToken.None);
 
     private void NuevoPago()
     {

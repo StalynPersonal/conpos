@@ -21,7 +21,7 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd><b>@context.Numero</b>@(context.LineasDevueltas > 0 ? $" · devolvió {context.LineasDevueltas} producto(s)" : "")</MudTd>
-        <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+        <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
         <MudTd>@context.Suplidor</MudTd>
         <MudTd Style="font-family:monospace">@context.Ncf</MudTd>
         <MudTd Style="font-family:monospace">@context.NcfModificado</MudTd>
@@ -156,7 +156,7 @@
                 : [];
             var nota = await Servicio.RegistrarNotaSuplidorAsync(new RegistrarNotaSuplidorDto(
                 _f.SuplidorId!.Value, _f.Tipo, _f.Ncf ?? string.Empty, _f.NcfModificado ?? string.Empty,
-                DateOnly.FromDateTime(_f.Fecha ?? DateTime.Today), _f.TipoBienServicio, _f.Subtotal, _f.Itbis, _f.Motivo ?? string.Empty,
+                DateOnly.FromDateTime(_f.Fecha ?? FechasPanel.Hoy), _f.TipoBienServicio, _f.Subtotal, _f.Itbis, _f.Motivo ?? string.Empty,
                 lineas.Count > 0 ? _f.AlmacenId : null, lineas), CancellationToken.None);
             Avisos.Add($"Nota {nota.Numero} registrada por RD$ {nota.Total:N2}.", Severity.Success);
             _dialogoVisible = false;
@@ -196,7 +196,7 @@
         public Guid? SuplidorId { get; set; }
         public string? Ncf { get; set; }
         public string? NcfModificado { get; set; }
-        public DateTime? Fecha { get; set; } = DateTime.Today;
+        public DateTime? Fecha { get; set; } = FechasPanel.Hoy;
         public int TipoBienServicio { get; set; } = TiposBienServicio.CostoDeVenta;
         public decimal Subtotal { get; set; }
         public decimal Itbis { get; set; }

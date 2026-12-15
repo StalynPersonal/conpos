@@ -27,7 +27,7 @@
         <MudTd>@context.Almacen</MudTd>
         <MudTd>@context.Contadas de @context.Lineas.Count contados</MudTd>
         <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip></MudTd>
-        <MudTd Style="white-space: nowrap;">@context.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd Style="white-space: nowrap;">@context.CreadoEn.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay conteos." : $"Ningún conteo coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>

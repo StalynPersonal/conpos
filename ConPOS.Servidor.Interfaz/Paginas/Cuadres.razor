@@ -48,7 +48,7 @@
         <MudTd>Caja @context.NumeroCaja</MudTd>
         <MudTd>@context.Sucursal</MudTd>
         <MudTd>@context.Cajero</MudTd>
-        <MudTd Style="white-space:nowrap">@(context.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")</MudTd>
+        <MudTd Style="white-space:nowrap">@(context.Cierre is { } f ? f.EnRd().ToString("dd/MM/yyyy HH:mm") : "—")</MudTd>
         <MudTd>
             <MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTurno.Cuadrado ? Color.Success : Color.Warning)">
                 @(context.Estado == EstadoTurno.Cuadrado ? "Cuadrado" : "Pendiente")
@@ -80,11 +80,11 @@
         {
             var cuadrado = d.Estado == EstadoTurno.Cuadrado;
             <MudText Typo="Typo.body2" Class="mb-2">
-                Turno <b>#@d.NumeroTurno</b> · Caja @d.NumeroCaja · @d.Sucursal · Cajero @d.Cajero · Cierre @(d.Cierre is { } f ? f.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
+                Turno <b>#@d.NumeroTurno</b> · Caja @d.NumeroCaja · @d.Sucursal · Cajero @d.Cajero · Cierre @(d.Cierre is { } f ? f.EnRd().ToString("dd/MM/yyyy HH:mm") : "—")
             </MudText>
             @if (cuadrado)
             {
-                <MudText Typo="Typo.body2" Class="mb-3">Cuadrado por <b>@d.CuadradoPor</b> el @(d.CuadradoEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")).</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">Cuadrado por <b>@d.CuadradoPor</b> el @(d.CuadradoEn?.EnRd().ToString("dd/MM/yyyy HH:mm")).</MudText>
             }
             else
             {
@@ -173,7 +173,7 @@
     private IReadOnlyList<SucursalDto> _sucursales = [];
     private EstadoTurno? _estado = EstadoTurno.Cerrado;
     private Guid? _sucursal;
-    private DateTime? _desde = DateTime.Today.AddDays(-7), _hasta = DateTime.Today;
+    private DateTime? _desde = FechasPanel.Hoy.AddDays(-7), _hasta = FechasPanel.Hoy;
 
     private bool _dialogo, _guardando, _cuadrar;
     private CuadreDetalleDto? _detalle;
@@ -198,7 +198,7 @@
 
     private async Task CargarAsync() =>
         _lista = await Servicio.ListarAsync(_estado, _sucursal,
-            DateOnly.FromDateTime(_desde ?? DateTime.Today), DateOnly.FromDateTime(_hasta ?? DateTime.Today), CancellationToken.None);
+            DateOnly.FromDateTime(_desde ?? FechasPanel.Hoy), DateOnly.FromDateTime(_hasta ?? FechasPanel.Hoy), CancellationToken.None);
 
     private async Task AbrirAsync(Guid turnoId)
     {

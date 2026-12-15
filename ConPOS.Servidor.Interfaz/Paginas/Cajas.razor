@@ -37,7 +37,7 @@
     {
         <MudAlert Severity="Severity.Success" Class="mt-4">
             Código para <b>@_codigo.Sucursal · Caja @_codigo.NumeroCaja</b>: <span style="font-family: monospace; font-size: 22px; letter-spacing: 2px;"><b>@_codigo.Codigo</b></span>
-            · vence @_codigo.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+            · vence @_codigo.ExpiraEn.EnRd().ToString("dd/MM/yyyy HH:mm")
         </MudAlert>
     }
 </MudPaper>
@@ -88,7 +88,7 @@
             }
         </MudTd>
         <MudTd>
-            @(context.UltimaSincronizacion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
+            @(context.UltimaSincronizacion?.EnRd().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")
             @if (context.UltimaSincronizacion is { } sync && DateTimeOffset.UtcNow - sync > TimeSpan.FromMinutes(15) && context.Estado == EstadoTerminal.Activa)
             {
                 <MudText Typo="Typo.caption" Color="Color.Warning" Style="display:block;">hace @Hace(sync)</MudText>
@@ -122,7 +122,7 @@
                 @(context.Estado == EstadoTerminal.Activa ? "Activa" : "Dada de baja")
             </MudChip>
         </MudTd>
-        <MudTd Style="white-space: nowrap;">@context.RegistradaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd Style="white-space: nowrap;">@context.RegistradaEn.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd>@(string.IsNullOrWhiteSpace(context.RegistradaPor) ? "—" : context.RegistradaPor)</MudTd>
         <MudTd>
             @{
@@ -168,7 +168,7 @@
                 <MudTd>Caja @context.NumeroCaja</MudTd>
                 <MudTd>@context.Secuencia</MudTd>
                 <MudTd>@context.Tipo</MudTd>
-                <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap;">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd Style="@($"color:{(context.ErrorTecnico ? "#B45309" : "#B91C1C")}")">@context.Error</MudTd>
                 <MudTd>
                     @if (context.ErrorTecnico)

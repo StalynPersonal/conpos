@@ -85,7 +85,7 @@
                     <tr>
                         <td>@c.NumeroVenta</td>
                         <td style="font-family: monospace;">@c.ENcf</td>
-                        <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td>@c.Fecha.EnRd().ToString("dd/MM/yyyy")</td>
                         <td>@c.Vencimiento.ToString("dd/MM/yyyy")</td>
                         <td style="text-align:right">@c.Monto.ToString("N2")</td>
                         <td style="text-align:right"><b>@c.Saldo.ToString("N2")</b></td>
@@ -102,7 +102,7 @@
                 <tbody>
                     @foreach (var a in e.Abonos)
                     {
-                        <tr><td>@a.Numero</td><td>@a.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@a.Metodo</td><td style="text-align:right">@a.Monto.ToString("N2")</td><td>@a.Usuario</td></tr>
+                        <tr><td>@a.Numero</td><td>@a.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</td><td>@a.Metodo</td><td style="text-align:right">@a.Monto.ToString("N2")</td><td>@a.Usuario</td></tr>
                     }
                 </tbody>
             </MudSimpleTable>

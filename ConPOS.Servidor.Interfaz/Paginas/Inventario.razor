@@ -101,7 +101,7 @@
                         <MudTh Style="text-align: right;">Costo</MudTh><MudTh Style="text-align: right;">Saldo</MudTh><MudTh>Usuario</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd Style="white-space: nowrap;">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd Style="white-space: nowrap;">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                         <MudTd>@context.TipoNombre</MudTd>
                         <MudTd>@context.Referencia@(context.Motivo is null ? "" : $" · {context.Motivo}")</MudTd>
                         <MudTd Style="@($"text-align: right; color: {(context.CantidadConSigno < 0 ? "#B91C1C" : "#15803D")};")">@context.CantidadConSigno.ToString("+#,0.####;-#,0.####")</MudTd>

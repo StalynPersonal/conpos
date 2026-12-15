@@ -111,7 +111,7 @@
         var etiquetas = filas.Select(f => f[0] switch
         {
             DateOnly d => d.ToString("dd/MM"),
-            DateTimeOffset d => d.ToLocalTime().ToString("dd/MM"),
+            DateTimeOffset d => d.EnRd().ToString("dd/MM"),
             null => "—",
             var v => v.ToString() is { Length: > 18 } largo ? largo[..17] + "…" : v.ToString()!,
         }).ToList();

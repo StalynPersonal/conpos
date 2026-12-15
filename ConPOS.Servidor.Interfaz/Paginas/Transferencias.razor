@@ -38,7 +38,7 @@
             }
         </MudTd>
         <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoTransferencia.EnTransito ? Color.Info : context.Estado == EstadoTransferencia.Recibida ? Color.Success : Color.Default)">@Nombre(context.Estado)</MudChip></MudTd>
-        <MudTd Style="white-space: nowrap;">@context.EnviadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+        <MudTd Style="white-space: nowrap;">@context.EnviadaEn.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
             @if (context.Estado == EstadoTransferencia.EnTransito)
             {

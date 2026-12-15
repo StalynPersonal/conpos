@@ -1,5 +1,6 @@
 @page "/admin"
 @using ConPOS.Comun.Dominio.Fiscal
+@using ConPOS.Comun.Dominio.Terminales
 @inject ISistemaService SistemaService
 @inject IInventarioService Inventario
 @inject IVentaService Ventas
@@ -44,10 +45,10 @@ else
 
         @* ───────── Indicadores de hoy ───────── *@
         <MudGrid>
-            @Kpi(Icons.Material.Filled.Paid, Color.Primary, "Total vendido", $"RD$ {v.Total:N2}", $"{v.Cantidad} venta(s)")
-            @Kpi(Icons.Material.Filled.ReceiptLong, Color.Info, "Ventas", v.Cantidad.ToString("N0"), "comprobantes de hoy")
-            @Kpi(Icons.Material.Filled.ShoppingCartCheckout, Color.Tertiary, "Ticket promedio", $"RD$ {TicketPromedio:N2}", "por venta")
-            @Kpi(Icons.Material.Filled.PointOfSale, Color.Success, "Cajas con ventas", v.PorCaja.Count.ToString("N0"), $"de {_sucursales.Count} sucursal(es)")
+            @Kpi(Icons.Material.Filled.Paid, Color.Primary, "Total vendido", $"RD$ {v.Total:N2}", "con ITBIS")
+            @Kpi(Icons.Material.Filled.ReceiptLong, Color.Info, "Ventas", v.Cantidad.ToString("N0"), "facturas de hoy")
+            @Kpi(Icons.Material.Filled.ShoppingCartCheckout, Color.Tertiary, "Ticket promedio", $"RD$ {TicketPromedio:N2}", "por factura")
+            @Kpi(Icons.Material.Filled.PointOfSale, Color.Success, "Cajas con ventas", v.PorCaja.Count.ToString("N0"), $"de {CajasActivas} caja(s) activa(s)")
         </MudGrid>
 
         @* ───────── Gráficos ───────── *@
@@ -85,7 +86,7 @@ else
     <AuthorizeView Policy="@Permisos.FiscalComprobantesVer">
         @if (TotalEcf > 0)
         {
-            <MudText Typo="Typo.h6" Class="mt-8 mb-2">Facturación electrónica</MudText>
+            <MudText Typo="Typo.h6" Class="mt-8 mb-2">Facturación electrónica <MudText Typo="Typo.body2" Inline="true" Class="mud-text-secondary">(todos los comprobantes, no solo los de hoy)</MudText></MudText>
             <MudGrid>
                 @KpiEcf(Icons.Material.Filled.CheckCircle, Color.Success, "Aceptados", Aceptados)
                 @KpiEcf(Icons.Material.Filled.HourglassTop, Color.Warning, "En proceso / pendientes", Pendientes)
@@ -93,7 +94,7 @@ else
                 <MudItem xs="12" sm="6" md="3">
                     <MudPaper Outlined="true" Class="pa-4" Style="height:100%">
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">Acción</MudText>
-                        <MudText Typo="Typo.body2" Class="mb-2">@(_fact?.PendienteMasAntiguo is { } p ? $"Pendiente más antiguo: {p.ToLocalTime():dd/MM HH:mm}" : "Sin pendientes atrasados")</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-2">@(_fact?.PendienteMasAntiguo is { } p ? $"El pendiente más antiguo es del {p.EnRd():dd/MM HH:mm}" : "No hay comprobantes pendientes")</MudText>
                         <MudLink Href="/admin/facturacion">Ver facturación electrónica</MudLink>
                     </MudPaper>
                 </MudItem>
@@ -154,7 +155,7 @@ else
         @Tecnico(Icons.Material.Filled.Dns, "Versión del servidor", _estado.Version)
         @Tecnico(Icons.Material.Filled.Smartphone, "Versión mínima de caja", _estado.VersionMinimaCaja)
         @Tecnico(Icons.Material.Filled.Public, "Ambiente", _estado.Ambiente)
-        @Tecnico(Icons.Material.Filled.Schedule, "Hora del servidor", _estado.HoraServidor.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+        @Tecnico(Icons.Material.Filled.Schedule, "Hora del servidor", _estado.HoraServidor.EnRd().ToString("dd/MM/yyyy HH:mm"))
     </MudGrid>
 }
 
@@ -169,6 +170,7 @@ else
     private IReadOnlyList<AlertaSecuenciaDto> _alertasFiscales = [];
     private IReadOnlyList<VentasDiaDto> _dias = [];
     private IReadOnlyList<SucursalDto> _sucursales = [];
+    private IReadOnlyList<TerminalDto> _cajas = [];
     private Guid? _sucursal;
     private string? _nombre;
     private bool _cargando;
@@ -176,6 +178,10 @@ else
     private const int Dias = 14;
 
     private static readonly System.Globalization.CultureInfo Cultura = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+
+    /// <summary>Cajas activas (de la sucursal elegida, si hay filtro): base de "Cajas con ventas".</summary>
+    private int CajasActivas => _cajas.Count(c => c.Estado == EstadoTerminal.Activa
+        && (_sucursal is null || c.Sucursal == _sucursales.FirstOrDefault(s => s.Id == _sucursal)?.Nombre));
 
     private decimal TicketPromedio => _ventas is { Cantidad: > 0 } v ? v.Total / v.Cantidad : 0m;
     private decimal Total14 => _dias.Sum(d => d.Total);
@@ -187,14 +193,14 @@ else
     private int Rechazados => Ecf(EstadoFiscal.Rechazado);
     private int TotalEcf => Aceptados + Pendientes + Rechazados;
 
-    private string Saludo => _estado is null ? "Bienvenido" : _estado.HoraServidor.ToLocalTime().Hour switch
+    private string Saludo => _estado is null ? "Bienvenido" : _estado.HoraServidor.EnRd().Hour switch
     {
         < 12 => "Buenos días",
         < 19 => "Buenas tardes",
         _ => "Buenas noches",
     };
 
-    private string FechaLarga => (_estado?.HoraServidor ?? DateTimeOffset.UtcNow).ToLocalTime().ToString("dddd, dd 'de' MMMM yyyy", Cultura);
+    private string FechaLarga => (_estado?.HoraServidor ?? DateTimeOffset.UtcNow).EnRd().ToString("dddd, dd 'de' MMMM yyyy", Cultura);
 
     private IReadOnlyList<string> EtiquetasDias() => _dias.Select(d => d.Dia.ToString("dd/MM")).ToList();
 
@@ -267,6 +273,7 @@ else
     {
         _estado = await SistemaService.ObtenerEstadoAsync(CancellationToken.None);
         _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        _cajas = await Terminales.ListarAsync(CancellationToken.None);
         await CargarVentasAsync();
         _alertas = await Inventario.ObtenerAlertasAsync(CancellationToken.None);
         _alertasSecuencias = await Secuencias.ObtenerAlertasAsync(CancellationToken.None);

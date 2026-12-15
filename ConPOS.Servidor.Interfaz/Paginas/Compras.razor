@@ -39,7 +39,7 @@
             <HeaderContent><MudTh>Orden</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total esperado</MudTh><MudTh Style="text-align:right">Acciones</MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
                 <MudTd>@context.Suplidor</MudTd>
                 <MudTd>@context.Estado</MudTd>
                 <MudTd Style="text-align:right">@context.TotalEsperado.ToString("N2")</MudTd>
@@ -101,7 +101,7 @@
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.Numero</b></MudTd>
-                <MudTd>@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd>@context.Suplidor</MudTd>
                 <MudTd>@(context.OrdenCompra ?? "—")</MudTd>
                 <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
@@ -246,7 +246,7 @@
         {
             <MudStack Spacing="1" Class="mb-3">
                 <MudText Typo="Typo.body2"><b>Suplidor:</b> @d.Suplidor</MudText>
-                <MudText Typo="Typo.body2"><b>Fecha:</b> @d.Fecha.ToLocalTime().ToString("dd/MM/yyyy") · <b>Estado:</b> @d.Estado · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId)</MudText>
+                <MudText Typo="Typo.body2"><b>Fecha:</b> @d.Fecha.EnRd().ToString("dd/MM/yyyy") · <b>Estado:</b> @d.Estado · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId)</MudText>
                 @if (!string.IsNullOrWhiteSpace(d.Notas))
                 {
                     <MudText Typo="Typo.body2"><b>Notas:</b> @d.Notas</MudText>
@@ -384,7 +384,7 @@
             <MudStack Spacing="1" Class="mb-3">
                 <MudText Typo="Typo.body2"><b>Suplidor:</b> @d.Suplidor</MudText>
                 <MudText Typo="Typo.body2">
-                    <b>Fecha:</b> @d.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId) · <b>Orden:</b> @(d.OrdenCompra ?? "—")
+                    <b>Fecha:</b> @d.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm") · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId) · <b>Orden:</b> @(d.OrdenCompra ?? "—")
                 </MudText>
                 <MudText Typo="Typo.body2">
                     <b>Comprobante:</b> @(d.ENcf ?? d.Ncf ?? "—") · <b>Condición:</b> @d.Condicion
@@ -463,7 +463,7 @@
         public ComprobanteCompra Comprobante { get; set; } = ComprobanteCompra.DelSuplidor;
         public string? Ncf { get; set; }
         public decimal Isr { get; set; } = 10;
-        public DateTime? FechaComprobante { get; set; } = DateTime.Today;
+        public DateTime? FechaComprobante { get; set; } = FechasPanel.Hoy;
         public CondicionPago Condicion { get; set; } = CondicionPago.Contado;
         public DateTime? Vencimiento { get; set; }
         public int TipoBienServicio { get; set; } = TiposBienServicio.CostoDeVenta;
@@ -634,7 +634,7 @@
         try
         {
             var dto = new RegistrarRecepcionDto(
-                _r.SuplidorId!.Value, _r.OrdenId, _r.AlmacenId, _r.Comprobante, _r.Ncf, DateOnly.FromDateTime(_r.FechaComprobante ?? DateTime.Today), _r.Condicion,
+                _r.SuplidorId!.Value, _r.OrdenId, _r.AlmacenId, _r.Comprobante, _r.Ncf, DateOnly.FromDateTime(_r.FechaComprobante ?? FechasPanel.Hoy), _r.Condicion,
                 _r.Vencimiento is { } v ? DateOnly.FromDateTime(v) : null, _r.TipoBienServicio, _r.Comprobante == ComprobanteCompra.CompraE41 ? _r.Isr : 0,
                 _r.Autorizar, _r.Motivo,
                 _r.Lineas.Select(l => new LineaRecepcionDto(l.ProductoId, l.Cantidad, l.Costo, l.Vencimiento is { } fv ? DateOnly.FromDateTime(fv) : null)).ToList(),

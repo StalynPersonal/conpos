@@ -66,7 +66,7 @@
             <RowTemplate>
                 <MudTd Style="font-family: monospace;">@context.ENcf</MudTd>
                 <MudTd>@(context.NumeroCaja == 0 ? "Servidor" : $"Caja {context.NumeroCaja}")</MudTd>
-                <MudTd>@context.FechaFirma.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.FechaFirma.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd>@(context.RncComprador ?? "Consumidor final")</MudTd>
                 <MudTd Style="text-align:right">@context.MontoTotal.ToString("N2")</MudTd>
                 <MudTd>@(context.EsResumen ? "Resumen (RFCE)" : "e-CF completo")</MudTd>
@@ -76,7 +76,7 @@
                     @context.Mensajes
                     @if (context.Estado == EstadoFiscal.ErrorComunicacion)
                     {
-                        <MudText Typo="Typo.caption" Style="display:block;">Intento @context.Intentos · próximo @context.ProximoIntento.ToLocalTime().ToString("HH:mm")</MudText>
+                        <MudText Typo="Typo.caption" Style="display:block;">Intento @context.Intentos · próximo @context.ProximoIntento.EnRd().ToString("HH:mm")</MudText>
                     }
                 </MudTd>
                 <MudTd Style="text-align: right;">
@@ -114,7 +114,7 @@
                 <MudTd Style="font-family: monospace;">@NumeroENcf.Formatear(context.Tipo, context.Hasta)</MudTd>
                 <MudTd Style="text-align:right">@context.Cantidad.ToString("N0")</MudTd>
                 <MudTd>@context.Motivo</MudTd>
-                <MudTd>@context.SolicitadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd>@context.SolicitadaEn.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorAnulacion(context.Estado)">@context.Estado</MudChip></MudTd>
                 <MudTd Style="font-size: 13px;">@context.Mensajes</MudTd>
             </RowTemplate>

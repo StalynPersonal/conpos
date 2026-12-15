@@ -230,7 +230,7 @@
     {
         public string? Nombre { get; set; }
         public TipoPromocion Tipo { get; set; } = TipoPromocion.Porcentaje;
-        public DateTime? Desde { get; set; } = DateTime.Today;
+        public DateTime? Desde { get; set; } = FechasPanel.Hoy;
         public DateTime? Hasta { get; set; }
         public TimeSpan? HoraDesde { get; set; }
         public TimeSpan? HoraHasta { get; set; }
@@ -368,7 +368,7 @@
     }
 
     private DatosPromocion Datos() => new(
-        _f.Nombre ?? string.Empty, _f.Tipo, DateOnly.FromDateTime(_f.Desde ?? DateTime.Today), _f.Hasta is { } h ? DateOnly.FromDateTime(h) : null, _f.Dias,
+        _f.Nombre ?? string.Empty, _f.Tipo, DateOnly.FromDateTime(_f.Desde ?? FechasPanel.Hoy), _f.Hasta is { } h ? DateOnly.FromDateTime(h) : null, _f.Dias,
         _f.HoraDesde is { } hd ? TimeOnly.FromTimeSpan(hd) : null, _f.HoraHasta is { } hh ? TimeOnly.FromTimeSpan(hh) : null,
         _f.Listas.ToList(), _f.Sucursales.ToList(), _f.Prioridad, _f.Tope, _f.Porcentaje, _f.LleveN, _f.PagueM, _f.PrecioPaquete, _f.MontoMinimo,
         _f.Tipo == TipoPromocion.MontoFactura ? _f.DescuentoMonto : null,
