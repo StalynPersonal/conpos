@@ -151,6 +151,26 @@ public sealed class ComprobantesFiscalesTests
     }
 
     [Fact]
+    public void Por_fuera_el_precio_por_la_cantidad_menos_el_descuento_da_el_monto_del_item()
+    {
+        using var certificado = CertificadoPrueba();
+        var invariante = System.Globalization.CultureInfo.InvariantCulture;
+        // 7 arandelas a 0.85 base (importe 5.95 + 18% = 7.02; el unitario con ITBIS se muestra 1.00) y 8% de descuento:
+        // antes salía precio 0.85 × 7 − 0.47 = 5.48 contra un monto del ítem de 5.47.
+        var linea = Linea("ARA-1", 7, 1.00m, TasaItbis.General, descuento: 8) with { Importe = 7.02m };
+        var venta = Venta(TipoComprobanteFiscal.CreditoFiscal, new ClienteVenta("Constructora Díaz SRL", "131-92205-8"), 9, linea);
+
+        var emitido = EmisionComprobante.Emitir(venta, Emisor, certificado, Ahora, precioIncluyeItbis: false);
+
+        Assert.Empty(ValidadorEsquemas.Validar(emitido.Xml, ValidadorEsquemas.EsquemaEcf((int)TipoComprobanteFiscal.CreditoFiscal)));
+        var item = XElement.Parse(emitido.Xml).Element("DetallesItems")!.Element("Item")!;
+        decimal Valor(XElement e, string nombre) => decimal.Parse(e.Element(nombre)!.Value, invariante);
+        var descuento = Valor(item, "DescuentoMonto");
+        Assert.Equal(Valor(item, "MontoItem"), Montos.Redondear(Valor(item, "PrecioUnitarioItem") * Valor(item, "CantidadItem")) - descuento);
+        Assert.Equal(descuento, item.Element("TablaSubDescuento")!.Elements("SubDescuento").Sum(s => Valor(s, "MontoSubDescuento")));
+    }
+
+    [Fact]
     public void Consumo_de_250_mil_o_mas_va_completo_sin_resumen()
     {
         using var certificado = CertificadoPrueba();

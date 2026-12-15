@@ -53,6 +53,20 @@ public sealed class CatalogoTests
     }
 
     [Fact]
+    public void Precio_por_fuera_en_cantidad_no_arrastra_el_redondeo_del_precio_unitario()
+    {
+        // 0.85 + 18% = 1.003: redondear el unitario a 1.00 y multiplicar por 1,000 cobraba RD$3 de menos.
+        var arandela = new Producto("ara-1", null, "Arandela", null, Guid.NewGuid(), null, Und, TasaItbis.General, 100);
+        arandela.ReemplazarPrecios([new DatosPrecio(Detalle, 0, 0.85m, null)], Detalle);
+
+        var r = CalculadoraPrecio.Calcular(arandela, 1000, Und, false, Detalle, precioIncluyeItbis: false);
+
+        Assert.Equal(1003.00m, r.Total);
+        Assert.Equal(850.00m, r.BaseImponible);
+        Assert.Equal(153.00m, r.Itbis);
+    }
+
+    [Fact]
     public void Precio_por_fuera_de_un_producto_exento_no_agrega_itbis()
     {
         var r = CalculadoraPrecio.Calcular(Clavo(TasaItbis.Exento), 3, Und, false, Detalle, precioIncluyeItbis: false);

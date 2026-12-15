@@ -268,7 +268,19 @@ public static partial class GeneradorEcf
         }
 
         var importeItem = SinItbis(importe);
-        var precio = cantidad == cantidadOriginal ? SinItbis(precioUnitario) : importeItem / cantidad;
+        var montoItem = SinItbis(total);
+
+        // Por fuera, precio, descuento y monto salen del importe y del total ya desglosados, para que siempre se cumpla
+        // precio × cantidad − descuento = monto del ítem (la DGII lo valida). Desglosarlos por separado descuadraba centavos.
+        var precio = incluyeItbis && cantidad == cantidadOriginal ? precioUnitario : importeItem / cantidad;
+        var descuentoItem = incluyeItbis ? descuento : importeItem - montoItem;
+        var partes = subdescuentos.Where(s => s.Monto > 0).ToList();
+        var montosPartes = partes.Select(s => SinItbis(s.Monto)).ToList();
+        if (montosPartes.Count > 0)
+        {
+            // El último subdescuento absorbe el residuo del redondeo: la suma da exactamente el descuento del ítem.
+            montosPartes[^1] = descuentoItem - montosPartes.Take(montosPartes.Count - 1).Sum();
+        }
 
         return new XElement("Item",
             new XElement("NumeroLinea", orden),
@@ -279,13 +291,13 @@ public static partial class GeneradorEcf
             new XElement("IndicadorBienoServicio", 1),
             new XElement("CantidadItem", FormatoFiscal.Monto(cantidad)),
             new XElement("PrecioUnitarioItem", FormatoFiscal.Precio(precio)),
-            descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(SinItbis(descuento))) : null,
+            descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(descuentoItem)) : null,
             descuento > 0
-                ? new XElement("TablaSubDescuento", subdescuentos.Where(s => s.Monto > 0).Select(s => new XElement("SubDescuento",
+                ? new XElement("TablaSubDescuento", partes.Select((s, i) => new XElement("SubDescuento",
                     new XElement("TipoSubDescuento", s.Tipo),
                     s.Porcentaje is { } porcentaje ? new XElement("SubDescuentoPorcentaje", FormatoFiscal.Monto(porcentaje)) : null,
-                    new XElement("MontoSubDescuento", FormatoFiscal.Monto(SinItbis(s.Monto))))))
+                    new XElement("MontoSubDescuento", FormatoFiscal.Monto(montosPartes[i])))))
                 : null,
-            new XElement("MontoItem", FormatoFiscal.Monto(SinItbis(total))));
+            new XElement("MontoItem", FormatoFiscal.Monto(montoItem)));
     }
 }

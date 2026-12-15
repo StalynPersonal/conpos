@@ -63,7 +63,20 @@ public static class CalculadoraPrecio
             : escalon.Precio * (1 + Itbis.Porcentaje(producto.TasaItbis) / 100m);
 
         var precioUnidadVendida = Montos.Redondear(precioEscalon * factor);
-        var total = Montos.Redondear(precioUnidadVendida * cantidad);
+
+        // Por fuera: base de la línea (precio sin ITBIS × cantidad) redondeada y luego su ITBIS. Antes se redondeaba el
+        // precio unitario con ITBIS y se multiplicaba, y el error crecía con la cantidad (1,000 × 0.85 + 18% daba
+        // 1,000.00 en vez de 1,003.00). El precio unitario con ITBIS queda solo para mostrar.
+        decimal total;
+        if (precioIncluyeItbis)
+        {
+            total = Montos.Redondear(precioUnidadVendida * cantidad);
+        }
+        else
+        {
+            var baseLinea = Montos.Redondear(escalon.Precio * factor * cantidad);
+            total = baseLinea + Montos.Redondear(baseLinea * Itbis.Porcentaje(producto.TasaItbis) / 100m);
+        }
         var (baseImponible, itbis) = Itbis.Desglosar(total, producto.TasaItbis);
 
         return new ResultadoPrecio(

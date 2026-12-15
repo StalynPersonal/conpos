@@ -261,9 +261,10 @@ public static class MotorPromociones
     /// <summary>
     /// Precio de oferta en la misma base que el importe de la línea (con ITBIS). Si la empresa factura el ITBIS por
     /// fuera, el precio se captura sin ITBIS, así que se le suma el impuesto antes de compararlo con el importe.
+    /// Sin redondear: se redondea después de multiplicar por la cantidad (si no, el error crece con la cantidad).
     /// </summary>
     private static decimal PrecioOferta(decimal precio, TasaItbis tasa, ContextoPromociones contexto) =>
-        contexto.PrecioIncluyeItbis ? precio : Montos.Redondear(precio * (1 + Itbis.Porcentaje(tasa) / 100m));
+        contexto.PrecioIncluyeItbis ? precio : precio * (1 + Itbis.Porcentaje(tasa) / 100m);
 
     private static bool AplicaALista(Promocion p, Guid? lista, ContextoPromociones contexto) =>
         lista is { } id && (p.ListasPrecio.Count == 0 ? id == contexto.ListaPredeterminadaId : p.ListasPrecio.Contains(id));
