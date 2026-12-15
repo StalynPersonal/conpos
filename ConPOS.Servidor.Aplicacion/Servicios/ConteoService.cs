@@ -93,7 +93,7 @@ public sealed class ConteoService(
         return conteo.Id;
     }
 
-    public async Task ContarAsync(Guid id, IReadOnlyDictionary<Guid, decimal> cantidades, CancellationToken cancellationToken)
+    public async Task ContarAsync(Guid id, IReadOnlyDictionary<Guid, decimal?> cantidades, CancellationToken cancellationToken)
     {
         var conteo = await conteos.ObtenerAsync(id, cancellationToken) ?? throw new DominioException("El conteo no existe.");
         foreach (var (productoId, cantidad) in cantidades)

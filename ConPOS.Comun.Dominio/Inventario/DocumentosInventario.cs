@@ -32,8 +32,9 @@ public sealed class LineaConteo
     /// <summary>Diferencia aplicada (contado − existencia al momento de aplicar).</summary>
     public decimal? DiferenciaAplicada { get; private set; }
 
-    internal void Contar(decimal cantidad) =>
-        CantidadContada = cantidad >= 0 ? cantidad : throw new DominioException("La cantidad contada no puede ser negativa.");
+    /// <param name="cantidad">Lo contado; <c>null</c> borra un conteo anterior (el producto queda sin contar).</param>
+    internal void Contar(decimal? cantidad) =>
+        CantidadContada = cantidad is null or >= 0 ? cantidad : throw new DominioException("La cantidad contada no puede ser negativa.");
 
     internal void RegistrarDiferencia(decimal diferencia) => DiferenciaAplicada = diferencia;
 }
@@ -70,7 +71,7 @@ public sealed class ConteoInventario : EntidadAuditable
         }
     }
 
-    public void Contar(Guid productoId, decimal cantidad)
+    public void Contar(Guid productoId, decimal? cantidad)
     {
         AsegurarAbierto();
         var linea = _lineas.FirstOrDefault(l => l.ProductoId == productoId)

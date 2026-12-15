@@ -99,8 +99,8 @@ else
         _contados = _conteo?.Lineas.ToDictionary(l => l.ProductoId, l => l.CantidadContada) ?? [];
     }
 
-    private Dictionary<Guid, decimal> Contados() =>
-        _contados.Where(c => c.Value is not null).ToDictionary(c => c.Key, c => c.Value!.Value);
+    // Se envían también los vacíos: así, borrar una cantidad ya guardada la quita del conteo.
+    private Dictionary<Guid, decimal?> Contados() => new(_contados);
 
     private Task GuardarAsync() => Ejecutar(async () =>
     {

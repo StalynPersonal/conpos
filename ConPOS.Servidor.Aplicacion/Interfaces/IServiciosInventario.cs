@@ -24,7 +24,7 @@ public interface IConteoService
     Task<IReadOnlyList<ConteoDto>> ListarAsync(CancellationToken cancellationToken);
     Task<ConteoDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     Task<Guid> CrearAsync(CrearConteoDto dto, CancellationToken cancellationToken);
-    Task ContarAsync(Guid id, IReadOnlyDictionary<Guid, decimal> cantidades, CancellationToken cancellationToken);
+    Task ContarAsync(Guid id, IReadOnlyDictionary<Guid, decimal?> cantidades, CancellationToken cancellationToken);
     Task AplicarAsync(Guid id, string motivo, CancellationToken cancellationToken);
     Task CancelarAsync(Guid id, CancellationToken cancellationToken);
 }

@@ -106,7 +106,7 @@ public sealed class InventarioServidorTests(ServidorPruebas servidor) : IClassFi
 
         var conteoId = await servidor.EjecutarAsync<IConteoService, Guid>(s =>
             s.CrearAsync(new CrearConteoDto(_almacenPrincipal, "Conteo de prueba", null, [producto]), CancellationToken.None));
-        await servidor.EjecutarAsync<IConteoService>(s => s.ContarAsync(conteoId, new Dictionary<Guid, decimal> { [producto] = 17 }, CancellationToken.None));
+        await servidor.EjecutarAsync<IConteoService>(s => s.ContarAsync(conteoId, new Dictionary<Guid, decimal?> { [producto] = 17 }, CancellationToken.None));
 
         await Mover(producto, TipoMovimiento.Venta, 1); // venta entre el conteo y la aplicación: existencia 19
         await servidor.EjecutarAsync<IConteoService>(s => s.AplicarAsync(conteoId, "Merma", CancellationToken.None));
@@ -116,6 +116,22 @@ public sealed class InventarioServidorTests(ServidorPruebas servidor) : IClassFi
         Assert.Equal(EstadoConteo.Aplicado, conteo!.Estado);
         Assert.Equal(-2m, conteo.Lineas.Single().DiferenciaAplicada);
         Assert.Equal("INV-CONTEO", conteo.Lineas.Single().Codigo);
+    }
+
+    [Fact]
+    public async Task Borrar_una_cantidad_ya_guardada_deja_el_producto_sin_contar()
+    {
+        var producto = await CrearProductoAsync("INV-BORRAR");
+        await Mover(producto, TipoMovimiento.Compra, 20, 10m);
+
+        var conteoId = await servidor.EjecutarAsync<IConteoService, Guid>(s =>
+            s.CrearAsync(new CrearConteoDto(_almacenPrincipal, "Conteo con corrección", null, [producto]), CancellationToken.None));
+        await servidor.EjecutarAsync<IConteoService>(s => s.ContarAsync(conteoId, new Dictionary<Guid, decimal?> { [producto] = 5 }, CancellationToken.None));
+        await servidor.EjecutarAsync<IConteoService>(s => s.ContarAsync(conteoId, new Dictionary<Guid, decimal?> { [producto] = null }, CancellationToken.None));
+
+        var conteo = await servidor.EjecutarAsync<IConteoService, ConteoDto?>(s => s.ObtenerAsync(conteoId, CancellationToken.None));
+        Assert.Null(conteo!.Lineas.Single().CantidadContada);
+        Assert.Equal(0, conteo.Contadas);
     }
 
     [Fact]
