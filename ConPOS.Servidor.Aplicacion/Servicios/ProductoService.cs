@@ -90,7 +90,8 @@ public sealed class ProductoService(
             p.ConversionesVigentes().Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
                 .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
-            p.EsKit, componentes, disponible, costo, p.CodigosAlternosVigentes().Select(c => c.Codigo).Order(StringComparer.Ordinal).ToList());
+            p.EsKit, componentes, disponible, costo, p.CodigosAlternosVigentes().Select(c => c.Codigo).Order(StringComparer.Ordinal).ToList(),
+            await productos.TieneMovimientosAsync(p.Id, cancellationToken));
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
@@ -114,7 +115,14 @@ public sealed class ProductoService(
         var producto = await productos.ObtenerPorIdAsync(id, cancellationToken) ?? throw new DominioException("El producto no existe.");
         if (dto.UnidadBaseId != producto.UnidadBaseId)
         {
-            throw new DominioException("La unidad base no se puede cambiar: el inventario y las ventas se registran en esa unidad.");
+            // Solo para corregir un producto mal creado: con historia, todo está registrado en la unidad vieja.
+            if (await productos.TieneMovimientosAsync(id, cancellationToken))
+            {
+                throw new DominioException(
+                    "La unidad base no se puede cambiar: el producto ya tiene movimientos (inventario, ventas o compras) registrados en esa unidad.");
+            }
+
+            producto.CambiarUnidadBase(dto.UnidadBaseId);
         }
 
         await ValidarReferenciasAsync(dto, id, cancellationToken);

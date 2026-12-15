@@ -80,7 +80,8 @@ public sealed record ProductoDetalleDto(
     IReadOnlyList<ComponenteDetalleDto>? Componentes = null,
     decimal? DisponibleKit = null,
     decimal? CostoPromedio = null,
-    IReadOnlyList<string>? CodigosAlternos = null);
+    IReadOnlyList<string>? CodigosAlternos = null,
+    bool TieneMovimientos = false);
 
 public static class AccionImportacion
 {

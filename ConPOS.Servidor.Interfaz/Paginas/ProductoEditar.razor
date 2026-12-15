@@ -48,8 +48,8 @@
             <MudGrid Spacing="2">
                 <MudItem xs="12" sm="4"><MudTextField @bind-Value="_codigo" Label="Código" Variant="Variant.Outlined" /></MudItem>
                 <MudItem xs="12" sm="8">
-                    <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="!EsNuevo"
-                               HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : "No se puede cambiar")">
+                    <MudSelect T="Guid" @bind-Value="_unidadBaseId" Label="Unidad base" Variant="Variant.Outlined" Disabled="@(!EsNuevo && _detalle?.TieneMovimientos != false)"
+                               HelperText="@(EsNuevo ? "Unidad en que se lleva el inventario" : _detalle?.TieneMovimientos == false ? "Se puede corregir mientras el producto no tenga movimientos" : "No se puede cambiar: el producto ya tiene movimientos")">
                         @foreach (var u in _unidades)
                         {
                             <MudSelectItem T="Guid" Value="@u.Id">@u.Codigo · @u.Nombre</MudSelectItem>

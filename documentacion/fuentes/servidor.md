@@ -76,7 +76,7 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 **Crear un producto:**
 
 1. Pulse **Nuevo producto**: se abre la **ficha de producto**.
-2. En *Datos generales* escriba el **código**, elija la **unidad base** (no se puede cambiar después), el **nombre**, la **categoría**, la **marca** (opcional), el **ITBIS**, el **stock mínimo** y una **descripción**.
+2. En *Datos generales* escriba el **código**, elija la **unidad base** (se puede corregir mientras el producto no tenga movimientos: inventario, ventas, compras, cotizaciones o kits; después queda fija), el **nombre**, la **categoría**, la **marca** (opcional), el **ITBIS**, el **stock mínimo** y una **descripción**.
 3. En *Precios* agregue uno o varios **escalones** (botón **Agregar escalón**): lista de precios, desde qué cantidad aplica, el **precio** (con el ITBIS incluido o sin él, **según cómo esté configurada la empresa** en Configuración → Parámetros de las cajas), una etiqueta y verá una columna de referencia (el precio **sin ITBIS** si los precios lo incluyen, o **con ITBIS** si van por fuera) y el margen. El título del recuadro y la etiqueta del campo ITBIS indican el modo activo. El costo promedio se muestra como referencia.
 4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
 5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.

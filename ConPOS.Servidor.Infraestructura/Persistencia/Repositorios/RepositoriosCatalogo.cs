@@ -220,6 +220,16 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
     public Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken) =>
         db.Productos.AnyAsync(p => p.Id == productoId && p.EsKit, cancellationToken);
 
+    public async Task<bool> TieneMovimientosAsync(Guid productoId, CancellationToken cancellationToken) =>
+        await db.MovimientosInventario.AnyAsync(m => m.ProductoId == productoId, cancellationToken)
+        || await db.Existencias.AnyAsync(e => e.ProductoId == productoId && e.Cantidad != 0, cancellationToken)
+        || await db.Ventas.AnyAsync(v => v.Lineas.Any(l => l.ProductoId == productoId), cancellationToken)
+        || await db.Cotizaciones.AnyAsync(c => c.Lineas.Any(l => l.ProductoId == productoId), cancellationToken)
+        || await db.OrdenesCompra.AnyAsync(o => o.Lineas.Any(l => l.ProductoId == productoId), cancellationToken)
+        || await db.ConteosInventario.AnyAsync(c => c.Lineas.Any(l => l.ProductoId == productoId), cancellationToken)
+        || await db.Transferencias.AnyAsync(t => t.Lineas.Any(l => l.ProductoId == productoId), cancellationToken)
+        || await db.ComponentesKit.AnyAsync(c => c.ComponenteId == productoId && !c.Eliminado, cancellationToken);
+
     private static string EscaparLike(string texto) =>
         texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

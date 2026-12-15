@@ -171,6 +171,12 @@ public sealed class Producto : EntidadSincronizable
 
     public void CambiarEstado(bool activo) => Activo = activo;
 
+    /// <summary>
+    /// Corrige la unidad base de un producto mal creado. Solo es válido mientras el producto no tiene historia
+    /// (inventario, ventas, compras...): eso lo verifica el servicio, que tiene acceso a los repositorios.
+    /// </summary>
+    public void CambiarUnidadBase(Guid unidadBaseId) => UnidadBaseId = Guardia.Id(unidadBaseId, "La unidad base");
+
     /// <summary>Cuántas unidades base contiene la unidad indicada (1 si es la unidad base).</summary>
     public decimal FactorDe(Guid unidadId)
     {

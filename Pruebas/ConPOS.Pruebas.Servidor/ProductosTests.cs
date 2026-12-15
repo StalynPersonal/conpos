@@ -1,6 +1,7 @@
 using ConPOS.Comun.Dominio.Auditoria;
 using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Pruebas.Infraestructura;
 using ConPOS.Servidor.Aplicacion.Dtos;
 using ConPOS.Servidor.Aplicacion.Interfaces;
@@ -132,13 +133,27 @@ public sealed class ProductosTests(ServidorPruebas servidor) : IClassFixture<Ser
     }
 
     [Fact]
-    public async Task La_unidad_base_no_se_puede_cambiar()
+    public async Task La_unidad_base_se_corrige_sin_movimientos_y_despues_no_se_puede_cambiar()
     {
         var id = await servidor.EjecutarAsync<IProductoService, Guid>(s => s.CrearAsync(Cemento("CEM-BASE"), CancellationToken.None));
+        Assert.False((await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(id, CancellationToken.None)))!.TieneMovimientos);
+
+        // Sin movimientos: se corrige (FUNDA -> UND).
+        await servidor.EjecutarAsync<IProductoService>(s =>
+            s.ActualizarAsync(id, Cemento("CEM-BASE") with { UnidadBaseId = Unidad("UND") }, CancellationToken.None));
+        var corregido = await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(id, CancellationToken.None));
+        Assert.Equal(Unidad("UND"), corregido!.UnidadBaseId);
+
+        // Con un movimiento de inventario ya no.
+        var almacen = (await servidor.EjecutarAsync<IInventarioService, IReadOnlyList<AlmacenDto>>(s => s.ListarAlmacenesAsync(CancellationToken.None))).First().Id;
+        await servidor.EjecutarAsync<IInventarioService, ResultadoMovimientoDto>(s => s.RegistrarMovimientoAsync(
+            new RegistrarMovimientoDto(Guid.CreateVersion7(), id, almacen, TipoMovimiento.Compra, 10, 100m, "Prueba", null, DateTimeOffset.UtcNow),
+            CancellationToken.None));
+        Assert.True((await servidor.EjecutarAsync<IProductoService, ProductoDetalleDto?>(s => s.ObtenerAsync(id, CancellationToken.None)))!.TieneMovimientos);
 
         var error = await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IProductoService>(s =>
-            s.ActualizarAsync(id, Cemento("CEM-BASE") with { UnidadBaseId = Unidad("UND") }, CancellationToken.None)));
-        Assert.Contains("unidad base", error.Message);
+            s.ActualizarAsync(id, Cemento("CEM-BASE") with { UnidadBaseId = Unidad("FUNDA") }, CancellationToken.None)));
+        Assert.Contains("ya tiene movimientos", error.Message);
     }
 
     [Fact]

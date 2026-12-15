@@ -78,6 +78,12 @@ public interface IProductoRepository
     Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// True si algo ya se registró en la unidad base del producto: movimientos o existencia, ventas, cotizaciones,
+    /// órdenes de compra, conteos, transferencias o es componente de un kit. Con historia, la unidad base no cambia.
+    /// </summary>
+    Task<bool> TieneMovimientosAsync(Guid productoId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Componentes directos de los kits indicados y, bajando, de los kits que contengan (para
     /// <see cref="InventarioKits.Expandir"/>). Los productos que no son kits no aparecen.
     /// </summary>
