@@ -62,7 +62,7 @@
                 <MudTd Style="font-family: monospace;">@context.ENcfOriginal</MudTd>
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
                 <MudTd>@context.Cliente</MudTd>
-                <MudTd>@(context.FormaReembolso switch { FormaReembolso.Efectivo => "Efectivo", FormaReembolso.RebajaCredito => "Rebaja de crédito", _ => "Mismo medio" })</MudTd>
+                <MudTd>@FormasReembolso.Nombre(context.FormaReembolso)</MudTd>
                 <MudTd>@context.Motivo</MudTd>
                 <MudTd>@context.AutorizadoPor</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>

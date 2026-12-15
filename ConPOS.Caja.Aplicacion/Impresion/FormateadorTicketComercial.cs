@@ -129,12 +129,15 @@ public static partial class FormateadorTicket
         t.Fila("Subtotal (sin ITBIS)", Monto(devolucion.Subtotal));
         t.Fila("ITBIS", Monto(devolucion.Itbis));
         t.Fila("TOTAL", "RD$ " + Monto(devolucion.Total), negrita: true);
-        t.Fila("Reembolso:", devolucion.FormaReembolso switch
+        if (devolucion.FormaReembolso == FormaReembolso.CreditoAFavor)
         {
-            FormaReembolso.Efectivo => "Efectivo",
-            FormaReembolso.RebajaCredito => "Rebaja de crédito",
-            _ => "Mismo medio de pago",
-        });
+            t.Centro("Crédito a favor del cliente.");
+            t.Centro("Presente esta nota como forma de pago.");
+        }
+        else
+        {
+            t.Fila("Reembolso:", FormasReembolso.Nombre(devolucion.FormaReembolso));
+        }
         t.Fila("Autorizó:", devolucion.AutorizadoPor);
         Politica(t, politica);
         t.Separador();

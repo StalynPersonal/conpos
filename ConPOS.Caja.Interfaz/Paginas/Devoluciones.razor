@@ -12,7 +12,7 @@
 <MudText Typo="Typo.h5" Class="mb-2">Devoluciones</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
     Busque la venta por su número (de esta caja) o por el e-NCF del comprobante. Se emite una nota de crédito (E34), la mercancía vuelve al
-    inventario. Pide el PIN de un supervisor, salvo que usted tenga el permiso de devoluciones. Una venta de otra caja solo se puede
+    inventario; no se entrega dinero, la nota queda como crédito a favor del cliente para pagar otra compra. Pide el PIN de un supervisor, salvo que usted tenga el permiso de devoluciones. Una venta de otra caja solo se puede
     devolver con conexión al servidor.
 </MudText>
 
@@ -69,14 +69,9 @@
                         }
                     </MudSelect>
                 }
-                <MudSelect T="FormaReembolso" @bind-Value="_forma" Label="Reembolso" Variant="Variant.Outlined" Class="mt-2">
-                    <MudSelectItem T="FormaReembolso" Value="FormaReembolso.Efectivo">Efectivo (sale de la caja)</MudSelectItem>
-                    <MudSelectItem T="FormaReembolso" Value="FormaReembolso.MismoMedio">Mismo medio de pago (tarjeta/transferencia)</MudSelectItem>
-                    @if (v.EsCredito)
-                    {
-                        <MudSelectItem T="FormaReembolso" Value="FormaReembolso.RebajaCredito">Rebajar del crédito</MudSelectItem>
-                    }
-                </MudSelect>
+                <MudText Typo="Typo.body2" Class="mt-3">
+                    No se entrega dinero: la nota de crédito queda como crédito a favor del cliente y la puede usar como forma de pago en otra compra.
+                </MudText>
                 @if (_requierePin)
                 {
                     <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Class="mt-2" />
@@ -131,7 +126,6 @@
     private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
     private VentaParaDevolverDto? _venta;
     private Dictionary<Guid, decimal> _cantidades = [];
-    private FormaReembolso _forma = FormaReembolso.Efectivo;
     private IReadOnlyList<string> _motivos = [];
 
     // Quien tiene el permiso de devoluciones (o es supervisor) no necesita PIN; si no, lo autoriza un supervisor.
@@ -190,7 +184,6 @@
         _venta = resultado.Valor;
         _error = resultado.Error;
         _cantidades = [];
-        _forma = _venta?.EsCredito == true ? FormaReembolso.RebajaCredito : FormaReembolso.Efectivo;
         _trabajando = false;
     }
 
@@ -216,7 +209,7 @@
         {
             var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
             var lineas = _cantidades.Where(c => c.Value > 0).Select(c => new DatosLineaDevolucion(c.Key, c.Value)).ToList();
-            resultado = await Servicio.RegistrarAsync(_venta, lineas, _motivo ?? string.Empty, _forma, _pin, formato, CancellationToken.None);
+            resultado = await Servicio.RegistrarAsync(_venta, lineas, _motivo ?? string.Empty, _pin, formato, CancellationToken.None);
         }
         finally
         {

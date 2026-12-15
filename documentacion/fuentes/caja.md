@@ -165,7 +165,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 
 1. Busque la venta por **número** (`FAC-0101-000015` o solo `15`) o por **e-NCF**.
 2. En la tabla, escriba cuánto **devolver** por artículo (no más de lo disponible) o pulse **Devolver todo lo disponible**.
-3. Elija el **motivo** y el tipo de **reembolso**: efectivo, el mismo medio de pago o rebajar del crédito.
+3. Elija el **motivo**. No se entrega dinero: la nota de crédito queda como **crédito a favor** del cliente, que la puede usar como forma de pago en otra compra.
 4. Escriba el **PIN** si se lo pide y pulse **Registrar devolución** (imprime la nota de crédito).
 
 **Reimprimir una devolución:** debajo, en **Devoluciones del turno**, aparecen las devoluciones de esta caja en el turno. En la fila, pulse **Térmica** o **PDF**: la nota de crédito sale marcada como **COPIA**, no abre la gaveta y la reimpresión queda registrada.

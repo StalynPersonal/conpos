@@ -56,7 +56,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 
 - Cada pestaña tiene su buscador y una columna **Nota** para agregar una observación al documento.
 - **Ventas:** Venta · Fecha · Caja · Cajero · Cliente · e-NCF · Forma de pago · Total.
-- **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, el reembolso, el motivo y quién la autorizó.
+- **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, la forma (las nuevas: crédito a favor), el motivo y quién la autorizó.
 - **Cotizaciones:** cliente, quién atendió, validez y estado.
 
 **Emitir una nota de débito (E33):** requiere el permiso *Registrar cobros y emitir notas de débito (E33)* (Finanzas); sin él, el botón no aparece.

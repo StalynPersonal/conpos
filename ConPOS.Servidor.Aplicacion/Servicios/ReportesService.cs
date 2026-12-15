@@ -415,13 +415,8 @@ public sealed class ReportesService(
         }
     }
 
-    private static string Reembolso(FormaReembolso forma) => forma switch
-    {
-        FormaReembolso.Efectivo => "Efectivo",
-        FormaReembolso.RebajaCredito => "Rebaja de la cuenta por cobrar",
-        FormaReembolso.MismoMedio => "Mismo medio de pago",
-        _ => forma.ToString(),
-    };
+    private static string Reembolso(FormaReembolso forma) =>
+        forma == FormaReembolso.RebajaCredito ? "Rebaja de la cuenta por cobrar" : FormasReembolso.Nombre(forma);
 
     // ------------------------------------------------------------------ Compras e inventario
 

@@ -160,7 +160,7 @@ public interface IDevolucionService
     Task<Resultado<VentaParaDevolverDto>> BuscarVentaAsync(string texto, CancellationToken cancellationToken);
 
     Task<Resultado<DevolucionRegistradaDto>> RegistrarAsync(
-        VentaParaDevolverDto venta, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, FormaReembolso forma, string? pinSupervisor,
+        VentaParaDevolverDto venta, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, string? pinSupervisor,
         FormatoImpresion formato, CancellationToken cancellationToken);
 
     /// <summary>Las devoluciones del turno abierto de esta caja (vacío si no hay turno).</summary>

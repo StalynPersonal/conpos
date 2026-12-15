@@ -90,24 +90,25 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         Assert.True(encontrada.Valor!.DeOtraCaja);
         Assert.True(encontrada.Valor.EsCredito);
         var devolucion = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(encontrada.Valor.Lineas[0].LineaVentaId, 2)],
-            "Mercancía dañada", FormaReembolso.RebajaCredito, PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
+            "Mercancía dañada", PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
         Assert.True(devolucion.Exitoso, devolucion.Error);
         Assert.StartsWith("E34", devolucion.Valor!.ENcf);
 
         // Antes de subirla, la caja B no deja devolver más de lo que queda (10 vendidos − 2 ya devueltos aquí), aunque
         // el servidor todavía no conozca esa devolución y la pantalla se haya buscado antes (doble clic).
         var deMas = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(encontrada.Valor.Lineas[0].LineaVentaId, 9)],
-            "Mercancía dañada", FormaReembolso.RebajaCredito, PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
+            "Mercancía dañada", PinSupervisor, FormatoImpresion.NoImprimir, CancellationToken.None);
         Assert.False(deMas.Exitoso);
         Assert.Equal(2m, (await devoluciones.BuscarVentaAsync(encf, CancellationToken.None)).Valor!.Lineas[0].Devuelto);
         Assert.True((await cajaB.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
         Assert.Equal(2m, (await devoluciones.BuscarVentaAsync(encf, CancellationToken.None)).Valor!.Lineas[0].Devuelto);
 
-        // ---- Servidor: inventario 50 - 10 + 2, saldo 600 - 200; la caja A se entera del saldo ----
+        // ---- Servidor: inventario 50 - 10 + 2. La nota queda como crédito a favor (forma de pago), así que la
+        // cuenta por cobrar no se rebaja: el saldo sigue en 600 ----
         Assert.Equal(42m, await ExistenciaAsync(producto, almacen));
-        Assert.Equal(400m, (await servidor.EjecutarAsync<IClienteService, ClienteDto?>(s => s.ObtenerAsync(cliente, CancellationToken.None)))!.Saldo);
+        Assert.Equal(600m, (await servidor.EjecutarAsync<IClienteService, ClienteDto?>(s => s.ObtenerAsync(cliente, CancellationToken.None)))!.Saldo);
         Assert.True((await cajaA.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
-        Assert.Equal(400m, (await cajaA.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!.SaldoConocido);
+        Assert.Equal(600m, (await cajaA.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!.SaldoConocido);
 
         // ---- Sin servidor, la caja B ya no puede devolver ventas de otra caja ----
         var otraVez = await devoluciones.BuscarVentaAsync("E319999999999", CancellationToken.None);

@@ -264,7 +264,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task La_devolucion_emite_nota_de_credito_reingresa_inventario_y_reembolsa_efectivo()
+    public async Task La_devolucion_emite_nota_de_credito_reingresa_inventario_y_no_entrega_dinero()
     {
         await AgregarAsync("CLV-3", 10);
         var venta = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 100m, null));
@@ -277,9 +277,9 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         // Sin PIN no se puede; con PIN se devuelven 4.
         Assert.False((await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante",
-            FormaReembolso.Efectivo, null, FormatoImpresion.Termica80, CancellationToken.None)).Exitoso);
+            null, FormatoImpresion.Termica80, CancellationToken.None)).Exitoso);
         var devolucion = await devoluciones.RegistrarAsync(encontrada.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 4)], "Sobrante de obra",
-            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
+            Pin, FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.True(devolucion.Exitoso, devolucion.Error);
         Assert.Equal(("E340000000001", 40m), (devolucion.Valor!.ENcf, devolucion.Valor.Total));
@@ -292,13 +292,17 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         var turno = (await _caja.Obtener<IPosLocal>().ObtenerTurnoAbiertoAsync(CancellationToken.None))!;
         var cuadre = await _caja.Obtener<IPosLocal>().CalcularCuadreAsync(turno, CancellationToken.None);
-        Assert.Equal((40m, 1060m), (cuadre.Reembolsos, cuadre.EfectivoEsperado));
+        // No se entrega dinero: la nota queda como crédito a favor, el efectivo no cambia y la gaveta no se abre.
+        Assert.Equal((0m, 1100m), (cuadre.Reembolsos, cuadre.EfectivoEsperado));
+        Assert.Equal(FormaReembolso.CreditoAFavor, devolucion.Valor.Forma);
+        Assert.False(_termica.Gavetas.Last());
+        Assert.Contains("Presente esta nota como forma de pago.", _termica.Tickets.Last().ComoTexto());
 
         // No se puede devolver más de lo que queda (6).
         var otra = await devoluciones.BuscarVentaAsync(venta.Valor.Numero, CancellationToken.None);
         Assert.Equal(6m, otra.Valor!.Lineas.Single().Disponible);
         var exceso = await devoluciones.RegistrarAsync(otra.Valor, [new DatosLineaDevolucion(linea.LineaVentaId, 7)], "Exceso",
-            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
+            Pin, FormatoImpresion.Termica80, CancellationToken.None);
         Assert.Contains("como máximo 6", exceso.Error);
 
         // Una venta de otra caja no se encuentra sin servidor.
@@ -314,7 +318,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var devoluciones = _caja.Obtener<IDevolucionService>();
         var encontrada = (await devoluciones.BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
         var registrada = await devoluciones.RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 2)], "Sobrante",
-            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
+            Pin, FormatoImpresion.Termica80, CancellationToken.None);
         Assert.True(registrada.Exitoso, registrada.Error);
 
         var listada = Assert.Single(await devoluciones.ListarDelTurnoAsync(CancellationToken.None));
@@ -344,7 +348,7 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         var encontrada = (await _caja.Obtener<IDevolucionService>().BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
 
         var resultado = await _caja.Obtener<IDevolucionService>().RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 1)],
-            "Defecto", FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
+            "Defecto", Pin, FormatoImpresion.Termica80, CancellationToken.None);
 
         Assert.Contains("No hay e-NCF E34", resultado.Error);
         await using var lectura = await DbAsync();

@@ -15,6 +15,24 @@ public enum FormaReembolso
 
     /// <summary>Reverso por el mismo medio (tarjeta o transferencia): no afecta el efectivo de la caja.</summary>
     MismoMedio = 3,
+
+    /// <summary>
+    /// No se entrega dinero: la nota de crédito queda como crédito a favor del cliente y se usa como forma de pago
+    /// en otra factura. Es la forma de todas las devoluciones nuevas; las anteriores conservan la suya.
+    /// </summary>
+    CreditoAFavor = 4,
+}
+
+public static class FormasReembolso
+{
+    public static string Nombre(FormaReembolso forma) => forma switch
+    {
+        FormaReembolso.Efectivo => "Efectivo",
+        FormaReembolso.RebajaCredito => "Rebaja de crédito",
+        FormaReembolso.MismoMedio => "Mismo medio de pago",
+        FormaReembolso.CreditoAFavor => "Crédito a favor",
+        _ => forma.ToString(),
+    };
 }
 
 /// <summary>Lo que ya se devolvió de una línea de la venta en devoluciones anteriores.</summary>
@@ -24,7 +42,8 @@ public sealed record DatosLineaDevolucion(Guid LineaVentaId, decimal Cantidad);
 
 /// <summary>
 /// Devolución de mercancía (flujo 3.11). Se emite una nota de crédito E34 que referencia el e-NCF de la
-/// venta, la mercancía vuelve al inventario y el cliente recibe el reembolso. No se puede devolver más de
+/// venta y la mercancía vuelve al inventario. No se entrega dinero: la nota queda como crédito a favor del cliente
+/// y se usa como forma de pago en otra factura. No se puede devolver más de
 /// lo vendido menos lo ya devuelto. Requiere autorización de un supervisor y un motivo.
 /// </summary>
 public sealed class Devolucion : BaseEntity, INoAuditable

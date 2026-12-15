@@ -524,7 +524,7 @@ public sealed class DevolucionService(
     }
 
     public async Task<Resultado<DevolucionRegistradaDto>> RegistrarAsync(
-        VentaParaDevolverDto encontrada, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, FormaReembolso forma, string? pinSupervisor,
+        VentaParaDevolverDto encontrada, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, string? pinSupervisor,
         FormatoImpresion formato, CancellationToken cancellationToken)
     {
         if (sesion.Actual is not { } usuario)
@@ -548,15 +548,8 @@ public sealed class DevolucionService(
             return Resultado<DevolucionRegistradaDto>.Falla("Indique el motivo de la devolución.");
         }
 
-        if (forma == FormaReembolso.Efectivo)
-        {
-            var cuadre = await pos.CalcularCuadreAsync(turno, cancellationToken);
-            var total = lineas.Sum(l => l.Cantidad * (encontrada.Lineas.FirstOrDefault(x => x.LineaVentaId == l.LineaVentaId)?.PrecioUnitario ?? 0));
-            if (total > cuadre.EfectivoEsperado)
-            {
-                return Resultado<DevolucionRegistradaDto>.Falla($"No hay suficiente efectivo en la caja para el reembolso (hay RD$ {cuadre.EfectivoEsperado:N2}).");
-            }
-        }
+        // No se entrega dinero: la nota de crédito queda como crédito a favor y se usa como forma de pago.
+        const FormaReembolso forma = FormaReembolso.CreditoAFavor;
 
         // Quien tiene el permiso de devoluciones (o es supervisor) la registra directo; si no, necesita el PIN
         // de un supervisor, que la autoriza y queda auditado.
@@ -614,7 +607,7 @@ public sealed class DevolucionService(
         ResultadoImpresion impreso;
         try
         {
-            impreso = await impresion.ImprimirDevolucionAsync(devolucion.Id, formato, esCopia: false, abrirGaveta: forma == FormaReembolso.Efectivo, cancellationToken);
+            impreso = await impresion.ImprimirDevolucionAsync(devolucion.Id, formato, esCopia: false, abrirGaveta: false, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
