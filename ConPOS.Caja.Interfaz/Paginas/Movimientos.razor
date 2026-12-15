@@ -3,6 +3,7 @@
 @inject IPosLocal Pos
 @inject IServicioImpresion Impresion
 @inject ISnackbar Avisos
+@inject IParametrosLocales Parametros
 @inject NavigationManager Navegacion
 
 <PageTitle>Movimientos de caja · ConPOS</PageTitle>
@@ -55,7 +56,11 @@ else
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" OnClick="RegistrarAsync" Disabled="_guardando">
                     Registrar e imprimir comprobante
                 </MudButton>
-                <MudText Typo="Typo.body2" Class="mt-3">Efectivo esperado ahora: <b>RD$ @_resumen.Cuadre.EfectivoEsperado.ToString("N2")</b></MudText>
+                @if (_mostrarEsperado)
+                {
+                    @* Con cierre ciego (lo normal) no se muestra: el cajero no debe saber lo esperado antes de contar. *@
+                    <MudText Typo="Typo.body2" Class="mt-3">Efectivo esperado ahora: <b>RD$ @_resumen.Cuadre.EfectivoEsperado.ToString("N2")</b></MudText>
+                }
             </MudPaper>
         </MudItem>
 
@@ -106,7 +111,13 @@ else
         await CargarAsync();
     }
 
-    private async Task CargarAsync() => _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+    private bool _mostrarEsperado;
+
+    private async Task CargarAsync()
+    {
+        _mostrarEsperado = (await Parametros.ObtenerAsync(CancellationToken.None)).MostrarEsperadoCierre;
+        _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+    }
 
     private async Task RegistrarAsync()
     {

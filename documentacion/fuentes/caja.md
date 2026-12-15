@@ -186,7 +186,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 
 1. Elija el tipo: **Entrada de efectivo**, **Salida (gasto)**, **Retiro a bóveda** o **Pago a suplidor** (en este último, elija el suplidor).
 2. Escriba el **monto** y el **motivo** (por ejemplo "cambio", "transporte", "retiro de mediodía").
-3. Pulse **Registrar e imprimir comprobante**. Abajo ve el efectivo esperado y el historial de movimientos del turno.
+3. Pulse **Registrar e imprimir comprobante**. A la derecha ve el historial de movimientos del turno. El efectivo esperado solo aparece si el administrador activó "Mostrar el efectivo esperado al cajero"; con el cierre ciego no se muestra.
 
 ---
 

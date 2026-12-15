@@ -14,6 +14,7 @@ public sealed class TurnoService(
     IAutorizacionService autorizacion,
     ISesionCaja sesion,
     IRespaldosCaja respaldos,
+    IParametrosLocales parametros,
     TimeProvider reloj) : ITurnoService
 {
     public Task<Turno?> ObtenerAbiertoAsync(CancellationToken cancellationToken) => pos.ObtenerTurnoAbiertoAsync(cancellationToken);
@@ -86,7 +87,11 @@ public sealed class TurnoService(
             var cuadre = await pos.CalcularCuadreAsync(turno, cancellationToken);
             if (monto > cuadre.EfectivoEsperado)
             {
-                return Resultado<Guid>.Falla($"No hay suficiente efectivo en la caja: se esperan RD$ {cuadre.EfectivoEsperado:N2}.");
+                // Con cierre ciego no se revela cuánto debería haber (el cajero lo vería justo antes de cerrar).
+                var mostrar = (await parametros.ObtenerAsync(cancellationToken)).MostrarEsperadoCierre;
+                return Resultado<Guid>.Falla(mostrar
+                    ? $"No hay suficiente efectivo en la caja: se esperan RD$ {cuadre.EfectivoEsperado:N2}."
+                    : "El monto es mayor que el efectivo que debería haber en la caja. Revise el monto o avise al supervisor.");
             }
         }
 

@@ -551,7 +551,8 @@ public sealed class PuntoVentaTests : IAsyncLifetime
         Assert.True(entrada.Exitoso, entrada.Error);
 
         var excesivo = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Retiro, 2000m, "Retiro", PinSupervisor, CancellationToken.None);
-        Assert.Contains("No hay suficiente efectivo", excesivo.Error);
+        Assert.Contains("mayor que el efectivo", excesivo.Error);
+        Assert.DoesNotContain("RD$", excesivo.Error);   // cierre ciego: no revela cuánto debería haber
 
         var retiro = await Turnos.RegistrarMovimientoAsync(TipoMovimientoCaja.Retiro, 1200m, "Retiro de mediodía", PinSupervisor, CancellationToken.None);
         Assert.True(retiro.Exitoso, retiro.Error);
