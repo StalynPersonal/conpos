@@ -131,6 +131,10 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
         var area = e.MarginBounds;
         float y = area.Top;
 
+        // El ticket ocupa solo el ancho de sus columnas (no el de la hoja): el título, el código de barras y el QR
+        // se centran en ese ancho para que queden alineados con el texto.
+        var anchoTicket = Math.Min(area.Width, g.MeasureString(new string('-', documento.Columnas), _normal).Width);
+
         while (_siguiente < documento.Lineas.Count)
         {
             var linea = documento.Lineas[_siguiente];
@@ -144,7 +148,7 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
 
             // El formateador ya centró el texto con espacios: se dibuja tal cual.
             var texto = linea.Grande ? linea.Texto.Trim() : linea.Texto;
-            var x = linea.Grande ? area.Left + (documento.Columnas * _normal.Size * 0.55f - g.MeasureString(texto, fuente).Width) / 2 : area.Left;
+            var x = linea.Grande ? area.Left + (anchoTicket - g.MeasureString(texto, fuente).Width) / 2 : area.Left;
             g.DrawString(texto, fuente, Brushes.Black, Math.Max(area.Left, x), y);
             y += alto;
             _siguiente++;
@@ -161,7 +165,7 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
             }
 
             var ancho = BarrasGdi.Ancho(barras, 1.2f);
-            BarrasGdi.Dibujar(g, barras, area.Left + (area.Width - ancho) / 2, yBarras, 1.2f, 34f, _barras);
+            BarrasGdi.Dibujar(g, barras, area.Left + Math.Max(0, (anchoTicket - ancho) / 2), yBarras, 1.2f, 34f, _barras);
             y = yBarras + 50;
         }
 
@@ -176,7 +180,7 @@ internal sealed class DibujoTexto(DocumentoTexto documento) : IDibujoPagina
                 return;
             }
 
-            DibujarQr(g, url, area.Left, yQr, 100f);
+            DibujarQr(g, url, area.Left + Math.Max(0, (anchoTicket - 100f) / 2), yQr, 100f);
         }
 
         e.HasMorePages = false;
