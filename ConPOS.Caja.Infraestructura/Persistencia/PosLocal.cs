@@ -21,7 +21,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia;
 /// </summary>
 internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosLocal
 {
-    private static readonly SemaphoreSlim Escritura = new(1, 1);
+    /// <summary>Una escritura a la vez en la base de la caja (venta, devolución...). Las secuencias e-NCF también la toman.</summary>
+    internal static readonly SemaphoreSlim Escritura = new(1, 1);
 
     public async Task<Turno?> ObtenerTurnoAbiertoAsync(CancellationToken cancellationToken)
     {

@@ -146,6 +146,47 @@ public sealed class SincronizacionLocalTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Los_cambios_del_tramo_en_el_panel_llegan_a_la_caja()
+    {
+        var secuencias = _caja.Obtener<ISecuenciasLocales>();
+        var vence = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+        var consumo = new AsignacionSecuenciaSync(Guid.CreateVersion7(), 32, 1, 1000, vence);
+        var credito = new AsignacionSecuenciaSync(Guid.CreateVersion7(), 31, 1, 100, vence);
+        var gobierno = new AsignacionSecuenciaSync(Guid.CreateVersion7(), 45, 1, 50, vence);
+        await secuencias.GuardarAsignacionesAsync([consumo, credito, gobierno], CancellationToken.None);
+
+        // La caja emitió 1–30 del E32 y 1–5 del E31.
+        await using (var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync())
+        {
+            await db.SecuenciasNcf.Where(s => s.Id == consumo.Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.Siguiente, 31));
+            await db.SecuenciasNcf.Where(s => s.Id == credito.Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.Siguiente, 6));
+        }
+
+        // En el panel: el E32 se recortó a 1–800 (801–1000 pasó a otra caja) y vence antes; el E31 y el E45 se quitaron.
+        var vencePronto = vence.AddMonths(-3);
+        await secuencias.GuardarAsignacionesAsync([consumo with { Hasta = 800, Vencimiento = vencePronto }], CancellationToken.None);
+
+        Assert.Equal(770, await secuencias.ContarRestantesAsync(TipoComprobanteFiscal.Consumo, CancellationToken.None));
+        var resumen = Assert.Single(await secuencias.ResumirAsync(CancellationToken.None));
+        Assert.Equal((TipoComprobanteFiscal.Consumo, (DateOnly?)vencePronto), (resumen.Tipo, resumen.Vence));
+        Assert.Equal(0, await secuencias.ContarRestantesAsync(TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None));
+        Assert.Equal(0, await secuencias.ContarRestantesAsync(TipoComprobanteFiscal.Gubernamental, CancellationToken.None));
+
+        // Lo ya emitido del tramo quitado se sigue reportando al servidor; el que no se usó desaparece.
+        var reportado = await secuencias.ObtenerConsumoAsync(CancellationToken.None);
+        Assert.Contains(reportado, c => c.AsignacionId == credito.Id && c.UltimaUsada == 5);
+        Assert.Contains(reportado, c => c.AsignacionId == consumo.Id && c.UltimaUsada == 30);
+        await using (var db = await _caja.Obtener<IDbContextFactory<CajaDbContext>>().CreateDbContextAsync())
+        {
+            Assert.False(await db.SecuenciasNcf.AnyAsync(s => s.Id == gobierno.Id));
+        }
+
+        // Si el tramo se mueve más adelante (redefinir), la caja salta al inicio nuevo sin volver atrás.
+        await secuencias.GuardarAsignacionesAsync([consumo with { Desde = 2001, Hasta = 2500 }], CancellationToken.None);
+        Assert.Equal("E320000002001", Assert.Single(await secuencias.ResumirAsync(CancellationToken.None)).ProximoENcf);
+    }
+
+    [Fact]
     public async Task Sin_registro_no_sincroniza_y_lo_informa()
     {
         var resultado = await _caja.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None);

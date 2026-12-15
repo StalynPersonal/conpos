@@ -29,38 +29,66 @@ internal sealed class SecuenciasLocales(IDbContextFactory<CajaDbContext> fabrica
     public async Task<long> ContarRestantesAsync(TipoComprobanteFiscal tipo, CancellationToken cancellationToken) =>
         (await VigentesAsync(tipo, cancellationToken)).Sum(s => s.Restantes);
 
+    /// <summary>
+    /// Guarda los tramos que el servidor tiene asignados a esta caja. La lista es completa: lo que el panel cambió
+    /// (recortar, ampliar o mover un tramo) se copia aquí, y lo que ya no viene (quitado, conciliado) deja de usarse.
+    /// Sin esto la caja seguía con el rango viejo y podía emitir los mismos e-NCF que otra caja.
+    /// Toma el bloqueo de escritura de la venta: si no, una venta en curso y esta actualización podían pisarse el puntero.
+    /// </summary>
     public async Task<int> GuardarAsignacionesAsync(IReadOnlyList<AsignacionSecuenciaSync> asignaciones, CancellationToken cancellationToken)
     {
-        if (asignaciones.Count == 0)
+        await PosLocal.Escritura.WaitAsync(cancellationToken);
+        try
         {
-            return 0;
-        }
+            await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+            var locales = await db.SecuenciasNcf.ToDictionaryAsync(s => s.Id, cancellationToken);
+            var delServidor = asignaciones.Select(a => a.Id).ToHashSet();
 
-        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
-        var ids = asignaciones.Select(a => a.Id).ToList();
-        var conocidas = await db.SecuenciasNcf.Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
-        var nuevas = asignaciones.Where(a => !conocidas.ContainsKey(a.Id)).ToList();
+            // Primer número que se puede emitir según el servidor (después del último que sabe usado).
+            static long Minimo(AsignacionSecuenciaSync a) => a.UltimaUsada is { } u ? Math.Clamp(u + 1, a.Desde, a.Hasta + 1) : a.Desde;
 
-        // Primer número que se puede emitir según el servidor (después del último que sabe usado).
-        static long Minimo(AsignacionSecuenciaSync a) => a.UltimaUsada is { } u ? Math.Clamp(u + 1, a.Desde, a.Hasta + 1) : a.Desde;
-
-        foreach (var a in asignaciones.Where(a => conocidas.ContainsKey(a.Id)))
-        {
-            var local = conocidas[a.Id];
-            local.Siguiente = Math.Max(local.Siguiente, Minimo(a));
-        }
-
-        foreach (var a in nuevas)
-        {
-            db.SecuenciasNcf.Add(new SecuenciaLocal
+            var nuevas = 0;
+            foreach (var a in asignaciones)
             {
-                Id = a.Id, Tipo = (TipoComprobanteFiscal)a.Tipo, Desde = a.Desde, Hasta = a.Hasta, Siguiente = Minimo(a),
-                Vencimiento = a.Vencimiento, RecibidaEn = reloj.GetUtcNow(),
-            });
-        }
+                if (locales.TryGetValue(a.Id, out var local))
+                {
+                    local.Desde = a.Desde;
+                    local.Hasta = a.Hasta;
+                    local.Vencimiento = a.Vencimiento;
+                    // Nunca hacia atrás: lo que la caja ya emitió no se vuelve a emitir.
+                    local.Siguiente = Math.Max(local.Siguiente, Minimo(a));
+                    continue;
+                }
 
-        await db.SaveChangesAsync(cancellationToken);
-        return nuevas.Count;
+                db.SecuenciasNcf.Add(new SecuenciaLocal
+                {
+                    Id = a.Id, Tipo = (TipoComprobanteFiscal)a.Tipo, Desde = a.Desde, Hasta = a.Hasta, Siguiente = Minimo(a),
+                    Vencimiento = a.Vencimiento, RecibidaEn = reloj.GetUtcNow(),
+                });
+                nuevas++;
+            }
+
+            // Tramos que el servidor ya no le asigna: sin usar, se borran; usados, se cierran en lo ya emitido
+            // (el consumo que falta por reportar sigue saliendo igual: Siguiente − 1).
+            foreach (var local in locales.Values.Where(l => !delServidor.Contains(l.Id)))
+            {
+                if (local.Siguiente <= local.Desde)
+                {
+                    db.SecuenciasNcf.Remove(local);
+                }
+                else
+                {
+                    local.Hasta = Math.Min(local.Hasta, local.Siguiente - 1);
+                }
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            return nuevas;
+        }
+        finally
+        {
+            PosLocal.Escritura.Release();
+        }
     }
 
     public async Task ConfirmarAlDiaAsync(NumerosCajaSync? ultimosNumeros, CancellationToken cancellationToken)
