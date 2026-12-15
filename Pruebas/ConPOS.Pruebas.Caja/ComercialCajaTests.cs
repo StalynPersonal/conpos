@@ -306,6 +306,32 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_devolucion_del_turno_se_lista_y_se_reimprime_como_copia_sin_abrir_la_gaveta()
+    {
+        await AgregarAsync("CLV-3", 10);
+        var venta = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 100m, null));
+        Assert.True(venta.Exitoso, venta.Error);
+        var devoluciones = _caja.Obtener<IDevolucionService>();
+        var encontrada = (await devoluciones.BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
+        var registrada = await devoluciones.RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 2)], "Sobrante",
+            FormaReembolso.Efectivo, Pin, FormatoImpresion.Termica80, CancellationToken.None);
+        Assert.True(registrada.Exitoso, registrada.Error);
+
+        var listada = Assert.Single(await devoluciones.ListarDelTurnoAsync(CancellationToken.None));
+        Assert.Equal((registrada.Valor!.Id, "E340000000001", venta.Valor.Numero, 20m), (listada.Id, listada.ENcf, listada.NumeroVenta, listada.Total));
+
+        var copia = await devoluciones.ReimprimirAsync(listada.Id, FormatoImpresion.Termica80, CancellationToken.None);
+
+        Assert.True(copia.Exitoso, copia.Mensaje);
+        var ticket = _termica.Tickets.Last();
+        Assert.Contains("*** COPIA ***", ticket.ComoTexto());
+        Assert.EndsWith("(copia)", ticket.Titulo);
+        Assert.False(_termica.Gavetas.Last());
+        await using var db = await DbAsync();
+        Assert.Equal(1, await db.RegistrosAuditoria.CountAsync(r => r.Operacion == "Reimpresion" && r.Entidad == "Devolucion"));
+    }
+
+    [Fact]
     public async Task Sin_e_ncf_E34_la_devolucion_no_se_guarda()
     {
         await using (var db = await DbAsync())
@@ -385,10 +411,12 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     private sealed class TermicaFalsa : IImpresoraTermica
     {
         public List<DocumentoTexto> Tickets { get; } = [];
+        public List<bool> Gavetas { get; } = [];
 
         public Task ImprimirAsync(string impresora, DocumentoTexto documento, bool abrirGaveta, CancellationToken cancellationToken)
         {
             Tickets.Add(documento);
+            Gavetas.Add(abrirGaveta);
             return Task.CompletedTask;
         }
 

@@ -625,6 +625,14 @@ public sealed class DevolucionService(
             emision.Firmado ? null : $"La nota de crédito no se pudo firmar: {emision.Error} Se firmará automáticamente cuando se corrija."));
     }
 
+    public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDelTurnoAsync(CancellationToken cancellationToken) =>
+        await pos.ObtenerTurnoAbiertoAsync(cancellationToken) is { } turno
+            ? await pos.ListarDevolucionesAsync(turno.Id, cancellationToken)
+            : [];
+
+    public Task<ResultadoImpresion> ReimprimirAsync(Guid devolucionId, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        impresion.ImprimirDevolucionAsync(devolucionId, formato, esCopia: true, abrirGaveta: false, cancellationToken);
+
     /// <summary>
     /// La venta de esta caja (con lo devuelto aquí) o, si no está, la del servidor por su e-NCF (con lo
     /// devuelto en todas las cajas más lo que esta caja devolvió y todavía no subió). Sin servidor no se puede

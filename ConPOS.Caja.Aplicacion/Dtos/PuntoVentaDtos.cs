@@ -50,6 +50,10 @@ public sealed record ResumenTurnoDto(Turno Turno, CuadreTurno Cuadre, IReadOnlyL
 public sealed record VentaResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, TipoComprobanteFiscal TipoComprobante, decimal Total, string FormasPago);
 
+/// <summary>Devolución (nota de crédito E34) registrada en esta caja, para listarla y reimprimirla.</summary>
+public sealed record DevolucionResumenDto(
+    Guid Id, string Numero, DateTimeOffset Fecha, string? ENcf, string NumeroVenta, string Cliente, string Motivo, decimal Total);
+
 /// <param name="AvisoFiscal">Si el e-CF no se pudo firmar (por ejemplo, sin certificado): la venta quedó guardada y se firmará después.</param>
 public sealed record VentaRegistradaDto(Guid Id, string Numero, decimal Total, decimal Cambio, ResultadoImpresion Impresion, string? AvisoFiscal = null);
 

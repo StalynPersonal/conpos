@@ -375,6 +375,18 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             string.Join(" + ", v.Pagos.Select(p => MetodosPago.Nombre(p.Metodo)).Distinct()))).ToList();
     }
 
+    public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(Guid turnoId, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var devoluciones = await db.Devoluciones.AsNoTracking()
+            .Where(d => d.TurnoId == turnoId)
+            .OrderByDescending(d => d.Numero)
+            .ToListAsync(cancellationToken);
+
+        return devoluciones.Select(d => new DevolucionResumenDto(
+            d.Id, d.NumeroTexto, d.Fecha, d.ENcf, d.NumeroVenta, d.ClienteNombre, d.Motivo, d.Total)).ToList();
+    }
+
     public async Task<Venta?> ObtenerVentaAsync(Guid ventaId, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

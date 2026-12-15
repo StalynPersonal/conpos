@@ -219,7 +219,13 @@ public sealed class ServicioImpresion(
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(devolucionId, cancellationToken);
         var politica = await politicas.ObtenerAsync(TipoDocumento.NotaCredito, cancellationToken);
         var documento = FormateadorTicket.NotaCredito(await EncabezadoAsync(cancellationToken), devolucion, fiscal, esCopia, p.ColumnasTicket, politica);
-        return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta, formato);
+        var resultado = await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta && !esCopia, formato);
+        if (esCopia && resultado.Exitoso)
+        {
+            await almacenLocal.RegistrarAuditoriaAsync("Reimpresion", "Devolucion", devolucion.Id, devolucion.NumeroTexto, sesion.Actual?.NombreUsuario, cancellationToken);
+        }
+
+        return resultado;
     }
 
     public async Task<ResultadoImpresion> ImprimirConduceAsync(Guid ventaId, FormatoImpresion formato, CancellationToken cancellationToken)

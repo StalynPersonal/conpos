@@ -162,6 +162,12 @@ public interface IDevolucionService
     Task<Resultado<DevolucionRegistradaDto>> RegistrarAsync(
         VentaParaDevolverDto venta, IReadOnlyList<DatosLineaDevolucion> lineas, string motivo, FormaReembolso forma, string? pinSupervisor,
         FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>Las devoluciones del turno abierto de esta caja (vacío si no hay turno).</summary>
+    Task<IReadOnlyList<DevolucionResumenDto>> ListarDelTurnoAsync(CancellationToken cancellationToken);
+
+    /// <summary>Vuelve a imprimir la nota de crédito marcada como COPIA (sin abrir la gaveta) y lo audita.</summary>
+    Task<ResultadoImpresion> ReimprimirAsync(Guid devolucionId, FormatoImpresion formato, CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -149,7 +149,8 @@ public static partial class FormateadorTicket
         }
 
         Firmas(t, "Entregado por", "Cliente");
-        return t.Crear($"Nota de credito {devolucion.NumeroTexto}") with { CodigoQr = fiscal?.UrlQr, CodigoBarras = devolucion.NumeroTexto };
+        // La copia lleva otro título para que su PDF no reemplace al del original.
+        return t.Crear(esCopia ? $"Nota de credito {devolucion.NumeroTexto} (copia)" : $"Nota de credito {devolucion.NumeroTexto}") with { CodigoQr = fiscal?.UrlQr, CodigoBarras = devolucion.NumeroTexto };
     }
 
     /// <summary>Conduce de despacho: lo que falta entregar de la venta.</summary>
