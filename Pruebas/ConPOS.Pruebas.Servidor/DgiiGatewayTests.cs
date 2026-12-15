@@ -115,6 +115,13 @@ public sealed class DgiiGatewayTests
         Assert.Equal((true, EstadoFiscal.Rechazado), (invalido.HuboComunicacion, invalido.Estado));
         Assert.Contains("no cumple el formato", invalido.Mensajes);
 
+        // 200 sin trackId (p. ej. una página de mantenimiento): no es un rechazo, se reintenta.
+        http.Responder = s => s.RequestUri!.AbsolutePath.Contains("facturaselectronicas")
+            ? DgiiHttpFalsa.Texto(HttpStatusCode.OK, "<html>Servicio en mantenimiento</html>") : null;
+        var incompleta = await gateway.EnviarEcfAsync(AmbienteDgii.Pruebas, certificados.Huella, "101000001", "E310000000001", "<ECF/>", CancellationToken.None);
+        Assert.False(incompleta.HuboComunicacion);
+        Assert.Null(incompleta.Estado);
+
         http.Responder = _ => throw new HttpRequestException("No se puede resolver el nombre del host");
         var sinRed = await gateway.ConsultarAsync(AmbienteDgii.Pruebas, certificados.Huella, "x", CancellationToken.None);
         Assert.False(sinRed.HuboComunicacion);

@@ -169,9 +169,19 @@ public sealed class DgiiGateway(HttpClient http, IProveedorCertificados certific
             return RespuestaDgii.SinComunicacion(NoAutorizado);
         }
 
-        // 5xx, 408 y 429: problema del servicio, se reintenta. El resto (400, 404…) es una respuesta de la DGII.
         var codigo = (int)respuesta.StatusCode;
         var detalle = Mensajes(cuerpo) ?? $"La DGII respondió {codigo}.";
+
+        // "Correcto" pero sin trackId ni estado: respuesta incompleta (mantenimiento, proxy…). Solo es rechazo si
+        // la DGII lo dice; si no, se reintenta en vez de quemar el comprobante como rechazado.
+        if (respuesta.IsSuccessStatusCode)
+        {
+            return Estado(cuerpo) == EstadoFiscal.Rechazado
+                ? new RespuestaDgii(true, EstadoFiscal.Rechazado, null, detalle)
+                : RespuestaDgii.SinComunicacion($"La DGII respondió sin número de seguimiento: {detalle}");
+        }
+
+        // 5xx, 408 y 429: problema del servicio, se reintenta. El resto (400, 404…) es una respuesta de la DGII.
         return codigo >= 500 || respuesta.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
             ? RespuestaDgii.SinComunicacion(detalle)
             : new RespuestaDgii(true, EstadoFiscal.Rechazado, null, detalle);
