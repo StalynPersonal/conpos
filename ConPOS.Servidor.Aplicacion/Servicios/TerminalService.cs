@@ -142,7 +142,7 @@ public sealed class TerminalService(
 
         var licencia = proveedorLicencia.ObtenerActual()
             ?? throw new DominioException("El servidor no tiene una licencia cargada.");
-        if (!licencia.EstaVigente(DateOnly.FromDateTime(ahora.UtcDateTime)))
+        if (!licencia.EstaVigente(ahora))
         {
             throw new DominioException("La licencia está vencida.");
         }
@@ -236,7 +236,7 @@ public sealed class TerminalService(
         var ahora = reloj.GetUtcNow();
         var licencia = proveedorLicencia.ObtenerActual()
             ?? throw new DominioException("El servidor no tiene una licencia cargada.");
-        if (!licencia.EstaVigente(DateOnly.FromDateTime(ahora.UtcDateTime)))
+        if (!licencia.EstaVigente(ahora))
         {
             throw new DominioException("La licencia está vencida.");
         }

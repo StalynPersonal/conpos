@@ -40,9 +40,8 @@ public sealed class LicenciaService(
             return new LicenciaDto(false, null, null, 0, enUso, null, false);
         }
 
-        var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
         var empresa = await empresas.ObtenerAsync(cancellationToken);
-        return new LicenciaDto(true, datos.Cliente, datos.Rnc, datos.Cajas, enUso, datos.VenceEn, datos.EstaVigente(hoy),
+        return new LicenciaDto(true, datos.Cliente, datos.Rnc, datos.Cajas, enUso, datos.VenceEn, datos.EstaVigente(reloj.GetUtcNow()),
             empresa is null || datos.EsDelRnc(empresa.Rnc));
     }
 }

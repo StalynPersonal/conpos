@@ -60,4 +60,15 @@ public sealed class ArchivoLicenciaTests
         Assert.False(licencia.EstaVigente(new DateOnly(2027, 2, 1)));
         Assert.True(Datos(vence: null).EstaVigente(new DateOnly(2099, 1, 1)));
     }
+
+    [Fact]
+    public void La_licencia_vence_al_terminar_el_dia_en_hora_dominicana_no_en_utc()
+    {
+        var licencia = Datos(vence: new DateOnly(2027, 1, 31));
+        var rd = TimeSpan.FromHours(-4);
+
+        // 31/01 a las 10 p. m. en RD ya es 01/02 en UTC: todavía debe estar vigente.
+        Assert.True(licencia.EstaVigente(new DateTimeOffset(2027, 1, 31, 22, 0, 0, rd)));
+        Assert.False(licencia.EstaVigente(new DateTimeOffset(2027, 2, 1, 0, 0, 0, rd)));
+    }
 }
