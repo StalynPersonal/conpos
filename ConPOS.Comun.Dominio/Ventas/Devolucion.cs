@@ -131,9 +131,10 @@ public sealed class Devolucion : BaseEntity, INoAuditable
             devolucion._lineas.Add(new LineaDevolucion(devolucion.Id, orden++, original, datos.Sum(d => d.Cantidad), previo));
         }
 
-        // Si con esta devolución vuelve todo lo vendido, la nota de crédito anula la venta (código 1).
-        var todo = venta.Lineas.All(l =>
-            (yaDevuelto.GetValueOrDefault(l.Id)?.Cantidad ?? 0) + devolucion._lineas.Where(d => d.LineaVentaId == l.Id).Sum(d => d.Cantidad) >= l.Cantidad);
+        // Código 1 (anula el e-NCF modificado) solo si ESTA nota devuelve toda la venta de una vez. Si antes hubo
+        // devoluciones, esta nota no vale la factura completa: corrige montos (código 3), aunque con ella vuelva todo.
+        var todo = yaDevuelto.Values.All(d => d.Cantidad == 0) && venta.Lineas.All(l =>
+            devolucion._lineas.Where(d => d.LineaVentaId == l.Id).Sum(d => d.Cantidad) >= l.Cantidad);
         devolucion.CodigoModificacion = todo ? 1 : 3;
 
         var desglose = devolucion.DesgloseItbis;

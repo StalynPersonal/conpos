@@ -76,9 +76,13 @@ public sealed class CreditoDevolucionesTests
         var previo = new Dictionary<Guid, DevueltoLinea> { [tornillos.Id] = new(1, primera.Total) };
         var resto = Devolver(venta, previo, FormaReembolso.Efectivo, (tornillos.Id, 2), (venta.Lineas.Last().Id, 1));
 
-        Assert.Equal(1, resto.CodigoModificacion);     // ya volvió todo: anula la venta
+        Assert.Equal(3, resto.CodigoModificacion);     // completa la venta, pero esta nota no vale la factura entera: corrige montos
         Assert.Equal(venta.Total, primera.Total + resto.Total);
         Assert.Equal(3m, primera.Lineas.Sum(l => l.CantidadBase) + resto.Lineas.Where(l => l.LineaVentaId == tornillos.Id).Sum(l => l.CantidadBase));
+
+        // Devolver toda la venta de una sola vez sí la anula (código 1).
+        var completa = Devolver(venta, new Dictionary<Guid, DevueltoLinea>(), FormaReembolso.Efectivo, (tornillos.Id, 3), (venta.Lineas.Last().Id, 1));
+        Assert.Equal(1, completa.CodigoModificacion);
     }
 
     [Fact]
