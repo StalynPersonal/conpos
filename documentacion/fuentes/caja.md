@@ -24,7 +24,7 @@ Esta guía explica, paso a paso, cómo usar la **caja** de ConPOS (el punto de v
 - **Barra superior (siempre visible):** el logo **ConPOS**, "Caja N · Sucursal", el estado del **turno**, el botón de **sincronizar** con el número de pendientes, el indicador **Servidor en línea / Sin conexión**, su nombre y el botón **Salir**.
 - **Menú lateral (izquierda):** aparece como íconos; se expande al pasar el ratón o con el botón ☰, y **se vuelve a ocultar al elegir una opción** (vuelve a solo íconos). Tiene: **Vender**, **Ventas del turno**, **Cobros**, **Devoluciones**, **Cotizaciones**, **Movimientos de efectivo**, **Cierre**, **Estado** y (solo con permiso de soporte) **Reportes** y **Configuración**.
 - **Avisos:** salen como notificaciones de color: verde (éxito), naranja (advertencia), rojo (error).
-- **PIN de supervisor:** algunas acciones (descuentos altos, devoluciones, sacar efectivo, crédito por encima del tope) piden el PIN de un supervisor.
+- **PIN de supervisor:** algunas acciones (cualquier descuento, devoluciones, sacar efectivo, crédito por encima del tope) piden el PIN de un supervisor. Un supervisor descuenta sin PIN hasta su propio tope.
 - **Impresión:** en casi todos los comprobantes puede elegir **Térmica 80 mm** o **No imprimir (guardar PDF)**. El PDF guarda el **mismo ticket térmico** (la caja ya no usa el formato carta).
 
 ---
@@ -61,7 +61,7 @@ Antes de vender hay que abrir el turno con el efectivo inicial de la gaveta.
 2. En **Fondo inicial (efectivo en la gaveta)** escriba el monto (viene propuesto un valor sugerido).
 3. Pulse **Abrir turno** (o Enter). Pasa a la pantalla de Vender.
 
-Al cerrar el turno, el sistema comparará con lo esperado.
+Al cerrar el turno usted cuenta el efectivo sin ver lo esperado (cierre ciego); el supervisor lo compara en el servidor (menú Cuadres).
 
 ---
 
@@ -190,7 +190,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 
 ---
 
-## 11. Cerrar el turno (F10)
+## 11. Cerrar el turno
 
 **Cierre** cierra el turno contando el efectivo. Es un **cierre a ciegas**: normalmente no verá lo esperado; el cuadre lo hace una persona autorizada en el servidor.
 

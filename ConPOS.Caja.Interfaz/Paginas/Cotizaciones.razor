@@ -40,7 +40,7 @@
                         @if (c.Estado == ConPOS.Comun.Dominio.Ventas.EstadoCotizacion.Vigente)
                         {
                             <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => CargarAsync(c.Numero)">Facturar</MudButton>
-                            <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => _anulando = c">Anular</MudButton>
+                            <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => { _anulando = c; _motivo = null; }">Anular</MudButton>
                         }
                     </td>
                 </tr>
@@ -55,7 +55,7 @@
         <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Anular la cotización @anular.Numero</b> (@anular.Total.ToString("N2"))</MudText>
         <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Ej. El cliente compró en otro lugar" />
         <MudStack Row="true" Spacing="2" Class="mt-3">
-            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="AnularAsync">Anular</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="AnularAsync" Disabled="_anulandoAhora">Anular</MudButton>
             <MudButton OnClick="() => { _anulando = null; _motivo = null; }">Cancelar</MudButton>
         </MudStack>
         <MudText Typo="Typo.caption" Class="d-block mt-2">Una cotización anulada ya no se puede facturar. Se informa al servidor al sincronizar.</MudText>
@@ -66,10 +66,26 @@
     private IReadOnlyList<CotizacionResumenCajaDto> _lista = [];
     private CotizacionResumenCajaDto? _anulando;
     private string? _motivo;
+    private bool _anulandoAhora;
 
     private async Task AnularAsync()
     {
-        var r = await Servicio.AnularAsync(_anulando!.Id, _motivo ?? string.Empty, CancellationToken.None);
+        if (_anulandoAhora)
+        {
+            return;
+        }
+
+        _anulandoAhora = true;
+        ResultadoOperacion r;
+        try
+        {
+            r = await Servicio.AnularAsync(_anulando!.Id, _motivo ?? string.Empty, CancellationToken.None);
+        }
+        finally
+        {
+            _anulandoAhora = false;
+        }
+
         if (!r.Exitoso)
         {
             Avisos.Add(r.Error!, Severity.Error);

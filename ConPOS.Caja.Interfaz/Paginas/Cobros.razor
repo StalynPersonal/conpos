@@ -140,6 +140,10 @@
         _error = null;
         _cliente = cliente;
         _elegidas.Clear();
+        // Otro cliente: no se arrastran el monto, la forma de pago ni la referencia del anterior.
+        _monto = 0;
+        _metodo = MetodoPago.Efectivo;
+        _referencia = null;
         _cuentas = await Clientes.CuentasPendientesAsync(cliente.Id, CancellationToken.None);
     }
 

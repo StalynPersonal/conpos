@@ -140,7 +140,7 @@ else
             return;
         }
 
-        Avisos.Add($"{TiposMovimientoCaja.Nombre(_tipo)} de RD$ {_monto:N2} registrada.", Severity.Success);
+        Avisos.Add($"Movimiento registrado: {TiposMovimientoCaja.Nombre(_tipo)} por RD$ {_monto:N2}.", Severity.Success);
         _monto = 0;
         _motivo = null;
         await ImprimirAsync(resultado.Valor);

@@ -123,13 +123,14 @@ else
     <MudPaper Outlined="true" Class="pa-4 mt-6">
         <MudText Typo="Typo.h6" Class="mb-2">Secuencias e-NCF de esta caja</MudText>
         <MudText Typo="Typo.body2" Class="mb-3">
-            El servidor asigna a la caja bloques exclusivos de comprobantes; cada venta usa el siguiente sin necesidad de conexión.
-            Cuando quedan pocos, la caja pide más al sincronizar.
+            El administrador asigna a esta caja un tramo exclusivo de cada comprobante en el panel (Secuencias e-NCF); cada venta
+            usa el siguiente sin necesidad de conexión. Cuando queden pocos, avise al administrador para que amplíe el tramo y luego sincronice.
         </MudText>
         @if (_secuencias.Count == 0)
         {
             <MudAlert Severity="Severity.Warning" Dense="true">
-                La caja no tiene e-NCF disponibles: no puede cobrar ventas hasta recibirlos. Sincronice con el servidor.
+                La caja no tiene e-NCF disponibles: no puede cobrar ventas hasta recibirlos. Pida al administrador que le asigne
+                la secuencia en el panel (Secuencias e-NCF) y luego sincronice.
             </MudAlert>
         }
         else

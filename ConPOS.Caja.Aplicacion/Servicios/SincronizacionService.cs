@@ -47,6 +47,7 @@ public sealed class SincronizacionService(
     IVentaEnCurso ventaEnCurso,
     IRespaldoLocal respaldoLocal,
     IActualizacionesCaja actualizaciones,
+    ILogger<SincronizacionService> logger,
     TimeProvider reloj) : ISincronizacionService
 {
     public const int LoteSubida = 50;
@@ -267,7 +268,9 @@ public sealed class SincronizacionService(
             {
                 // Ej.: llegó un precio de un producto creado después de bajar los productos. El cursor no avanzó:
                 // en la próxima sincronización llega el producto y se aplica todo.
-                throw new ErrorSincronizacion($"No se pudieron aplicar los cambios de {entidad}; se reintentará. ({ex.GetBaseException().Message})");
+                // El detalle técnico (a veces en inglés, de SQLite/.NET) va al log; al cajero, un mensaje en español.
+                logger.LogWarning(ex, "No se pudieron aplicar los cambios de {Entidad}", entidad);
+                throw new ErrorSincronizacion($"No se pudieron aplicar los cambios de {entidad}; se reintentará en la próxima sincronización.");
             }
 
             if (!cambios.HayMas || cambios.Elementos.Count == 0)
@@ -390,7 +393,9 @@ public sealed class MotorSincronizacion(
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Error inesperado al sincronizar");
-                resultado = new ResultadoSincronizacionDto(false, $"Error al sincronizar: {ex.Message}", 0, 0, 0, Ultimo?.Pendientes ?? 0, reloj.GetUtcNow());
+                resultado = new ResultadoSincronizacionDto(false,
+                    "No se pudo sincronizar; se reintentará sola. Si el aviso se repite, avise a soporte (el detalle quedó en el registro de la caja).",
+                    0, 0, 0, Ultimo?.Pendientes ?? 0, reloj.GetUtcNow());
             }
 
             if (!resultado.Exitosa)

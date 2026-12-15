@@ -140,7 +140,7 @@ internal sealed class SecuenciasLocales(IDbContextFactory<CajaDbContext> fabrica
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new DominioException(
                 $"No hay e-NCF {TiposComprobante.Codigo(tipo)} ({TiposComprobante.Nombre(tipo)}) disponibles en esta caja. " +
-                "Sincronice con el servidor para recibir más o elija otro tipo de comprobante.");
+                "Pida al administrador que la asigne en el panel (Secuencias e-NCF) y sincronice, o elija otro tipo de comprobante.");
 
         var encf = NumeroENcf.Formatear(tipo, secuencia.Siguiente);
         secuencia.Siguiente++;
