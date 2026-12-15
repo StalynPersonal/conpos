@@ -307,6 +307,13 @@ public sealed class ComercialCajaTests : IAsyncLifetime
 
         // Una venta de otra caja no se encuentra sin servidor.
         Assert.False((await devoluciones.BuscarVentaAsync("C1-000001", CancellationToken.None)).Exitoso);
+
+        // Solo el número de factura completo o el e-NCF: ni el consecutivo suelto ni el número o e-NCF de la nota.
+        Assert.True((await devoluciones.BuscarVentaAsync(" " + venta.Valor.Numero.ToLowerInvariant(), CancellationToken.None)).Exitoso);
+        var suelto = await devoluciones.BuscarVentaAsync("1", CancellationToken.None);
+        Assert.Contains("número de factura completo", suelto.Error);
+        Assert.False((await devoluciones.BuscarVentaAsync(devolucion.Valor.Numero, CancellationToken.None)).Exitoso);
+        Assert.Contains("nota de crédito", (await devoluciones.BuscarVentaAsync("E340000000001", CancellationToken.None)).Error);
     }
 
     [Fact]

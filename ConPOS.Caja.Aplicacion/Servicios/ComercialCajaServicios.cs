@@ -652,10 +652,16 @@ public sealed class DevolucionService(
         }
 
         var encf = texto.Trim().ToUpperInvariant();
-        if (!NumeroENcf.TryLeer(encf, out _, out _))
+        if (!NumeroENcf.TryLeer(encf, out var tipo, out _))
         {
-            return Resultado<VentaConDevuelto>.Falla(
-                "No se encontró la venta en esta caja. Si es de otra caja, búsquela por su e-NCF.");
+            return Resultado<VentaConDevuelto>.Falla(encf.StartsWith("FAC-", StringComparison.Ordinal)
+                ? "No se encontró la venta en esta caja. Si es de otra caja, búsquela por su e-NCF."
+                : "Escriba el número de factura completo (FAC-0101-000015) o el e-NCF de la venta.");
+        }
+
+        if (tipo == TipoComprobanteFiscal.NotaCredito)
+        {
+            return Resultado<VentaConDevuelto>.Falla("Ese e-NCF es de una nota de crédito, no de una venta.");
         }
 
         // Antes de consultar al servidor: las devoluciones de esta caja que él todavía no conoce. Si una se sube

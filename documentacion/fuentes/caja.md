@@ -163,7 +163,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 
 **Devoluciones** emite la **nota de crédito (E34)**; la mercancía vuelve al inventario. Pide **PIN de supervisor** salvo que usted tenga el permiso. Para devolver una venta de otra caja hace falta conexión.
 
-1. Busque la venta por **número** (`FAC-0101-000015` o solo `15`) o por **e-NCF**.
+1. Busque la venta por su **número de factura completo** (`FAC-0101-000015`) o por su **e-NCF** completo. No se acepta el consecutivo suelto (`15`) ni el número de una nota de crédito (`DEV-...`).
 2. En la tabla, escriba cuánto **devolver** por artículo (no más de lo disponible) o pulse **Devolver todo lo disponible**.
 3. Elija el **motivo**. No se entrega dinero: la nota de crédito queda como **crédito a favor** del cliente, que la puede usar como forma de pago en otra compra.
 4. Escriba el **PIN** si se lo pide y pulse **Registrar devolución** (imprime la nota de crédito).

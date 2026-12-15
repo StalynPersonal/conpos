@@ -311,12 +311,15 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             return await consulta.FirstOrDefaultAsync(v => v.ENcf == texto, cancellationToken);
         }
 
-        // Número de venta de esta caja: C2-000015 (o solo 15). Si trae otra caja, no es de aquí.
-        var digitos = texto.Contains('-') ? texto[(texto.LastIndexOf('-') + 1)..] : texto;
-        int? caja = texto.StartsWith('C') && texto.Contains('-') && int.TryParse(texto[1..texto.IndexOf('-')], out var c) ? c : null;
-        return long.TryParse(digitos, out var numero)
-            ? await consulta.FirstOrDefaultAsync(v => v.Numero == numero && (caja == null || v.NumeroCaja == caja), cancellationToken)
-            : null;
+        // Solo el número de factura completo (FAC-0101-000015): ni el consecutivo suelto ni otro documento
+        // (DEV-..., COT-...) que termine en los mismos dígitos.
+        if (!texto.StartsWith("FAC-", StringComparison.Ordinal) || !long.TryParse(texto[(texto.LastIndexOf('-') + 1)..], out var numero))
+        {
+            return null;
+        }
+
+        var candidatas = await consulta.Where(v => v.Numero == numero).ToListAsync(cancellationToken);
+        return candidatas.FirstOrDefault(v => v.NumeroTexto == texto);
     }
 
     public async Task<IReadOnlyList<DevolucionLocal>> DevolucionesDeVentaAsync(string encfVenta, CancellationToken cancellationToken)
