@@ -64,6 +64,12 @@ public interface IPosLocal
     Task<Cotizacion?> ObtenerCotizacionPorNumeroAsync(long numero, CancellationToken cancellationToken);
     Task<IReadOnlyList<Cotizacion>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
     Task<Devolucion?> ObtenerDevolucionAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Devolución de esta caja cuya nota de crédito tiene ese e-NCF.</summary>
+    Task<Devolucion?> ObtenerDevolucionPorENcfAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>Lo pagado en esta caja con la nota de crédito de ese e-NCF.</summary>
+    Task<decimal> UsadoComoPagoAsync(string encfNota, CancellationToken cancellationToken);
     Task<Conduce?> ObtenerConduceDeVentaAsync(Guid ventaId, CancellationToken cancellationToken);
 
     /// <summary>Venta de esta caja por su número (FAC-0101-000015) o su e-NCF.</summary>
@@ -296,6 +302,12 @@ public interface IPuntoVentaService
     /// supera el tope sin conexión), o null si no lo necesita.
     /// </summary>
     Task<string?> MotivoAutorizacionCreditoAsync(decimal montoCredito, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cuánto queda de una nota de crédito para usarla como pago. Una nota de esta caja se puede usar sin conexión;
+    /// una de otra caja necesita el servidor para saber su saldo.
+    /// </summary>
+    Task<Resultado<NotaCreditoDisponibleDto>> ConsultarNotaCreditoAsync(string encf, CancellationToken cancellationToken);
 }
 
 public interface IServicioImpresion

@@ -336,6 +336,48 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_nota_de_credito_se_usa_como_forma_de_pago_hasta_su_saldo()
+    {
+        // Venta de 100 y devolución de 4 clavos: nota de crédito E340000000001 por 40.
+        await AgregarAsync("CLV-3", 10);
+        var original = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 100m, null));
+        Assert.True(original.Exitoso, original.Error);
+        var devoluciones = _caja.Obtener<IDevolucionService>();
+        var encontrada = (await devoluciones.BuscarVentaAsync(original.Valor!.Numero, CancellationToken.None)).Valor!;
+        var nota = await devoluciones.RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, 4)], "Sobrante",
+            Pin, FormatoImpresion.Termica80, CancellationToken.None);
+        Assert.True(nota.Exitoso, nota.Error);
+        const string encf = "E340000000001";
+
+        // Paga 20 de otra compra con la nota (el e-NCF se acepta en minúsculas y con espacios).
+        await AgregarAsync("CLV-3", 2);
+        var conNota = await CobrarAsync(null, new DatosPago(MetodoPago.NotaCredito, 20m, " e340000000001 "));
+        Assert.True(conNota.Exitoso, conNota.Error);
+        var saldo = (await PuntoVenta.ConsultarNotaCreditoAsync(encf, CancellationToken.None)).Valor!;
+        Assert.Equal((40m, 20m, 20m), (saldo.Total, saldo.Usado, saldo.Disponible));
+
+        // No se puede usar más de lo que le queda.
+        await AgregarAsync("CLV-3", 3);
+        var deMas = await CobrarAsync(null, new DatosPago(MetodoPago.NotaCredito, 30m, encf));
+        Assert.Contains("solo le quedan RD$ 20.00", deMas.Error);
+
+        // Lo que queda (20) más efectivo; la nota no da cambio y no cuenta como efectivo en el cierre.
+        var mixto = await CobrarAsync(null, new DatosPago(MetodoPago.NotaCredito, 20m, encf), new DatosPago(MetodoPago.Efectivo, 10m, null));
+        Assert.True(mixto.Exitoso, mixto.Error);
+        Assert.Equal(0m, (await PuntoVenta.ConsultarNotaCreditoAsync(encf, CancellationToken.None)).Valor!.Disponible);
+
+        var turno = (await _caja.Obtener<IPosLocal>().ObtenerTurnoAbiertoAsync(CancellationToken.None))!;
+        var cuadre = await _caja.Obtener<IPosLocal>().CalcularCuadreAsync(turno, CancellationToken.None);
+        Assert.Equal(1110m, cuadre.EfectivoEsperado);   // fondo 1,000 + 100 + 10
+        Assert.Equal(40m, cuadre.Cobros.Single(c => c.Metodo == MetodoPago.NotaCredito).Monto);
+
+        // Una nota que no es de esta caja necesita el servidor; un texto que no es E34 se rechaza.
+        await AgregarAsync("CLV-3", 1);
+        Assert.Contains("otra caja", (await CobrarAsync(null, new DatosPago(MetodoPago.NotaCredito, 10m, "E340000000099"))).Error);
+        Assert.Contains("no es el e-NCF de una nota de crédito", (await PuntoVenta.ConsultarNotaCreditoAsync("E320000000001", CancellationToken.None)).Error);
+    }
+
+    [Fact]
     public async Task Sin_e_ncf_E34_la_devolucion_no_se_guarda()
     {
         await using (var db = await DbAsync())

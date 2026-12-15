@@ -112,8 +112,8 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 ### 5.4 Cobrar (F12)
 
 1. Pulse **F12 · COBRAR**.
-2. Agregue una o varias **formas de pago** (se pueden combinar: pago mixto): **+ Efectivo**, **+ Tarjeta**, **+ Transferencia**, **+ Cheque** o **+ Crédito** (este último solo si el cliente registrado lo permite).
-3. En efectivo escriba lo **recibido** (o pulse **Exacto**). En tarjeta, transferencia o cheque escriba la **referencia / aprobación**.
+2. Agregue una o varias **formas de pago** (se pueden combinar: pago mixto): **+ Efectivo**, **+ Tarjeta**, **+ Transferencia**, **+ Cheque**, **+ Nota de crédito** o **+ Crédito** (este último solo si el cliente registrado lo permite).
+3. En efectivo escriba lo **recibido** (o pulse **Exacto**). En tarjeta, transferencia o cheque escriba la **referencia / aprobación**. En **nota de crédito** escriba su **e-NCF** (E34…) y pulse **Verificar**: muestra lo que le queda y propone usarlo (sin pasar de lo que falta). Si sobra, el resto queda para otra compra; si no alcanza, complete con otra forma de pago. Una nota de esta caja se puede usar sin conexión; una de otra caja necesita conexión con el servidor.
 4. Verifique **Pagado**, **Pendiente** y el **Cambio a devolver**. No se puede confirmar si queda pendiente.
 5. Si el cliente **no se lleva todo**, active el switch de **conduce de despacho** e indique el destino (retirar en almacén o enviar), la dirección y el contacto, y cuánto queda pendiente por artículo.
 6. Elija la impresión (Térmica / No imprimir).

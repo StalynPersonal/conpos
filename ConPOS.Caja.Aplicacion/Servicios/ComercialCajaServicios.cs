@@ -28,6 +28,9 @@ public sealed class ConsultasServidor(
     public Task<Resultado<VentaDevolucionResponse?>> ObtenerVentaAsync(string encf, CancellationToken cancellationToken) =>
         LlamarAsync(token => cliente.ObtenerVentaParaDevolucionAsync(token, encf, cancellationToken), cancellationToken);
 
+    public Task<Resultado<NotaCreditoConsultaResponse?>> ObtenerNotaCreditoAsync(string encf, CancellationToken cancellationToken) =>
+        LlamarAsync(token => cliente.ObtenerNotaCreditoAsync(token, encf, cancellationToken), cancellationToken);
+
     public async Task<ResultadoOperacion> EnviarCorreoAsync(EnviarCorreoRequest solicitud, CancellationToken cancellationToken)
     {
         var resultado = await LlamarAsync(token => cliente.EnviarCorreoAsync(token, solicitud, cancellationToken), cancellationToken);

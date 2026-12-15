@@ -256,6 +256,24 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         return await db.Devoluciones.AsNoTracking().Include(d => d.Lineas).FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
     }
 
+    public async Task<Devolucion?> ObtenerDevolucionPorENcfAsync(string encf, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.Devoluciones.AsNoTracking().FirstOrDefaultAsync(d => d.ENcf == encf, cancellationToken);
+    }
+
+    public async Task<decimal> UsadoComoPagoAsync(string encfNota, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        // SQLite no suma decimales en la consulta: se traen los montos y se suman aquí.
+        var montos = await db.Ventas.AsNoTracking()
+            .SelectMany(v => v.Pagos)
+            .Where(p => p.Metodo == MetodoPago.NotaCredito && p.Referencia == encfNota)
+            .Select(p => p.Monto)
+            .ToListAsync(cancellationToken);
+        return montos.Sum();
+    }
+
     public async Task<Conduce?> ObtenerConduceDeVentaAsync(Guid ventaId, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

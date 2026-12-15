@@ -191,6 +191,9 @@ public interface IConsultasServidor
 
     Task<Resultado<Comun.Contratos.Sincronizacion.VentaDevolucionResponse?>> ObtenerVentaAsync(string encf, CancellationToken cancellationToken);
 
+    /// <summary>Null si no existe. Falla si no hay conexión.</summary>
+    Task<Resultado<Comun.Contratos.Sincronizacion.NotaCreditoConsultaResponse?>> ObtenerNotaCreditoAsync(string encf, CancellationToken cancellationToken);
+
     /// <summary>Pide al servidor enviar un PDF por correo (requiere conexión).</summary>
     Task<ResultadoOperacion> EnviarCorreoAsync(Comun.Contratos.Sistema.EnviarCorreoRequest solicitud, CancellationToken cancellationToken);
 }

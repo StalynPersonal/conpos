@@ -33,4 +33,7 @@ public interface IConsultasCajaService
 
     /// <summary>Venta de cualquier caja, por su e-NCF, con lo ya devuelto de cada línea.</summary>
     Task<VentaParaDevolucionDto?> ObtenerVentaParaDevolucionAsync(string encf, CancellationToken cancellationToken);
+
+    /// <summary>Nota de crédito de cualquier caja, con lo que otras cajas (no la que consulta) ya pagaron con ella.</summary>
+    Task<NotaCreditoSaldoDto?> ObtenerNotaCreditoAsync(string encf, Guid terminalConsulta, CancellationToken cancellationToken);
 }

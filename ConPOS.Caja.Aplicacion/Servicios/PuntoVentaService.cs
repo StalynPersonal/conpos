@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Excepciones;
+using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Seguridad;
 using ConPOS.Comun.Dominio.Ventas;
 
@@ -21,6 +22,7 @@ public sealed class PuntoVentaService(
     ISesionCaja sesion,
     IInventarioLocal inventario,
     IGuardiaReloj guardiaReloj,
+    IConsultasServidor servidor,
     TimeProvider reloj) : IPuntoVentaService
 {
     /// <summary>
@@ -79,6 +81,54 @@ public sealed class PuntoVentaService(
 
         venta.AplicarDescuento(lineaId, porcentaje, autorizadoPor);
         return ResultadoOperacion.Ok();
+    }
+
+    public async Task<Resultado<NotaCreditoDisponibleDto>> ConsultarNotaCreditoAsync(string encf, CancellationToken cancellationToken)
+    {
+        var texto = encf.Trim().ToUpperInvariant();
+        if (!NumeroENcf.TryLeer(texto, out var tipo, out _) || tipo != TipoComprobanteFiscal.NotaCredito)
+        {
+            return Resultado<NotaCreditoDisponibleDto>.Falla($"\"{encf.Trim()}\" no es el e-NCF de una nota de crédito (E34...).");
+        }
+
+        var usadoAqui = await pos.UsadoComoPagoAsync(texto, cancellationToken);
+
+        // Nota de esta caja: se conoce aunque no haya conexión. Con conexión se suma lo que otras cajas ya usaron.
+        if (await pos.ObtenerDevolucionPorENcfAsync(texto, cancellationToken) is { } local)
+        {
+            var usadoFuera = 0m;
+            if (conexion.Ultimo is { ServidorDisponible: true } && (await NotaEnServidorAsync(texto, cancellationToken)).Valor is { } remota)
+            {
+                usadoFuera = remota.UsadoEnOtrasCajas;
+            }
+
+            return Resultado<NotaCreditoDisponibleDto>.Ok(new NotaCreditoDisponibleDto(texto, local.ClienteNombre, local.Total, usadoAqui + usadoFuera));
+        }
+
+        // Nota de otra caja: solo el servidor sabe cuánto vale y cuánto se ha usado.
+        var consulta = await NotaEnServidorAsync(texto, cancellationToken);
+        if (!consulta.Exitoso)
+        {
+            return Resultado<NotaCreditoDisponibleDto>.Falla(
+                $"La nota de crédito {texto} es de otra caja y no hay conexión con el servidor para saber su saldo.");
+        }
+
+        return consulta.Valor is { } nota
+            ? Resultado<NotaCreditoDisponibleDto>.Ok(new NotaCreditoDisponibleDto(texto, nota.Cliente, nota.Total, usadoAqui + nota.UsadoEnOtrasCajas))
+            : Resultado<NotaCreditoDisponibleDto>.Falla($"No existe la nota de crédito {texto}.");
+    }
+
+    /// <summary>Consulta la nota en el servidor; cualquier error (sin red, credencial ilegible) cuenta como "sin conexión".</summary>
+    private async Task<Resultado<Comun.Contratos.Sincronizacion.NotaCreditoConsultaResponse?>> NotaEnServidorAsync(string encf, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await servidor.ObtenerNotaCreditoAsync(encf, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Resultado<Comun.Contratos.Sincronizacion.NotaCreditoConsultaResponse?>.Falla("No hay conexión con el servidor.");
+        }
     }
 
     public async Task<string?> MotivoAutorizacionCreditoAsync(decimal montoCredito, CancellationToken cancellationToken)
@@ -200,6 +250,29 @@ public sealed class PuntoVentaService(
                 {
                     return Resultado<VentaRegistradaDto>.Falla($"{motivo} {autorizado.Error}");
                 }
+            }
+        }
+
+        // Notas de crédito como pago: cada una hasta lo que le queda disponible.
+        pagos = pagos.Select(p => p.Metodo == MetodoPago.NotaCredito ? p with { Referencia = p.Referencia?.Trim().ToUpperInvariant() } : p).ToList();
+        foreach (var porNota in pagos.Where(p => p.Metodo == MetodoPago.NotaCredito).GroupBy(p => p.Referencia ?? string.Empty))
+        {
+            if (string.IsNullOrEmpty(porNota.Key))
+            {
+                return Resultado<VentaRegistradaDto>.Falla("Indique el e-NCF de la nota de crédito (E34...) con que se paga.");
+            }
+
+            var nota = await ConsultarNotaCreditoAsync(porNota.Key, cancellationToken);
+            if (!nota.Exitoso)
+            {
+                return Resultado<VentaRegistradaDto>.Falla(nota.Error!);
+            }
+
+            var aUsar = porNota.Sum(p => p.Monto);
+            if (aUsar > nota.Valor!.Disponible)
+            {
+                return Resultado<VentaRegistradaDto>.Falla(
+                    $"A la nota de crédito {porNota.Key} solo le quedan RD$ {nota.Valor.Disponible:N2} (se intentó usar RD$ {aUsar:N2}).");
             }
         }
 

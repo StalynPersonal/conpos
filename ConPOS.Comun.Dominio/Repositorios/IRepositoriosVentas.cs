@@ -19,6 +19,9 @@ public interface IVentaRepository
 
     Task<Venta?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken);
 
+    /// <summary>Lo pagado con la nota de crédito <paramref name="encfNota"/> en ventas de cajas distintas de <paramref name="excluirTerminalId"/>.</summary>
+    Task<decimal> UsadoComoPagoAsync(string encfNota, Guid excluirTerminalId, CancellationToken cancellationToken);
+
     void Agregar(Venta venta);
     Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
     Task<IReadOnlyList<Venta>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);

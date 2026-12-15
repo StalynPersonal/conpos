@@ -35,6 +35,9 @@ public static class RutasApi
     /// <summary>GET {VentaPorENcf}/{encf}: venta de cualquier caja para una devolución (requiere conexión).</summary>
     public const string VentaPorENcf = "/api/consultas/ventas";
 
+    /// <summary>GET {NotaCreditoPorENcf}/{encf}: nota de crédito de cualquier caja y lo que otras cajas ya usaron de ella como pago.</summary>
+    public const string NotaCreditoPorENcf = "/api/consultas/notas-credito";
+
     /// <summary>POST: el servidor envía por correo el PDF que le manda la caja (requiere conexión).</summary>
     public const string CorreoDocumento = "/api/correo/documento";
 

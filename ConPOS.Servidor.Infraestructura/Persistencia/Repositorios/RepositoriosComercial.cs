@@ -122,6 +122,9 @@ internal sealed class DevolucionRepository(ConPOSDbContext db) : IDevolucionRepo
 
     public void Agregar(Devolucion devolucion) => db.Devoluciones.Add(devolucion);
 
+    public Task<Devolucion?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken) =>
+        db.Devoluciones.AsNoTracking().FirstOrDefaultAsync(d => d.ENcf == encf, cancellationToken);
+
     public async Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
         await db.Devoluciones.AsNoTracking().OrderByDescending(d => d.Fecha).Take(maximo).ToListAsync(cancellationToken);
 }

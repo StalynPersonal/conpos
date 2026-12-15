@@ -110,6 +110,25 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         Assert.True((await cajaA.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
         Assert.Equal(600m, (await cajaA.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!.SaldoConocido);
 
+        // ---- Caja A: paga 100 de una compra con la nota de crédito (200) que emitió la caja B ----
+        var notaB = devolucion.Valor.ENcf!;
+        var puntoVentaA = cajaA.Obtener<IPuntoVentaService>();
+        var saldoEnA = await puntoVentaA.ConsultarNotaCreditoAsync(notaB, CancellationToken.None);
+        Assert.True(saldoEnA.Exitoso, saldoEnA.Error);
+        Assert.Equal((200m, 200m), (saldoEnA.Valor!.Total, saldoEnA.Valor.Disponible));
+        await ventaEnCurso.EstablecerClienteRegistradoAsync(registradoA, TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None);
+        await ventaEnCurso.AgregarAsync(enCaja, 1, enCaja.UnidadSugeridaId, CancellationToken.None);
+        var conNota = await puntoVentaA.CobrarAsync([new DatosPago(MetodoPago.NotaCredito, 100m, notaB)], FormatoImpresion.NoImprimir, CancellationToken.None);
+        Assert.True(conNota.Exitoso, conNota.Error);
+        Assert.Equal(100m, (await puntoVentaA.ConsultarNotaCreditoAsync(notaB, CancellationToken.None)).Valor!.Disponible);
+        Assert.True((await cajaA.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+
+        // El servidor guardó el pago y le dice a la caja B (la que emitió la nota) que otra caja ya usó 100.
+        var vistaDesdeB = await cajaB.Obtener<IConsultasServidor>().ObtenerNotaCreditoAsync(notaB, CancellationToken.None);
+        Assert.True(vistaDesdeB.Exitoso, vistaDesdeB.Error);
+        Assert.Equal((200m, 100m), (vistaDesdeB.Valor!.Total, vistaDesdeB.Valor.UsadoEnOtrasCajas));
+        Assert.Equal(0m, (await cajaA.Obtener<IConsultasServidor>().ObtenerNotaCreditoAsync(notaB, CancellationToken.None)).Valor!.UsadoEnOtrasCajas);
+
         // ---- Sin servidor, la caja B ya no puede devolver ventas de otra caja ----
         var otraVez = await devoluciones.BuscarVentaAsync("E319999999999", CancellationToken.None);
         Assert.False(otraVez.Exitoso);

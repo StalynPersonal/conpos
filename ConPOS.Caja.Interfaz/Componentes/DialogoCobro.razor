@@ -26,7 +26,13 @@
                 <MudNumericField T="decimal?" @bind-Value="pago.Monto" Label="@(pago.Metodo == MetodoPago.Efectivo ? "Recibido" : "Monto")"
                                  Variant="Variant.Outlined" Format="N2" Min="0" Immediate="true" Margin="Margin.Dense"
                                  OnKeyUp="AlPresionarTecla" Style="width: 170px;" Disabled="_confirmando" />
-                @if (pago.Metodo != MetodoPago.Efectivo)
+                @if (pago.Metodo == MetodoPago.NotaCredito)
+                {
+                    <MudTextField @bind-Value="pago.Referencia" Label="e-NCF de la nota (E34...)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando"
+                                  HelperText="@pago.Info" OnKeyUp="e => AlTeclearNotaAsync(e, pago)" />
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => VerificarNotaAsync(pago)" Disabled="_confirmando">Verificar</MudButton>
+                }
+                else if (pago.Metodo != MetodoPago.Efectivo)
                 {
                     <MudTextField @bind-Value="pago.Referencia" Label="Referencia / aprobación" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
                 }
@@ -44,6 +50,7 @@
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)" Disabled="_confirmando">+ Tarjeta</MudButton>
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)" Disabled="_confirmando">+ Transferencia</MudButton>
             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)" Disabled="_confirmando">+ Cheque</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.NotaCredito)" Disabled="_confirmando">+ Nota de crédito</MudButton>
             @if (Venta.ClienteRegistrado is not null)
             {
                 <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Credito)" Disabled="_confirmando">+ Crédito</MudButton>
@@ -152,8 +159,36 @@
 
     private void Agregar(MetodoPago metodo)
     {
-        // Lo que falta se propone en el pago nuevo (lo normal al combinar efectivo y tarjeta).
-        _pagos.Add(new PagoEditable(metodo) { Monto = Pendiente > 0 ? Pendiente : null });
+        // Lo que falta se propone en el pago nuevo (lo normal al combinar efectivo y tarjeta). La nota de crédito
+        // espera a que se verifique su saldo.
+        _pagos.Add(new PagoEditable(metodo) { Monto = metodo != MetodoPago.NotaCredito && Pendiente > 0 ? Pendiente : null });
+    }
+
+    private Task AlTeclearNotaAsync(KeyboardEventArgs e, PagoEditable pago) => e.Key == "Enter" ? VerificarNotaAsync(pago) : Task.CompletedTask;
+
+    /// <summary>Busca la nota de crédito y propone usar lo que le queda, sin pasar de lo que falta por cobrar.</summary>
+    private async Task VerificarNotaAsync(PagoEditable pago)
+    {
+        if (string.IsNullOrWhiteSpace(pago.Referencia))
+        {
+            pago.Info = "Escriba el e-NCF de la nota de crédito.";
+            return;
+        }
+
+        var nota = await PuntoVenta.ConsultarNotaCreditoAsync(pago.Referencia, CancellationToken.None);
+        if (nota.Valor is not { } n)
+        {
+            pago.Info = nota.Error;
+            pago.Monto = null;
+            return;
+        }
+
+        pago.Referencia = n.ENcf;
+        var falta = Math.Max(0, Total - _pagos.Where(p => p != pago).Sum(p => p.Monto ?? 0));
+        pago.Monto = Math.Min(n.Disponible, falta);
+        pago.Info = n.Disponible > 0
+            ? $"{n.Cliente} · disponible RD$ {n.Disponible:N2} de {n.Total:N2}"
+            : $"Ya se usó completa (RD$ {n.Total:N2}).";
     }
 
     private void Exacto(PagoEditable pago)
@@ -236,5 +271,8 @@
         public MetodoPago Metodo { get; } = metodo;
         public decimal? Monto { get; set; }
         public string? Referencia { get; set; }
+
+        /// <summary>Saldo de la nota de crédito verificada, o por qué no se puede usar.</summary>
+        public string? Info { get; set; }
     }
 }

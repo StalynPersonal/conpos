@@ -102,3 +102,6 @@ public sealed record ConduceEntranteDto(
 public sealed record CotizacionConsultaDto(Cotizacion Cotizacion);
 
 public sealed record VentaParaDevolucionDto(Venta Venta, IReadOnlyDictionary<Guid, DevueltoLinea> Devuelto);
+
+/// <param name="UsadoEnOtrasCajas">Lo pagado con la nota en cajas distintas de la que consulta.</param>
+public sealed record NotaCreditoSaldoDto(string ENcf, decimal Total, Guid TerminalId, string Cliente, decimal UsadoEnOtrasCajas);

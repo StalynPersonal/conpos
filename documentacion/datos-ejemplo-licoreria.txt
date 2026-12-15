@@ -434,13 +434,20 @@ Devolución de la VENTA 2 (ref. e-NCF original E31 0101-...)
   ITBIS: 158.40 | TOTAL NC: 1,038.40
   Código de modificación: 3 (corrige montos), porque es una devolución parcial.
   Solo lleva código 1 (anula) si en ESA nota se devuelve la factura completa.
-  Efecto: reingreso al inventario + reembolso "Mismo medio de pago" (la VENTA 2 se
-          pagó con tarjeta: reverso, no sale efectivo de la gaveta).
+  Efecto: reingreso al inventario. No se entrega dinero (ni efectivo ni reverso de
+          tarjeta): la nota queda como CRÉDITO A FAVOR del cliente.
   Límite: no se puede devolver más de lo vendido menos lo ya devuelto (aquí
           quedan 4 rones por devolver), aunque se intente desde otra caja.
 
-Devolución de una venta a CRÉDITO (ej.: VENTA 3) -> forma de reembolso
-"Rebajar del crédito" (la caja la propone sola): baja el saldo de la cuenta por cobrar del cliente.
+Usar la nota como forma de pago (otra compra del mismo cliente, cualquier caja):
+  Cobrar (F12) -> "+ Nota de crédito" -> escribir el e-NCF de la nota (E34...) -> Verificar.
+  Ej.: compra de 1,500.00 -> Nota de crédito 1,038.40 + Efectivo 461.60.
+  Lo que no se use queda disponible para otra compra; nunca se paga más de lo que le queda.
+  En el e-CF la forma de pago sale como 7 (nota de crédito); no da cambio ni cuenta como efectivo
+  en el cierre. Una nota de OTRA caja solo se acepta con conexión al servidor.
+
+Devolución de una venta a CRÉDITO (ej.: VENTA 3): igual, solo emite la nota y regresa la mercancía.
+  La cuenta por cobrar NO se rebaja sola; la nota queda como crédito a favor para otra compra.
 
 
 ================================================================================

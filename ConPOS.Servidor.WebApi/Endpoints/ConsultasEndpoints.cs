@@ -3,6 +3,7 @@ using ConPOS.Comun.Contratos.Sincronizacion;
 using ConPOS.Comun.Dominio.Ventas;
 using ConPOS.Servidor.Aplicacion.Interfaces;
 using ConPOS.Servidor.WebApi.Seguridad;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace ConPOS.Servidor.WebApi.Endpoints;
@@ -21,6 +22,18 @@ public sealed class ConsultasEndpoints : IEndpointModule
 
         grupo.MapGet("/ventas/{encf}", ObtenerVenta)
             .WithSummary("Venta de cualquier caja por su e-NCF, con lo ya devuelto (para una devolución)");
+
+        grupo.MapGet("/notas-credito/{encf}", ObtenerNotaCredito)
+            .WithSummary("Nota de crédito de cualquier caja, con lo que otras cajas ya pagaron con ella (para usarla como pago)");
+    }
+
+    private static async Task<Results<Ok<NotaCreditoConsultaResponse>, NotFound>> ObtenerNotaCredito(
+        string encf, ClaimsPrincipal usuario, IConsultasCajaService servicio, CancellationToken cancellationToken)
+    {
+        var terminal = Guid.Parse(usuario.FindFirstValue(ReclamosConPOS.Terminal)!);
+        return await servicio.ObtenerNotaCreditoAsync(encf, terminal, cancellationToken) is { } n
+            ? TypedResults.Ok(new NotaCreditoConsultaResponse(n.ENcf, n.Total, n.TerminalId, n.Cliente, n.UsadoEnOtrasCajas))
+            : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<CotizacionConsultaResponse>, NotFound>> ObtenerCotizacion(

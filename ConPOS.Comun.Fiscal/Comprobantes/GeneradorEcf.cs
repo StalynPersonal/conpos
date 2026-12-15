@@ -196,6 +196,7 @@ public static partial class GeneradorEcf
         MetodoPago.Cheque or MetodoPago.Transferencia => 2,
         MetodoPago.Tarjeta => 3,
         MetodoPago.Credito => 4,
+        MetodoPago.NotaCredito => 7,
         _ => 8,
     };
 

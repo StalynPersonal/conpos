@@ -214,6 +214,18 @@ public sealed partial class ConsultasCajaService(
         return venta is null ? null : new VentaParaDevolucionDto(venta, await devoluciones.DevueltoPorVentaAsync(venta.Id, cancellationToken));
     }
 
+    public async Task<NotaCreditoSaldoDto?> ObtenerNotaCreditoAsync(string encf, Guid terminalConsulta, CancellationToken cancellationToken)
+    {
+        var texto = encf.Trim().ToUpperInvariant();
+        if (await devoluciones.ObtenerPorENcfAsync(texto, cancellationToken) is not { } nota)
+        {
+            return null;
+        }
+
+        var usado = await ventas.UsadoComoPagoAsync(texto, terminalConsulta, cancellationToken);
+        return new NotaCreditoSaldoDto(texto, nota.Total, nota.TerminalId, nota.ClienteNombre, usado);
+    }
+
     [GeneratedRegex(@"^COT-C(\d+)-(\d+)$")]
     private static partial Regex NumeroCotizacion();
 

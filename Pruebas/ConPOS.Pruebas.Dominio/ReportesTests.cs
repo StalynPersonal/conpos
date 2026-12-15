@@ -145,10 +145,11 @@ public sealed class ReportesTests
         [
             new Registro607(null, "E320000000010", null, new DateOnly(2026, 11, 7), 100m, 18m, 118m, 0, 0, 0),
             new Registro607("131922058", "E340000000002", "E310000000005", new DateOnly(2026, 11, 8), 50m, 9m, 0, 0, 0, 59m),
+            new Registro607(null, "E320000000011", null, new DateOnly(2026, 11, 9), 50m, 9m, 0, 0, 0, 0, OtrasFormas: 59m),
         ]);
 
         var lineas = txt.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("607|101000001|202611|2", lineas[0]);
+        Assert.Equal("607|101000001|202611|3", lineas[0]);
         var consumo = lineas[1].Split('|');
         Assert.Equal(23, consumo.Length);
         Assert.Equal(["", "", "E320000000010", "", "01", "20261107", "", "100.00", "18.00"], consumo[..9]);
@@ -156,6 +157,8 @@ public sealed class ReportesTests
         var nota = lineas[2].Split('|');
         Assert.Equal("E310000000005", nota[3]);
         Assert.Equal("59.00", nota[19]);
+        // Pagada con nota de crédito: va en "otras formas de venta", el último campo.
+        Assert.Equal("59.00", lineas[3].Split('|')[22]);
         Assert.Throws<ArgumentOutOfRangeException>(() => FormatosDgii.Generar607("1", 2026, 13, []));
     }
 

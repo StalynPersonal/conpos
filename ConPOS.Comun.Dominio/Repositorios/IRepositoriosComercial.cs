@@ -70,6 +70,9 @@ public interface IDevolucionRepository
 
     void Agregar(Devolucion devolucion);
     Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>La devolución cuya nota de crédito tiene ese e-NCF (E34).</summary>
+    Task<Devolucion?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken);
 }
 
 public interface IConduceRepository

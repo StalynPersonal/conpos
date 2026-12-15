@@ -45,7 +45,8 @@ public sealed record Registro607(
     decimal ChequeTransferenciaDeposito,
     decimal Tarjeta,
     decimal Credito,
-    int TipoIngreso = 1);
+    int TipoIngreso = 1,
+    decimal OtrasFormas = 0);
 
 /// <summary>
 /// Formatos de envío de datos 606 (compras de bienes y servicios) y 607 (ventas) en texto separado por barras,
@@ -85,7 +86,7 @@ public static class FormatosDgii
                 Documento(r.RncCedula), TipoIdentificacion(r.RncCedula), r.Ncf, r.NcfModificado, r.TipoIngreso.ToString("00", CultureInfo.InvariantCulture),
                 Fecha(r.FechaComprobante), null, Monto(r.MontoFacturado), Monto(r.ItbisFacturado),
                 null, null, null, null, null, null, null,
-                Opcional(r.Efectivo), Opcional(r.ChequeTransferenciaDeposito), Opcional(r.Tarjeta), Opcional(r.Credito), null, null, null);
+                Opcional(r.Efectivo), Opcional(r.ChequeTransferenciaDeposito), Opcional(r.Tarjeta), Opcional(r.Credito), null, null, Opcional(r.OtrasFormas));
         }
 
         return sb.ToString();

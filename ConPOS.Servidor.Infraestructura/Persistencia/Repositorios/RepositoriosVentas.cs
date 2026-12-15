@@ -22,6 +22,13 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
     public Task<Venta?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken) =>
         db.Ventas.AsNoTracking().Include(v => v.Lineas).Include(v => v.Pagos).AsSplitQuery().FirstOrDefaultAsync(v => v.ENcf == encf, cancellationToken);
 
+    public async Task<decimal> UsadoComoPagoAsync(string encfNota, Guid excluirTerminalId, CancellationToken cancellationToken) =>
+        await db.Ventas.AsNoTracking()
+            .Where(v => v.TerminalId != excluirTerminalId)
+            .SelectMany(v => v.Pagos)
+            .Where(p => p.Metodo == MetodoPago.NotaCredito && p.Referencia == encfNota)
+            .SumAsync(p => (decimal?)p.Monto, cancellationToken) ?? 0m;
+
     public void Agregar(Venta venta) => db.Ventas.Add(venta);
 
     public async Task<IReadOnlyList<VentasPorCaja>> ResumirAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken)

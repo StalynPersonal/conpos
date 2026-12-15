@@ -57,6 +57,23 @@ public sealed class CreditoDevolucionesTests
         Assert.Contains(idDoc.Element("TablaFormasPago")!.Elements("FormaDePago"), f => f.Element("FormaPago")!.Value == "4" && f.Element("MontoPago")!.Value == "1080.00");
     }
 
+    [Fact]
+    public void El_e_cf_pagado_con_nota_de_credito_lleva_la_forma_de_pago_7()
+    {
+        using var certificado = ComprobantesFiscalesTests.CertificadoPrueba();
+        var linea = Linea(10, 118m);
+        var venta = Venta.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 2, Guid.CreateVersion7(), 11, Ahora, Guid.CreateVersion7(), "cajero",
+            Constructora, TipoComprobanteFiscal.CreditoFiscal, [linea],
+            [new DatosPago(MetodoPago.NotaCredito, 180m, "E340000000003"), new DatosPago(MetodoPago.Efectivo, 1000m, null)]);
+        venta.AsignarENcf("E310000000006", new DateOnly(2027, 12, 31));
+
+        var emitido = EmisionComprobante.Emitir(venta, Emisor, certificado, Ahora);
+
+        Assert.Empty(ValidadorEsquemas.Validar(emitido.Xml, "ECF31"));
+        var formas = XElement.Parse(emitido.Xml).Element("Encabezado")!.Element("IdDoc")!.Element("TablaFormasPago")!.Elements("FormaDePago").ToList();
+        Assert.Contains(formas, f => f.Element("FormaPago")!.Value == "7" && f.Element("MontoPago")!.Value == "180.00");
+    }
+
     private static Devolucion Devolver(Venta venta, IReadOnlyDictionary<Guid, DevueltoLinea> previo, FormaReembolso forma, params (Guid Linea, decimal Cantidad)[] lineas) =>
         Devolucion.Registrar(Guid.CreateVersion7(), venta.TerminalId, 2, Guid.CreateVersion7(), 1, Ahora.AddDays(3), "cajero", "supervisor",
             "Producto defectuoso", venta, previo, lineas.Select(l => new DatosLineaDevolucion(l.Linea, l.Cantidad)).ToList(), forma);

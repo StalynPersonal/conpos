@@ -85,6 +85,19 @@ public sealed class VentasYTurnosTests
     }
 
     [Fact]
+    public void La_nota_de_credito_como_pago_exige_su_e_ncf_E34_y_no_da_cambio()
+    {
+        var venta = Registrar([Linea(100m)], [new DatosPago(MetodoPago.NotaCredito, 60m, "E340000000007"), new DatosPago(MetodoPago.Efectivo, 50m, null)]);
+        Assert.Equal((10m, 0m), (venta.Cambio, venta.MontoCredito));
+
+        var sinNota = Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.NotaCredito, 100m, null)]));
+        Assert.Contains("e-NCF de la nota de crédito", sinNota.Message);
+        Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.NotaCredito, 100m, "E320000000001")]));
+        Assert.Contains("solo el efectivo da cambio",
+            Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.NotaCredito, 120m, "E340000000007")])).Message);
+    }
+
+    [Fact]
     public void El_credito_fiscal_exige_rnc_o_cedula_valido()
     {
         Assert.Throws<DominioException>(() => Registrar([Linea(100m)], [new DatosPago(MetodoPago.Efectivo, 100m, null)],

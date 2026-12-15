@@ -236,5 +236,10 @@ public sealed record VentaDevolucionResponse(
 
 public sealed record DevueltoLineaSync(Guid LineaVentaId, decimal Cantidad, decimal Total);
 
+/// <summary>Nota de crédito para usarla como pago.</summary>
+/// <param name="TerminalId">Caja que emitió la nota.</param>
+/// <param name="UsadoEnOtrasCajas">Lo pagado con ella en cajas distintas de la que consulta (lo de la propia caja lo sabe ella).</param>
+public sealed record NotaCreditoConsultaResponse(string ENcf, decimal Total, Guid TerminalId, string Cliente, decimal UsadoEnOtrasCajas);
+
 /// <summary>Existencia confirmada del almacén de la caja.</summary>
 public sealed record ExistenciaSync(Guid ProductoId, Guid AlmacenId, decimal Cantidad, long ChangeVersion);

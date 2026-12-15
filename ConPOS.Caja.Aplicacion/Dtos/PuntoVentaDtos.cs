@@ -50,6 +50,12 @@ public sealed record ResumenTurnoDto(Turno Turno, CuadreTurno Cuadre, IReadOnlyL
 public sealed record VentaResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, TipoComprobanteFiscal TipoComprobante, decimal Total, string FormasPago);
 
+/// <summary>Nota de crédito para usarla como forma de pago: lo que vale, lo ya usado y lo que queda.</summary>
+public sealed record NotaCreditoDisponibleDto(string ENcf, string Cliente, decimal Total, decimal Usado)
+{
+    public decimal Disponible => Math.Max(0, Total - Usado);
+}
+
 /// <summary>Devolución (nota de crédito E34) registrada en esta caja, para listarla y reimprimirla.</summary>
 public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string? ENcf, string NumeroVenta, string Cliente, string Motivo, decimal Total);

@@ -14,6 +14,12 @@ public enum MetodoPago
 
     /// <summary>Venta a crédito: genera una cuenta por cobrar del cliente.</summary>
     Credito = 5,
+
+    /// <summary>
+    /// Nota de crédito (E34) de una devolución, usada como pago. La referencia es su e-NCF; no da cambio y no
+    /// puede pasar de lo que le queda disponible (lo valida la caja).
+    /// </summary>
+    NotaCredito = 6,
 }
 
 public enum FormatoImpresion
@@ -33,6 +39,7 @@ public static class MetodosPago
         MetodoPago.Transferencia => "Transferencia",
         MetodoPago.Cheque => "Cheque",
         MetodoPago.Credito => "Crédito",
+        MetodoPago.NotaCredito => "Nota de crédito",
         _ => metodo.ToString(),
     };
 }
@@ -311,10 +318,16 @@ public sealed class Venta : BaseEntity, INoAuditable
             throw new DominioException("Forma de pago no reconocida.");
         }
 
+        if (pagos.Any(p => p.Metodo == MetodoPago.NotaCredito
+            && !(NumeroENcf.TryLeer(p.Referencia, out var tipo, out _) && tipo == TipoComprobanteFiscal.NotaCredito)))
+        {
+            throw new DominioException("Indique el e-NCF de la nota de crédito (E34...) con que se paga.");
+        }
+
         var sinEfectivo = pagos.Where(p => p.Metodo != MetodoPago.Efectivo).Sum(p => p.Monto);
         if (sinEfectivo > Total)
         {
-            throw new DominioException("Los pagos con tarjeta, transferencia, cheque o crédito no pueden superar el total: solo el efectivo da cambio.");
+            throw new DominioException("Los pagos con tarjeta, transferencia, cheque, crédito o nota de crédito no pueden superar el total: solo el efectivo da cambio.");
         }
 
         var recibido = pagos.Sum(p => p.Monto);
