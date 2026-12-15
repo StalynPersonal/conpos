@@ -1,4 +1,4 @@
-@page "/admin/inventario"
+﻿@page "/admin/inventario"
 @attribute [Authorize(Policy = Permisos.InventarioVer)]
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IInventarioService ServicioInventario
@@ -227,7 +227,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _sucursales = await Terminales.ListarSucursalesAsync(CancellationToken.None);
+        _sucursales = await EnBdAsync(() => Terminales.ListarSucursalesAsync(CancellationToken.None));
         _nuevoAlmacenSucursal = _sucursales.FirstOrDefault()?.Id ?? Guid.Empty;
         await CargarAsync();
     }
@@ -238,21 +238,52 @@
     /// </summary>
     private async Task CargarAsync()
     {
-        _almacenes = await ServicioInventario.ListarAlmacenesAsync(CancellationToken.None);
+        _almacenes = await EnBdAsync(() => ServicioInventario.ListarAlmacenesAsync(CancellationToken.None));
         if (_ajusteAlmacenId == Guid.Empty)
         {
             _ajusteAlmacenId = _almacenes.FirstOrDefault(a => a.EsPrincipal)?.Id ?? Guid.Empty;
         }
 
-        _alertas = await ServicioInventario.ObtenerAlertasAsync(CancellationToken.None);
+        _alertas = await EnBdAsync(() => ServicioInventario.ObtenerAlertasAsync(CancellationToken.None));
+    }
+
+    /// <summary>
+    /// Una sola consulta a la vez: la página comparte el DbContext del circuito y la tabla pide sus datos
+    /// mientras la carga inicial todavía corre; dos consultas a la vez rompen EF Core y la tabla se queda en "Buscando...".
+    /// </summary>
+    private readonly SemaphoreSlim _bd = new(1, 1);
+
+    private async Task<T> EnBdAsync<T>(Func<Task<T>> consulta, CancellationToken cancellationToken = default)
+    {
+        await _bd.WaitAsync(cancellationToken);
+        try
+        {
+            return await consulta();
+        }
+        finally
+        {
+            _bd.Release();
+        }
     }
 
     /// <summary>Paginado en el servidor: solo viaja la página que se ve.</summary>
     private async Task<TableData<ExistenciaDto>> CargarExistenciasAsync(TableState estado, CancellationToken cancellationToken)
     {
-        var pagina = await ServicioInventario.BuscarExistenciasAsync(
-            new FiltroExistenciasDto(_texto, _almacenId, _soloBajoMinimo, _soloNegativas, estado.Page + 1, estado.PageSize), cancellationToken);
-        return new TableData<ExistenciaDto> { Items = pagina.Elementos, TotalItems = pagina.Total };
+        try
+        {
+            var pagina = await EnBdAsync(() => ServicioInventario.BuscarExistenciasAsync(
+                new FiltroExistenciasDto(_texto, _almacenId, _soloBajoMinimo, _soloNegativas, estado.Page + 1, estado.PageSize), cancellationToken), cancellationToken);
+            return new TableData<ExistenciaDto> { Items = pagina.Elementos, TotalItems = pagina.Total };
+        }
+        catch (OperationCanceledException)
+        {
+            return new TableData<ExistenciaDto> { Items = [], TotalItems = 0 };
+        }
+        catch (Exception ex)
+        {
+            Avisos.Add($"No se pudieron cargar las existencias: {ex.Message}", Severity.Error);
+            return new TableData<ExistenciaDto> { Items = [], TotalItems = 0 };
+        }
     }
 
     private string EstiloFila(ExistenciaDto e, int _) =>
