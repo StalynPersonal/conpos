@@ -41,7 +41,7 @@
                 </MudText>
                 <MudNumericField T="decimal" @bind-Value="_empresa.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Format="N2" Min="0" Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-2"
-                                 HelperText="Diferencia de efectivo aceptada al cerrar sin autorización." />
+                                 HelperText="Diferencia de efectivo que el cuadre (menú Cuadres) acepta sin pedir motivo. Las demás formas de pago deben cuadrar exactas." />
                 <MudSwitch T="bool" @bind-Value="_empresa.PermitirNegativa" Color="Color.Primary" Label="Permitir vender con existencia negativa" />
                 <MudText Typo="Typo.caption" Class="d-block mb-2">
                     Si se apaga, la caja no cobra una venta que deja un producto sin existencia según lo que ella conoce. Una caja sin
@@ -115,7 +115,7 @@
         </DialogContent>
         <DialogActions>
             <MudButton OnClick="() => _dialogoSucursal = false">Cancelar</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarSucursalAsync">@(_sucursal.Id == Guid.Empty ? "Crear" : "Guardar cambios")</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => UnaVezAsync(GuardarSucursalAsync)" Disabled="_enviando">@(_sucursal.Id == Guid.Empty ? "Crear" : "Guardar cambios")</MudButton>
         </DialogActions>
     </MudDialog>
 }
@@ -188,6 +188,27 @@
 </AuthorizeView>
 
 @code {
+    // Evita el doble clic: mientras se guarda, el botón queda deshabilitado y un segundo clic no hace nada.
+    private bool _enviando;
+
+    private async Task UnaVezAsync(Func<Task> accion)
+    {
+        if (_enviando)
+        {
+            return;
+        }
+
+        _enviando = true;
+        try
+        {
+            await accion();
+        }
+        finally
+        {
+            _enviando = false;
+        }
+    }
+
     private const long TamanoMaximo = 64 * 1024;
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };

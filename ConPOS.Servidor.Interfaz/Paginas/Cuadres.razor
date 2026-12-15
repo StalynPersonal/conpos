@@ -32,8 +32,15 @@
             }
         </MudSelect>
     }
-    <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
-    <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+    @if (_estado == EstadoTurno.Cerrado)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">Se muestran todos los turnos pendientes, de cualquier fecha.</MudText>
+    }
+    else
+    {
+        <MudDatePicker @bind-Date="_desde" Label="Desde" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+        <MudDatePicker @bind-Date="_hasta" Label="Hasta" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+    }
     <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CargarAsync" StartIcon="@Icons.Material.Filled.Search">Buscar</MudButton>
 </MudStack>
 
@@ -196,9 +203,17 @@
     private static string EstiloDiferencia(decimal? diferencia) =>
         diferencia is { } d && d != 0 ? "text-align:right; color:#B91C1C" : "text-align:right";
 
-    private async Task CargarAsync() =>
+    private async Task CargarAsync()
+    {
+        if (_estado != EstadoTurno.Cerrado && _desde > _hasta)
+        {
+            Avisos.Add("La fecha \"Desde\" es posterior a \"Hasta\".", Severity.Warning);
+            return;
+        }
+
         _lista = await Servicio.ListarAsync(_estado, _sucursal,
             DateOnly.FromDateTime(_desde ?? FechasPanel.Hoy), DateOnly.FromDateTime(_hasta ?? FechasPanel.Hoy), CancellationToken.None);
+    }
 
     private async Task AbrirAsync(Guid turnoId)
     {

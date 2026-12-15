@@ -23,6 +23,22 @@ public static class TiposOperacion
     public const string Conduce = "Conduce";
     public const string CotizacionAnulada = "CotizacionAnulada";
     public const string ClienteNuevo = "ClienteNuevo";
+
+    /// <summary>Nombre para mostrar en pantalla (el tipo interno, como "TurnoCerrado", no se enseña al usuario).</summary>
+    public static string Nombre(string tipo) => tipo switch
+    {
+        TurnoAbierto => "Apertura de turno",
+        Venta => "Venta",
+        MovimientoCaja => "Movimiento de efectivo",
+        TurnoCerrado => "Cierre de turno",
+        Abono => "Abono de cliente",
+        Cotizacion => "Cotización",
+        Devolucion => "Devolución",
+        Conduce => "Conduce",
+        CotizacionAnulada => "Anulación de cotización",
+        ClienteNuevo => "Cliente nuevo",
+        _ => tipo,
+    };
 }
 
 /// <summary>

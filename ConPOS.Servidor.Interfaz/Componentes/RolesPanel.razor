@@ -118,11 +118,32 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogo = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(_id == Guid.Empty ? "Crear" : "Guardar cambios")</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => UnaVezAsync(GuardarAsync)" Disabled="_enviando">@(_id == Guid.Empty ? "Crear" : "Guardar cambios")</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    // Evita el doble clic: mientras se guarda, el botón queda deshabilitado y un segundo clic no hace nada.
+    private bool _enviando;
+
+    private async Task UnaVezAsync(Func<Task> accion)
+    {
+        if (_enviando)
+        {
+            return;
+        }
+
+        _enviando = true;
+        try
+        {
+            await accion();
+        }
+        finally
+        {
+            _enviando = false;
+        }
+    }
+
     /// <summary>Se avisa a la página para que la pestaña Usuarios recargue la lista de roles.</summary>
     [Parameter] public EventCallback AlCambiar { get; set; }
 

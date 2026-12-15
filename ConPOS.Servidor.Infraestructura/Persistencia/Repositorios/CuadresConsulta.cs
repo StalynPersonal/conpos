@@ -11,7 +11,8 @@ internal sealed class CuadresConsulta(ConPOSDbContext db) : ICuadresConsulta
     public async Task<IReadOnlyList<CuadreResumenDto>> ListarAsync(
         EstadoTurno? estado, Guid? sucursalId, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>
         await (from t in db.Turnos.AsNoTracking()
-               where t.AbiertoEn >= desde && t.AbiertoEn < hasta && t.Estado != EstadoTurno.Abierto
+               // Los pendientes de cuadre salen todos, sin importar la fecha: uno viejo sin cuadrar no debe perderse de vista.
+               where (estado == EstadoTurno.Cerrado || (t.AbiertoEn >= desde && t.AbiertoEn < hasta)) && t.Estado != EstadoTurno.Abierto
                    && (estado == null || t.Estado == estado)
                join c in db.Terminales on t.TerminalId equals c.Id
                join s in db.Sucursales on c.SucursalId equals s.Id

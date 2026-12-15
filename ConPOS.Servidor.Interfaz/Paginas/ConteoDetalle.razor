@@ -47,7 +47,7 @@ else
             </MudText>
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
                 <MudTextField @bind-Value="_motivo" Label="Motivo del ajuste" Variant="Variant.Outlined" Style="min-width: 320px;" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AplicarAsync">Guardar y aplicar</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AplicarAsync" Disabled="_aplicando">Guardar y aplicar</MudButton>
             </MudStack>
         </MudPaper>
     }
@@ -109,12 +109,39 @@ else
         _ok = "Conteo guardado.";
     });
 
-    private Task AplicarAsync() => Ejecutar(async () =>
+    private bool _aplicando;
+
+    private async Task AplicarAsync()
     {
-        await ServicioConteos.ContarAsync(Id, Contados(), CancellationToken.None);
-        await ServicioConteos.AplicarAsync(Id, _motivo, CancellationToken.None);
-        _ok = "Conteo aplicado: las diferencias quedaron registradas como ajustes.";
-    });
+        if (_aplicando)
+        {
+            return;
+        }
+
+        var contados = _contados.Count(c => c.Value is not null);
+        var confirma = await Dialogos.ShowMessageBoxAsync("Aplicar conteo",
+            $"Se ajustará la existencia de {contados} producto(s) contado(s) a lo que se contó. Los ajustes quedan en el kárdex y no se pueden deshacer. ¿Está seguro?",
+            yesText: "Sí, aplicar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        _aplicando = true;
+        try
+        {
+            await Ejecutar(async () =>
+            {
+                await ServicioConteos.ContarAsync(Id, Contados(), CancellationToken.None);
+                await ServicioConteos.AplicarAsync(Id, _motivo, CancellationToken.None);
+                _ok = "Conteo aplicado: las diferencias quedaron registradas como ajustes.";
+            });
+        }
+        finally
+        {
+            _aplicando = false;
+        }
+    }
 
     private async Task CancelarAsync()
     {

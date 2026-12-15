@@ -59,11 +59,32 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CrearAsync">Crear conteo</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => UnaVezAsync(CrearAsync)" Disabled="_enviando">Crear conteo</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    // Evita el doble clic: mientras se guarda, el botón queda deshabilitado y un segundo clic no hace nada.
+    private bool _enviando;
+
+    private async Task UnaVezAsync(Func<Task> accion)
+    {
+        if (_enviando)
+        {
+            return;
+        }
+
+        _enviando = true;
+        try
+        {
+            await accion();
+        }
+        finally
+        {
+            _enviando = false;
+        }
+    }
+
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
 

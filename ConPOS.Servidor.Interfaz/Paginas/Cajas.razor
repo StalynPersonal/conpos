@@ -167,7 +167,7 @@
             <RowTemplate>
                 <MudTd>Caja @context.NumeroCaja</MudTd>
                 <MudTd>@context.Secuencia</MudTd>
-                <MudTd>@context.Tipo</MudTd>
+                <MudTd>@ConPOS.Comun.Dominio.Sincronizacion.TiposOperacion.Nombre(context.Tipo)</MudTd>
                 <MudTd Style="white-space: nowrap;">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
                 <MudTd Style="@($"color:{(context.ErrorTecnico ? "#B45309" : "#B91C1C")}")">@context.Error</MudTd>
                 <MudTd>

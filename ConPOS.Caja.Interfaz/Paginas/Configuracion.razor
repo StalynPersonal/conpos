@@ -72,7 +72,7 @@ else if (_p is not null)
                 </MudText>
                 <MudNumericField T="decimal" @bind-Value="_p.Tolerancia" Label="Tolerancia del cierre" Variant="Variant.Outlined" Format="N2" Min="0"
                                  Adornment="Adornment.Start" AdornmentText="RD$" Class="mb-3" Disabled="@(_original?.DelServidor == true)"
-                                 HelperText="Diferencia de efectivo aceptada sin autorización." />
+                                 HelperText="La usa el cuadre en el servidor: diferencia de efectivo aceptada sin pedir motivo. El cierre de la caja es ciego." />
                 <MudNumericField T="decimal" @bind-Value="_p.FondoSugerido" Label="Fondo inicial sugerido" Variant="Variant.Outlined" Format="N2" Min="0"
                                  Adornment="Adornment.Start" AdornmentText="RD$" />
             </MudPaper>

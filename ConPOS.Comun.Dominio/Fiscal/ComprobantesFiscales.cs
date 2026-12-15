@@ -192,6 +192,18 @@ public enum EstadoAnulacion
     ErrorComunicacion = 4,
 }
 
+public static class EstadosAnulacion
+{
+    public static string Nombre(EstadoAnulacion estado) => estado switch
+    {
+        EstadoAnulacion.Pendiente => "Pendiente",
+        EstadoAnulacion.Aceptada => "Aceptada",
+        EstadoAnulacion.Rechazada => "Rechazada",
+        EstadoAnulacion.ErrorComunicacion => "Sin comunicación (se reintenta)",
+        _ => estado.ToString(),
+    };
+}
+
 /// <summary>Anulación ante la DGII (ANECF) de un tramo de e-NCF que nunca se usó.</summary>
 public sealed class AnulacionSecuencia : EntidadAuditable
 {

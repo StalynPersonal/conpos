@@ -168,7 +168,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 1. En **Órdenes de compra** pulse **Nueva orden**.
 2. Elija el **suplidor** (el campo deja **escribir para buscarlo** por nombre o documento) y el **almacén**, escriba **notas** si quiere y agregue las líneas (producto, cantidad y costo esperado). Al agregar un producto, el **costo esperado** se precarga con el **costo promedio** que ya tiene registrado (lo puede ajustar), el foco pasa a la **cantidad** y con **Enter** vuelve al buscador para seguir agregando.
 3. Indique la **condición esperada** (contado o crédito) y el **tipo de bien o servicio (606)**. Al elegir el suplidor se sugiere la condición según su plazo de crédito. Estos dos datos se **heredan a la recepción**, para que quien recibe no tenga que conocerlos.
-4. Pulse **Crear orden**. Luego puede **Ver detalle**, **Imprimir** (PDF carta/térmico), **Editar**, **Cancelar** o **Recibir mercancía** desde la fila.
+4. Pulse **Crear orden**. Luego puede **Ver detalle**, **Imprimir** (PDF térmico 80 mm), **Editar**, **Cancelar** o **Recibir mercancía** desde la fila.
 
 **Registrar una recepción de mercancía:**
 
@@ -249,7 +249,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 1. En la fila pulse **Entregar** (o **Ver** si ya está cerrado).
 2. En la ventana vea, por artículo, lo vendido, lo entregado y lo pendiente. Escriba lo que **entrega ahora** (o pulse **Todo lo pendiente**).
 3. Escriba **quién recibe** y su **cédula** y pulse **Registrar entrega**.
-4. Puede imprimir el **comprobante de entrega** (PDF carta o térmico) y agregar una **observación** por entrega.
+4. Puede imprimir el **comprobante de entrega** (PDF térmico 80 mm) y agregar una **observación** por entrega.
 
 ---
 

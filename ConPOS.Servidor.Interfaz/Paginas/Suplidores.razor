@@ -77,11 +77,32 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoVisible = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync">@(_editandoId is null ? "Crear" : "Guardar cambios")</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => UnaVezAsync(GuardarAsync)" Disabled="_enviando">@(_editandoId is null ? "Crear" : "Guardar cambios")</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    // Evita el doble clic: mientras se guarda, el botón queda deshabilitado y un segundo clic no hace nada.
+    private bool _enviando;
+
+    private async Task UnaVezAsync(Func<Task> accion)
+    {
+        if (_enviando)
+        {
+            return;
+        }
+
+        _enviando = true;
+        try
+        {
+            await accion();
+        }
+        finally
+        {
+            _enviando = false;
+        }
+    }
+
     private sealed class Formulario
     {
         public string? Nombre { get; set; }

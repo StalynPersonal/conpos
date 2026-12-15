@@ -110,7 +110,7 @@ else
                 <tbody>
                     @foreach (var r in _rechazadas)
                     {
-                        <tr><td>@r.Secuencia</td><td>@r.Tipo</td><td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@r.Error</td></tr>
+                        <tr><td>@r.Secuencia</td><td>@ConPOS.Comun.Dominio.Sincronizacion.TiposOperacion.Nombre(r.Tipo)</td><td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@r.Error</td></tr>
                     }
                 </tbody>
             </MudSimpleTable>

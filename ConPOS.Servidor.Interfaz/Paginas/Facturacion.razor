@@ -115,7 +115,7 @@
                 <MudTd Style="text-align:right">@context.Cantidad.ToString("N0")</MudTd>
                 <MudTd>@context.Motivo</MudTd>
                 <MudTd>@context.SolicitadaEn.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorAnulacion(context.Estado)">@context.Estado</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorAnulacion(context.Estado)">@EstadosAnulacion.Nombre(context.Estado)</MudChip></MudTd>
                 <MudTd Style="font-size: 13px;">@context.Mensajes</MudTd>
             </RowTemplate>
             <NoRecordsContent>
