@@ -142,7 +142,7 @@
                 }
             </MudStack>
             <MudTextField @bind-Value="_ajusteMotivo" Label="Motivo" Variant="Variant.Outlined" />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AjustarAsync" Disabled="_ajusteProducto is null">Registrar ajuste</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AjustarAsync" Disabled="@(_ajusteProducto is null || _guardando)">Registrar ajuste</MudButton>
         </MudStack>
     </MudTabPanel>
     </AuthorizeView>
@@ -220,6 +220,9 @@
     private string _ajusteMotivo = "";
 
     private bool _dialogoAlmacen;
+
+    /// <summary>Mientras se guarda, el botón queda deshabilitado: un doble clic no registra dos veces.</summary>
+    private bool _guardando;
     private Guid _nuevoAlmacenSucursal;
     private string _nuevoAlmacenNombre = "";
     private string? _errorAlmacen;
@@ -314,22 +317,35 @@
 
     private async Task AjustarAsync()
     {
-        _error = _ok = null;
+        if (_guardando)
+        {
+            return;
+        }
+
+        _guardando = true;
         try
         {
-            var diferencia = _ajusteEsEntrada ? _ajusteCantidad : -_ajusteCantidad;
-            var resultado = await ServicioInventario.AjustarAsync(
-                new AjusteInventarioDto(_ajusteProducto!.Id, _ajusteAlmacenId, diferencia, _ajusteEsEntrada ? _ajusteCosto : null, _ajusteMotivo),
-                CancellationToken.None);
-            _ok = $"Ajuste registrado. Nueva existencia de {_ajusteProducto.Codigo}: {resultado.Saldo:#,0.####}.";
-            _ajusteCantidad = 0;
-            _ajusteCosto = null;
-            _ajusteMotivo = "";
-            await CargarAsync();
+            _error = _ok = null;
+            try
+            {
+                var diferencia = _ajusteEsEntrada ? _ajusteCantidad : -_ajusteCantidad;
+                var resultado = await ServicioInventario.AjustarAsync(
+                    new AjusteInventarioDto(_ajusteProducto!.Id, _ajusteAlmacenId, diferencia, _ajusteEsEntrada ? _ajusteCosto : null, _ajusteMotivo),
+                    CancellationToken.None);
+                _ok = $"Ajuste registrado. Nueva existencia de {_ajusteProducto.Codigo}: {resultado.Saldo:#,0.####}.";
+                _ajusteCantidad = 0;
+                _ajusteCosto = null;
+                _ajusteMotivo = "";
+                await CargarAsync();
+            }
+            catch (DominioException ex)
+            {
+                _error = ex.Message;
+            }
         }
-        catch (DominioException ex)
+        finally
         {
-            _error = ex.Message;
+            _guardando = false;
         }
     }
 

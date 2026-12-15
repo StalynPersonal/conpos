@@ -250,7 +250,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoPago = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PagarAsync" Disabled="_pago.SuplidorId is null">Registrar pago</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PagarAsync" Disabled="@(_pago.SuplidorId is null || _guardando)">Registrar pago</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -309,7 +309,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => _dialogoGasto = false">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarGastoAsync" Disabled="_g.CategoriaId is null">Guardar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarGastoAsync" Disabled="@(_g.CategoriaId is null || _guardando)">Guardar</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -397,6 +397,9 @@
     // Buscadores de cada lista y estado de los modales.
     private string? _busquedaCliente, _busquedaAbono, _busquedaCxp, _busquedaPago, _busquedaGasto;
     private bool _dialogoPago, _dialogoGasto, _dialogoCategorias;
+
+    /// <summary>Mientras se guarda, el botón queda deshabilitado: un doble clic no registra dos veces.</summary>
+    private bool _guardando;
     private string? _errorDialogo, _errorCategoria;
 
     // Permisos por sub-área (ADR 0020 Fase 4): ver cada pestaña y gestionar sus acciones.
@@ -455,17 +458,30 @@
 
     private async Task PagarAsync()
     {
-        _errorDialogo = _mensaje = null;
+        if (_guardando)
+        {
+            return;
+        }
+
+        _guardando = true;
         try
         {
-            var pago = await Servicio.RegistrarPagoAsync(new RegistrarPagoSuplidorDto(_pago.SuplidorId!.Value, _pago.Monto, _pago.Metodo, _pago.Referencia), CancellationToken.None);
-            _mensaje = $"Pago {pago.Numero} por RD$ {pago.Monto:N2} registrado a {pago.Suplidor}.";
-            _dialogoPago = false;
-            await CargarCxpAsync();
+            _errorDialogo = _mensaje = null;
+            try
+            {
+                var pago = await Servicio.RegistrarPagoAsync(new RegistrarPagoSuplidorDto(_pago.SuplidorId!.Value, _pago.Monto, _pago.Metodo, _pago.Referencia), CancellationToken.None);
+                _mensaje = $"Pago {pago.Numero} por RD$ {pago.Monto:N2} registrado a {pago.Suplidor}.";
+                _dialogoPago = false;
+                await CargarCxpAsync();
+            }
+            catch (DominioException ex)
+            {
+                _errorDialogo = ex.Message;
+            }
         }
-        catch (DominioException ex)
+        finally
         {
-            _errorDialogo = ex.Message;
+            _guardando = false;
         }
     }
 
@@ -487,32 +503,45 @@
 
     private async Task GuardarGastoAsync()
     {
-        _errorDialogo = _mensaje = null;
-        var itbis = _g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis;
+        if (_guardando)
+        {
+            return;
+        }
+
+        _guardando = true;
         try
         {
-            GastoDto gasto;
-            if (_clasificando is { } pendiente)
+            _errorDialogo = _mensaje = null;
+            var itbis = _g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis;
+            try
             {
-                gasto = await Servicio.ClasificarGastoAsync(pendiente.Id, new ClasificarGastoDto(
-                    _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis), CancellationToken.None);
-            }
-            else
-            {
-                gasto = await Servicio.RegistrarGastoAsync(new RegistrarGastoDto(
-                    _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis, _g.Metodo,
-                    _g.Metodo == MetodoPagoGasto.Credito ? _g.SuplidorId : null, null), CancellationToken.None);
-            }
+                GastoDto gasto;
+                if (_clasificando is { } pendiente)
+                {
+                    gasto = await Servicio.ClasificarGastoAsync(pendiente.Id, new ClasificarGastoDto(
+                        _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis), CancellationToken.None);
+                }
+                else
+                {
+                    gasto = await Servicio.RegistrarGastoAsync(new RegistrarGastoDto(
+                        _g.CategoriaId!.Value, _g.Descripcion ?? string.Empty, _g.Proveedor, _g.Documento, _g.Comprobante, _g.Ncf, _g.Subtotal, itbis, _g.Metodo,
+                        _g.Metodo == MetodoPagoGasto.Credito ? _g.SuplidorId : null, null), CancellationToken.None);
+                }
 
-            _mensaje = $"Gasto {gasto.Numero} guardado" + (gasto.ENcf is { } encf ? $" · E43 {encf} en la cola fiscal" : "") + ".";
-            _dialogoGasto = false;
-            _clasificando = null;
-            await CargarGastosAsync();
-            await CargarCxpAsync();
+                _mensaje = $"Gasto {gasto.Numero} guardado" + (gasto.ENcf is { } encf ? $" · E43 {encf} en la cola fiscal" : "") + ".";
+                _dialogoGasto = false;
+                _clasificando = null;
+                await CargarGastosAsync();
+                await CargarCxpAsync();
+            }
+            catch (DominioException ex)
+            {
+                _errorDialogo = ex.Message;
+            }
         }
-        catch (DominioException ex)
+        finally
         {
-            _errorDialogo = ex.Message;
+            _guardando = false;
         }
     }
 
