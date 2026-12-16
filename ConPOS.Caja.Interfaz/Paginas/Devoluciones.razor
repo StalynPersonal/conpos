@@ -6,6 +6,7 @@
 @inject ISesionCaja Sesion
 @inject IParametrosLocales Parametros
 @inject ISnackbar Avisos
+@inject IDialogService Dialogos
 
 <PageTitle>Devoluciones · ConPOS</PageTitle>
 
@@ -26,6 +27,12 @@
         <MudAlert Severity="Severity.Error" Class="mt-3">@_error</MudAlert>
     }
 </MudPaper>
+
+<div class="d-flex justify-end mb-3">
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print" OnClick="AbrirReimpresionAsync">
+        Reimprimir nota de crédito
+    </MudButton>
+</div>
 
 @if (_venta is { } v)
 {
@@ -85,57 +92,9 @@
     </MudGrid>
 }
 
-<MudPaper Elevation="1" Class="pa-3 mt-4">
-    <MudText Typo="Typo.subtitle1" Class="mb-1"><b>Reimprimir una nota de crédito</b></MudText>
-    <MudText Typo="Typo.body2" Class="mb-2">
-        Las reimpresiones salen marcadas como COPIA, no abren la gaveta y quedan registradas. Para una de otro turno o de otra caja, búsquela por
-        su número o su e-NCF (la de otra caja necesita conexión con el servidor).
-    </MudText>
-    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3">
-        <MudTextField @bind-Value="_reimprimir" Label="Número (DEV-0101-000001) o e-NCF (E34...)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 360px;" />
-        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-            <MudButton OnClick="() => ReimprimirBuscadaAsync(FormatoImpresion.Termica80)" Disabled="_imprimiendo || string.IsNullOrWhiteSpace(_reimprimir)">Térmica</MudButton>
-            <MudButton OnClick="() => ReimprimirBuscadaAsync(FormatoImpresion.NoImprimir)" Disabled="_imprimiendo || string.IsNullOrWhiteSpace(_reimprimir)">PDF</MudButton>
-        </MudButtonGroup>
-    </MudStack>
-
-    <MudText Typo="Typo.subtitle2" Class="mb-1">Devoluciones del turno (esta caja)</MudText>
-    @if (_devoluciones.Count == 0)
-    {
-        <MudText Typo="Typo.body2">Todavía no hay devoluciones en este turno.</MudText>
-    }
-    else
-    {
-        <MudTable T="DevolucionResumenDto" Items="_devoluciones" Dense="true" Hover="true" Elevation="0" RowsPerPage="10">
-            <HeaderContent>
-                <MudTh>Devolución</MudTh><MudTh>Hora</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Venta</MudTh><MudTh>Cliente</MudTh>
-                <MudTh Style="text-align:right">Total</MudTh><MudTh>Reimprimir</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="Devolución"><b>@context.Numero</b></MudTd>
-                <MudTd DataLabel="Hora">@context.Fecha.ToLocalTime().ToString("HH:mm")</MudTd>
-                <MudTd DataLabel="Nota de crédito">@(context.ENcf ?? "—")</MudTd>
-                <MudTd DataLabel="Venta">@context.NumeroVenta</MudTd>
-                <MudTd DataLabel="Cliente">@context.Cliente</MudTd>
-                <MudTd DataLabel="Total" Style="text-align:right">@context.Total.ToString("N2")</MudTd>
-                <MudTd DataLabel="Reimprimir">
-                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Termica80)" Disabled="_imprimiendo">Térmica</MudButton>
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.NoImprimir)" Disabled="_imprimiendo">PDF</MudButton>
-                    </MudButtonGroup>
-                </MudTd>
-            </RowTemplate>
-            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
-        </MudTable>
-    }
-</MudPaper>
-
 @code {
-    private static readonly int[] Tamanos = [10, 25, 50];
-
-    private string? _texto, _error, _motivo, _pin, _reimprimir;
-    private bool _trabajando, _imprimiendo;
-    private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];
+    private string? _texto, _error, _motivo, _pin;
+    private bool _trabajando;
     private VentaParaDevolverDto? _venta;
     private Dictionary<Guid, decimal> _cantidades = [];
     private IReadOnlyList<string> _motivos = [];
@@ -146,40 +105,12 @@
     protected override async Task OnInitializedAsync()
     {
         _motivos = await Catalogo.ListarMotivosDevolucionAsync(CancellationToken.None);
-        _devoluciones = await Servicio.ListarDelTurnoAsync(CancellationToken.None);
     }
 
-    private Task ReimprimirAsync(Guid devolucionId, FormatoImpresion formato) =>
-        ImprimirCopiaAsync(() => Servicio.ReimprimirAsync(devolucionId, formato, CancellationToken.None));
-
-    private Task ReimprimirBuscadaAsync(FormatoImpresion formato) =>
-        ImprimirCopiaAsync(() => Servicio.ReimprimirAsync(_reimprimir ?? string.Empty, formato, CancellationToken.None));
-
-    private async Task ImprimirCopiaAsync(Func<Task<ResultadoImpresion>> imprimir)
-    {
-        if (_imprimiendo)
-        {
-            return;
-        }
-
-        _imprimiendo = true;
-        try
-        {
-            var resultado = await imprimir();
-            if (!resultado.Exitoso)
-            {
-                Avisos.Add(resultado.Mensaje!, Severity.Warning);
-            }
-            else
-            {
-                Avisos.Add(resultado.ArchivoPdf is { } pdf ? $"Copia guardada en {pdf}" : "Copia enviada a la impresora.", Severity.Success);
-            }
-        }
-        finally
-        {
-            _imprimiendo = false;
-        }
-    }
+    /// <summary>Ventana para buscar una nota de crédito, ver su detalle y reimprimirla como COPIA.</summary>
+    private Task AbrirReimpresionAsync() =>
+        Dialogos.ShowAsync<DialogoReimprimirNota>("Reimprimir nota de crédito", new DialogParameters(),
+            new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true, CloseButton = true });
 
     private async Task AlTeclearAsync(KeyboardEventArgs e)
     {
@@ -251,7 +182,6 @@
             _venta = null;
             _texto = null;
             _motivo = null;
-            _devoluciones = await Servicio.ListarDelTurnoAsync(CancellationToken.None);
         }
         else
         {

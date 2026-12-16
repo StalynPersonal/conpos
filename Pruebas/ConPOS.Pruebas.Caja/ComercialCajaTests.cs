@@ -357,6 +357,40 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Las_notas_se_buscan_con_parte_del_numero_y_el_detalle_muestra_lo_vendido_y_lo_ya_devuelto()
+    {
+        await AgregarAsync("CLV-3", 10);
+        var venta = await CobrarAsync(null, new DatosPago(MetodoPago.Efectivo, 100m, null));
+        Assert.True(venta.Exitoso, venta.Error);
+        var devoluciones = _caja.Obtener<IDevolucionService>();
+        foreach (var cantidad in new[] { 2m, 3m })
+        {
+            var encontrada = (await devoluciones.BuscarVentaAsync(venta.Valor!.Numero, CancellationToken.None)).Valor!;
+            var registrada = await devoluciones.RegistrarAsync(encontrada, [new DatosLineaDevolucion(encontrada.Lineas[0].LineaVentaId, cantidad)], "Sobrante",
+                Pin, FormatoImpresion.Termica80, CancellationToken.None);
+            Assert.True(registrada.Exitoso, registrada.Error);
+        }
+
+        // Sin texto: las del turno. Con parte del número: todas las que coinciden, la más reciente primero.
+        Assert.Equal(2, (await devoluciones.BuscarNotasAsync(null, CancellationToken.None)).Count);
+        var encontradas = await devoluciones.BuscarNotasAsync("dev-", CancellationToken.None);
+        Assert.Equal(["E340000000002", "E340000000001"], encontradas.Select(n => n.ENcf));
+        Assert.Single(await devoluciones.BuscarNotasAsync("E340000000001", CancellationToken.None));
+        Assert.Empty(await devoluciones.BuscarNotasAsync("no-existe", CancellationToken.None));
+
+        var detalle = await devoluciones.ObtenerDetalleAsync(encontradas[1].Id, CancellationToken.None);
+        Assert.True(detalle.Exitoso, detalle.Error);
+        var linea = Assert.Single(detalle.Valor!.Lineas);
+        // Vendió 10, esta nota devolvió 2 y entre las dos notas van 5.
+        Assert.Equal((10m, 2m, 5m), (linea.Vendida, linea.EstaNota, linea.YaDevuelto));
+        Assert.Equal((venta.Valor!.Numero, 20m, false), (detalle.Valor.NumeroVenta, detalle.Valor.Total, detalle.Valor.DeOtraCaja));
+
+        // Por número completo o e-NCF también; una que no está aquí y sin forma de número pide el número completo.
+        Assert.Equal(encontradas[0].Id, (await devoluciones.ObtenerDetalleAsync(" e340000000002 ", CancellationToken.None)).Valor!.Id);
+        Assert.Contains("Si es de otra caja", (await devoluciones.ObtenerDetalleAsync("xyz", CancellationToken.None)).Error);
+    }
+
+    [Fact]
     public async Task La_nota_de_credito_se_usa_como_forma_de_pago_hasta_su_saldo()
     {
         // Venta de 100 y devolución de 4 clavos: nota de crédito E340000000001 por 40.

@@ -434,6 +434,27 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             d.Id, d.NumeroTexto, d.Fecha, d.ENcf, d.NumeroVenta, d.ClienteNombre, d.Motivo, d.Total)).ToList();
     }
 
+    public async Task<IReadOnlyList<DevolucionResumenDto>> BuscarDevolucionesAsync(string texto, int maximo, CancellationToken cancellationToken)
+    {
+        var buscado = texto.Trim();
+        if (buscado.Length == 0)
+        {
+            return [];
+        }
+
+        // El número DEV-0101-000001 se arma en memoria (no es columna), así que se filtra aquí; una caja tiene pocas.
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var todas = await db.Devoluciones.AsNoTracking().OrderByDescending(d => d.Numero).ToListAsync(cancellationToken);
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        bool Contiene(string? valor) => valor is not null && comparador.IndexOf(valor, buscado, opciones) >= 0;
+        return todas
+            .Where(d => Contiene(d.NumeroTexto) || Contiene(d.ENcf) || Contiene(d.NumeroVenta) || Contiene(d.ENcfOriginal) || Contiene(d.ClienteNombre))
+            .Take(maximo)
+            .Select(d => new DevolucionResumenDto(d.Id, d.NumeroTexto, d.Fecha, d.ENcf, d.NumeroVenta, d.ClienteNombre, d.Motivo, d.Total))
+            .ToList();
+    }
+
     public async Task<Venta?> ObtenerVentaAsync(Guid ventaId, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

@@ -175,9 +175,13 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 
 **Puntos de fidelidad:** si la venta dio puntos al cliente, la devolución le quita la parte devuelta (por ejemplo, si devuelve la mitad, pierde la mitad de los puntos que ganó con esa venta; varias devoluciones nunca quitan más de lo ganado). La nota de crédito imprime los **puntos descontados**. Los puntos que el cliente canjeó para pagar esa venta no se le devuelven: el valor completo queda en la nota de crédito.
 
-**Reimprimir una nota de crédito:** debajo, en **Reimprimir una nota de crédito**:
-- Las del turno aparecen en **Devoluciones del turno (esta caja)**: pulse **Térmica** o **PDF** en la fila.
-- Una de otro turno o de **otra caja**: escriba su número (`DEV-0102-000004`) o su e-NCF (`E340000000004`) y pulse **Térmica** o **PDF**. Si es de esta caja basta el consecutivo (`4`). Si no está en esta caja, se pide al servidor (necesita conexión).
+**Reimprimir una nota de crédito:** pulse el botón **Reimprimir nota de crédito** (debajo del buscador de la venta). Se abre una ventana:
+1. Al abrirse muestra las **devoluciones del turno** de esta caja.
+2. Para buscar otra, escriba el número, el e-NCF, la factura o el cliente, **completo o solo una parte** (por ejemplo `DEV-0101-00000` trae todas las que empiezan así), y pulse **Buscar** (o Enter). Busca en todas las notas de esta caja, de cualquier turno.
+3. Toque la nota en la lista para ver su **detalle**: la venta, el cliente, el motivo, quién autorizó y cada artículo con la cantidad **vendida**, lo devuelto en **esta nota** y lo **ya devuelto** (la suma de todas las notas de crédito de esa venta, incluida esta), con el subtotal, el ITBIS y el total.
+4. Pulse **Térmica** o **PDF** para reimprimirla. **Volver a la lista** regresa a los resultados.
+
+Una nota de **otra caja** se busca con su número completo (`DEV-0102-000004`) o su e-NCF (`E340000000004`): si no está en esta caja, se pide al servidor (necesita conexión) y se abre directo su detalle.
 
 La nota sale marcada como **COPIA**, con su código de seguridad y su QR, no abre la gaveta y la reimpresión queda registrada.
 

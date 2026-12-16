@@ -64,6 +64,18 @@ public sealed record NotaCreditoDisponibleDto(string ENcf, string Cliente, decim
 public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string? ENcf, string NumeroVenta, string Cliente, string Motivo, decimal Total);
 
+/// <param name="Vendida">Cantidad de la factura original; null si no se pudo consultar la venta (otra caja sin conexión).</param>
+/// <param name="EstaNota">Lo devuelto en esta nota de crédito.</param>
+/// <param name="YaDevuelto">Lo devuelto de esa línea en todas las notas de la venta (incluida esta); null si no se pudo consultar.</param>
+public sealed record LineaNotaCreditoDto(string Codigo, string Descripcion, string Unidad, decimal? Vendida, decimal EstaNota, decimal? YaDevuelto, decimal Total);
+
+/// <summary>Detalle de una nota de crédito para verla antes de reimprimirla.</summary>
+/// <param name="Id">Id local; null si la nota es de otra caja (se reimprime por su número).</param>
+/// <param name="Aviso">Por qué faltan lo vendido y lo ya devuelto, si faltan.</param>
+public sealed record NotaCreditoDetalleDto(
+    Guid? Id, string Numero, string? ENcf, DateTimeOffset Fecha, string NumeroVenta, string ENcfVenta, string Cliente, string Motivo, string AutorizadoPor,
+    IReadOnlyList<LineaNotaCreditoDto> Lineas, decimal Subtotal, decimal Itbis, decimal Total, bool DeOtraCaja, string? Aviso);
+
 /// <param name="AvisoFiscal">Si el e-CF no se pudo firmar (por ejemplo, sin certificado): la venta quedó guardada y se firmará después.</param>
 public sealed record VentaRegistradaDto(Guid Id, string Numero, decimal Total, decimal Cambio, ResultadoImpresion Impresion, string? AvisoFiscal = null);
 

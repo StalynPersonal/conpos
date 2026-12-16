@@ -178,6 +178,18 @@ public interface IDevolucionService
     /// consecutivo si es de esta caja) o por e-NCF. Si no está en esta caja la pide al servidor (requiere conexión).
     /// </summary>
     Task<ResultadoImpresion> ReimprimirAsync(string numeroOENcf, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Notas de crédito de esta caja (de cualquier turno) cuyo número, e-NCF, factura o cliente contiene el texto;
+    /// sin texto, las del turno. La más reciente primero.
+    /// </summary>
+    Task<IReadOnlyList<DevolucionResumenDto>> BuscarNotasAsync(string? texto, CancellationToken cancellationToken);
+
+    /// <summary>Detalle de una nota de esta caja, con lo vendido y lo ya devuelto de cada línea.</summary>
+    Task<Resultado<NotaCreditoDetalleDto>> ObtenerDetalleAsync(Guid devolucionId, CancellationToken cancellationToken);
+
+    /// <summary>Detalle por número completo o e-NCF: de esta caja o, si no está, del servidor (requiere conexión).</summary>
+    Task<Resultado<NotaCreditoDetalleDto>> ObtenerDetalleAsync(string numeroOENcf, CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------------------------------------

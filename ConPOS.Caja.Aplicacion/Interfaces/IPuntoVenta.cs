@@ -96,6 +96,9 @@ public interface IPosLocal
     /// <summary>Las devoluciones registradas en ese turno, la más reciente primero.</summary>
     Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(Guid turnoId, CancellationToken cancellationToken);
 
+    /// <summary>Devoluciones de esta caja cuyo número, e-NCF, factura, e-NCF de la venta o cliente contiene el texto.</summary>
+    Task<IReadOnlyList<DevolucionResumenDto>> BuscarDevolucionesAsync(string texto, int maximo, CancellationToken cancellationToken);
+
     Task<Venta?> ObtenerVentaAsync(Guid ventaId, CancellationToken cancellationToken);
 
     Task<MovimientoCaja?> ObtenerMovimientoCajaAsync(Guid movimientoId, CancellationToken cancellationToken);

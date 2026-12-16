@@ -778,23 +778,10 @@ public sealed class DevolucionService(
             return ResultadoImpresion.Falla($"No existe la devolución {texto}.");
         }
 
-        // Se arma la devolución con la venta original, igual que en la caja que la hizo (mismas líneas y totales).
         Devolucion devolucion;
         try
         {
-            var d = r.Devolucion;
-            devolucion = Devolucion.Registrar(d.Id, r.TerminalId, r.NumeroCaja, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo,
-                VentaDelServidor(r.Venta), new Dictionary<Guid, DevueltoLinea>(),
-                d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), (FormaReembolso)d.FormaReembolso, d.CodigoCaja);
-            if (d.ENcf is { } encf)
-            {
-                devolucion.AsignarENcf(encf);
-            }
-
-            if (devolucion.ClienteId is not null)
-            {
-                devolucion.AsignarPuntos(d.PuntosDescontados);
-            }
+            devolucion = DevolucionDelServidor(r);
         }
         catch (DominioException ex)
         {
@@ -810,6 +797,104 @@ public sealed class DevolucionService(
         }
 
         return await impresion.ImprimirCopiaDevolucionAsync(devolucion, fiscal, formato, cancellationToken);
+    }
+
+    /// <summary>La devolución que mandó el servidor, armada con la venta original igual que en la caja que la hizo.</summary>
+    private static Devolucion DevolucionDelServidor(DevolucionConsultaResponse r)
+    {
+        var d = r.Devolucion;
+        var devolucion = Devolucion.Registrar(d.Id, r.TerminalId, r.NumeroCaja, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo,
+            VentaDelServidor(r.Venta), new Dictionary<Guid, DevueltoLinea>(),
+            d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), (FormaReembolso)d.FormaReembolso, d.CodigoCaja);
+        if (d.ENcf is { } encf)
+        {
+            devolucion.AsignarENcf(encf);
+        }
+
+        if (devolucion.ClienteId is not null)
+        {
+            devolucion.AsignarPuntos(d.PuntosDescontados);
+        }
+
+        return devolucion;
+    }
+
+    public async Task<IReadOnlyList<DevolucionResumenDto>> BuscarNotasAsync(string? texto, CancellationToken cancellationToken) =>
+        string.IsNullOrWhiteSpace(texto)
+            ? await ListarDelTurnoAsync(cancellationToken)
+            : await pos.BuscarDevolucionesAsync(texto, 200, cancellationToken);
+
+    public async Task<Resultado<NotaCreditoDetalleDto>> ObtenerDetalleAsync(Guid devolucionId, CancellationToken cancellationToken) =>
+        await pos.ObtenerDevolucionAsync(devolucionId, cancellationToken) is { } devolucion
+            ? Resultado<NotaCreditoDetalleDto>.Ok(await DetalleLocalAsync(devolucion, cancellationToken))
+            : Resultado<NotaCreditoDetalleDto>.Falla("La devolución no está en esta caja.");
+
+    public async Task<Resultado<NotaCreditoDetalleDto>> ObtenerDetalleAsync(string numeroOENcf, CancellationToken cancellationToken)
+    {
+        var texto = numeroOENcf?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return Resultado<NotaCreditoDetalleDto>.Falla("Escriba el número de la devolución (DEV-0101-000001) o el e-NCF de la nota (E34...).");
+        }
+
+        if (await pos.BuscarDevolucionAsync(texto, cancellationToken) is { } local)
+        {
+            return Resultado<NotaCreditoDetalleDto>.Ok(await DetalleLocalAsync(local, cancellationToken));
+        }
+
+        if (!texto.StartsWith("DEV-", StringComparison.Ordinal) && !NumeroENcf.TryLeer(texto, out _, out _))
+        {
+            return Resultado<NotaCreditoDetalleDto>.Falla($"No hay notas de crédito con \"{numeroOENcf!.Trim()}\" en esta caja. Si es de otra caja, escriba su número completo (DEV-0101-000001) o el e-NCF.");
+        }
+
+        var consulta = await servidor.ObtenerDevolucionAsync(texto, cancellationToken);
+        if (!consulta.Exitoso)
+        {
+            return Resultado<NotaCreditoDetalleDto>.Falla($"La nota no está en esta caja y no hay conexión con el servidor para buscarla. ({consulta.Error})");
+        }
+
+        if (consulta.Valor is not { } r)
+        {
+            return Resultado<NotaCreditoDetalleDto>.Falla($"No existe la devolución {texto}.");
+        }
+
+        Devolucion devolucion;
+        try
+        {
+            devolucion = DevolucionDelServidor(r);
+        }
+        catch (DominioException ex)
+        {
+            return Resultado<NotaCreditoDetalleDto>.Falla($"No se pudo armar la devolución que mandó el servidor: {ex.Message}");
+        }
+
+        var devuelto = r.Venta.Devuelto.ToDictionary(d => d.LineaVentaId, d => new DevueltoLinea(d.Cantidad, d.Total));
+        return Resultado<NotaCreditoDetalleDto>.Ok(Detalle(devolucion, null, VentaDelServidor(r.Venta), devuelto, true, null));
+    }
+
+    /// <summary>Nota de esta caja: lo vendido y lo ya devuelto salen de la venta (de esta caja o, si es de otra, del servidor).</summary>
+    private async Task<NotaCreditoDetalleDto> DetalleLocalAsync(Devolucion devolucion, CancellationToken cancellationToken)
+    {
+        var venta = await ObtenerVentaAsync(devolucion.ENcfOriginal, cancellationToken);
+        return venta.Exitoso
+            ? Detalle(devolucion, devolucion.Id, venta.Valor.Venta, venta.Valor.Devuelto, false, null)
+            : Detalle(devolucion, devolucion.Id, null, null, false,
+                "La venta es de otra caja y no hay conexión con el servidor: no se puede mostrar lo vendido ni lo ya devuelto.");
+    }
+
+    private static NotaCreditoDetalleDto Detalle(
+        Devolucion d, Guid? id, Venta? venta, IReadOnlyDictionary<Guid, DevueltoLinea>? devuelto, bool deOtraCaja, string? aviso)
+    {
+        var vendidas = venta?.Lineas.ToDictionary(l => l.Id, l => l.Cantidad);
+        return new NotaCreditoDetalleDto(
+            id, d.NumeroTexto, d.ENcf, d.Fecha, d.NumeroVenta, d.ENcfOriginal, d.ClienteNombre, d.Motivo, d.AutorizadoPor,
+            d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaNotaCreditoDto(
+                l.Codigo, l.Descripcion, l.Unidad,
+                vendidas?.GetValueOrDefault(l.LineaVentaId),
+                l.Cantidad,
+                devuelto is null ? null : devuelto.GetValueOrDefault(l.LineaVentaId)?.Cantidad ?? 0,
+                l.Total)).ToList(),
+            d.Subtotal, d.Itbis, d.Total, deOtraCaja, aviso);
     }
 
     private sealed record VentaConDevuelto(
