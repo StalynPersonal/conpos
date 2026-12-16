@@ -206,9 +206,9 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 3. Para venderle a crédito, active **Crédito habilitado** e indique el **límite** y el **plazo** en días.
 4. Pulse **Crear**.
 
-**Estado de cuenta:** el icono de la fila despliega la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
+**Estado de cuenta:** el icono de la fila abre una ventana con la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
 
-**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono", "Canjeó como pago", "Devolución"), documento y puntos (los canjes y devoluciones restan). Si los puntos vencen, el historial muestra un renglón **Vencieron** con los puntos perdidos y un aviso con los que **vencen en los próximos 30 días**. Ver §22 para configurar el programa.
+**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre una ventana con su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono", "Canjeó como pago", "Devolución"), documento y puntos (los canjes y devoluciones restan). Si los puntos vencen, el historial muestra un renglón **Vencieron** con los puntos perdidos y un aviso con los que **vencen en los próximos 30 días**. Ver §22 para configurar el programa.
 
 ---
 

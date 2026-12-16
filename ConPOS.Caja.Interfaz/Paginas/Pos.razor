@@ -658,7 +658,7 @@ else if (_listo)
                 <div class="pos-cliente-avisos-fila">@AvisosCliente</div>
                 <MudDivider Class="my-2" />
             }
-            <MudText Typo="Typo.caption" Class="@(HayAvisosCliente ? "" : "mt-2")" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
+            <MudText Typo="Typo.caption" Class="@(HayAvisosCliente ? "" : "mt-2")" Style="display:block;"><b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
         </div>;
 
     /// <summary>
@@ -673,7 +673,6 @@ else if (_listo)
                 {
                     <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display:block; white-space:nowrap;">Factura: @numero</MudText>
                 }
-                <MudText Typo="Typo.caption" Style="display:block;">Comprobante fiscal:</MudText>
                 <MudText Typo="Typo.body2"><b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
             </div>
             @* Bloque de cliente, pegado a la derecha del anterior (no estirado al borde). *@

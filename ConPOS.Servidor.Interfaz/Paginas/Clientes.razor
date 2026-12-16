@@ -65,14 +65,11 @@
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
 </MudTable>
 
-@if (_puntos is { } p)
-{
-    <MudPaper Outlined="true" Class="pa-3 mt-3">
-        <MudStack Row="true" AlignItems="AlignItems.Center">
-            <MudText Typo="Typo.h6">Puntos de fidelidad · @p.Cliente.Nombre</MudText>
-            <MudSpacer />
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Cerrar" aria-label="Cerrar" OnClick="() => _puntos = null" />
-        </MudStack>
+<MudDialog Visible="_puntos is not null" VisibleChanged="v => { if (!v) _puntos = null; }" Options="_opcionesConsulta">
+    <TitleContent><MudText Typo="Typo.h6">Puntos de fidelidad · @_puntos?.Cliente.Nombre</MudText></TitleContent>
+    <DialogContent>
+    @if (_puntos is { } p)
+    {
         <MudText Typo="Typo.body1" Class="mb-2">
             Saldo: <b>@p.Saldo.ToString("N0") puntos</b> (RD$ @p.Valor.ToString("N2"))
             @if (p.MesesVencimiento > 0)
@@ -102,17 +99,16 @@
                 }
             </tbody>
         </MudSimpleTable>
-    </MudPaper>
-}
+    }
+    </DialogContent>
+    <DialogActions><MudButton OnClick="() => _puntos = null">Cerrar</MudButton></DialogActions>
+</MudDialog>
 
-@if (_estado is { } e)
-{
-    <MudPaper Outlined="true" Class="pa-3 mt-3">
-        <MudStack Row="true" AlignItems="AlignItems.Center">
-            <MudText Typo="Typo.h6">Estado de cuenta · @e.Cliente.Nombre</MudText>
-            <MudSpacer />
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Cerrar" aria-label="Cerrar" OnClick="() => _estado = null" />
-        </MudStack>
+<MudDialog Visible="_estado is not null" VisibleChanged="v => { if (!v) _estado = null; }" Options="_opcionesConsulta">
+    <TitleContent><MudText Typo="Typo.h6">Estado de cuenta · @_estado?.Cliente.Nombre</MudText></TitleContent>
+    <DialogContent>
+    @if (_estado is { } e)
+    {
         <MudText Typo="Typo.body2" Class="mb-2">
             Por vencer: @e.Antiguedad.PorVencer.ToString("N2") · 1-30: @e.Antiguedad.De1a30.ToString("N2") · 31-60: @e.Antiguedad.De31a60.ToString("N2")
             · 61-90: @e.Antiguedad.De61a90.ToString("N2") · +90: @e.Antiguedad.MasDe90.ToString("N2") · <b>Total: @e.Antiguedad.Total.ToString("N2")</b>
@@ -155,8 +151,10 @@
                 </tbody>
             </MudSimpleTable>
         }
-    </MudPaper>
-}
+    }
+    </DialogContent>
+    <DialogActions><MudButton OnClick="() => _estado = null">Cerrar</MudButton></DialogActions>
+</MudDialog>
 
 <MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
     <TitleContent><MudText Typo="Typo.h6">@(_editandoId is null ? "Nuevo cliente" : "Editar cliente")</MudText></TitleContent>
@@ -256,6 +254,7 @@
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+    private readonly DialogOptions _opcionesConsulta = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true, CloseButton = true };
 
     private IReadOnlyList<ClienteDto> _clientes = [];
     private IReadOnlyList<ListaPrecioDto> _listas = [];
