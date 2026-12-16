@@ -197,7 +197,7 @@ public static partial class GeneradorEcf
         MetodoPago.Tarjeta => 3,
         MetodoPago.Credito => 4,
         MetodoPago.NotaCredito => 7,
-        // Puntos de fidelidad: "otras formas de pago" (verificar con la DGII si corresponde 5, bonos o certificados de regalo).
+        // Puntos de fidelidad: "otras formas de pago"; no es 5 (bonos o certificados de regalo, Norma 03-2008): los puntos no se venden y el 5 solo admite E32.
         MetodoPago.Puntos => 8,
         _ => 8,
     };
