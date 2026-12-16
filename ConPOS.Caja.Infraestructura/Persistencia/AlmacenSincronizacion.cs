@@ -277,7 +277,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
     {
         var version = await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
             x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
-                x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado, x.Puntos),
+                x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado, x.Puntos, x.PuntosPorVencer),
             cancellationToken);
 
         var documentos = l.Where(x => !x.Eliminado && x.Documento != null).Select(x => x.Documento!).Distinct().ToList();

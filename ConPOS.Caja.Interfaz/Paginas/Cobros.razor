@@ -60,7 +60,7 @@
                 @if (_metodo != MetodoPago.Efectivo)
                 {
                     <MudTextField @bind-Value="_referencia" Variant="Variant.Outlined" Class="mt-2" Immediate="true"
-                                  Label="@(_metodo == MetodoPago.Tarjeta ? "Aprobación *" : _metodo == MetodoPago.Transferencia ? "Referencia *" : "Referencia")"
+                                  Label="@MetodosPago.EtiquetaReferencia(_metodo)"
                                   Error="@(MetodosPago.ExigeReferencia(_metodo) && string.IsNullOrWhiteSpace(_referencia))" ErrorText="Obligatoria" />
                 }
                 <MudStack Row="true" Spacing="2" Class="mt-3">

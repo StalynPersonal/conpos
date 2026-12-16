@@ -226,7 +226,7 @@ public sealed record PrecioSync(
 public sealed record ClienteSync(
     Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int TipoComprobante, Guid? ListaPrecioId,
     bool Activo, bool CreditoHabilitado, decimal LimiteCredito, int DiasCredito, decimal Saldo, decimal SaldoAFavor, long ChangeVersion, bool Eliminado,
-    int Puntos = 0);
+    int Puntos = 0, int PuntosPorVencer = 0);
 
 public sealed record SuplidorSync(Guid Id, string Nombre, string? Documento, bool Activo, long ChangeVersion, bool Eliminado);
 

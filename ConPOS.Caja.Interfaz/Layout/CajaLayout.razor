@@ -19,9 +19,7 @@
 {
     <MudLayout>
         <MudAppBar Elevation="1" Color="Color.Primary" Dense="true">
-            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@(() => _menuAbierto = !_menuAbierto)"
-                           title="Mostrar u ocultar los nombres del menú" aria-label="Mostrar u ocultar los nombres del menú" />
-            <MudText Typo="Typo.h6" Class="ml-2"><b>ConPOS</b></MudText>
+            <MudText Typo="Typo.h6"><b>ConPOS</b></MudText>
             <MudText Typo="Typo.body2" Class="ml-3 mr-4" Style="white-space: nowrap;">@_caja</MudText>
 
             <MudSpacer />
@@ -57,7 +55,7 @@
         </MudAppBar>
 
         @* Menú lateral angosto: solo íconos para dejar el ancho a la venta. No se abre al pasar el ratón: cada ícono
-           muestra su nombre en un tooltip (con ☰ se pueden ver los nombres completos).
+           muestra su nombre en un tooltip. Siempre queda en solo íconos (se quitó el botón ☰ por decisión del usuario).
            Antes las 10 opciones iban en la barra de arriba y no cabían (textos cortados). *@
         <MudDrawer @bind-Open="_menuAbierto" Variant="DrawerVariant.Mini" OpenMiniOnHover="false" ClipMode="DrawerClipMode.Always"
                    Breakpoint="Breakpoint.Xs" Elevation="1">
@@ -122,7 +120,7 @@
     private int _pendientes;
     private string _caja = "";
     private bool _listo, _restaurada;
-    private bool _menuAbierto;   // cerrado = solo íconos
+    private bool _menuAbierto;   // siempre cerrado = solo íconos (sin botón ☰)
 
     protected override async Task OnInitializedAsync()
     {

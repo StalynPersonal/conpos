@@ -70,7 +70,9 @@ public sealed class PuntosCajaServidorTests(ServidorPruebas servidor) : IClassFi
             Assert.True(await servidor.EjecutarAsync<IClienteService, int>(s => s.ActualizarVencimientoPuntosAsync(CancellationToken.None)) >= 1);
             Assert.Equal(8, (await servidor.EjecutarAsync<IClienteService, ClienteDto?>(s => s.ObtenerAsync(cliente, CancellationToken.None)))!.Puntos);
             Assert.True((await caja.SincronizarAsync()).Exitosa);
-            Assert.Equal(8, (await caja.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+            // La caja recibe también los que vencen pronto (para el aviso al elegir el cliente).
+            var enCaja = (await caja.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!;
+            Assert.Equal((8, 5), (enCaja.Puntos, enCaja.PuntosPorVencer));
 
             var puntos = (await servidor.EjecutarAsync<IClienteService, PuntosClienteDto?>(s => s.ObtenerPuntosAsync(cliente, CancellationToken.None)))!;
             Assert.Equal((8, 20, 5, 12), (puntos.Saldo, puntos.Vencidos, puntos.PorVencer, puntos.MesesVencimiento));

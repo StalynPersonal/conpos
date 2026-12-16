@@ -12,7 +12,7 @@ public interface IClienteRepository
     void Agregar(Cliente cliente);
 
     /// <summary>Puntos guardados de los clientes que tienen (distinto de cero).</summary>
-    Task<IReadOnlyDictionary<Guid, int>> PuntosGuardadosAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, (int Puntos, int PorVencer)>> PuntosGuardadosAsync(CancellationToken cancellationToken);
 
     /// <summary>Nombre y documento de esos clientes (para el reporte de puntos).</summary>
     Task<IReadOnlyDictionary<Guid, (string Nombre, string? Documento)>> NombresAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);

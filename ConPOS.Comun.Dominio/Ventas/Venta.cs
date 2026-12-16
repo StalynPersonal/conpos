@@ -51,15 +51,24 @@ public static class MetodosPago
     };
 
     /// <summary>
-    /// Tarjeta y transferencia exigen el número de aprobación o referencia al cobrar en la caja. La regla vive en la
+    /// Tarjeta, transferencia y cheque exigen el número de aprobación, referencia o cheque al cobrar en la caja. La regla vive en la
     /// caja (no en <c>Venta.Registrar</c>) para no rechazar al sincronizar ventas viejas que se cobraron sin ella.
     /// </summary>
-    public static bool ExigeReferencia(MetodoPago metodo) => metodo is MetodoPago.Tarjeta or MetodoPago.Transferencia;
+    public static bool ExigeReferencia(MetodoPago metodo) => metodo is MetodoPago.Tarjeta or MetodoPago.Transferencia or MetodoPago.Cheque;
 
-    /// <summary>Mensaje para el cajero si falta la referencia de un pago con tarjeta o transferencia; null si está bien.</summary>
+    /// <summary>Etiqueta del campo de referencia en la caja (con * si es obligatoria).</summary>
+    public static string EtiquetaReferencia(MetodoPago metodo) => metodo switch
+    {
+        MetodoPago.Tarjeta => "Aprobación *",
+        MetodoPago.Transferencia => "Referencia *",
+        MetodoPago.Cheque => "Número de cheque *",
+        _ => "Referencia / número",
+    };
+
+    /// <summary>Mensaje para el cajero si falta la referencia de un pago con tarjeta, transferencia o cheque; null si está bien.</summary>
     public static string? FaltaReferencia(MetodoPago metodo, string? referencia) =>
         ExigeReferencia(metodo) && string.IsNullOrWhiteSpace(referencia)
-            ? $"Escriba el número de {(metodo == MetodoPago.Tarjeta ? "aprobación de la tarjeta" : "referencia de la transferencia")}."
+            ? $"Escriba el número de {metodo switch { MetodoPago.Tarjeta => "aprobación de la tarjeta", MetodoPago.Cheque => "cheque", _ => "referencia de la transferencia" }}."
             : null;
 }
 

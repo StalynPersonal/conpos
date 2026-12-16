@@ -1029,6 +1029,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("puntos");
 
+                    b.Property<int>("PuntosPorVencer")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_por_vencer");
+
                     b.Property<decimal>("Saldo")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")

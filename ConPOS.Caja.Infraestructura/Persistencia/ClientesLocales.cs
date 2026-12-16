@@ -89,8 +89,13 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
                 .Join(db.Devoluciones.Where(d => d.ClienteId == c.Id), id => id, d => d.Id, (_, d) => d.PuntosDescontados)
                 .SumAsync(cancellationToken);
 
+        // Por vencer: lo que avisó el servidor, sin pasar del saldo conocido (lo canjeado aquí gasta primero los más viejos).
+        var puntos = Math.Max(0, c.Puntos + puntosVentas + puntosAbonos);
+        var porVencer = Math.Max(0, c.PuntosPorVencer - await IdsSinEnviar(db, OperacionPendiente.Venta)
+            .Join(db.Ventas.Where(v => v.ClienteId == c.Id), id => id, v => v.Id, (_, v) => v.PuntosCanjeados)
+            .SumAsync(cancellationToken));
         return new ClienteCajaDto(c.Id, c.Nombre, c.Documento, c.TipoComprobante, c.ListaPrecioId, c.CreditoHabilitado, c.LimiteCredito,
-            c.DiasCredito, c.Saldo, conocido, c.SaldoAFavor, Math.Max(0, c.Puntos + puntosVentas + puntosAbonos));
+            c.DiasCredito, c.Saldo, conocido, c.SaldoAFavor, puntos, Math.Min(porVencer, puntos));
     }
 
     private static async Task<List<Venta>> VentasCreditoSinCuentaAsync(CajaDbContext db, Guid clienteId, CancellationToken cancellationToken) =>

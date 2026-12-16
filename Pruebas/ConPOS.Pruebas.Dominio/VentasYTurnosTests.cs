@@ -263,4 +263,15 @@ public sealed class VentasYTurnosTests
         Assert.True(TiposMovimientoCaja.RestaEfectivo(TipoMovimientoCaja.Salida));
         Assert.False(TiposMovimientoCaja.RestaEfectivo(TipoMovimientoCaja.Entrada));
     }
+
+    [Fact]
+    public void Tarjeta_transferencia_y_cheque_exigen_referencia()
+    {
+        Assert.Equal("Escriba el número de cheque.", MetodosPago.FaltaReferencia(MetodoPago.Cheque, " "));
+        Assert.NotNull(MetodosPago.FaltaReferencia(MetodoPago.Tarjeta, null));
+        Assert.NotNull(MetodosPago.FaltaReferencia(MetodoPago.Transferencia, ""));
+        Assert.Null(MetodosPago.FaltaReferencia(MetodoPago.Cheque, "CK-100"));
+        Assert.Null(MetodosPago.FaltaReferencia(MetodoPago.Efectivo, null));
+        Assert.Equal("Número de cheque *", MetodosPago.EtiquetaReferencia(MetodoPago.Cheque));
+    }
 }

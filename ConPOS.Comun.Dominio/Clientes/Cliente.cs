@@ -54,7 +54,14 @@ public sealed class Cliente : EntidadSincronizable
     /// <summary>Puntos de fidelidad disponibles, según el servidor (lo recalcula con las ventas y abonos recibidos).</summary>
     public int Puntos { get; private set; }
 
-    public void ActualizarPuntos(int puntos) => Puntos = Math.Max(0, puntos);
+    /// <summary>De esos puntos, los que vencen en los próximos días de aviso (la caja lo avisa al elegir el cliente).</summary>
+    public int PuntosPorVencer { get; private set; }
+
+    public void ActualizarPuntos(int puntos, int porVencer = 0)
+    {
+        Puntos = Math.Max(0, puntos);
+        PuntosPorVencer = Math.Clamp(porVencer, 0, Puntos);
+    }
 
     public void Actualizar(
         string nombre, string? documento, string? telefono, string? correo, string? direccion,
@@ -127,14 +134,15 @@ public sealed class Cliente : EntidadSincronizable
     public static Cliente Replicar(
         Guid id, string nombre, string? documento, string? telefono, string? correo, string? direccion, TipoComprobanteFiscal tipo,
         Guid? listaPrecioId, bool activo, bool creditoHabilitado, decimal limite, int dias, decimal saldo, decimal saldoAFavor,
-        long version, bool eliminado, int puntos = 0)
+        long version, bool eliminado, int puntos = 0, int puntosPorVencer = 0)
     {
         var cliente = new Cliente(id)
         {
             Nombre = nombre, Documento = documento, Telefono = telefono, Correo = correo, Direccion = direccion, TipoComprobante = tipo,
             ListaPrecioId = listaPrecioId, Activo = activo, CreditoHabilitado = creditoHabilitado, LimiteCredito = limite, DiasCredito = dias,
-            Saldo = saldo, SaldoAFavor = saldoAFavor, Puntos = Math.Max(0, puntos),
+            Saldo = saldo, SaldoAFavor = saldoAFavor,
         };
+        cliente.ActualizarPuntos(puntos, puntosPorVencer);
         cliente.EstablecerVersionReplicada(version, eliminado);
         return cliente;
     }

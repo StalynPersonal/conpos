@@ -52,10 +52,10 @@ public sealed class ClienteService(
         var cambiados = 0;
         foreach (var id in totales.Keys.Union(guardados.Keys))
         {
-            var saldo = (totales.GetValueOrDefault(id) ?? Comun.Dominio.Clientes.TotalesPuntos.Cero).Saldo;
-            if (saldo != guardados.GetValueOrDefault(id) && await clientes.ObtenerAsync(id, cancellationToken) is { } cliente)
+            var t = totales.GetValueOrDefault(id) ?? Comun.Dominio.Clientes.TotalesPuntos.Cero;
+            if ((t.Saldo, t.PorVencer) != guardados.GetValueOrDefault(id) && await clientes.ObtenerAsync(id, cancellationToken) is { } cliente)
             {
-                cliente.ActualizarPuntos(saldo);
+                cliente.ActualizarPuntos(t.Saldo, t.PorVencer);
                 cambiados++;
             }
         }

@@ -70,7 +70,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 u.DescuentoMaximo));
         MapCambios<Cliente, ClienteSync>(grupo, EntidadesSincronizadas.Clientes,
             c => new ClienteSync(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, (int)c.TipoComprobante, c.ListaPrecioId, c.Activo,
-                c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado, c.Puntos));
+                c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado, c.Puntos, c.PuntosPorVencer));
         MapCambios<Comun.Dominio.Promociones.Promocion, PromocionSync>(grupo, EntidadesSincronizadas.Promociones, p => new PromocionSync(
             p.Id, p.Nombre, (int)p.Tipo, p.Desde, p.Hasta, p.DiasSemana, p.HoraDesde, p.HoraHasta, p.ListasPrecio, p.Sucursales, p.Prioridad,
             p.TopePorVenta, p.Porcentaje, p.LleveN, p.PagueM, p.PrecioPaquete, p.MontoMinimo, p.DescuentoMonto,

@@ -45,7 +45,7 @@
                 else if (pago.Metodo is not (MetodoPago.Efectivo or MetodoPago.Credito))
                 {
                     <MudTextField @bind-Value="pago.Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" Immediate="true"
-                                  Label="@(pago.Metodo == MetodoPago.Tarjeta ? "Aprobación *" : pago.Metodo == MetodoPago.Transferencia ? "Referencia *" : "Referencia / número")"
+                                  Label="@MetodosPago.EtiquetaReferencia(pago.Metodo)"
                                   Error="@(MetodosPago.ExigeReferencia(pago.Metodo) && pago.Monto > 0 && string.IsNullOrWhiteSpace(pago.Referencia))"
                                   ErrorText="Obligatoria" />
                 }

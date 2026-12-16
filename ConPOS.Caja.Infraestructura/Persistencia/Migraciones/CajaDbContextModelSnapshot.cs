@@ -1124,6 +1124,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("Puntos")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PuntosPorVencer")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Saldo")
                         .HasColumnType("INTEGER");
 

@@ -28,8 +28,10 @@ internal sealed class ClienteRepository(ConPOSDbContext db) : IClienteRepository
     public Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
         db.Clientes.FirstOrDefaultAsync(c => c.Documento == documento, cancellationToken);
 
-    public async Task<IReadOnlyDictionary<Guid, int>> PuntosGuardadosAsync(CancellationToken cancellationToken) =>
-        await db.Clientes.AsNoTracking().Where(c => c.Puntos != 0).ToDictionaryAsync(c => c.Id, c => c.Puntos, cancellationToken);
+    public async Task<IReadOnlyDictionary<Guid, (int Puntos, int PorVencer)>> PuntosGuardadosAsync(CancellationToken cancellationToken) =>
+        (await db.Clientes.AsNoTracking().Where(c => c.Puntos != 0 || c.PuntosPorVencer != 0)
+            .Select(c => new { c.Id, c.Puntos, c.PuntosPorVencer }).ToListAsync(cancellationToken))
+            .ToDictionary(c => c.Id, c => (c.Puntos, c.PuntosPorVencer));
 
     public async Task<IReadOnlyDictionary<Guid, (string Nombre, string? Documento)>> NombresAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         (await db.Clientes.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new { c.Id, c.Nombre, c.Documento }).ToListAsync(cancellationToken))

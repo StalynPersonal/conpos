@@ -476,7 +476,8 @@ public sealed class SincronizacionService(
         var programa = (await empresas.ObtenerAsync(cancellationToken))?.ProgramaPuntos ?? ProgramaPuntos.Inactivo;
         var ahora = reloj.GetUtcNow();
         var totales = await ventas.TotalesPuntosAsync(clienteId, programa.CorteVencimiento(ahora), programa.CorteAviso(ahora), cancellationToken);
-        cliente.ActualizarPuntos((totales.GetValueOrDefault(clienteId) ?? TotalesPuntos.Cero).Saldo);
+        var t = totales.GetValueOrDefault(clienteId) ?? TotalesPuntos.Cero;
+        cliente.ActualizarPuntos(t.Saldo, t.PorVencer);
     }
 
     /// <summary>Guarda lo pendiente de la transacción y recalcula el saldo del cliente con sus cuentas.</summary>

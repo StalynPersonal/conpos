@@ -26,7 +26,8 @@ public sealed record ClienteCajaDto(
     decimal SaldoServidor,
     decimal SaldoConocido,
     decimal SaldoAFavor,
-    int Puntos = 0)
+    int Puntos = 0,
+    int PuntosPorVencer = 0)
 {
     public decimal Disponible => Math.Max(0, LimiteCredito - SaldoConocido);
 }
