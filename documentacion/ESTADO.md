@@ -43,12 +43,20 @@ en fases posteriores se quitó.
     del `SignatureValue`); columnas del 606 (tipos de bienes y servicios 1–11) y del 607 (23 campos); ITBIS retenido al
     100 % a informales. Plazo de envío: la norma da 72 h tras volver la conexión (contingencia máx. 15 días); el sistema
     alerta a las 24 h (más estricto).
-  - **Diferentes (por decidir):** el ISR por defecto a informales es 10 % y lo vigente es 15 % (honorarios, alquileres,
-    otras rentas) o 3 % (servicios técnicos); el 606 fija el tipo de retención ISR en 3 y debería poder elegirse.
-    Los emisores 100 % electrónicos **ya no están obligados a enviar el 607 ni el 608** (queda como reporte interno).
-  - **Sin confirmar:** códigos de la respuesta del ANECF (hoy un HTTP correcto cuenta como aceptada salvo código 2 o
-    "rechazado"; una anulación parcial podría marcarse como aceptada); la ruta de anulación en `certecf` (la DGII solo
-    publica `testecf` y `ecf`); el RNC del E43 en el 606. Se resuelven durante la certificación.
+  - **Retención de ISR a informales — hecho (16/12/2026):** se elige el **tipo de retención (606)** y el % en la
+    recepción con E41, propuestos desde la **ficha del suplidor** (15 % alquileres, honorarios y otras rentas; 3 %
+    servicios técnicos y rentas presuntas; o sin retención). El 606 usa el tipo guardado (antes fijo en 3). Migración
+    `RetencionIsrSuplidor`: los informales existentes quedan con 2 · Honorarios al 15 % y las recepciones viejas con ISR
+    con el tipo 3.
+  - **607 opcional — hecho (16/12/2026):** los emisores 100 % electrónicos **ya no están obligados a enviar el 607 ni el
+    608**. En Reportes el botón dice "607 (opcional)" con un aviso; el archivo se sigue generando igual.
+  - **Respuesta del ANECF — hecho (16/12/2026):** la DGII no publica códigos, solo mensajes; `RespuestaAnulacion`
+    (Comun.Fiscal) clasifica por el texto: "anuladas correctamente" = Aceptada, "con excepción de las secuencias del
+    detalle" = **Parcial** (estado nuevo `EstadoAnulacion.Parcial = 5`, naranja, "revisar mensajes"), errores de validación
+    ("han sido utilizadas", "no fue posible anular", firma, delegación…) = Rechazada; un texto desconocido queda Parcial.
+    Se guardan `nombre` y `mensajes` de la respuesta.
+  - **Sin confirmar (en la certificación):** la ruta de anulación en `certecf` (la DGII solo publica `testecf` y `ecf`)
+    y el RNC del E43 en el 606.
   - **Canje de puntos** en el e-CF: código 8 (otras formas) y columna "Otras formas" del 607. Decidido por el usuario:
     es forma de pago, no descuento; el 5 es para bonos o certificados de regalo comprados y solo admite E32.
 

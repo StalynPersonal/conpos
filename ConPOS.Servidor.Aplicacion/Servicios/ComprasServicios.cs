@@ -87,7 +87,8 @@ public sealed class ComprasService(
     {
         var saldos = (await compras.ListarCuentasPendientesAsync(null, cancellationToken)).GroupBy(c => c.SuplidorId).ToDictionary(g => g.Key, g => g.Sum(c => c.Saldo));
         return (await compras.ListarSuplidoresAsync(texto, cancellationToken))
-            .Select(s => new SuplidorDto(s.Id, s.Nombre, s.Documento, s.Telefono, s.Correo, s.Direccion, s.DiasCredito, s.Informal, s.Activo, saldos.GetValueOrDefault(s.Id)))
+            .Select(s => new SuplidorDto(s.Id, s.Nombre, s.Documento, s.Telefono, s.Correo, s.Direccion, s.DiasCredito, s.Informal, s.Activo, saldos.GetValueOrDefault(s.Id),
+                s.TipoRetencionIsr, s.PorcentajeIsr))
             .ToList();
     }
 
@@ -196,7 +197,8 @@ public sealed class ComprasService(
             var recepcion = RecepcionCompra.Registrar(
                 await compras.SiguienteNumeroRecepcionAsync(ct), suplidor, orden?.Id, dto.AlmacenId, reloj.GetUtcNow(), dto.Comprobante, dto.NcfSuplidor,
                 dto.FechaComprobante, dto.Condicion, dto.Vencimiento, dto.TipoBienServicio, dto.PorcentajeIsrRetenido,
-                diferencias.Count > 0 ? usuario : null, diferencias.Count > 0 ? dto.MotivoDiferencia : null, lineas, dto.Referencia);
+                diferencias.Count > 0 ? usuario : null, diferencias.Count > 0 ? dto.MotivoDiferencia : null, lineas, dto.Referencia,
+                dto.TipoRetencionIsr);
             compras.AgregarRecepcion(recepcion);
 
             // Entrada al inventario al costo sin ITBIS: el motor recalcula el costo promedio ponderado.
@@ -367,6 +369,7 @@ public sealed class ComprasService(
     private async Task AplicarAsync(Suplidor suplidor, GuardarSuplidorDto dto, CancellationToken cancellationToken)
     {
         suplidor.Actualizar(dto.Nombre, dto.Documento, dto.Telefono, dto.Correo, dto.Direccion, dto.DiasCredito, dto.Informal, dto.Activo);
+        suplidor.DefinirRetencionIsr(dto.TipoRetencionIsr, dto.PorcentajeIsr);
         if (suplidor.Documento is { } documento && await compras.ObtenerSuplidorPorDocumentoAsync(documento, cancellationToken) is { } otro && otro.Id != suplidor.Id)
         {
             throw new DominioException($"Ya existe un suplidor con el documento {documento}: {otro.Nombre}.");

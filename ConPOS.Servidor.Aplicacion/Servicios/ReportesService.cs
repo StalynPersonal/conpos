@@ -677,7 +677,7 @@ public sealed class ReportesService(
             registros.Add(new Registro606(
                 suplidores.GetValueOrDefault(r.SuplidorId)?.Documento ?? string.Empty, r.TipoBienServicio, ncf, null, r.FechaComprobante,
                 contado ? r.FechaComprobante : null, 0, r.Subtotal, r.Itbis, r.ItbisRetenido, 0,
-                r.IsrRetenido > 0 ? TipoRetencionInformal : null, r.IsrRetenido, contado ? FormaPago606.Efectivo : FormaPago606.Credito));
+                r.IsrRetenido > 0 ? r.TipoRetencionIsr ?? TipoRetencionInformal : null, r.IsrRetenido, contado ? FormaPago606.Efectivo : FormaPago606.Credito));
         }
 
         var inicio = HoraDominicana.InicioDelDia(desde).ToUniversalTime();
@@ -714,7 +714,7 @@ public sealed class ReportesService(
         return new ArchivoDto($"606_{Digitos(rnc)}_{anio:0000}{mes:00}.txt", FormatosDgii.TipoContenido, Encoding.ASCII.GetBytes(texto));
     }
 
-    /// <summary>Tipo de retención de ISR para compras a informales: "Otras rentas" (verificar la tabla vigente de la DGII).</summary>
+    /// <summary>Tipo de retención de ISR de las recepciones de antes de poder elegirlo: "Otras rentas".</summary>
     public const int TipoRetencionInformal = 3;
 
     private static FormaPago606 FormaPagoGasto(MetodoPagoGasto metodo) => metodo switch

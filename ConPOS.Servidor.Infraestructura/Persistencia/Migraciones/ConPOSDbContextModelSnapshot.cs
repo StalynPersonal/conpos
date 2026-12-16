@@ -2058,6 +2058,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("tipo_bien_servicio");
 
+                    b.Property<int?>("TipoRetencionIsr")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_retencion_isr");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -2155,10 +2159,19 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nombre");
 
+                    b.Property<decimal>("PorcentajeIsr")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("porcentaje_isr");
+
                     b.Property<string>("Telefono")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("telefono");
+
+                    b.Property<int?>("TipoRetencionIsr")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_retencion_isr");
 
                     b.HasKey("Id")
                         .HasName("pk_suplidores");

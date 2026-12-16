@@ -334,7 +334,19 @@
             }
             @if (_r.Comprobante == ComprobanteCompra.CompraE41)
             {
-                <MudItem xs="12" md="4"><MudNumericField T="decimal" @bind-Value="_r.Isr" Label="% ISR retenido (verificar norma vigente)" Variant="Variant.Outlined" Min="0" Max="100" /></MudItem>
+                <MudItem xs="12" md="5">
+                    <MudSelect T="OpcionRetencionIsr" Value="_r.Retencion" ValueChanged="ElegirRetencion" ToStringFunc="@(o => o?.Nombre)"
+                               Label="Tipo de retención ISR (606)" Variant="Variant.Outlined" HelperText="Se propone el de la ficha del suplidor">
+                        @foreach (var o in TiposRetencionIsr.Opciones)
+                        {
+                            <MudSelectItem T="OpcionRetencionIsr" Value="o">@o.Nombre (@o.Porcentaje.ToString("0.##") %)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <MudNumericField T="decimal" @bind-Value="_r.Isr" Label="% ISR retenido" Variant="Variant.Outlined" Min="0" Max="100"
+                                     Disabled="_r.Retencion.Codigo is null" HelperText="El ITBIS se retiene completo" />
+                </MudItem>
             }
             <MudItem xs="12" md="4"><MudDatePicker @bind-Date="_r.FechaComprobante" Label="Fecha del comprobante" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12" md="4">
@@ -365,6 +377,14 @@
         <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1">Artículos recibidos (costo por unidad base, sin ITBIS)</MudText>
         <MudText Typo="Typo.body2" Class="mb-1 mud-text-secondary">Indique la fecha de vencimiento solo en los productos que la tengan; alimenta el reporte de próximos a vencer.</MudText>
         <EditorLineas Lineas="_r.Lineas" MostrarVencimiento="true" AlCambiar="() => { }" />
+        @if (_r.Comprobante == ComprobanteCompra.CompraE41 && _r.Lineas.Count > 0)
+        {
+            var baseIsr = _r.Lineas.Sum(l => l.Cantidad * l.Costo);
+            var isr = _r.Retencion.Codigo is null ? 0m : Math.Round(baseIsr * _r.Isr / 100m, 2);
+            <MudText Typo="Typo.body2" Class="mt-2" Align="Align.Right">
+                ISR a retener (aprox.): <b>RD$ @isr.ToString("N2")</b> sobre RD$ @baseIsr.ToString("N2") sin ITBIS · ITBIS: se retiene el 100 %
+            </MudText>
+        }
 
         <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mt-3">
             <MudSwitch T="bool" @bind-Value="_r.Autorizar" Color="Color.Warning" Label="Autorizo diferencias con la orden" />
@@ -472,7 +492,8 @@
         public Guid AlmacenId { get; set; }
         public ComprobanteCompra Comprobante { get; set; } = ComprobanteCompra.DelSuplidor;
         public string? Ncf { get; set; }
-        public decimal Isr { get; set; } = 10;
+        public OpcionRetencionIsr Retencion { get; set; } = TiposRetencionIsr.Predeterminada;
+        public decimal Isr { get; set; } = TiposRetencionIsr.Predeterminada.Porcentaje;
         public DateTime? FechaComprobante { get; set; } = FechasPanel.Hoy;
         public CondicionPago Condicion { get; set; } = CondicionPago.Contado;
         public DateTime? Vencimiento { get; set; }
@@ -595,6 +616,20 @@
         var suplidor = _suplidores.FirstOrDefault(s => s.Id == id);
         _r.Comprobante = suplidor?.Informal == true ? ComprobanteCompra.CompraE41 : ComprobanteCompra.DelSuplidor;
         _r.Condicion = suplidor?.DiasCredito > 0 ? CondicionPago.Credito : CondicionPago.Contado;
+
+        // Retención de ISR: la de la ficha del suplidor informal (0 % = sin retención).
+        if (suplidor?.Informal == true)
+        {
+            _r.Retencion = suplidor.PorcentajeIsr == 0 ? TiposRetencionIsr.Opciones[0] : TiposRetencionIsr.Opcion(suplidor.TipoRetencionIsr, suplidor.PorcentajeIsr);
+            _r.Isr = suplidor.PorcentajeIsr;
+        }
+    }
+
+    /// <summary>Al elegir el tipo se propone su porcentaje (se puede cambiar).</summary>
+    private void ElegirRetencion(OpcionRetencionIsr opcion)
+    {
+        _r.Retencion = opcion;
+        _r.Isr = opcion.Porcentaje;
     }
 
     private void CargarOrden(Guid? id)
@@ -645,10 +680,12 @@
         {
             var dto = new RegistrarRecepcionDto(
                 _r.SuplidorId!.Value, _r.OrdenId, _r.AlmacenId, _r.Comprobante, _r.Ncf, DateOnly.FromDateTime(_r.FechaComprobante ?? FechasPanel.Hoy), _r.Condicion,
-                _r.Vencimiento is { } v ? DateOnly.FromDateTime(v) : null, _r.TipoBienServicio, _r.Comprobante == ComprobanteCompra.CompraE41 ? _r.Isr : 0,
+                _r.Vencimiento is { } v ? DateOnly.FromDateTime(v) : null, _r.TipoBienServicio,
+                _r.Comprobante == ComprobanteCompra.CompraE41 && _r.Retencion.Codigo is not null ? _r.Isr : 0,
                 _r.Autorizar, _r.Motivo,
                 _r.Lineas.Select(l => new LineaRecepcionDto(l.ProductoId, l.Cantidad, l.Costo, l.Vencimiento is { } fv ? DateOnly.FromDateTime(fv) : null)).ToList(),
-                string.IsNullOrWhiteSpace(_r.Referencia) ? null : _r.Referencia.Trim());
+                string.IsNullOrWhiteSpace(_r.Referencia) ? null : _r.Referencia.Trim(),
+                _r.Comprobante == ComprobanteCompra.CompraE41 ? _r.Retencion.Codigo : null);
             var recepcion = await Servicio.RegistrarRecepcionAsync(dto, CancellationToken.None);
             _mensaje = $"Recepción {recepcion.Numero} registrada por RD$ {recepcion.Total:N2}" + (recepcion.ENcf is { } encf ? $" · E41 {encf} en la cola fiscal" : "") + ".";
             _dialogoRecepcion = false;

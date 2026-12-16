@@ -217,12 +217,16 @@ public sealed class ReportesServidorTests(ServidorPruebas servidor) : IClassFixt
         var formal = await servidor.EjecutarAsync<IComprasService, Guid>(s => s.CrearSuplidorAsync(
             new GuardarSuplidorDto("Ferretera Mayorista", $"1{Interlocked.Increment(ref _documentos):D8}", null, null, null, 0, false, true), CancellationToken.None));
         var informal = await servidor.EjecutarAsync<IComprasService, Guid>(s => s.CrearSuplidorAsync(
-            new GuardarSuplidorDto("Blocks Juan", $"001{Interlocked.Increment(ref _documentos):D8}", null, null, null, 0, true, true), CancellationToken.None));
+            new GuardarSuplidorDto("Blocks Juan", $"001{Interlocked.Increment(ref _documentos):D8}", null, null, null, 0, true, true, 1, 15m), CancellationToken.None));
+        // La retención por defecto queda en la ficha del suplidor (la recepción la propone).
+        var ficha = (await servidor.EjecutarAsync<IComprasService, IReadOnlyList<SuplidorDto>>(s => s.ListarSuplidoresAsync(null, CancellationToken.None)))
+            .Single(s => s.Id == informal);
+        Assert.Equal((1, 15m), (ficha.TipoRetencionIsr, ficha.PorcentajeIsr));
         var producto = await ProductoAsync("REP-4", existencia: 1, costo: 10m);
 
         RegistrarRecepcionDto Recepcion(Guid suplidor, ComprobanteCompra comprobante, string? ncf) => new(
-            suplidor, null, _almacen, comprobante, ncf, Hoy, CondicionPago.Contado, null, TiposBienServicio.CostoDeVenta, 10m, false, null,
-            [new LineaRecepcionDto(producto, 10, 100m)]);
+            suplidor, null, _almacen, comprobante, ncf, Hoy, CondicionPago.Contado, null, TiposBienServicio.CostoDeVenta, 15m, false, null,
+            [new LineaRecepcionDto(producto, 10, 100m)], null, 1);
         await servidor.EjecutarAsync<IComprasService, RecepcionDto>(s => s.RegistrarRecepcionAsync(Recepcion(formal, ComprobanteCompra.DelSuplidor, "B0100000777"), CancellationToken.None));
         var e41 = await servidor.EjecutarAsync<IComprasService, RecepcionDto>(s => s.RegistrarRecepcionAsync(Recepcion(informal, ComprobanteCompra.CompraE41, null), CancellationToken.None));
         var categoria = (await servidor.EjecutarAsync<IFinanzasService, IReadOnlyList<CategoriaGastoDto>>(s => s.ListarCategoriasGastoAsync(CancellationToken.None))).First(c => c.Nombre == "Agua");
@@ -244,7 +248,7 @@ public sealed class ReportesServidorTests(ServidorPruebas servidor) : IClassFixt
         Assert.Equal(["0.00", "1000.00", "1000.00", "180.00"], compra[7..11]);
         var informalLinea = lineas.Single(l => l.Contains(e41.ENcf!)).Split('|');
         Assert.Equal(["2", "180.00", "180.00"], [informalLinea[1], informalLinea[10], informalLinea[11]]); // cédula, ITBIS facturado y retenido
-        Assert.Equal(["03", "100.00"], informalLinea[16..18]); // 10 % de ISR
+        Assert.Equal(["01", "150.00"], informalLinea[16..18]); // alquileres, 15 % de ISR
         var menor = lineas.Single(l => l.Contains(e43.ENcf!)).Split('|');
         Assert.Equal("101000000", menor[0]); // el E43 lo emite la propia empresa
         Assert.Equal(["150.00", "0.00"], menor[7..9]); // servicio

@@ -128,7 +128,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
   - El nombre no se puede repetir (sin importar mayúsculas ni espacios).
   - Solo **tarjeta, transferencia y cheque** admiten varias formas (por ejemplo "Tarjeta Visa/MC" y "Tarjeta AMEX", o "Transferencia BHD" y "Transferencia Popular"). Efectivo, crédito, nota de crédito y puntos tienen una sola (se puede cambiar su nombre). La forma **Puntos** es el canje de puntos de fidelidad; si la empresa no usa el programa, puede desactivarla.
   - El **efectivo** no se puede desactivar. El tipo de una forma base o de una forma que ya tiene cobros no se puede cambiar.
-  - El tipo decide cómo se comporta: si da cambio (solo efectivo), si pide aprobación/referencia (tarjeta y transferencia) y cómo se reporta en el e-CF y el 607.
+  - El tipo decide cómo se comporta: si da cambio (solo efectivo), si pide aprobación/referencia (tarjeta, transferencia y cheque) y cómo se reporta en el e-CF y el 607.
   - Los cambios llegan a las cajas en la próxima sincronización: cada forma activa aparece como un botón al cobrar.
 
 ---
@@ -183,7 +183,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 1. En **Recepciones** pulse **Nueva recepción** (o **Recibir mercancía** desde una orden).
 2. Elija el **suplidor** (escriba para buscarlo), la **orden** (opcional) y el **almacén**.
-3. Elija el **comprobante**: NCF/e-NCF del suplidor, **Emitir E41** (suplidor informal) o sin comprobante; según el caso escriba el **NCF** o el **% de ISR**.
+3. Elija el **comprobante**: NCF/e-NCF del suplidor, **Emitir E41** (suplidor informal) o sin comprobante; según el caso escriba el **NCF** o revise la **retención de ISR**: con E41 se propone el **tipo de retención ISR (606)** y el **% ISR** de la ficha del suplidor; puede elegir otro tipo (al elegirlo se propone su porcentaje) o **Sin retención de ISR**, y cambiar el porcentaje. Debajo de los artículos se ve el ISR a retener aproximado. El ITBIS se le retiene completo.
 4. Indique la **fecha del comprobante**, la **condición** (contado o crédito, con su vencimiento) y el **tipo de bien o servicio** (606). Si recibe **contra una orden**, estos dos vienen **heredados de la orden**. Además, **solo quien tiene el permiso de gestionar órdenes** puede cambiarlos aquí: para el usuario de almacén salen de **solo lectura** (los ve, pero no los toca).
 5. En **Referencia** (opcional) puede anotar el número de conduce del suplidor o la nota de remisión.
 6. Agregue los artículos recibidos (producto, cantidad y costo). En los productos que vencen, llene la columna **Vence** con la fecha de vencimiento; déjela vacía en los que no vencen.
@@ -219,7 +219,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 1. Pulse **Nuevo suplidor**.
 2. Escriba el **nombre o razón social**, el **RNC o cédula**, **teléfono**, **correo**, **dirección** y el **plazo de crédito** en días (0 = contado).
-3. Si es informal, active **Informal: se le emite E41** (la empresa le emitirá el comprobante de compra).
+3. Si es informal, active **Informal: se le emite E41** (la empresa le emitirá el comprobante de compra) y elija su **retención de ISR por defecto**: el **tipo** (tabla del 606) y el **%**. Al elegir el tipo se propone el porcentaje: 15 % en alquileres, honorarios por servicios y otras rentas; 3 % en servicios técnicos y rentas presuntas (confírmelos con su contador). Elija **Sin retención de ISR** si no se le retiene. La lista muestra el porcentaje en la columna Tipo.
 4. Pulse **Crear**.
 
 ---
@@ -320,7 +320,7 @@ En una caja **dada de baja** (active **Incluir cajas dadas de baja**) sus bloque
 1. Para empujar los pendientes, pulse **Enviar pendientes ahora**.
 2. Si uno quedó con error no final, pulse **Reintentar** en su fila.
 
-**Anulaciones (ANECF):** la lista de anulaciones de números no usados (se originan en Secuencias). Es consulta.
+**Anulaciones (ANECF):** la lista de anulaciones de números no usados (se originan en Secuencias). Es consulta. Estados: **Aceptada** (la DGII anuló el tramo), **Rechazada** (por ejemplo, algún número ya se había usado), **Parcial: revisar mensajes** (en naranja: la DGII anuló solo una parte, "con excepción de las secuencias del detalle", o respondió algo que el sistema no reconoce; lea los mensajes y, si hace falta, pida en Secuencias la anulación de lo que quedó) y **Sin comunicación** (se reintenta sola).
 
 **Configuración fiscal:**
 
@@ -383,7 +383,7 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 
 **Puntos de fidelidad** (grupo Finanzas): por cada cliente con puntos muestra los ganados, canjeados, quitados por devoluciones, vencidos, los que vencen en los próximos 30 días, el saldo y lo que vale en pesos. El total de la columna **Valor** es lo que la empresa debe a sus clientes en puntos.
 
-**Formatos de la DGII (606 / 607):** elija el **año** y el **mes** y pulse **606** o **607** para descargar el archivo del período.
+**Formatos de la DGII (606 / 607):** elija el **año** y el **mes** y pulse **606** o **607 (opcional)** para descargar el archivo del período. El **606** se envía cada mes. El **607 es opcional**: si toda la facturación es electrónica, la DGII ya recibe las ventas por los e-CF y no hay que enviar el 607 ni el 608; sirve como consulta interna o si el contador lo pide.
 
 ---
 

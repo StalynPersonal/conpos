@@ -91,6 +91,27 @@ public sealed class ComprasGastosTests
     }
 
     [Fact]
+    public void La_retencion_de_isr_guarda_el_tipo_del_606_y_el_suplidor_su_valor_por_defecto()
+    {
+        var suplidor = Informal();
+        var recepcion = RecepcionCompra.Registrar(5, suplidor, null, Guid.CreateVersion7(), Ahora, ComprobanteCompra.CompraE41, null,
+            Hoy, CondicionPago.Contado, null, 9, 3m, null, null, [Linea(2, 1000m)], tipoRetencionIsr: 2);
+        Assert.Equal((2, 3m, 60m), (recepcion.TipoRetencionIsr, recepcion.PorcentajeIsrRetenido, recepcion.IsrRetenido));
+
+        // Sin porcentaje no hay tipo; sin tipo se usa 3 (otras rentas), como antes; un tipo inexistente se rechaza.
+        Assert.Equal(((int?)null, 0m), TiposRetencionIsr.Validar(2, 0m));
+        Assert.Equal(((int?)3, 10m), TiposRetencionIsr.Validar(null, 10m));
+        Assert.Throws<DominioException>(() => TiposRetencionIsr.Validar(12, 10m));
+        Assert.Throws<DominioException>(() => TiposRetencionIsr.Validar(1, 101m));
+        Assert.Equal("2 · Servicios técnicos", TiposRetencionIsr.Opcion(2, 3m).Nombre);
+
+        suplidor.DefinirRetencionIsr(1, 15m);
+        Assert.Equal((1, 15m), (suplidor.TipoRetencionIsr, suplidor.PorcentajeIsr));
+        suplidor.Actualizar("Pedro Herrero", "00112345678", null, null, null, 15, false, true); // pasa a formal: se borra
+        Assert.Equal(((int?)null, 0m), (suplidor.TipoRetencionIsr, suplidor.PorcentajeIsr));
+    }
+
+    [Fact]
     public void El_E41_a_un_informal_retiene_itbis_e_isr_y_cumple_el_xsd()
     {
         using var certificado = ComprobantesFiscalesTests.CertificadoPrueba();

@@ -190,6 +190,9 @@ public enum EstadoAnulacion
     Aceptada = 2,
     Rechazada = 3,
     ErrorComunicacion = 4,
+
+    /// <summary>La DGII anuló solo una parte (o respondió algo que no se reconoce): hay que revisar los mensajes.</summary>
+    Parcial = 5,
 }
 
 public static class EstadosAnulacion
@@ -200,6 +203,7 @@ public static class EstadosAnulacion
         EstadoAnulacion.Aceptada => "Aceptada",
         EstadoAnulacion.Rechazada => "Rechazada",
         EstadoAnulacion.ErrorComunicacion => "Sin comunicación (se reintenta)",
+        EstadoAnulacion.Parcial => "Parcial: revisar mensajes",
         _ => estado.ToString(),
     };
 }
@@ -245,9 +249,14 @@ public sealed class AnulacionSecuencia : EntidadAuditable
 
     public void RegistrarXml(string xml) => Xml = xml;
 
-    public void RegistrarResultado(bool aceptada, string? mensajes, DateTimeOffset ahora)
+    public void RegistrarResultado(EstadoAnulacion estado, string? mensajes, DateTimeOffset ahora)
     {
-        Estado = aceptada ? EstadoAnulacion.Aceptada : EstadoAnulacion.Rechazada;
+        if (estado is not (EstadoAnulacion.Aceptada or EstadoAnulacion.Rechazada or EstadoAnulacion.Parcial))
+        {
+            throw new DominioException("El resultado de la anulación debe ser aceptada, rechazada o parcial.");
+        }
+
+        Estado = estado;
         Mensajes = mensajes is { Length: > ComprobanteFiscal.LargoMensajes } m ? m[..ComprobanteFiscal.LargoMensajes] : mensajes;
         ResueltaEn = ahora;
     }

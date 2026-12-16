@@ -61,5 +61,6 @@
 
 ## Pendiente / verificar con la DGII
 - Orden y códigos vigentes de los formatos 606 y 607 (tipo de retención para informales, RNC en el E43, bienes vs. servicios).
-- Si los emisores electrónicos siguen obligados a enviar el 607 de los e-CF que la DGII ya recibió.
+- ~~Si los emisores electrónicos siguen obligados a enviar el 607~~ Revisado el 16/12/2026: con facturación 100 %
+  electrónica no se envían el 607 ni el 608; el panel lo ofrece como "607 (opcional)". Columnas del 606 y 607 confirmadas.
 - Reportes con gráficos y filtros por sucursal (cuando haya conectividad entre sucursales).

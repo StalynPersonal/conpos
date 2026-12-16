@@ -38,8 +38,12 @@
   transacción de la recepción. No hay asignación por caja. Sin rango vigente se rechaza con un mensaje para registrarlo.
 - Emisor = la empresa; Comprador = el suplidor informal (su cédula o RNC).
 - `IndicadorMontoGravado` 0 (precios sin ITBIS).
-- **Retenciones:** se retiene el 100 % del ITBIS y el porcentaje de ISR indicado (10 % por defecto en el panel),
-  redondeados por línea. El monto a pagar = total − ITBIS retenido − ISR retenido. *Verificar los porcentajes vigentes.*
+- **Retenciones:** se retiene el 100 % del ITBIS y el ISR del **tipo de retención (606)** y porcentaje elegidos,
+  redondeados por línea. El monto a pagar = total − ITBIS retenido − ISR retenido. El tipo y el porcentaje se proponen
+  desde la **ficha del suplidor informal** (por defecto 2 · Honorarios al 15 %) y se pueden cambiar en la recepción.
+  Opciones: 1 Alquileres 15 %, 2 Honorarios 15 %, 2 Servicios técnicos 3 %, 3 Otras rentas 15 %, 4 Rentas presuntas
+  3 % o sin retención (tabla "Retenciones ISR-ITBIS" de la DGII, revisada el 16/12/2026). El 606 usa el tipo guardado;
+  las recepciones anteriores con ISR quedaron con el tipo 3.
 - Queda como `ComprobanteFiscal` con `TerminalId` nulo, en estado `PendienteEnvio`. El mismo trabajador de
   envío de la fase 9 lo manda a la DGII. En el panel de facturación aparece como "Servidor".
 
@@ -69,7 +73,8 @@
   lote). Un índice único evita duplicados si dos usuarios guardan a la vez.
 
 ## Pendiente / verificar
-- Tabla vigente de tipos de bienes y servicios del 606 y los porcentajes de retención a informales.
+- ~~Tabla vigente de tipos de bienes y servicios del 606 y los porcentajes de retención a informales.~~ Revisada el
+  16/12/2026: la tabla 1–11 coincide; la retención de ISR ahora se elige por tipo (ver "Retenciones").
 - Reporte 606 (formato TXT de la DGII): fase 12, con los datos que ya quedan guardados (NCF, tipo, ITBIS, retenciones).
 - Notas de crédito/débito de suplidores y devoluciones de compra.
 - Pago a suplidores desde la caja como operación propia (hoy se registra como salida de efectivo).

@@ -18,6 +18,7 @@ internal sealed class SuplidorConfiguracion : IEntityTypeConfiguration<Suplidor>
         builder.Property(e => e.Telefono).HasMaxLength(30);
         builder.Property(e => e.Correo).HasMaxLength(100);
         builder.Property(e => e.Direccion).HasMaxLength(200);
+        builder.Property(e => e.PorcentajeIsr).HasPrecision(5, 2);
         builder.HasIndex(e => e.Documento).IsUnique();
         builder.HasIndex(e => e.Nombre);
     }

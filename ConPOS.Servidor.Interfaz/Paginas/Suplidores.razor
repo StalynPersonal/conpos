@@ -1,6 +1,7 @@
 @page "/admin/suplidores"
 @attribute [Authorize(Policy = Permisos.SuplidoresVer)]
 @using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Compras
 @inject IComprasService Servicio
 @inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
@@ -30,7 +31,7 @@
     <RowTemplate>
         <MudTd><b>@context.Nombre</b></MudTd>
         <MudTd>@(context.Documento ?? "—")</MudTd>
-        <MudTd>@(context.Informal ? "Informal (E41)" : "Formal")</MudTd>
+        <MudTd>@(context.Informal ? $"Informal (E41){(context.PorcentajeIsr > 0 ? $" · ISR {context.PorcentajeIsr:0.##} %" : " · sin ISR")}" : "Formal")</MudTd>
         <MudTd>@(context.DiasCredito > 0 ? $"{context.DiasCredito} días" : "Contado")</MudTd>
         <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
         <MudTd>
@@ -69,6 +70,22 @@
             <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
             <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo de crédito (días, 0 = contado)" Variant="Variant.Outlined" Min="0" Max="365" />
             <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
+            @if (_f.Informal)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-1">Retención de ISR por defecto</MudText>
+                <MudStack Row="true" Spacing="2">
+                    <MudSelect T="OpcionRetencionIsr" Value="_f.Retencion" ValueChanged="ElegirRetencion" ToStringFunc="@(o => o?.Nombre)"
+                               Label="Tipo de retención ISR (606)" Variant="Variant.Outlined" Style="flex: 2;">
+                        @foreach (var o in TiposRetencionIsr.Opciones)
+                        {
+                            <MudSelectItem T="OpcionRetencionIsr" Value="o">@o.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudNumericField T="decimal" @bind-Value="_f.PorcentajeIsr" Label="% ISR" Variant="Variant.Outlined" Min="0" Max="100"
+                                     Disabled="_f.Retencion.Codigo is null" Style="flex: 1;" />
+                </MudStack>
+                <MudText Typo="Typo.caption">Se propone al recibirle mercancía con E41; ahí se puede cambiar. El ITBIS se le retiene completo.</MudText>
+            }
             @if (_editandoId is not null)
             {
                 <MudText Typo="Typo.caption">El estado se cambia con el interruptor de la lista. Los cambios llegan a las cajas en la próxima sincronización.</MudText>
@@ -113,6 +130,15 @@
         public int Dias { get; set; } = 30;
         public bool Informal { get; set; }
         public bool Activo { get; set; } = true;
+        public OpcionRetencionIsr Retencion { get; set; } = TiposRetencionIsr.Predeterminada;
+        public decimal PorcentajeIsr { get; set; } = TiposRetencionIsr.Predeterminada.Porcentaje;
+    }
+
+    /// <summary>Al elegir el tipo se propone su porcentaje (se puede cambiar).</summary>
+    private void ElegirRetencion(OpcionRetencionIsr opcion)
+    {
+        _f.Retencion = opcion;
+        _f.PorcentajeIsr = opcion.Porcentaje;
     }
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
@@ -165,13 +191,19 @@
             Nombre = s.Nombre, Documento = s.Documento, Telefono = s.Telefono, Correo = s.Correo, Direccion = s.Direccion, Dias = s.DiasCredito,
             Informal = s.Informal, Activo = s.Activo,
         };
+        if (s.Informal)
+        {
+            _f.Retencion = s.PorcentajeIsr == 0 ? TiposRetencionIsr.Opciones[0] : TiposRetencionIsr.Opcion(s.TipoRetencionIsr, s.PorcentajeIsr);
+            _f.PorcentajeIsr = s.PorcentajeIsr;
+        }
         _dialogoVisible = true;
     }
 
     private async Task GuardarAsync()
     {
         _error = null;
-        var dto = new GuardarSuplidorDto(_f.Nombre ?? string.Empty, _f.Documento, _f.Telefono, _f.Correo, _f.Direccion, _f.Dias, _f.Informal, _f.Activo);
+        var dto = new GuardarSuplidorDto(_f.Nombre ?? string.Empty, _f.Documento, _f.Telefono, _f.Correo, _f.Direccion, _f.Dias, _f.Informal, _f.Activo,
+            _f.Retencion.Codigo, _f.Retencion.Codigo is null ? 0m : _f.PorcentajeIsr);
         try
         {
             if (_editandoId is { } id)
@@ -204,7 +236,7 @@
         try
         {
             await Servicio.ActualizarSuplidorAsync(s.Id, new GuardarSuplidorDto(s.Nombre, s.Documento, s.Telefono, s.Correo, s.Direccion, s.DiasCredito,
-                s.Informal, activar), CancellationToken.None);
+                s.Informal, activar, s.TipoRetencionIsr, s.PorcentajeIsr), CancellationToken.None);
             Avisos.Add($"{s.Nombre} quedó {(activar ? "activo" : "inactivo")}. Las cajas lo reciben al sincronizar.", activar ? Severity.Success : Severity.Warning);
         }
         catch (Exception ex) when (ex is DominioException or FluentValidation.ValidationException)

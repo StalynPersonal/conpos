@@ -33,6 +33,69 @@ public static class TiposBienServicio
         Nombres.ContainsKey(tipo) ? tipo : throw new DominioException("Tipo de bien o servicio (606) no reconocido.");
 }
 
+/// <summary>Opción de retención de ISR para un suplidor informal: código del 606 y porcentaje que se propone.</summary>
+public sealed record OpcionRetencionIsr(string Nombre, int? Codigo, decimal Porcentaje);
+
+/// <summary>
+/// Tipos de retención de ISR del formato 606 (instructivo de la DGII) y los porcentajes que se proponen al retener a un
+/// suplidor informal (tabla "Retenciones ISR-ITBIS" de la DGII, dic. 2026). El porcentaje siempre se puede cambiar.
+/// </summary>
+public static class TiposRetencionIsr
+{
+    public static IReadOnlyDictionary<int, string> Nombres { get; } = new Dictionary<int, string>
+    {
+        [1] = "Alquileres",
+        [2] = "Honorarios por servicios",
+        [3] = "Otras rentas",
+        [4] = "Otras rentas (rentas presuntas)",
+        [5] = "Intereses pagados a personas jurídicas residentes",
+        [6] = "Intereses pagados a personas físicas residentes",
+        [7] = "Retención por proveedores del Estado",
+        [8] = "Juegos telefónicos",
+        [9] = "Ganadería bovina",
+    };
+
+    /// <summary>Lo que se ofrece al recibir de un informal (servicios técnicos usan el código 2 con 3 %).</summary>
+    public static IReadOnlyList<OpcionRetencionIsr> Opciones { get; } =
+    [
+        new("Sin retención de ISR", null, 0m),
+        new("1 · Alquileres", 1, 15m),
+        new("2 · Honorarios por servicios", 2, 15m),
+        new("2 · Servicios técnicos", 2, 3m),
+        new("3 · Otras rentas", 3, 15m),
+        new("4 · Otras rentas (rentas presuntas)", 4, 3m),
+    ];
+
+    /// <summary>Lo que se propone a un informal sin retención definida en su ficha.</summary>
+    public static OpcionRetencionIsr Predeterminada => Opciones[2];
+
+    /// <summary>La opción que corresponde a un tipo y porcentaje guardados (la del mismo código y porcentaje, o la primera del código).</summary>
+    public static OpcionRetencionIsr Opcion(int? codigo, decimal porcentaje) =>
+        Opciones.FirstOrDefault(o => o.Codigo == codigo && o.Porcentaje == porcentaje)
+        ?? Opciones.FirstOrDefault(o => o.Codigo == codigo)
+        ?? Predeterminada;
+
+    /// <summary>
+    /// Valida el par tipo/porcentaje. Sin porcentaje no hay tipo; con porcentaje el tipo es obligatorio
+    /// (si no se indica se usa 3, otras rentas, como se hacía antes de poder elegirlo).
+    /// </summary>
+    public static (int? Tipo, decimal Porcentaje) Validar(int? tipo, decimal porcentaje)
+    {
+        if (porcentaje is < 0 or > 100)
+        {
+            throw new DominioException("El porcentaje de ISR retenido debe estar entre 0 y 100.");
+        }
+
+        if (porcentaje == 0)
+        {
+            return (null, 0m);
+        }
+
+        tipo ??= 3;
+        return Nombres.ContainsKey(tipo.Value) ? (tipo, porcentaje) : throw new DominioException("Tipo de retención de ISR (606) no reconocido.");
+    }
+}
+
 /// <summary>Comprobante que respalda una compra o un gasto.</summary>
 public enum ComprobanteCompra
 {
@@ -102,6 +165,16 @@ public sealed class Suplidor : EntidadSincronizable
 
     public bool Activo { get; private set; }
 
+    /// <summary>Retención de ISR que se propone al recibirle con E41 (código del 606); null si no se define o no es informal.</summary>
+    public int? TipoRetencionIsr { get; private set; }
+
+    /// <summary>Porcentaje de ISR que se propone retenerle (0 = sin retención o no definido).</summary>
+    public decimal PorcentajeIsr { get; private set; }
+
+    /// <summary>Retención de ISR por defecto (solo para informales; a un formal se le borra).</summary>
+    public void DefinirRetencionIsr(int? tipo, decimal porcentaje) =>
+        (TipoRetencionIsr, PorcentajeIsr) = Informal ? TiposRetencionIsr.Validar(tipo, porcentaje) : (null, 0m);
+
     public void Actualizar(string nombre, string? documento, string? telefono, string? correo, string? direccion, int diasCredito, bool informal, bool activo)
     {
         var normalizado = Venta.NormalizarDocumento(documento);
@@ -123,6 +196,10 @@ public sealed class Suplidor : EntidadSincronizable
         DiasCredito = diasCredito;
         Informal = informal;
         Activo = activo;
+        if (!informal)
+        {
+            (TipoRetencionIsr, PorcentajeIsr) = (null, 0m);
+        }
     }
 }
 
@@ -304,7 +381,8 @@ public sealed class RecepcionCompra : EntidadAuditable
     public static RecepcionCompra Registrar(
         long numero, Suplidor suplidor, Guid? ordenCompraId, Guid almacenId, DateTimeOffset fecha, ComprobanteCompra comprobante, string? ncfSuplidor,
         DateOnly fechaComprobante, CondicionPago condicion, DateOnly? vencimiento, int tipoBienServicio, decimal porcentajeIsrRetenido,
-        string? diferenciaAutorizadaPor, string? motivoDiferencia, IReadOnlyCollection<DatosLineaRecepcion> lineas, string? referencia = null)
+        string? diferenciaAutorizadaPor, string? motivoDiferencia, IReadOnlyCollection<DatosLineaRecepcion> lineas, string? referencia = null,
+        int? tipoRetencionIsr = null)
     {
         if (lineas.Count == 0)
         {
@@ -327,10 +405,7 @@ public sealed class RecepcionCompra : EntidadAuditable
             throw new DominioException("El E41 solo se emite a suplidores informales.");
         }
 
-        if (porcentajeIsrRetenido is < 0 or > 100)
-        {
-            throw new DominioException("El porcentaje de ISR retenido debe estar entre 0 y 100.");
-        }
+        var (tipoIsr, porcentajeIsr) = TiposRetencionIsr.Validar(tipoRetencionIsr, porcentajeIsrRetenido);
 
         var recepcion = new RecepcionCompra
         {
@@ -359,12 +434,13 @@ public sealed class RecepcionCompra : EntidadAuditable
         recepcion.Itbis = recepcion._lineas.Sum(l => l.Itbis);
         recepcion.Total = recepcion.Subtotal + recepcion.Itbis;
 
-        // Al suplidor informal se le retiene el ITBIS completo y el porcentaje de ISR indicado (verificar normas vigentes).
+        // Al suplidor informal se le retiene el ITBIS completo y el ISR del tipo y porcentaje elegidos.
         if (comprobante == ComprobanteCompra.CompraE41)
         {
-            recepcion.PorcentajeIsrRetenido = porcentajeIsrRetenido;
+            recepcion.TipoRetencionIsr = tipoIsr;
+            recepcion.PorcentajeIsrRetenido = porcentajeIsr;
             recepcion.ItbisRetenido = recepcion.Itbis;
-            recepcion.IsrRetenido = recepcion._lineas.Sum(l => l.IsrRetenido(porcentajeIsrRetenido));
+            recepcion.IsrRetenido = recepcion._lineas.Sum(l => l.IsrRetenido(porcentajeIsr));
         }
 
         if (condicion == CondicionPago.Credito)
@@ -390,6 +466,10 @@ public sealed class RecepcionCompra : EntidadAuditable
     public decimal Itbis { get; private set; }
     public decimal Total { get; private set; }
     public decimal PorcentajeIsrRetenido { get; private set; }
+
+    /// <summary>Tipo de retención de ISR del 606; null sin retención (las recepciones viejas con ISR se reportan con 3).</summary>
+    public int? TipoRetencionIsr { get; private set; }
+
     public decimal ItbisRetenido { get; private set; }
     public decimal IsrRetenido { get; private set; }
     public string? DiferenciaAutorizadaPor { get; private set; }

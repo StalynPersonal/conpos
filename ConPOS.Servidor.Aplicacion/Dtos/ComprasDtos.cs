@@ -3,11 +3,14 @@ using ConPOS.Comun.Dominio.Compras;
 
 namespace ConPOS.Servidor.Aplicacion.Dtos;
 
+/// <param name="TipoRetencionIsr">Retención de ISR que se propone al recibirle con E41 (código del 606); null si no tiene.</param>
 public sealed record SuplidorDto(
     Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo,
-    decimal Saldo);
+    decimal Saldo, int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m);
 
-public sealed record GuardarSuplidorDto(string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo);
+public sealed record GuardarSuplidorDto(
+    string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo,
+    int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m);
 
 public sealed record LineaOrdenDto(Guid ProductoId, decimal Cantidad, decimal CostoEsperado);
 
@@ -42,6 +45,7 @@ public sealed record LineaRecepcionDto(Guid ProductoId, decimal Cantidad, decima
 
 /// <param name="AutorizarDiferencias">El usuario autoriza recibir con cantidades o costos distintos a la orden.</param>
 /// <param name="PorcentajeIsrRetenido">Solo para suplidores informales (E41).</param>
+/// <param name="TipoRetencionIsr">Tipo de retención de ISR del 606 (E41); null con 3 por defecto si hay porcentaje.</param>
 public sealed record RegistrarRecepcionDto(
     Guid SuplidorId,
     Guid? OrdenCompraId,
@@ -56,7 +60,8 @@ public sealed record RegistrarRecepcionDto(
     bool AutorizarDiferencias,
     string? MotivoDiferencia,
     IReadOnlyList<LineaRecepcionDto> Lineas,
-    string? Referencia = null);
+    string? Referencia = null,
+    int? TipoRetencionIsr = null);
 
 public sealed record RecepcionLineaDto(
     Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoUnitario, decimal Subtotal, decimal Itbis, DateOnly? FechaVencimiento = null);

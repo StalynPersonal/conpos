@@ -35,8 +35,12 @@
             <MudText Typo="Typo.subtitle1"><b>Formatos de la DGII</b></MudText>
             <MudText Typo="Typo.caption" Class="d-block mb-2">
                 606 (compras y gastos con comprobante) y 607 (ventas y notas de crédito) del mes, en texto para la herramienta de la
-                DGII. Verifique el formato vigente antes de enviarlos.
+                DGII (formatos revisados contra los instructivos vigentes en diciembre de 2026).
             </MudText>
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">
+                <b>607 opcional:</b> si toda su facturación es electrónica, la DGII ya recibe sus ventas por los e-CF y no tiene que
+                enviar el 607 (ni el 608). Úselo como consulta interna o si su contador se lo pide. El 606 sí se envía.
+            </MudAlert>
             <MudStack Row="true" Spacing="2">
                 <MudSelect T="int" @bind-Value="_anio" Label="Año" Variant="Variant.Outlined" Margin="Margin.Dense">
                     @for (var a = FechasPanel.Hoy.Year; a >= FechasPanel.Hoy.Year - 4; a--)
@@ -53,7 +57,7 @@
             </MudStack>
             <MudStack Row="true" Spacing="2" Class="mt-2">
                 <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/606?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">606</MudButton>
-                <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/607?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">607</MudButton>
+                <MudButton Variant="Variant.Outlined" Href="@($"/reportes/dgii/607?anio={_anio}&mes={_mes}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">607 (opcional)</MudButton>
             </MudStack>
         </MudPaper>
         }

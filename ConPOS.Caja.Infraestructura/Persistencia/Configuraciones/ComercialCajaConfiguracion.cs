@@ -31,6 +31,10 @@ internal sealed class SuplidorCajaConfiguracion : IEntityTypeConfiguration<ConPO
         builder.Property(e => e.Nombre).HasMaxLength(150);
         builder.Property(e => e.Documento).HasMaxLength(11);
         builder.HasIndex(e => e.Nombre);
+
+        // La retención de ISR solo se usa en el servidor (recepciones con E41).
+        builder.Ignore(e => e.TipoRetencionIsr);
+        builder.Ignore(e => e.PorcentajeIsr);
     }
 }
 

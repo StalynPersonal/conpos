@@ -69,9 +69,16 @@ public sealed class DgiiGateway(HttpClient http, IProveedorCertificados certific
                 return Fallo(respuesta, cuerpo);
             }
 
-            // Se acepta salvo que la DGII indique un código distinto de aceptado (verificar, ADR 0011).
-            var estado = Estado(cuerpo) ?? EstadoFiscal.Aceptado;
-            return new RespuestaDgii(true, estado == EstadoFiscal.Rechazado ? EstadoFiscal.Rechazado : EstadoFiscal.Aceptado, null, Mensajes(cuerpo));
+            // La DGII responde {rnc, codigo, nombre, mensajes[]} sin tabla de códigos: se clasifica por el texto.
+            var resultado = RespuestaAnulacion.Clasificar(Texto(cuerpo, "codigo"), [Texto(cuerpo, "nombre"), Mensajes(cuerpo)]);
+            var estado = resultado switch
+            {
+                EstadoAnulacion.Aceptada => EstadoFiscal.Aceptado,
+                EstadoAnulacion.Parcial => EstadoFiscal.AceptadoCondicional,
+                _ => EstadoFiscal.Rechazado,
+            };
+            var mensajes = string.Join(" | ", new[] { Texto(cuerpo, "nombre"), Mensajes(cuerpo) }.Where(m => !string.IsNullOrWhiteSpace(m)));
+            return new RespuestaDgii(true, estado, null, mensajes.Length == 0 ? null : mensajes);
         }, ct);
 
     /// <summary>Traduce el código de la DGII: 1 aceptado, 2 rechazado, 3 en proceso, 4 aceptado condicional (0 = aún no encontrado).</summary>

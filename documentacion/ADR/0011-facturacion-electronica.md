@@ -77,7 +77,12 @@
 - Si el token del RFCE se obtiene en `ecf.dgii.gov.do` (así está hoy) o en `fc.dgii.gov.do`.
 - Formato exacto del enlace del QR (`consultatimbre` y `consultatimbrefc`) y del código de seguridad.
 - Plazo máximo de envío a la DGII. Hoy se alerta a las 24 h.
-- Respuesta de la anulación (ANECF): hoy, una respuesta HTTP correcta cuenta como aceptada salvo que traiga código de rechazo.
+- ~~Respuesta de la anulación (ANECF)~~ Revisado el 16/12/2026: la DGII responde `{rnc, codigo, nombre, mensajes[]}` sin
+  tabla de códigos; se clasifica por el texto (`RespuestaAnulacion`): aceptada, **parcial** ("con excepción de las
+  secuencias del detalle" o texto desconocido, a revisar) o rechazada.
+- Rutas, token, QR y código de seguridad: confirmados el 16/12/2026 contra la Descripción Técnica Servicios DGII
+  (02-01-2026). Plazo: 72 h tras volver la conexión (Decreto 587-24, art. 40); el sistema alerta a las 24 h. Falta
+  probar la ruta de anulación en `certecf`, que la DGII no publica.
 
 ## Certificación (la hace la empresa en el portal de la DGII)
 1. Solicitar la autorización como emisor electrónico.

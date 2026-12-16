@@ -118,7 +118,12 @@ public sealed class FacturacionService(
                 var respuesta = await dgii.AnularAsync(ambiente, huella, rnc, a.Xml!, cancellationToken);
                 if (respuesta.HuboComunicacion)
                 {
-                    a.RegistrarResultado(respuesta.Estado == EstadoFiscal.Aceptado, respuesta.Mensajes, reloj.GetUtcNow());
+                    a.RegistrarResultado(respuesta.Estado switch
+                    {
+                        EstadoFiscal.Aceptado => EstadoAnulacion.Aceptada,
+                        EstadoFiscal.AceptadoCondicional => EstadoAnulacion.Parcial,
+                        _ => EstadoAnulacion.Rechazada,
+                    }, respuesta.Mensajes, reloj.GetUtcNow());
                 }
                 else
                 {
