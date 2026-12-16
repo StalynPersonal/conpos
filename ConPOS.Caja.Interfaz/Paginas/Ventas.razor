@@ -4,6 +4,7 @@
 @inject IServicioImpresion Impresion
 @inject ICorreoCaja Correo
 @inject ISnackbar Avisos
+@inject IParametrosLocales Parametros
 
 <PageTitle>Ventas del turno · ConPOS</PageTitle>
 
@@ -40,10 +41,10 @@ else
                 <MudTd DataLabel="Forma de pago">@context.FormasPago</MudTd>
                 <MudTd DataLabel="Total" Style="text-align:right">@context.Total.ToString("N2")</MudTd>
                 <MudTd DataLabel="Reimprimir">
-                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.Termica80)">Térmica</MudButton>
-                        <MudButton OnClick="() => ReimprimirAsync(context.Id, FormatoImpresion.NoImprimir)">PDF</MudButton>
-                    </MudButtonGroup>
+                    <MudTooltip Text="Reimprimir (COPIA) como indica la configuración de la caja: térmica o PDF">
+                        <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" aria-label="Reimprimir"
+                                       OnClick="() => ReimprimirAsync(context.Id)" />
+                    </MudTooltip>
                 </MudTd>
                 <MudTd>
                     @{ var v = context; }
@@ -119,8 +120,9 @@ else
         }
     }
 
-    private async Task ReimprimirAsync(Guid ventaId, FormatoImpresion formato)
+    private async Task ReimprimirAsync(Guid ventaId)
     {
+        var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
         var resultado = await Impresion.ImprimirVentaAsync(ventaId, formato, esCopia: true, abrirGaveta: false, CancellationToken.None);
         if (!resultado.Exitoso)
         {

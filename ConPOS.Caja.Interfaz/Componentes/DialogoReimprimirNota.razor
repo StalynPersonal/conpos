@@ -1,5 +1,6 @@
 ﻿@inject IDevolucionService Servicio
 @inject ISnackbar Avisos
+@inject IParametrosLocales Parametros
 
 @* Reimprimir una nota de crédito: se busca (también con parte del número), se elige una y se ve su detalle
    con lo vendido, lo devuelto en esta nota y lo ya devuelto; desde ahí se reimprime como COPIA. *@
@@ -83,8 +84,7 @@
     <DialogActions>
         @if (_detalle is not null)
         {
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Print" OnClick="() => ReimprimirAsync(FormatoImpresion.Termica80)" Disabled="_imprimiendo">Térmica</MudButton>
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="() => ReimprimirAsync(FormatoImpresion.NoImprimir)" Disabled="_imprimiendo">PDF</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print" OnClick="ReimprimirAsync" Disabled="_imprimiendo">Reimprimir</MudButton>
         }
         <MudButton OnClick="() => MudDialog.Close()">Cerrar</MudButton>
     </DialogActions>
@@ -152,7 +152,8 @@
 
     private void VolverALista() => _detalle = null;
 
-    private async Task ReimprimirAsync(FormatoImpresion formato)
+    /// <summary>Térmica o PDF según la configuración de la caja.</summary>
+    private async Task ReimprimirAsync()
     {
         if (_imprimiendo || _detalle is not { } d)
         {
@@ -162,6 +163,7 @@
         _imprimiendo = true;
         try
         {
+            var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
             var resultado = d.Id is { } id
                 ? await Servicio.ReimprimirAsync(id, formato, CancellationToken.None)
                 : await Servicio.ReimprimirAsync(d.ENcf ?? d.Numero, formato, CancellationToken.None);

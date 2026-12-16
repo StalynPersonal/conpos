@@ -28,7 +28,7 @@ else if (_p is not null)
         <MudItem xs="12" md="6">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Impresión</b></MudText>
-                <MudText Typo="Typo.caption">Formato predeterminado (el cajero puede cambiarlo al cobrar)</MudText>
+                <MudText Typo="Typo.caption">Formato de impresión de esta caja (se usa al cobrar y al reimprimir, sin preguntar)</MudText>
                 <MudRadioGroup T="FormatoImpresion" @bind-Value="_p.Formato">
                     <MudRadio Value="FormatoImpresion.Termica80" Color="Color.Primary">Térmica 80 mm</MudRadio>
                     <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>

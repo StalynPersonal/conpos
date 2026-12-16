@@ -131,12 +131,6 @@
                 <tr><td>Cambio a devolver</td><td style="text-align:right; font-size: 1.3rem;"><b>@Cambio.ToString("N2")</b></td></tr>
             </tbody>
         </MudSimpleTable>
-
-        <MudText Typo="Typo.subtitle2" Class="mt-4">Impresión</MudText>
-        <MudRadioGroup T="FormatoImpresion" @bind-Value="_formato" Disabled="_confirmando">
-            <MudRadio Value="FormatoImpresion.Termica80" Color="Color.Primary">Térmica 80 mm</MudRadio>
-            <MudRadio Value="FormatoImpresion.NoImprimir" Color="Color.Primary">No imprimir (guardar PDF)</MudRadio>
-        </MudRadioGroup>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => MudDialog.Cancel()" Disabled="_confirmando">Cancelar (Esc)</MudButton>
@@ -157,6 +151,7 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    /// <summary>El de la configuración de la caja: la venta se imprime (térmica) o se guarda en PDF sin preguntar.</summary>
     [Parameter] public FormatoImpresion FormatoPredeterminado { get; set; }
 
     private readonly List<PagoEditable> _pagos = [];

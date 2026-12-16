@@ -27,7 +27,7 @@ Debajo del logo se ven la empresa, la caja y la sucursal, y un aviso con el modo
 - **Menú lateral (izquierda):** aparece como íconos y no se abre al pasar el ratón: al detenerse sobre un ícono, un **tooltip** muestra su nombre. Siempre queda en solo íconos. Tiene: **Vender**, **Ventas del turno**, **Cobros**, **Devoluciones**, **Cotizaciones**, **Movimientos de efectivo**, **Cierre**, **Estado** y (solo con permiso de soporte) **Reportes** y **Configuración**.
 - **Avisos:** salen como notificaciones de color: verde (éxito), naranja (advertencia), rojo (error).
 - **PIN de supervisor:** algunas acciones (cualquier descuento, devoluciones, sacar efectivo, crédito por encima del tope) piden el PIN de un supervisor. Un supervisor descuenta sin PIN hasta su propio tope.
-- **Impresión:** en casi todos los comprobantes puede elegir **Térmica 80 mm** o **No imprimir (guardar PDF)**. El PDF guarda el **mismo ticket térmico** (la caja ya no usa el formato carta).
+- **Impresión:** la caja imprime siempre como indica su **Configuración** (**Térmica 80 mm** o **No imprimir (guardar PDF)**); no se pregunta al cobrar ni al reimprimir. Para reimprimir hay un solo botón con el **ícono de impresora** 🖨: con térmica sale por la impresora; con *No imprimir* se guarda el PDF y avisa dónde quedó. El PDF guarda el **mismo ticket térmico** (la caja ya no usa el formato carta).
 
 ---
 
@@ -121,9 +121,8 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 3. En efectivo escriba lo **recibido** (o pulse **Exacto**). En tarjeta, transferencia o cheque escriba la **aprobación / referencia / número de cheque** (es obligatoria). En **nota de crédito** escriba su **e-NCF** (E34…) o el **número de la devolución** (DEV-0101-000002; si es de esta caja basta el consecutivo) y pulse **Verificar**: el campo se cambia por el e-NCF de la nota, muestra lo que le queda y propone usarlo (sin pasar de lo que falta). Los montos se escriben y se muestran como en el país: coma para los miles y punto para los decimales (1,038.40). Si sobra, el resto queda para otra compra; si no alcanza, complete con otra forma de pago. Una nota de esta caja se puede usar sin conexión; una de otra caja necesita conexión con el servidor. En **puntos** escriba cuántos **puntos a canjear** (la caja propone los que alcanzan para lo que falta, sin pasar de los que tiene): el monto es su valor en pesos. Debajo se ve cuántos tiene el cliente y cuánto vale cada punto. Hay que canjear al menos el **mínimo** que fijó la empresa y no más de los que tiene; funciona sin conexión. Lo pagado con puntos no gana puntos, y el ticket muestra el pago como *Puntos (N puntos)*.
 4. Verifique **Pagado**, **Pendiente** y el **Cambio a devolver**. No se puede confirmar si queda pendiente. Con un cliente registrado y el programa de puntos activo, se muestra **Esta venta gana: N puntos** (lo pagado a crédito gana puntos al abonarse; los productos que no acumulan puntos no cuentan). El ticket imprime los **puntos ganados** y el **saldo de puntos** del cliente.
 5. Si el cliente **no se lleva todo**, active el switch de **conduce de despacho** e indique el destino (retirar en almacén o enviar), la dirección y el contacto, y cuánto queda pendiente por artículo.
-6. Elija la impresión (Térmica / No imprimir).
-7. Pulse **Confirmar venta** (Enter). Mientras procesa muestra "Cobrando…".
-8. Al terminar aparece **Venta registrada** con el total y el **cambio a devolver**; pulse **Nueva venta** (Enter) para seguir.
+6. Pulse **Confirmar venta** (Enter). Mientras procesa muestra "Cobrando…". La factura se imprime o se guarda en PDF según la configuración de la caja.
+7. Al terminar aparece **Venta registrada** con el total y el **cambio a devolver**; pulse **Nueva venta** (Enter) para seguir.
 
 ### 5.5 Venta a crédito
 
@@ -148,7 +147,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 **Ventas del turno** muestra las ventas de esta caja en el turno, para reimprimir o enviar por correo.
 
 - Busque por número, cliente, comprobante o forma de pago.
-- **Reimprimir:** en la fila, botones **Térmica / PDF** (salen marcadas como **COPIA**).
+- **Reimprimir:** en la fila, el ícono de **impresora** (sale marcada como **COPIA**, por la térmica o en PDF según la configuración).
 - **Correo:** el botón de correo abre el campo para enviar la factura al cliente (necesita conexión).
 
 ---
@@ -179,7 +178,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 1. Al abrirse muestra las **devoluciones del turno** de esta caja.
 2. Para buscar otra, escriba el número, el e-NCF, la factura o el cliente, **completo o solo una parte** (por ejemplo `DEV-0101-00000` trae todas las que empiezan así), y pulse **Buscar** (o Enter). Busca en todas las notas de esta caja, de cualquier turno.
 3. Toque la nota en la lista para ver su **detalle**: la venta, el cliente, el motivo, quién autorizó y cada artículo con la cantidad **vendida**, lo devuelto en **esta nota** y lo **ya devuelto** (la suma de todas las notas de crédito de esa venta, incluida esta), con el subtotal, el ITBIS y el total.
-4. Pulse **Térmica** o **PDF** para reimprimirla. **Volver a la lista** regresa a los resultados.
+4. Pulse **Reimprimir** (por la térmica o en PDF, según la configuración de la caja). **Volver a la lista** regresa a los resultados.
 
 Una nota de **otra caja** se busca con su número completo (`DEV-0102-000004`) o su e-NCF (`E340000000004`): si no está en esta caja, se pide al servidor (necesita conexión) y se abre directo su detalle.
 
@@ -242,7 +241,7 @@ La nota sale marcada como **COPIA**, con su código de seguridad y su QR, no abr
 
 **Configuración** ajusta el equipo de esta caja:
 
-- **Impresión:** formato por defecto (Térmica/PDF), la **impresora térmica** y sus **caracteres por línea** (42 para 80 mm), abrir la **gaveta** al cobrar en efectivo y la carpeta de los PDF. Pruebe con **Imprimir prueba** y **Abrir gaveta**.
+- **Impresión:** el **formato de impresión** de esta caja (Térmica 80 mm o No imprimir/guardar PDF), que se usa siempre al cobrar y al reimprimir, la **impresora térmica** y sus **caracteres por línea** (42 para 80 mm), abrir la **gaveta** al cobrar en efectivo y la carpeta de los PDF. Pruebe con **Imprimir prueba** y **Abrir gaveta**.
 - **Límites:** tolerancia del cierre y fondo inicial sugerido (algunos llegan fijados desde el servidor).
 - **Certificado digital:** elija el certificado instalado en Windows para firmar los e-CF.
 - **Respaldos de esta caja:** la caja se respalda al cerrar turno y una vez al día. Puede **Respaldar ahora** y **Restaurar** un respaldo (solo en la misma PC; exige reiniciar y sincronizar antes de volver a vender).
