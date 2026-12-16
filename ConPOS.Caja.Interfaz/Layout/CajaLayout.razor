@@ -56,25 +56,46 @@
             <MudButton Variant="Variant.Outlined" Color="Color.Inherit" Size="Size.Small" OnClick="SalirAsync">Salir</MudButton>
         </MudAppBar>
 
-        @* Menú lateral angosto: solo íconos para dejar el ancho a la venta; al pasar el ratón (o con ☰) muestra los nombres.
+        @* Menú lateral angosto: solo íconos para dejar el ancho a la venta. No se abre al pasar el ratón: cada ícono
+           muestra su nombre en un tooltip (con ☰ se pueden ver los nombres completos).
            Antes las 10 opciones iban en la barra de arriba y no cabían (textos cortados). *@
-        <MudDrawer @bind-Open="_menuAbierto" Variant="DrawerVariant.Mini" OpenMiniOnHover="true" ClipMode="DrawerClipMode.Always"
+        <MudDrawer @bind-Open="_menuAbierto" Variant="DrawerVariant.Mini" OpenMiniOnHover="false" ClipMode="DrawerClipMode.Always"
                    Breakpoint="Breakpoint.Xs" Elevation="1">
             <MudNavMenu>
-                <MudNavLink Href="/pos" Icon="@Icons.Material.Filled.PointOfSale">Vender</MudNavLink>
-                <MudNavLink Href="/ventas" Icon="@Icons.Material.Filled.ReceiptLong">Ventas del turno</MudNavLink>
-                <MudNavLink Href="/cobros" Icon="@Icons.Material.Filled.Payments">Cobros</MudNavLink>
-                <MudNavLink Href="/devoluciones" Icon="@Icons.Material.Filled.AssignmentReturn">Devoluciones</MudNavLink>
-                <MudNavLink Href="/cotizaciones" Icon="@Icons.Material.Filled.RequestQuote">Cotizaciones</MudNavLink>
-                <MudNavLink Href="/movimientos" Icon="@Icons.Material.Filled.SwapVert">Movimientos de efectivo</MudNavLink>
-                <MudNavLink Href="/cierre" Icon="@Icons.Material.Filled.LockClock">Cierre</MudNavLink>
+                <MudTooltip Text="Vender" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/pos" Icon="@Icons.Material.Filled.PointOfSale">Vender</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Ventas del turno" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/ventas" Icon="@Icons.Material.Filled.ReceiptLong">Ventas del turno</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Cobros" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/cobros" Icon="@Icons.Material.Filled.Payments">Cobros</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Devoluciones" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/devoluciones" Icon="@Icons.Material.Filled.AssignmentReturn">Devoluciones</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Cotizaciones" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/cotizaciones" Icon="@Icons.Material.Filled.RequestQuote">Cotizaciones</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Movimientos de efectivo" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/movimientos" Icon="@Icons.Material.Filled.SwapVert">Movimientos de efectivo</MudNavLink>
+                </MudTooltip>
+                <MudTooltip Text="Cierre" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/cierre" Icon="@Icons.Material.Filled.LockClock">Cierre</MudNavLink>
+                </MudTooltip>
                 <MudDivider Class="my-2" />
-                <MudNavLink Href="/estado" Icon="@Icons.Material.Filled.Info">Estado</MudNavLink>
+                <MudTooltip Text="Estado" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                    <MudNavLink Href="/estado" Icon="@Icons.Material.Filled.Info">Estado</MudNavLink>
+                </MudTooltip>
                 @if (Sesion.TienePermiso(Permisos.SoporteCaja))
                 {
                     @* Solo soporte técnico: los reportes están en el panel y la configuración de la caja no es del cajero. *@
-                    <MudNavLink Href="/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
-                    <MudNavLink Href="/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+                    <MudTooltip Text="Reportes" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                        <MudNavLink Href="/reportes" Icon="@Icons.Material.Filled.BarChart">Reportes</MudNavLink>
+                    </MudTooltip>
+                    <MudTooltip Text="Configuración" Placement="Placement.Right" Arrow="true" Delay="300" RootStyle="display:block;">
+                        <MudNavLink Href="/configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+                    </MudTooltip>
                 }
             </MudNavMenu>
         </MudDrawer>
