@@ -133,6 +133,13 @@ public sealed class PuntoVentaTests : IAsyncLifetime
 
         Assert.Equal(605m, Venta.Totales.Total);
 
+        // Tarjeta y transferencia exigen el número de aprobación o referencia.
+        var sinAprobacion = await PuntoVenta.CobrarAsync(
+            [new DatosPago(MetodoPago.Tarjeta, 300m, " "), new DatosPago(MetodoPago.Efectivo, 400m, null)], FormatoImpresion.Termica80, CancellationToken.None);
+        Assert.Contains("aprobación de la tarjeta", sinAprobacion.Error);
+        var sinReferencia = await PuntoVenta.CobrarAsync([new DatosPago(MetodoPago.Transferencia, 605m, null)], FormatoImpresion.Termica80, CancellationToken.None);
+        Assert.Contains("referencia de la transferencia", sinReferencia.Error);
+
         var venta = await CobrarAsync(new DatosPago(MetodoPago.Tarjeta, 300m, "APR-77"), new DatosPago(MetodoPago.Efectivo, 400m, null));
 
         Assert.Equal("FAC-C2-000001", venta.Numero);

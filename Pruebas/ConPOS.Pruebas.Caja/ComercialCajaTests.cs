@@ -207,6 +207,9 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         await AgregarAsync("CEM-425", 2);
         Assert.True((await CobrarAsync(null, new DatosPago(MetodoPago.Credito, 900m, null))).Exitoso);
 
+        var sinAprobacion = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 400m, MetodoPago.Tarjeta, null, FormatoImpresion.NoImprimir, CancellationToken.None);
+        Assert.Contains("aprobación", sinAprobacion.Error);
+
         var abono = await _caja.Obtener<ICobrosService>().RegistrarAbonoAsync(_constructora.Id, 400m, MetodoPago.Tarjeta, "APR-9", FormatoImpresion.NoImprimir, CancellationToken.None);
         Assert.True(abono.Exitoso, abono.Error);
 

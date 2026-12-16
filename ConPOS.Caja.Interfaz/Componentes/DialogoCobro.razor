@@ -34,7 +34,10 @@
                 }
                 else if (pago.Metodo != MetodoPago.Efectivo)
                 {
-                    <MudTextField @bind-Value="pago.Referencia" Label="Referencia / aprobación" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
+                    <MudTextField @bind-Value="pago.Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" Immediate="true"
+                                  Label="@(pago.Metodo == MetodoPago.Tarjeta ? "Aprobación *" : pago.Metodo == MetodoPago.Transferencia ? "Referencia *" : "Referencia / número")"
+                                  Error="@(MetodosPago.ExigeReferencia(pago.Metodo) && pago.Monto > 0 && string.IsNullOrWhiteSpace(pago.Referencia))"
+                                  ErrorText="Obligatoria" />
                 }
                 else
                 {

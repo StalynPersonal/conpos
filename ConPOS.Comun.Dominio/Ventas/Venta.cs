@@ -42,6 +42,18 @@ public static class MetodosPago
         MetodoPago.NotaCredito => "Nota de crédito",
         _ => metodo.ToString(),
     };
+
+    /// <summary>
+    /// Tarjeta y transferencia exigen el número de aprobación o referencia al cobrar en la caja. La regla vive en la
+    /// caja (no en <c>Venta.Registrar</c>) para no rechazar al sincronizar ventas viejas que se cobraron sin ella.
+    /// </summary>
+    public static bool ExigeReferencia(MetodoPago metodo) => metodo is MetodoPago.Tarjeta or MetodoPago.Transferencia;
+
+    /// <summary>Mensaje para el cajero si falta la referencia de un pago con tarjeta o transferencia; null si está bien.</summary>
+    public static string? FaltaReferencia(MetodoPago metodo, string? referencia) =>
+        ExigeReferencia(metodo) && string.IsNullOrWhiteSpace(referencia)
+            ? $"Escriba el número de {(metodo == MetodoPago.Tarjeta ? "aprobación de la tarjeta" : "referencia de la transferencia")}."
+            : null;
 }
 
 /// <param name="Importe">Cantidad × precio de la unidad vendida, con ITBIS y antes del descuento.</param>

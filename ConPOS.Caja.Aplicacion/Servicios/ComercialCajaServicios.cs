@@ -196,6 +196,11 @@ public sealed class CobrosService(
             return Resultado<AbonoRegistradoDto>.Falla("Indique el monto del abono.");
         }
 
+        if (MetodosPago.FaltaReferencia(metodo, referencia) is { } sinReferencia)
+        {
+            return Resultado<AbonoRegistradoDto>.Falla(sinReferencia);
+        }
+
         var turno = await pos.ObtenerTurnoAbiertoAsync(cancellationToken);
         if (turno is null || turno.UsuarioId != usuario.UsuarioId)
         {

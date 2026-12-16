@@ -207,6 +207,11 @@ public sealed class PuntoVentaService(
             return Resultado<VentaRegistradaDto>.Falla("La venta no tiene artículos.");
         }
 
+        if (pagos.Where(p => p.Monto > 0).Select(p => MetodosPago.FaltaReferencia(p.Metodo, p.Referencia)).FirstOrDefault(m => m is not null) is { } sinReferencia)
+        {
+            return Resultado<VentaRegistradaDto>.Falla(sinReferencia);
+        }
+
         var turno = await pos.ObtenerTurnoAbiertoAsync(cancellationToken);
         if (turno is null)
         {
