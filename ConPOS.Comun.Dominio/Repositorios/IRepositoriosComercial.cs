@@ -44,6 +44,7 @@ public interface INotaDebitoRepository
     Task<long> SiguienteNumeroAsync(CancellationToken cancellationToken);
     void Agregar(NotaDebito nota);
     Task<IReadOnlyList<NotaDebito>> ListarAsync(int maximo, CancellationToken cancellationToken);
+    Task<NotaDebito?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<NotaDebito>> ListarPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken);
 }
 
@@ -70,6 +71,9 @@ public interface IDevolucionRepository
 
     void Agregar(Devolucion devolucion);
     Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>La devolución con sus líneas (solo lectura).</summary>
+    Task<Devolucion?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>La devolución cuya nota de crédito tiene ese e-NCF (E34).</summary>
     Task<Devolucion?> ObtenerPorENcfAsync(string encf, CancellationToken cancellationToken);

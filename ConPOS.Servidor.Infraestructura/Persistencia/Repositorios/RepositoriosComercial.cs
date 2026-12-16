@@ -99,6 +99,9 @@ internal sealed class NotaDebitoRepository(ConPOSDbContext db) : INotaDebitoRepo
     public async Task<IReadOnlyList<NotaDebito>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
         await db.NotasDebito.AsNoTracking().OrderByDescending(n => n.Numero).Take(maximo).ToListAsync(cancellationToken);
 
+    public Task<NotaDebito?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.NotasDebito.AsNoTracking().FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<NotaDebito>> ListarPorFechaAsync(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancellationToken) =>
         await db.NotasDebito.AsNoTracking().Where(n => n.Fecha >= desde && n.Fecha < hasta).OrderBy(n => n.Fecha).ToListAsync(cancellationToken);
 }
@@ -148,6 +151,9 @@ internal sealed class DevolucionRepository(ConPOSDbContext db) : IDevolucionRepo
 
     public async Task<IReadOnlyList<Devolucion>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
         await db.Devoluciones.AsNoTracking().OrderByDescending(d => d.Fecha).Take(maximo).ToListAsync(cancellationToken);
+
+    public Task<Devolucion?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Devoluciones.AsNoTracking().Include(d => d.Lineas).FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 }
 
 internal sealed class ConduceRepository(ConPOSDbContext db) : IConduceRepository

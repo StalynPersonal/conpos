@@ -47,4 +47,7 @@ public interface IVentaService
     Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken);
     Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken);
     Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Detalle de una venta, devolución (nota de crédito), cotización o nota de débito; null si no existe.</summary>
+    Task<DocumentoDetalleDto?> ObtenerDetalleAsync(Comun.Dominio.Documentos.TipoDocumento tipo, Guid id, CancellationToken cancellationToken);
 }

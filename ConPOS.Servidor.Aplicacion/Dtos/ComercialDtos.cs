@@ -63,6 +63,17 @@ public sealed record NotaDebitoDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, string Concepto, decimal Total,
     string Motivo, string Usuario);
 
+/// <summary>Detalle de un documento (venta, devolución, cotización o nota de débito) para verlo en el panel.</summary>
+public sealed record DocumentoDetalleDto(
+    string Titulo, IReadOnlyList<DatoDocumentoDto> Datos, IReadOnlyList<LineaDocumentoDto> Lineas, IReadOnlyList<PagoDocumentoDto> Pagos,
+    decimal Subtotal, decimal Descuento, decimal Itbis, decimal Total);
+
+public sealed record DatoDocumentoDto(string Etiqueta, string Valor);
+
+public sealed record LineaDocumentoDto(string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Precio, decimal Descuento, decimal Total);
+
+public sealed record PagoDocumentoDto(string Forma, string? Referencia, decimal Monto);
+
 public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, decimal Total,
     FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor);

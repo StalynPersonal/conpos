@@ -86,6 +86,15 @@ public sealed class SincronizacionCajaServidorTests(ServidorPruebas servidor) : 
         Assert.Equal(venta.Valor!.Numero, enServidor.Numero);
         Assert.Equal(e32.ProximoENcf, enServidor.ENcf);   // el e-NCF que tomó la caja sin conexión
 
+        // El ojito del panel: detalle con sus líneas, la forma de pago y los totales.
+        var detalle = await servidor.EjecutarAsync<IVentaService, DocumentoDetalleDto?>(s =>
+            s.ObtenerDetalleAsync(ConPOS.Comun.Dominio.Documentos.TipoDocumento.Venta, venta.Valor!.Id, CancellationToken.None));
+        Assert.NotNull(detalle);
+        Assert.Equal($"Venta {enServidor.Numero}", detalle.Titulo);
+        Assert.Equal((3m, 300m), (Assert.Single(detalle.Lineas).Cantidad, detalle.Total));
+        Assert.Equal(("Efectivo", 400m), (Assert.Single(detalle.Pagos).Forma, detalle.Pagos[0].Monto));
+        Assert.Contains(detalle.Datos, d => d.Etiqueta == "Cambio entregado" && d.Valor == "RD$ 100.00");
+
         // El panel ve el uso confirmado y lo que informó la caja en el latido.
         var asignacion = (await servidor.EjecutarAsync<ISecuenciaService, IReadOnlyList<AsignacionDto>>(s => s.ListarAsignacionesAsync(CancellationToken.None)))
             .Single(a => a.Tipo == TipoComprobanteFiscal.Consumo && NumeroENcf.Formatear(a.Tipo, a.Desde) == e32.ProximoENcf);

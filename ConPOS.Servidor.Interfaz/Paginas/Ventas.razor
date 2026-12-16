@@ -25,7 +25,7 @@
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
                 <MudTh>Venta</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cajero</MudTh><MudTh>Cliente</MudTh><MudTh>e-NCF</MudTh>
-                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
+                <MudTh>Forma de pago</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
@@ -36,6 +36,7 @@
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
                 <MudTd>@context.FormasPago</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" Title="Ver detalle" OnClick="() => VerAsync(TipoDocumento.Venta, context.Id)" /></MudTd>
                 <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Venta" DocumentoId="context.Id" Titulo="@($"Venta {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaVenta, "Todavía no se ha recibido ninguna venta.")</MudText></NoRecordsContent>
@@ -53,7 +54,7 @@
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
                 <MudTh>Devolución</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF original</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Cliente</MudTh>
-                <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
+                <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
@@ -66,6 +67,7 @@
                 <MudTd>@context.Motivo</MudTd>
                 <MudTd>@context.AutorizadoPor</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" Title="Ver detalle" OnClick="() => VerAsync(TipoDocumento.NotaCredito, context.Id)" /></MudTd>
                 <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.NotaCredito" DocumentoId="context.Id" Titulo="@($"Nota de crédito {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaDevolucion, "No hay devoluciones.")</MudText></NoRecordsContent>
@@ -81,7 +83,7 @@
         <MudTable T="CotizacionResumenDto" Items="_cotizaciones" Filter="c => Coincide(_busquedaCotizacion, c.Numero, c.Cliente, c.Usuario, c.Estado.ToString())"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Nota</MudTh>
+                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
@@ -91,6 +93,7 @@
                 <MudTd>@context.VenceEn.ToString("dd/MM/yyyy")</MudTd>
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.Estado == EstadoCotizacion.Facturada ? Color.Success : Color.Default)">@context.Estado</MudChip></MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" Title="Ver detalle" OnClick="() => VerAsync(TipoDocumento.Cotizacion, context.Id)" /></MudTd>
                 <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.Cotizacion" DocumentoId="context.Id" Titulo="@($"Cotización {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaCotizacion, "No hay cotizaciones.")</MudText></NoRecordsContent>
@@ -115,7 +118,7 @@
         <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh>
+                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
@@ -126,12 +129,84 @@
                 <MudTd>@context.Concepto</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
+                <MudTd Style="text-align:center"><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" Title="Ver detalle" OnClick="() => VerAsync(TipoDocumento.NotaDebito, context.Id)" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaNota, "No hay notas de débito.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
         </MudTable>
     </MudTabPanel>
 </MudTabs>
+
+<MudDialog @bind-Visible="_dialogoDetalle" Options="_opcionesDetalle">
+    <TitleContent><MudText Typo="Typo.h6">@(_detalle?.Titulo ?? "Detalle")</MudText></TitleContent>
+    <DialogContent>
+        @if (_detalle is { } d)
+        {
+            <MudGrid Spacing="1" Class="mb-3">
+                @foreach (var dato in d.Datos)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudText Typo="Typo.caption" Style="color: var(--mud-palette-text-secondary);">@dato.Etiqueta</MudText>
+                        <MudText Typo="Typo.body2">@dato.Valor</MudText>
+                    </MudItem>
+                }
+            </MudGrid>
+
+            <MudSimpleTable Dense="true" Outlined="true" Style="max-height: 340px; overflow-y: auto;">
+                <thead>
+                    <tr><th>Artículo</th><th style="text-align:right">Cant.</th><th style="text-align:right">Precio</th><th style="text-align:right">Desc.</th><th style="text-align:right">Total</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in d.Lineas)
+                    {
+                        <tr>
+                            <td>
+                                <div>@l.Descripcion</div>
+                                @if (!string.IsNullOrEmpty(l.Codigo))
+                                {
+                                    <MudText Typo="Typo.caption" Style="color: var(--mud-palette-text-secondary);">@l.Codigo</MudText>
+                                }
+                            </td>
+                            <td style="text-align:right; white-space: nowrap">@l.Cantidad.ToString("0.###") @l.Unidad</td>
+                            <td style="text-align:right">@l.Precio.ToString("N2")</td>
+                            <td style="text-align:right">@(l.Descuento == 0 ? "—" : l.Descuento.ToString("N2"))</td>
+                            <td style="text-align:right">@l.Total.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudGrid Spacing="2" Class="mt-2">
+                <MudItem xs="12" sm="6">
+                    @if (d.Pagos.Count > 0)
+                    {
+                        <MudText Typo="Typo.subtitle2">Formas de pago</MudText>
+                        @foreach (var p in d.Pagos)
+                        {
+                            <div class="d-flex justify-space-between">
+                                <MudText Typo="Typo.body2">@p.Forma@(string.IsNullOrWhiteSpace(p.Referencia) ? "" : $" · {p.Referencia}")</MudText>
+                                <MudText Typo="Typo.body2">@p.Monto.ToString("N2")</MudText>
+                            </div>
+                        }
+                    }
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <div class="d-flex justify-space-between"><MudText Typo="Typo.body2">Subtotal (sin ITBIS)</MudText><MudText Typo="Typo.body2">@d.Subtotal.ToString("N2")</MudText></div>
+                    @if (d.Descuento != 0)
+                    {
+                        <div class="d-flex justify-space-between"><MudText Typo="Typo.body2">Descuento</MudText><MudText Typo="Typo.body2">@d.Descuento.ToString("N2")</MudText></div>
+                    }
+                    <div class="d-flex justify-space-between"><MudText Typo="Typo.body2">ITBIS</MudText><MudText Typo="Typo.body2">@d.Itbis.ToString("N2")</MudText></div>
+                    <MudDivider Class="my-1" />
+                    <div class="d-flex justify-space-between"><MudText Typo="Typo.subtitle1"><b>Total</b></MudText><MudText Typo="Typo.subtitle1"><b>RD$ @d.Total.ToString("N2")</b></MudText></div>
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _dialogoDetalle = false">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
 
 <MudDialog @bind-Visible="_dialogoNota" Options="_opcionesDialogo">
     <TitleContent><MudText Typo="Typo.h6">Emitir nota de débito (E33)</MudText></TitleContent>
@@ -165,6 +240,21 @@
 @code {
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+    private readonly DialogOptions _opcionesDetalle = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true, CloseButton = true };
+    private DocumentoDetalleDto? _detalle;
+    private bool _dialogoDetalle;
+
+    private async Task VerAsync(TipoDocumento tipo, Guid id)
+    {
+        _detalle = await ServicioVentas.ObtenerDetalleAsync(tipo, id, CancellationToken.None);
+        if (_detalle is null)
+        {
+            Avisos.Add("No se encontró el documento.", Severity.Warning);
+            return;
+        }
+
+        _dialogoDetalle = true;
+    }
 
     private IReadOnlyList<VentaRecibidaDto> _ventas = [];
     private IReadOnlyList<DevolucionResumenDto> _devoluciones = [];

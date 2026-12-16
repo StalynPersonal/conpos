@@ -55,6 +55,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 **Menú: Ventas** (`/admin/ventas`). Es una **consulta** de lo que las cajas enviaron (los últimos 200 de cada tipo). Pestañas: **Ventas**, **Devoluciones**, **Cotizaciones** y **Notas de débito**.
 
 - Cada pestaña tiene su buscador y una columna **Nota** para agregar una observación al documento.
+- El **ojo** (columna **Ver**) abre el detalle del documento: datos (fecha, caja, cajero, cliente, comprobante, e-NCF), los artículos con cantidad, precio, descuento y total, las formas de pago (en ventas) y los totales con ITBIS.
 - **Ventas:** Venta · Fecha · Caja · Cajero · Cliente · e-NCF · Forma de pago · Total.
 - **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, la forma (las nuevas: crédito a favor), el motivo y quién la autorizó.
 - **Cotizaciones:** cliente, quién atendió, validez y estado.

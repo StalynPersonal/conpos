@@ -694,8 +694,135 @@ public sealed class SincronizacionService(
 }
 
 public sealed class VentaService(
-    IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones, ITerminalRepository terminales) : IVentaService
+    IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones, ITerminalRepository terminales,
+    INotaDebitoRepository notasDebito) : IVentaService
 {
+    public async Task<DocumentoDetalleDto?> ObtenerDetalleAsync(
+        Comun.Dominio.Documentos.TipoDocumento tipo, Guid id, CancellationToken cancellationToken)
+    {
+        static string Fecha(DateTimeOffset f) => f.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm");
+        static string Cliente(string nombre, string? documento) => documento is { Length: > 0 } ? $"{nombre} · {documento}" : nombre;
+        static string Comprobante(TipoComprobanteFiscal t) => $"{TiposComprobante.Codigo(t)} · {TiposComprobante.Nombre(t)}";
+
+        switch (tipo)
+        {
+            case Comun.Dominio.Documentos.TipoDocumento.Venta:
+            {
+                if (await ventas.ObtenerAsync(id, cancellationToken) is not { } v)
+                {
+                    return null;
+                }
+
+                var datos = new List<DatoDocumentoDto>
+                {
+                    new("Fecha", Fecha(v.Fecha)),
+                    new("Caja", $"Caja {v.NumeroCaja}"),
+                    new("Cajero", v.Usuario),
+                    new("Cliente", Cliente(v.ClienteNombre, v.ClienteDocumento)),
+                    new("Comprobante", Comprobante(v.TipoComprobante)),
+                    new("e-NCF", v.ENcf ?? "—"),
+                };
+                if (v.EsCredito)
+                {
+                    datos.Add(new("A crédito", $"RD$ {v.MontoCredito:N2}" + (v.FechaLimitePago is { } limite ? $" · vence {limite:dd/MM/yyyy}" : string.Empty)));
+                }
+
+                if (v.Cambio > 0)
+                {
+                    datos.Add(new("Cambio entregado", $"RD$ {v.Cambio:N2}"));
+                }
+
+                return new DocumentoDetalleDto(
+                    $"Venta {v.NumeroTexto}", datos,
+                    v.Lineas.OrderBy(l => l.Orden)
+                        .Select(l => new LineaDocumentoDto(l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario, l.Descuento, l.Total)).ToList(),
+                    v.Pagos.Select(p => new PagoDocumentoDto(FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo), p.Referencia, p.Monto)).ToList(),
+                    v.Subtotal, v.Descuento, v.Itbis, v.Total);
+            }
+
+            case Comun.Dominio.Documentos.TipoDocumento.NotaCredito:
+            {
+                if (await devoluciones.ObtenerAsync(id, cancellationToken) is not { } d)
+                {
+                    return null;
+                }
+
+                return new DocumentoDetalleDto(
+                    $"Devolución {d.NumeroTexto}",
+                    [
+                        new("Fecha", Fecha(d.Fecha)),
+                        new("Caja", $"Caja {d.NumeroCaja}"),
+                        new("Cajero", d.Usuario),
+                        new("Autorizó", d.AutorizadoPor),
+                        new("Cliente", Cliente(d.ClienteNombre, d.ClienteDocumento)),
+                        new("Venta", $"{d.NumeroVenta} · {d.ENcfOriginal}"),
+                        new("Nota de crédito", d.ENcf ?? "—"),
+                        new("Reembolso", FormasReembolso.Nombre(d.FormaReembolso)),
+                        new("Motivo", d.Motivo),
+                    ],
+                    d.Lineas.OrderBy(l => l.Orden)
+                        .Select(l => new LineaDocumentoDto(l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario, l.Descuento, l.Total)).ToList(),
+                    [],
+                    d.Subtotal, d.Lineas.Sum(l => l.Descuento), d.Itbis, d.Total);
+            }
+
+            case Comun.Dominio.Documentos.TipoDocumento.Cotizacion:
+            {
+                if (await cotizaciones.ObtenerAsync(id, cancellationToken) is not { } c)
+                {
+                    return null;
+                }
+
+                var datos = new List<DatoDocumentoDto>
+                {
+                    new("Fecha", Fecha(c.Fecha)),
+                    new("Válida hasta", c.VenceEn.ToString("dd/MM/yyyy")),
+                    new("Caja", $"Caja {c.NumeroCaja}"),
+                    new("Atendió", c.Usuario),
+                    new("Cliente", Cliente(c.ClienteNombre, c.ClienteDocumento)),
+                    new("Comprobante", Comprobante(c.TipoComprobante)),
+                    new("Estado", c.Estado.ToString()),
+                };
+                if (c.AnuladaEn is { } anulada)
+                {
+                    datos.Add(new("Anulada", $"{Fecha(anulada)} · {c.AnuladaPor} · {c.MotivoAnulacion}"));
+                }
+
+                return new DocumentoDetalleDto(
+                    $"Cotización {c.NumeroTexto}", datos,
+                    c.Lineas.OrderBy(l => l.Orden)
+                        .Select(l => new LineaDocumentoDto(l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario, l.Descuento + l.DescuentoPromocion, l.Total)).ToList(),
+                    [],
+                    c.Subtotal, c.Descuento, c.Itbis, c.Total);
+            }
+
+            case Comun.Dominio.Documentos.TipoDocumento.NotaDebito:
+            {
+                if (await notasDebito.ObtenerAsync(id, cancellationToken) is not { } n)
+                {
+                    return null;
+                }
+
+                return new DocumentoDetalleDto(
+                    $"Nota de débito {n.NumeroTexto}",
+                    [
+                        new("Fecha", Fecha(n.Fecha)),
+                        new("Emitió", n.Usuario),
+                        new("Cliente", Cliente(n.ClienteNombre, n.ClienteDocumento)),
+                        new("Venta", $"{n.NumeroVenta} · {n.ENcfOriginal}"),
+                        new("e-NCF", n.ENcf ?? "—"),
+                        new("Motivo", n.Motivo),
+                    ],
+                    [new LineaDocumentoDto(string.Empty, n.Concepto, string.Empty, 1, n.Total, 0, n.Total)],
+                    [],
+                    n.Subtotal, 0, n.Itbis, n.Total);
+            }
+
+            default:
+                return null;
+        }
+    }
+
     public async Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken) =>
         (await cotizaciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
             .Select(c => new CotizacionResumenDto(c.Id, c.NumeroTexto, c.Fecha, c.VenceEn, c.ClienteNombre, c.Total, c.Estado, c.Usuario))
