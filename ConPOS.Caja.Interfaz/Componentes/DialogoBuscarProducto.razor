@@ -7,7 +7,7 @@
 <MudDialog>
     <TitleContent>Buscar producto</TitleContent>
     <DialogContent>
-        <MudTextField T="string" Value="_texto" ValueChanged="BuscarAsync" Label="Código o descripción (puede escribir varias palabras: cable 12)"
+        <MudTextField T="string" @ref="_campo" Value="_texto" ValueChanged="BuscarAsync" Label="Código o descripción (puede escribir varias palabras: cable 12)"
                       Variant="Variant.Outlined" Immediate="true" AutoFocus="true" Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search" OnKeyDown="AlBajarTecla" OnKeyUp="AlSoltarTecla"
                       UserAttributes="@(new Dictionary<string, object> { ["autocomplete"] = "off" })" />
@@ -92,6 +92,7 @@
 
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    private MudTextField<string>? _campo;
     private string? _texto;
     private IReadOnlyList<ProductoEncontradoDto> _resultados = [];
     private readonly Dictionary<Guid, Guid> _unidadPorProducto = [];
@@ -163,6 +164,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // AutoFocus no basta: la animación de la ventana y la trampa de foco del diálogo se lo quitan. Se enfoca
+        // explícitamente apenas termina de abrir, para escribir sin hacer clic.
+        if (firstRender && _campo is not null)
+        {
+            await Task.Delay(120);
+            await _campo.FocusAsync();
+        }
+
         if (_desplazar && _resultados.Count > 0)
         {
             _desplazar = false;
