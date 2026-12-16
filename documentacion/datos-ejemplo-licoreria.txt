@@ -30,6 +30,7 @@ Los RNC/cédulas, códigos de barras, direcciones y teléfonos son inventados.
  15. Movimientos de caja, apertura y cierre
  16. Gastos
  17. Cuentas por cobrar y por pagar
+ 18. Puntos de fidelidad
 
 
 ================================================================================
@@ -544,6 +545,67 @@ Cuentas por pagar (CxP):
   Distribuidora Importadora Premium | (al recibir OC-000002) | —   | +30 días   | Por registrar
 
 Antigüedad de saldos (CxC): 0-30, 31-60, 61-90, +90 días.
+
+
+================================================================================
+ 18. PUNTOS DE FIDELIDAD
+================================================================================
+Configuración (panel > Configuración > Puntos de fidelidad):
+  Programa activo:              Sí
+  Gana:                         1 punto por cada RD$ 100.00 pagados (CON ITBIS)
+  Valor de cada punto al canjear: RD$ 1.00
+  Mínimo para canjear:          50 puntos
+  Vencen a los:                 12 meses (aviso en la caja 30 días antes)
+
+Productos que NO dan puntos (ficha del producto > switch "Acumula puntos" apagado):
+  HIE001 Hielo en funda 5 lb   (también se puede apagar en la categoría)
+Forma de pago: en Catálogos > Formas de pago, la forma "Puntos" debe estar activa.
+
+Reglas: solo ganan y canjean los CLIENTES REGISTRADOS (no Consumidor Final).
+El canje es una FORMA DE PAGO (la factura sale completa con su ITBIS); en el
+e-CF sale como código 8 (otras formas de pago). Lo pagado con puntos no gana.
+
+VENTA 10 — Cliente registrado gana puntos (E32)
+  Número: FAC-0101-000010 (si la hace después de las ventas 8 y 9)
+  Cliente: Juan Pérez Rosario (031-0123456-7) | Lista: Detalle
+  3  Whisky Buchanan's Deluxe 12 750ml @ 1,990.00 = 5,970.00
+  2  Hielo en funda 5 lb               @    55.00 =   110.00  (no acumula)
+  Subtotal: 6,080.00 | ITBIS: 1,094.40 | TOTAL: 7,174.40 | Pago: efectivo 7,200.00 -> cambio 25.60
+  Puntos: lo que acumula (whisky con ITBIS) = 7,044.60 de 7,174.40 (98.19 %)
+          7,174.40 x 98.19 % = 7,044.54 -> 70 puntos (se ganan por cada 100 completos)
+  En la caja: al elegir al cliente se ve "⭐ 0 puntos"; en el cobro, "Esta venta gana: 70 puntos";
+  el ticket imprime puntos ganados y saldo. Saldo: 70 puntos (RD$ 70.00).
+
+VENTA 11 — Canje de puntos como forma de pago (E32)
+  Número: FAC-0101-000011
+  Cliente: Juan Pérez Rosario
+  1  Ron Barceló Añejo 1L  @ 465.00 = 465.00
+  1  Hielo en funda 5 lb   @  55.00 =  55.00  (no acumula)
+  Subtotal: 520.00 | ITBIS: 93.60 | TOTAL: 613.60
+  Pago: "+ Puntos" -> 60 puntos = RD$ 60.00  +  efectivo 553.60
+        (la caja muestra cuántos tiene y cuánto vale cada punto; menos de 50 no se permite)
+  Puntos ganados: solo sobre lo pagado en efectivo: 553.60 x 89.42 % = 495.03 -> 4 puntos
+  Saldo final de Juan: 70 - 60 + 4 = 14 puntos (RD$ 14.00)
+  El ticket muestra el pago como "Puntos (60 puntos)".
+
+Otros casos para probar:
+  - Venta A CRÉDITO (ej.: María Altagracia Gómez): no gana al facturar; gana al ABONAR.
+    Un abono de 1,180.00 a una factura que acumula todo -> 11 puntos.
+  - DEVOLUCIÓN: se quitan los puntos de la parte devuelta. Si ANTES del canje Juan
+    devolviera 1 de los 3 Buchanan's de la VENTA 10, perdería 70 x 1/3 = 23 puntos
+    (le quedarían 47, por debajo del mínimo de 50 para canjear). Los puntos canjeados
+    no se devuelven: todo el valor va a la nota de crédito.
+  - Consumidor Final: no gana puntos ni aparece "+ Puntos" en el cobro.
+
+Consultas:
+  - Panel > Clientes: columna Puntos (Juan: 14) y la estrella abre su historial:
+      Ganó en la venta FAC-0101-000010  +70
+      Canjeó como pago FAC-0101-000011  -60
+      Ganó en la venta FAC-0101-000011  +4
+  - Panel > Reportes > Finanzas > Puntos de fidelidad: ganados, canjeados, devueltos,
+    vencidos, por vencer, saldo y valor en pesos por cliente.
+  - Vencimiento: 12 meses después, los puntos no usados vencen (se gastan primero los
+    más viejos). 30 días antes, la caja muestra "⏳ N vencen en 30 días" junto al cliente.
 
 
 ================================================================================
