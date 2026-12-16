@@ -54,11 +54,12 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 
 **Menú: Ventas** (`/admin/ventas`). Es una **consulta** de lo que las cajas enviaron (los últimos 200 de cada tipo). Pestañas: **Ventas**, **Devoluciones**, **Cotizaciones** y **Notas de débito**.
 
-- Cada pestaña tiene su buscador y una columna **Nota** para agregar una observación al documento.
+- Cada pestaña tiene su buscador, un filtro **Sucursal** (la sucursal elegida se mantiene al cambiar de pestaña) y una columna **Nota** para agregar una observación al documento.
+- La columna **Caja** dice de qué sucursal y caja salió el documento (por ejemplo, *Principal · Caja 1*), porque cada sucursal tiene su propia Caja 1. En las notas de débito es la caja de la venta (la nota la emite el servidor).
 - El **ojo** (columna **Ver**) abre el detalle del documento: datos (fecha, caja, cajero, cliente, comprobante, e-NCF), los artículos con cantidad, precio, descuento y total, las formas de pago (en ventas) y los totales con ITBIS.
 - **Ventas:** Venta · Fecha · Caja · Cajero · Cliente · e-NCF · Forma de pago · Total.
-- **Devoluciones:** incluye la venta y el e-NCF original, la nota de crédito, la forma (las nuevas: crédito a favor), el motivo y quién la autorizó.
-- **Cotizaciones:** cliente, quién atendió, validez y estado.
+- **Devoluciones:** incluye la caja, la venta y el e-NCF original, la nota de crédito, la forma (las nuevas: crédito a favor), el motivo y quién la autorizó.
+- **Cotizaciones:** caja, cliente, quién atendió, validez y estado.
 
 **Emitir una nota de débito (E33):** requiere el permiso *Registrar cobros y emitir notas de débito (E33)* (Finanzas); sin él, el botón no aparece.
 
@@ -315,7 +316,7 @@ En una caja **dada de baja** (active **Incluir cajas dadas de baja**) sus bloque
 
 **Menú: Facturación electrónica** (`/admin/facturacion`), permiso *Ver comprobantes* (reenviar/reprocesar, enviar anulaciones y la configuración fiscal tienen cada uno su permiso). Arriba, unos **chips** por estado filtran la lista. Pestañas: **Comprobantes**, **Anulaciones (ANECF)** y **Configuración fiscal**.
 
-**Comprobantes:** la lista de e-CF con su estado ante la DGII (firmado, enviado, aceptado, rechazado…), el TrackId y los mensajes. Filtre por texto o por **estado**.
+**Comprobantes:** la lista de e-CF con su estado ante la DGII (firmado, enviado, aceptado, rechazado…), el TrackId y los mensajes. La columna **Caja** dice de qué sucursal y caja salió cada uno (por ejemplo, *Principal · Caja 1*), porque cada sucursal tiene su propia Caja 1. Filtre por texto (también por nombre de sucursal), por **sucursal** o por **estado**.
 
 1. Para empujar los pendientes, pulse **Enviar pendientes ahora**.
 2. Si uno quedó con error no final, pulse **Reintentar** en su fila.

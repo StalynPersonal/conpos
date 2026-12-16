@@ -730,7 +730,7 @@ public sealed class SincronizacionService(
 
 public sealed class VentaService(
     IVentaRepository ventas, ICotizacionRepository cotizaciones, IDevolucionRepository devoluciones, ITerminalRepository terminales,
-    INotaDebitoRepository notasDebito) : IVentaService
+    INotaDebitoRepository notasDebito, CajasPorSucursal cajasPorSucursal) : IVentaService
 {
     public async Task<DocumentoDetalleDto?> ObtenerDetalleAsync(
         Comun.Dominio.Documentos.TipoDocumento tipo, Guid id, CancellationToken cancellationToken)
@@ -738,6 +738,8 @@ public sealed class VentaService(
         static string Fecha(DateTimeOffset f) => f.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm");
         static string Cliente(string nombre, string? documento) => documento is { Length: > 0 } ? $"{nombre} · {documento}" : nombre;
         static string Comprobante(TipoComprobanteFiscal t) => $"{TiposComprobante.Codigo(t)} · {TiposComprobante.Nombre(t)}";
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
+        string Caja(Guid terminalId, int numero) => cajas.GetValueOrDefault(terminalId)?.Texto ?? $"Caja {numero}";
 
         switch (tipo)
         {
@@ -751,7 +753,7 @@ public sealed class VentaService(
                 var datos = new List<DatoDocumentoDto>
                 {
                     new("Fecha", Fecha(v.Fecha)),
-                    new("Caja", $"Caja {v.NumeroCaja}"),
+                    new("Caja", Caja(v.TerminalId, v.NumeroCaja)),
                     new("Cajero", v.Usuario),
                     new("Cliente", Cliente(v.ClienteNombre, v.ClienteDocumento)),
                     new("Comprobante", Comprobante(v.TipoComprobante)),
@@ -786,7 +788,7 @@ public sealed class VentaService(
                     $"Devolución {d.NumeroTexto}",
                     [
                         new("Fecha", Fecha(d.Fecha)),
-                        new("Caja", $"Caja {d.NumeroCaja}"),
+                        new("Caja", Caja(d.TerminalId, d.NumeroCaja)),
                         new("Cajero", d.Usuario),
                         new("Autorizó", d.AutorizadoPor),
                         new("Cliente", Cliente(d.ClienteNombre, d.ClienteDocumento)),
@@ -812,7 +814,7 @@ public sealed class VentaService(
                 {
                     new("Fecha", Fecha(c.Fecha)),
                     new("Válida hasta", c.VenceEn.ToString("dd/MM/yyyy")),
-                    new("Caja", $"Caja {c.NumeroCaja}"),
+                    new("Caja", Caja(c.TerminalId, c.NumeroCaja)),
                     new("Atendió", c.Usuario),
                     new("Cliente", Cliente(c.ClienteNombre, c.ClienteDocumento)),
                     new("Comprobante", Comprobante(c.TipoComprobante)),
@@ -845,6 +847,7 @@ public sealed class VentaService(
                         new("Emitió", n.Usuario),
                         new("Cliente", Cliente(n.ClienteNombre, n.ClienteDocumento)),
                         new("Venta", $"{n.NumeroVenta} · {n.ENcfOriginal}"),
+                        new("Caja de la venta", cajas.GetValueOrDefault(n.TerminalId)?.Texto ?? "—"),
                         new("e-NCF", n.ENcf ?? "—"),
                         new("Motivo", n.Motivo),
                     ],
@@ -858,16 +861,31 @@ public sealed class VentaService(
         }
     }
 
-    public async Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken) =>
-        (await cotizaciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
-            .Select(c => new CotizacionResumenDto(c.Id, c.NumeroTexto, c.Fecha, c.VenceEn, c.ClienteNombre, c.Total, c.Estado, c.Usuario))
+    public async Task<IReadOnlyList<CotizacionResumenDto>> ListarCotizacionesAsync(int maximo, CancellationToken cancellationToken)
+    {
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
+        return (await cotizaciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
+            .Select(c =>
+            {
+                var caja = cajas.GetValueOrDefault(c.TerminalId);
+                return new CotizacionResumenDto(c.Id, c.NumeroTexto, c.Fecha, c.VenceEn, c.ClienteNombre, c.Total, c.Estado, c.Usuario,
+                    caja?.Texto ?? $"Caja {c.NumeroCaja}", caja?.SucursalId);
+            })
             .ToList();
+    }
 
-    public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken) =>
-        (await devoluciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
-            .Select(d => new DevolucionResumenDto(d.Id, d.NumeroTexto, d.Fecha, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.ClienteNombre, d.Total,
-                d.FormaReembolso, d.Motivo, d.AutorizadoPor))
+    public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(int maximo, CancellationToken cancellationToken)
+    {
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
+        return (await devoluciones.ListarAsync(Math.Clamp(maximo, 1, 500), cancellationToken))
+            .Select(d =>
+            {
+                var caja = cajas.GetValueOrDefault(d.TerminalId);
+                return new DevolucionResumenDto(d.Id, d.NumeroTexto, d.Fecha, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.ClienteNombre, d.Total,
+                    d.FormaReembolso, d.Motivo, d.AutorizadoPor, caja?.Texto ?? $"Caja {d.NumeroCaja}", caja?.SucursalId);
+            })
             .ToList();
+    }
 
     public Task<ResumenVentasDto> ResumirDiaAsync(DateOnly dia, CancellationToken cancellationToken) => ResumirDiaAsync(dia, null, cancellationToken);
 
@@ -903,9 +921,15 @@ public sealed class VentaService(
 
     public async Task<IReadOnlyList<VentaRecibidaDto>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken)
     {
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
         var lista = await ventas.ListarRecientesAsync(Math.Clamp(maximo, 1, 500), cancellationToken);
-        return lista.Select(v => new VentaRecibidaDto(
-            v.Id, v.NumeroTexto, v.NumeroCaja, v.Fecha, v.Usuario, v.ClienteNombre, v.TipoComprobante, v.ENcf, v.Total,
-            string.Join(" + ", v.Pagos.Select(p => FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo)).Distinct()))).ToList();
+        return lista.Select(v =>
+        {
+            var caja = cajas.GetValueOrDefault(v.TerminalId);
+            return new VentaRecibidaDto(
+                v.Id, v.NumeroTexto, v.NumeroCaja, v.Fecha, v.Usuario, v.ClienteNombre, v.TipoComprobante, v.ENcf, v.Total,
+                string.Join(" + ", v.Pagos.Select(p => FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo)).Distinct()),
+                caja?.Texto ?? $"Caja {v.NumeroCaja}", caja?.SucursalId);
+        }).ToList();
     }
 }

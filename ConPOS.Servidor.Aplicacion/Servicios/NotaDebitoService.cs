@@ -17,12 +17,16 @@ public sealed class NotaDebitoService(
     IClienteRepository clientes,
     ICuentaPorCobrarRepository cuentas,
     EmisionServidor emision,
+    CajasPorSucursal cajasPorSucursal,
     IUsuarioActual usuarioActual,
     ITransaccion transaccion,
     TimeProvider reloj) : INotaDebitoService
 {
-    public async Task<IReadOnlyList<NotaDebitoDto>> ListarAsync(int maximo, CancellationToken cancellationToken) =>
-        (await notas.ListarAsync(maximo, cancellationToken)).Select(Mapear).ToList();
+    public async Task<IReadOnlyList<NotaDebitoDto>> ListarAsync(int maximo, CancellationToken cancellationToken)
+    {
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
+        return (await notas.ListarAsync(maximo, cancellationToken)).Select(n => Mapear(n, cajas.GetValueOrDefault(n.TerminalId))).ToList();
+    }
 
     public Task<NotaDebitoDto> EmitirAsync(EmitirNotaDebitoDto dto, CancellationToken cancellationToken) =>
         transaccion.EjecutarAsync(async ct =>
@@ -41,9 +45,11 @@ public sealed class NotaDebitoService(
             var aplicado = cuenta.Aplicar(cliente.SaldoAFavor);
             cuentas.Agregar(cuenta);
             cliente.ActualizarSaldo(cliente.Saldo + cuenta.Saldo, cliente.SaldoAFavor - aplicado);
-            return Mapear(nota);
+            return Mapear(nota, (await cajasPorSucursal.ObtenerAsync(ct)).GetValueOrDefault(nota.TerminalId));
         }, cancellationToken);
 
-    private static NotaDebitoDto Mapear(NotaDebito n) => new(
-        n.Id, n.NumeroTexto, n.Fecha, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.ClienteNombre, n.Concepto, n.Total, n.Motivo, n.Usuario);
+    /// <summary>La caja es la de la venta a la que se le hace la nota (la nota la emite el servidor).</summary>
+    private static NotaDebitoDto Mapear(NotaDebito n, UbicacionCaja? caja) => new(
+        n.Id, n.NumeroTexto, n.Fecha, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.ClienteNombre, n.Concepto, n.Total, n.Motivo, n.Usuario,
+        caja?.Texto ?? string.Empty, caja?.SucursalId);
 }

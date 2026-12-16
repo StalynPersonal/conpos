@@ -99,4 +99,4 @@ public sealed record ResumenVentasDto(int Cantidad, decimal Total, IReadOnlyList
 
 public sealed record VentaRecibidaDto(
     Guid Id, string Numero, int NumeroCaja, DateTimeOffset Fecha, string Usuario, string Cliente,
-    TipoComprobanteFiscal TipoComprobante, string? ENcf, decimal Total, string FormasPago);
+    TipoComprobanteFiscal TipoComprobante, string? ENcf, decimal Total, string FormasPago, string Caja = "", Guid? SucursalId = null);

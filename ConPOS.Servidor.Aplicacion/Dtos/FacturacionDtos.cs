@@ -42,7 +42,9 @@ public sealed record ComprobanteResumenDto(
     string? TrackId,
     int Intentos,
     DateTimeOffset ProximoIntento,
-    string? Mensajes);
+    string? Mensajes,
+    Guid? SucursalId = null,
+    string Sucursal = "");
 
 public sealed record ComprobanteDetalleDto(ComprobanteResumenDto Resumen, string CodigoSeguridad, string Xml, string? XmlResumen);
 

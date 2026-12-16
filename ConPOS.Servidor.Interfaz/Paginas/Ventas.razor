@@ -18,8 +18,9 @@
 <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-2">
     <MudTabPanel Text="Ventas">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
-            <MudTextField @bind-Value="_busquedaVenta" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, cajero, caja o e-NCF"
+            <MudTextField @bind-Value="_busquedaVenta" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, cajero, sucursal, caja o e-NCF"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <FiltroSucursal @bind-Value="_sucursal" Sucursales="Sucursales(_ventas.Select(v => (v.SucursalId, v.Caja)))" />
         </MudStack>
         <MudTable T="VentaRecibidaDto" Items="_ventas" Filter="CoincideVenta"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
@@ -30,7 +31,7 @@
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
                 <MudTd Style="white-space: nowrap">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
-                <MudTd Style="white-space: nowrap">Caja @context.NumeroCaja</MudTd>
+                <MudTd Style="white-space: nowrap">@context.Caja</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd>@context.Cliente</MudTd>
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
@@ -46,19 +47,21 @@
 
     <MudTabPanel Text="Devoluciones">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
-            <MudTextField @bind-Value="_busquedaDevolucion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente o motivo"
+            <MudTextField @bind-Value="_busquedaDevolucion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente, sucursal o motivo"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <FiltroSucursal @bind-Value="_sucursal" Sucursales="Sucursales(_devoluciones.Select(d => (d.SucursalId, d.Caja)))" />
         </MudStack>
         <MudTable T="DevolucionResumenDto" Items="_devoluciones"
-                  Filter="d => Coincide(_busquedaDevolucion, d.Numero, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.Cliente, d.Motivo, d.AutorizadoPor)"
+                  Filter="d => EnSucursal(d.SucursalId) && Coincide(_busquedaDevolucion, d.Numero, d.NumeroVenta, d.ENcfOriginal, d.ENcf, d.Cliente, d.Motivo, d.AutorizadoPor, d.Caja)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Devolución</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF original</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Cliente</MudTh>
+                <MudTh>Devolución</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF original</MudTh><MudTh>Nota de crédito</MudTh><MudTh>Cliente</MudTh>
                 <MudTh>Reembolso</MudTh><MudTh>Motivo</MudTh><MudTh>Autorizó</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
                 <MudTd Style="white-space: nowrap">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">@context.Caja</MudTd>
                 <MudTd Style="white-space: nowrap">@context.NumeroVenta</MudTd>
                 <MudTd Style="font-family: monospace;">@context.ENcfOriginal</MudTd>
                 <MudTd Style="font-family: monospace;">@(context.ENcf ?? "—")</MudTd>
@@ -77,17 +80,19 @@
 
     <MudTabPanel Text="Cotizaciones">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
-            <MudTextField @bind-Value="_busquedaCotizacion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, atendió o estado"
+            <MudTextField @bind-Value="_busquedaCotizacion" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, cliente, atendió, sucursal o estado"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <FiltroSucursal @bind-Value="_sucursal" Sucursales="Sucursales(_cotizaciones.Select(c => (c.SucursalId, c.Caja)))" />
         </MudStack>
-        <MudTable T="CotizacionResumenDto" Items="_cotizaciones" Filter="c => Coincide(_busquedaCotizacion, c.Numero, c.Cliente, c.Usuario, c.Estado.ToString())"
+        <MudTable T="CotizacionResumenDto" Items="_cotizaciones" Filter="c => EnSucursal(c.SucursalId) && Coincide(_busquedaCotizacion, c.Numero, c.Cliente, c.Usuario, c.Estado.ToString(), c.Caja)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
+                <MudTh>Cotización</MudTh><MudTh>Fecha</MudTh><MudTh>Caja</MudTh><MudTh>Cliente</MudTh><MudTh>Atendió</MudTh><MudTh>Válida hasta</MudTh><MudTh>Estado</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
                 <MudTd Style="white-space: nowrap">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">@context.Caja</MudTd>
                 <MudTd>@context.Cliente</MudTd>
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd>@context.VenceEn.ToString("dd/MM/yyyy")</MudTd>
@@ -107,22 +112,24 @@
             la firma el servidor con su certificado y queda en la cuenta del cliente: se cobra con un abono en cualquier caja.
         </MudText>
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
-            <MudTextField @bind-Value="_busquedaNota" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente o concepto"
+            <MudTextField @bind-Value="_busquedaNota" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por número, venta, e-NCF, cliente, sucursal o concepto"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
+            <FiltroSucursal @bind-Value="_sucursal" Sucursales="Sucursales(_notas.Select(n => (n.SucursalId, n.Caja)))" />
             <MudSpacer />
             @if (_puedeEmitirNotaDebito)
             {
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="NuevaNotaDebito">Emitir nota de débito</MudButton>
             }
         </MudStack>
-        <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario)"
+        <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => EnSucursal(n.SucursalId) && Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario, n.Caja)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh>
+                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Caja de la venta</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
                 <MudTd Style="white-space: nowrap">@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd Style="white-space: nowrap">@(context.Caja.Length > 0 ? context.Caja : "—")</MudTd>
                 <MudTd Style="white-space: nowrap">@context.NumeroVenta · <span style="font-family: monospace;">@context.ENcfOriginal</span></MudTd>
                 <MudTd Style="font-family: monospace;">@context.ENcf</MudTd>
                 <MudTd>@context.Cliente</MudTd>
@@ -304,8 +311,19 @@
         }
     }
 
+    /// <summary>Sucursal elegida; se comparte entre las pestañas.</summary>
+    private Guid? _sucursal;
+
+    private bool EnSucursal(Guid? sucursalId) => _sucursal is null || sucursalId == _sucursal;
+
+    /// <summary>Sucursales que aparecen en la lista (el texto de la caja es "Sucursal · Caja N").</summary>
+    private static IEnumerable<(Guid Id, string Nombre)> Sucursales(IEnumerable<(Guid? Id, string Caja)> filas) =>
+        filas.Where(f => f.Id is not null && f.Caja.Contains(" · "))
+            .Select(f => (f.Id!.Value, f.Caja[..f.Caja.LastIndexOf(" · ", StringComparison.Ordinal)]))
+            .Distinct().OrderBy(s => s.Item2);
+
     private bool CoincideVenta(VentaRecibidaDto v) =>
-        Coincide(_busquedaVenta, v.Numero, v.Cliente, v.Usuario, v.ENcf, v.FormasPago, $"Caja {v.NumeroCaja}");
+        EnSucursal(v.SucursalId) && Coincide(_busquedaVenta, v.Numero, v.Cliente, v.Usuario, v.ENcf, v.FormasPago, v.Caja);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
     private static bool Coincide(string? busqueda, params string?[] textos)

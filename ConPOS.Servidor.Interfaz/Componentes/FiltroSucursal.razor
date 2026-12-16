@@ -1,0 +1,14 @@
+﻿@* Selector "Sucursal" de los listados: el número de caja se repite en cada sucursal, así que se filtra por sucursal. *@
+<MudSelect T="Guid?" Value="Value" ValueChanged="ValueChanged" Label="Sucursal" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 240px;">
+    <MudSelectItem T="Guid?" Value="@((Guid?)null)">Todas las sucursales</MudSelectItem>
+    @foreach (var s in Sucursales)
+    {
+        <MudSelectItem T="Guid?" Value="@((Guid?)s.Id)">@s.Nombre</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter] public Guid? Value { get; set; }
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+    [Parameter] public IEnumerable<(Guid Id, string Nombre)> Sucursales { get; set; } = [];
+}

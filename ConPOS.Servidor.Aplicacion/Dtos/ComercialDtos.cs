@@ -65,13 +65,14 @@ public sealed record ResumenCuentasCobrarDto(AntiguedadSaldos Total, IReadOnlyLi
 // ---------- Cotizaciones, devoluciones y conduces (panel) ----------
 
 public sealed record CotizacionResumenDto(
-    Guid Id, string Numero, DateTimeOffset Fecha, DateOnly VenceEn, string Cliente, decimal Total, EstadoCotizacion Estado, string Usuario);
+    Guid Id, string Numero, DateTimeOffset Fecha, DateOnly VenceEn, string Cliente, decimal Total, EstadoCotizacion Estado, string Usuario,
+    string Caja = "", Guid? SucursalId = null);
 
 public sealed record EmitirNotaDebitoDto(string ENcfVenta, string Concepto, decimal Total, Comun.Dominio.Catalogo.TasaItbis TasaItbis, string Motivo);
 
 public sealed record NotaDebitoDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, string Concepto, decimal Total,
-    string Motivo, string Usuario);
+    string Motivo, string Usuario, string Caja = "", Guid? SucursalId = null);
 
 /// <summary>Detalle de un documento (venta, devolución, cotización o nota de débito) para verlo en el panel.</summary>
 public sealed record DocumentoDetalleDto(
@@ -86,7 +87,7 @@ public sealed record PagoDocumentoDto(string Forma, string? Referencia, decimal 
 
 public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, decimal Total,
-    FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor);
+    FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor, string Caja = "", Guid? SucursalId = null);
 
 public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Entregada)
 {

@@ -18,6 +18,7 @@ public sealed class FacturacionService(
     IFacturacionRepository facturacion,
     ISecuenciaRepository secuencias,
     ITerminalRepository terminales,
+    CajasPorSucursal cajasPorSucursal,
     IEmpresaRepository empresas,
     IFiscalGateway dgii,
     IDocumentosFiscalesServidor documentos,
@@ -179,15 +180,15 @@ public sealed class FacturacionService(
 
     public async Task<IReadOnlyList<ComprobanteResumenDto>> ListarAsync(EstadoFiscal? estado, int maximo, CancellationToken cancellationToken)
     {
-        var numeros = await NumerosCajaAsync(cancellationToken);
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
         var lista = await facturacion.ListarAsync(estado, Math.Clamp(maximo, 1, 1000), cancellationToken);
-        return lista.Select(c => Mapear(c, numeros)).ToList();
+        return lista.Select(c => Mapear(c, cajas)).ToList();
     }
 
     public async Task<ComprobanteDetalleDto?> ObtenerAsync(Guid id, CancellationToken cancellationToken)
     {
         var c = await facturacion.ObtenerAsync(id, cancellationToken);
-        return c is null ? null : new ComprobanteDetalleDto(Mapear(c, await NumerosCajaAsync(cancellationToken)), c.CodigoSeguridad, c.Xml, c.XmlResumen);
+        return c is null ? null : new ComprobanteDetalleDto(Mapear(c, await cajasPorSucursal.ObtenerAsync(cancellationToken)), c.CodigoSeguridad, c.Xml, c.XmlResumen);
     }
 
     public async Task ReintentarAsync(Guid id, CancellationToken cancellationToken)
@@ -339,12 +340,12 @@ public sealed class FacturacionService(
         return (null, validacion);
     }
 
-    private async Task<Dictionary<Guid, int>> NumerosCajaAsync(CancellationToken cancellationToken) =>
-        (await terminales.ListarAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Numero);
-
-    private static ComprobanteResumenDto Mapear(ComprobanteFiscal c, IReadOnlyDictionary<Guid, int> numeros) => new(
-        c.Id, c.ENcf, c.Tipo, c.TerminalId is { } caja ? numeros.GetValueOrDefault(caja) : 0, c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen,
-        c.Estado, c.TrackId, c.Intentos, c.ProximoIntento, c.Mensajes);
+    private static ComprobanteResumenDto Mapear(ComprobanteFiscal c, IReadOnlyDictionary<Guid, UbicacionCaja> cajas)
+    {
+        var caja = c.TerminalId is { } id ? cajas.GetValueOrDefault(id) : null;
+        return new(c.Id, c.ENcf, c.Tipo, caja?.Numero ?? 0, c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen,
+            c.Estado, c.TrackId, c.Intentos, c.ProximoIntento, c.Mensajes, caja?.SucursalId, caja?.Sucursal ?? string.Empty);
+    }
 
     private static string SoloDigitos(string? valor) => new((valor ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
 }
