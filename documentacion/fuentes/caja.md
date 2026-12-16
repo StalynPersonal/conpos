@@ -17,6 +17,8 @@ Esta guía explica, paso a paso, cómo usar la **caja** de ConPOS (el punto de v
 1. Escriba su **usuario** y su **contraseña**.
 2. Pulse **Entrar** (o la tecla Enter).
 
+Debajo del logo se ven la empresa, la caja y la sucursal, y un aviso con el modo de esta caja: **Pantalla clásica** o **Pantalla táctil**. Si el administrador lo cambia en el panel, el aviso se actualiza solo al sincronizar.
+
 ---
 
 ## 2. La pantalla y cómo moverse
@@ -69,7 +71,7 @@ Al cerrar el turno usted cuenta el efectivo sin ver lo esperado (cierre ciego); 
 
 **Vender** (menú o atajos) es la pantalla principal. En el modo **clásico** se organiza así: a la **izquierda**, a todo el alto, la **tabla de la venta en curso**; a la **derecha**, en columna, el **panel del cliente** arriba, debajo el **campo de código** y al fondo el **panel de totales** con **COBRAR**. Los botones de atajos van abajo. (El modo **táctil** mantiene la cuadrícula de productos a la izquierda.)
 
-> **Dos modos de POS:** el administrador decide desde el panel si esta caja usa el modo **clásico** (buscador por código) o el **táctil** (cuadrícula de productos con imagen). El carrito, los descuentos y el cobro son iguales en ambos; solo cambia **cómo se elige el producto**. Si cambia el modo en el panel, la caja lo aplica tras sincronizar.
+> **Dos modos de POS:** el administrador decide desde el panel si esta caja usa el modo **clásico** (buscador por código) o el **táctil** (cuadrícula de productos con imagen). El carrito, los descuentos y el cobro son iguales en ambos; solo cambia **cómo se elige el producto**. Si cambia el modo en el panel, la caja lo aplica en la siguiente sincronización (o al pulsar **Sincronizar**): la pantalla de vender cambia sola, sin perder la venta en curso, y avisa con un mensaje.
 
 ### 5.1 Agregar productos
 

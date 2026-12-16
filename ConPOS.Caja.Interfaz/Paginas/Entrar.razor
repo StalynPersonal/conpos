@@ -3,6 +3,8 @@
 @inject IAutenticacionLocalService Autenticacion
 @inject IAlmacenLocal Almacen
 @inject NavigationManager Navegacion
+@inject IMotorSincronizacion Motor
+@implements IDisposable
 
 <MudPaper Elevation="8" Class="pa-8" Style="width: 100%; max-width: 420px;">
     <div class="d-flex flex-column align-center mb-4">
@@ -10,6 +12,12 @@
         @if (_configuracion is not null)
         {
             <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-2">@_configuracion.EmpresaNombre · Caja @_configuracion.NumeroCaja · @_configuracion.SucursalNombre</MudText>
+            @* El modo lo fija el panel (Cajas y sincronización) y llega al sincronizar. *@
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="mt-2"
+                     Color="@(EsTactil ? Color.Secondary : Color.Primary)"
+                     Icon="@(EsTactil ? Icons.Material.Filled.TouchApp : Icons.Material.Filled.Keyboard)">
+                @(EsTactil ? "Pantalla táctil" : "Pantalla clásica")
+            </MudChip>
         }
     </div>
 
@@ -36,14 +44,36 @@
     private string? _error;
     private bool _entrando;
 
+    private bool EsTactil => _configuracion?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
+
     protected override async Task OnInitializedAsync()
     {
         _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None);
         if (_configuracion is null)
         {
             Navegacion.NavigateTo("/registro");
+            return;
         }
+
+        Motor.Cambio += AlSincronizar;
     }
+
+    /// <summary>Si el panel cambió el modo mientras la caja estaba en esta pantalla, se ve al terminar la sincronización.</summary>
+    private void AlSincronizar()
+    {
+        if (Motor.EnCurso)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            _configuracion = await Almacen.ObtenerConfiguracionAsync(CancellationToken.None) ?? _configuracion;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Motor.Cambio -= AlSincronizar;
 
     private async Task AlPresionarTecla(KeyboardEventArgs e)
     {

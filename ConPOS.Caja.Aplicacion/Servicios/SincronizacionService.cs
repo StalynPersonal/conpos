@@ -80,15 +80,16 @@ public sealed class SincronizacionService(
         var avisos = new List<string>();
         try
         {
+            // Primero los datos de la empresa y la sucursal y lo que fija el panel para esta caja (parámetros, modo
+            // clásico o táctil): así llegan aunque más adelante falle la subida o la bajada de alguna entidad.
+            var configuracion = await LlamarAsync(token => cliente.ObtenerConfiguracionAsync(token, cancellationToken), cancellationToken);
+            await almacenLocal.ActualizarConfiguracionAsync(configuracion, cancellationToken);
+
             (enviadas, rechazadas) = await SubirAsync(cancellationToken);
             foreach (var entidad in EntidadesSincronizadas.EnOrden)
             {
                 recibidos += await BajarAsync(entidad, cancellationToken);
             }
-
-            // Datos de la empresa y la sucursal, y parámetros que fija el servidor (cambian desde el panel).
-            var configuracion = await LlamarAsync(token => cliente.ObtenerConfiguracionAsync(token, cancellationToken), cancellationToken);
-            await almacenLocal.ActualizarConfiguracionAsync(configuracion, cancellationToken);
 
             await VerificarSesionAsync(cancellationToken);
             secuenciasRecibidas = await AsignarSecuenciasAsync(avisos, cancellationToken);
