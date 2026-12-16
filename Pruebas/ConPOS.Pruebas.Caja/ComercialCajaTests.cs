@@ -430,6 +430,16 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         await AgregarAsync("CLV-3", 1);
         Assert.Contains("otra caja", (await CobrarAsync(null, new DatosPago(MetodoPago.NotaCredito, 10m, "E340000000099"))).Error);
         Assert.Contains("no es el e-NCF de una nota de crédito", (await PuntoVenta.ConsultarNotaCreditoAsync("E320000000001", CancellationToken.None)).Error);
+
+        // También se busca por el número de la devolución (completo, en minúsculas, o solo el consecutivo): devuelve su e-NCF.
+        foreach (var numero in new[] { nota.Valor!.Numero, " " + nota.Valor.Numero.ToLowerInvariant(), "1" })
+        {
+            Assert.Equal(encf, (await PuntoVenta.ConsultarNotaCreditoAsync(numero, CancellationToken.None)).Valor!.ENcf);
+        }
+
+        // Una devolución de otra caja por su número necesita el servidor; un texto cualquiera pide el e-NCF o el número.
+        Assert.Contains("no hay conexión", (await PuntoVenta.ConsultarNotaCreditoAsync("DEV-0199-000001", CancellationToken.None)).Error);
+        Assert.Contains("no es una nota de crédito de esta caja", (await PuntoVenta.ConsultarNotaCreditoAsync("abc", CancellationToken.None)).Error);
     }
 
     [Fact]

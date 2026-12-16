@@ -153,11 +153,13 @@ public sealed class PuntoVentaService(
 
     public async Task<Resultado<NotaCreditoDisponibleDto>> ConsultarNotaCreditoAsync(string encf, CancellationToken cancellationToken)
     {
-        var texto = encf.Trim().ToUpperInvariant();
-        if (!NumeroENcf.TryLeer(texto, out var tipo, out _) || tipo != TipoComprobanteFiscal.NotaCredito)
+        var resuelto = await ENcfDeNotaAsync(encf, cancellationToken);
+        if (!resuelto.Exitoso)
         {
-            return Resultado<NotaCreditoDisponibleDto>.Falla($"\"{encf.Trim()}\" no es el e-NCF de una nota de crédito (E34...).");
+            return Resultado<NotaCreditoDisponibleDto>.Falla(resuelto.Error!);
         }
+
+        var texto = resuelto.Valor!;
 
         var usadoAqui = await pos.UsadoComoPagoAsync(texto, cancellationToken);
 
@@ -184,6 +186,52 @@ public sealed class PuntoVentaService(
         return consulta.Valor is { } nota
             ? Resultado<NotaCreditoDisponibleDto>.Ok(new NotaCreditoDisponibleDto(texto, nota.Cliente, nota.Total, usadoAqui + nota.UsadoEnOtrasCajas))
             : Resultado<NotaCreditoDisponibleDto>.Falla($"No existe la nota de crédito {texto}.");
+    }
+
+    /// <summary>
+    /// El e-NCF de la nota a partir de lo que escribió el cajero: el e-NCF (E34...) o el número de la devolución
+    /// (DEV-0101-000002, o solo el consecutivo si es de esta caja). Una de otra caja por su número se pide al servidor.
+    /// </summary>
+    private async Task<Resultado<string>> ENcfDeNotaAsync(string escrito, CancellationToken cancellationToken)
+    {
+        var texto = escrito.Trim().ToUpperInvariant();
+        if (NumeroENcf.TryLeer(texto, out var tipo, out _))
+        {
+            return tipo == TipoComprobanteFiscal.NotaCredito
+                ? Resultado<string>.Ok(texto)
+                : Resultado<string>.Falla($"\"{escrito.Trim()}\" no es el e-NCF de una nota de crédito (E34...).");
+        }
+
+        if (await pos.BuscarDevolucionAsync(texto, cancellationToken) is { } local)
+        {
+            return local.ENcf is { } encfLocal
+                ? Resultado<string>.Ok(encfLocal)
+                : Resultado<string>.Falla($"La devolución {local.NumeroTexto} todavía no tiene e-NCF de nota de crédito.");
+        }
+
+        if (!texto.StartsWith("DEV-", StringComparison.Ordinal))
+        {
+            return Resultado<string>.Falla($"\"{escrito.Trim()}\" no es una nota de crédito de esta caja. Escriba el e-NCF (E34...) o el número completo de la devolución (DEV-0101-000002).");
+        }
+
+        Resultado<Comun.Contratos.Sincronizacion.DevolucionConsultaResponse?> remota;
+        try
+        {
+            remota = await servidor.ObtenerDevolucionAsync(texto, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            remota = Resultado<Comun.Contratos.Sincronizacion.DevolucionConsultaResponse?>.Falla("No hay conexión con el servidor.");
+        }
+
+        if (!remota.Exitoso)
+        {
+            return Resultado<string>.Falla($"La devolución {texto} es de otra caja y no hay conexión con el servidor: escriba el e-NCF de la nota (E34...).");
+        }
+
+        return remota.Valor?.Devolucion.ENcf is { } encfRemoto
+            ? Resultado<string>.Ok(encfRemoto)
+            : Resultado<string>.Falla($"No existe la devolución {texto} o todavía no tiene e-NCF.");
     }
 
     /// <summary>Consulta la nota en el servidor; cualquier error (sin red, credencial ilegible) cuenta como "sin conexión".</summary>

@@ -38,7 +38,7 @@
                 }
                 else if (pago.Metodo == MetodoPago.NotaCredito)
                 {
-                    <MudTextField @bind-Value="pago.Referencia" Label="e-NCF de la nota (E34...)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando"
+                    <MudTextField @bind-Value="pago.Referencia" Label="Nota de crédito (E34... o DEV-0101-000002)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando"
                                   HelperText="@pago.Info" OnKeyUp="e => AlTeclearNotaAsync(e, pago)" />
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => VerificarNotaAsync(pago)" Disabled="_confirmando">Verificar</MudButton>
                 }
@@ -221,7 +221,7 @@
     {
         if (string.IsNullOrWhiteSpace(pago.Referencia))
         {
-            pago.Info = "Escriba el e-NCF de la nota de crédito.";
+            pago.Info = "Escriba el e-NCF o el número de la nota de crédito.";
             return;
         }
 

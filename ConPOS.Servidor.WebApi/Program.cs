@@ -9,6 +9,9 @@ Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateLogger();
 
 try
 {
+    // Montos como en República Dominicana (1,038.40) en el panel, sin depender del idioma o la región de Windows.
+    ConPOS.Comun.Dominio.Comun.CulturaDominicana.Aplicar();
+
     // Como servicio de Windows el directorio de trabajo es System32: usar la carpeta del ejecutable.
     var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     {

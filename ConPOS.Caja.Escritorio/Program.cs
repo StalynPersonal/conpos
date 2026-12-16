@@ -32,6 +32,9 @@ internal static class Program
             .OnBeforeUninstallFastCallback(_ => BorrarDatosWebView2())
             .Run();
 
+        // Montos como en República Dominicana (1,038.40) aunque Windows esté en otro idioma o región.
+        ConPOS.Comun.Dominio.Comun.CulturaDominicana.Aplicar();
+
         // La caché del navegador embebido (WebView2) va dentro de la ruta que administra Velopack,
         // para que se actualice sin perderse y se elimine al desinstalar la caja.
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", RutaDatosWebView2());
