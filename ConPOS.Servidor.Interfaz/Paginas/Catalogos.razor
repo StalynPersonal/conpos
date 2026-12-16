@@ -47,9 +47,10 @@
             }
         </MudStack>
         <MudTable T="CategoriaDto" Items="_categorias" Filter="c => Coincide(_busquedaCategoria, c.Nombre)" Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-            <HeaderContent><MudTh>Nombre</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+            <HeaderContent><MudTh>Nombre</MudTh><MudTh>Puntos</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
             <RowTemplate>
                 <MudTd>@context.Nombre</MudTd>
+                <MudTd>@(context.AcumulaPuntos == false ? "No acumula" : "Acumula")</MudTd>
                 <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar" AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarCategoriaAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
                 <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
             </RowTemplate>
@@ -177,6 +178,10 @@
             @if (_tipo == Tipo.Unidad)
             {
                 <MudCheckBox T="bool" @bind-Value="_fracciones" Label="Se vende en fracciones (ej. 1.5 m, 2.25 lb)" Dense="true" />
+            }
+            @if (_tipo == Tipo.Categoria)
+            {
+                <MudSwitch T="bool" @bind-Value="_acumulaPuntos" Color="Color.Primary" Label="Sus productos acumulan puntos de fidelidad" />
             }
             @if (_tipo == Tipo.Forma)
             {
@@ -315,12 +320,19 @@
     private void Nuevo(Tipo tipo)
     {
         _tipoPago = MetodoPago.Tarjeta;
+        _acumulaPuntos = true;
         Abrir(tipo, Guid.Empty, "", "", false, true);
     }
 
     private void Editar(UnidadDto u) => Abrir(Tipo.Unidad, u.Id, u.Codigo, u.Nombre, u.PermiteDecimales, u.Activa);
 
-    private void Editar(CategoriaDto c) => Abrir(Tipo.Categoria, c.Id, "", c.Nombre, false, c.Activa);
+    private void Editar(CategoriaDto c)
+    {
+        Abrir(Tipo.Categoria, c.Id, "", c.Nombre, false, c.Activa);
+        _acumulaPuntos = c.AcumulaPuntos ?? true;
+    }
+
+    private bool _acumulaPuntos = true;
 
     private void Editar(MarcaDto m) => Abrir(Tipo.Marca, m.Id, "", m.Nombre, false, m.Activa);
 
@@ -346,7 +358,7 @@
                     await Catalogo.GuardarUnidadAsync(new UnidadDto(_id, _codigo.Trim(), nombre, _fracciones, _activa), CancellationToken.None);
                     break;
                 case Tipo.Categoria:
-                    await Catalogo.GuardarCategoriaAsync(new CategoriaDto(_id, nombre, _activa), CancellationToken.None);
+                    await Catalogo.GuardarCategoriaAsync(new CategoriaDto(_id, nombre, _activa, _acumulaPuntos), CancellationToken.None);
                     break;
                 case Tipo.Marca:
                     await Catalogo.GuardarMarcaAsync(new MarcaDto(_id, nombre, _activa), CancellationToken.None);

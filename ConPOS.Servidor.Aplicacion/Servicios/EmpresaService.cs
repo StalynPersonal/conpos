@@ -40,6 +40,18 @@ public sealed class EmpresaService(
         return Mapear(empresa);
     }
 
+    public async Task<Comun.Dominio.Clientes.ProgramaPuntos> ObtenerProgramaPuntosAsync(CancellationToken cancellationToken) =>
+        (await EmpresaAsync(cancellationToken)).ProgramaPuntos;
+
+    public async Task<Comun.Dominio.Clientes.ProgramaPuntos> GuardarProgramaPuntosAsync(
+        Comun.Dominio.Clientes.ProgramaPuntos programa, CancellationToken cancellationToken)
+    {
+        var empresa = await EmpresaAsync(cancellationToken);
+        empresa.ConfigurarPuntos(programa);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return empresa.ProgramaPuntos;
+    }
+
     public async Task<IReadOnlyList<SucursalDetalleDto>> ListarSucursalesAsync(CancellationToken cancellationToken)
     {
         var cajas = await CajasPorSucursalAsync(cancellationToken);

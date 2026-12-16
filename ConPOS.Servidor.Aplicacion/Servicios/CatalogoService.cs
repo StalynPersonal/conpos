@@ -47,7 +47,7 @@ public sealed class CatalogoService(
     }
 
     public async Task<IReadOnlyList<CategoriaDto>> ListarCategoriasAsync(bool soloActivas, CancellationToken cancellationToken) =>
-        (await categorias.ListarAsync(soloActivas, cancellationToken)).Select(c => new CategoriaDto(c.Id, c.Nombre, c.Activa)).ToList();
+        (await categorias.ListarAsync(soloActivas, cancellationToken)).Select(c => new CategoriaDto(c.Id, c.Nombre, c.Activa, c.AcumulaPuntos)).ToList();
 
     public async Task<CategoriaDto> GuardarCategoriaAsync(CategoriaDto dto, CancellationToken cancellationToken)
     {
@@ -65,8 +65,13 @@ public sealed class CatalogoService(
         }
 
         categoria.CambiarEstado(dto.Activa);
+        if (dto.AcumulaPuntos is { } acumula)
+        {
+            categoria.CambiarAcumulaPuntos(acumula);
+        }
+
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return new CategoriaDto(categoria.Id, categoria.Nombre, categoria.Activa);
+        return new CategoriaDto(categoria.Id, categoria.Nombre, categoria.Activa, categoria.AcumulaPuntos);
     }
 
     public async Task<IReadOnlyList<MarcaDto>> ListarMarcasAsync(bool soloActivas, CancellationToken cancellationToken) =>

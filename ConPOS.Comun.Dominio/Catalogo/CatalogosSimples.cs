@@ -73,7 +73,12 @@ public sealed class Categoria : EntidadSincronizable
     public string Nombre { get; private set; } = string.Empty;
     public bool Activa { get; private set; }
 
+    /// <summary>Si sus productos dan puntos de fidelidad (falso = ninguno de la categoría acumula).</summary>
+    public bool AcumulaPuntos { get; private set; } = true;
+
     public void Actualizar(string nombre) => Nombre = Guardia.Texto(nombre, "El nombre de la categoría", 100);
+
+    public void CambiarAcumulaPuntos(bool acumula) => AcumulaPuntos = acumula;
 
     public void CambiarEstado(bool activa) => Activa = activa;
 

@@ -163,6 +163,29 @@ public sealed class Venta : BaseEntity, INoAuditable
     /// <summary>Efectivo devuelto al cliente.</summary>
     public decimal Cambio { get; private set; }
 
+    /// <summary>Puntos de fidelidad que ganó el cliente con lo pagado al contado (lo a crédito gana con los abonos).</summary>
+    public int PuntosGanados { get; private set; }
+
+    /// <summary>Parte del total (0 a 1) que acumula puntos: sin los productos que no dan puntos. La usa la cuenta por cobrar.</summary>
+    public decimal PorcentajePuntos { get; private set; } = 1m;
+
+    /// <summary>Los calcula la caja (programa de puntos, productos que acumulan) y viajan con la venta.</summary>
+    public void AsignarPuntos(int puntos, decimal porcentaje)
+    {
+        if (puntos < 0 || porcentaje is < 0 or > 1)
+        {
+            throw new DominioException("Los puntos de la venta no son válidos.");
+        }
+
+        if (puntos > 0 && ClienteId is null)
+        {
+            throw new DominioException("Solo un cliente registrado gana puntos.");
+        }
+
+        PuntosGanados = puntos;
+        PorcentajePuntos = porcentaje;
+    }
+
     public IReadOnlyCollection<LineaVenta> Lineas => _lineas;
     public IReadOnlyCollection<PagoVenta> Pagos => _pagos;
 

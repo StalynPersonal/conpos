@@ -12,6 +12,10 @@ public interface IEmpresaService
     Task<DatosEmpresaDto> ActualizarAsync(EmpresaDto datos, CancellationToken cancellationToken);
     Task<DatosEmpresaDto> ActualizarParametrosAsync(ParametrosCajasDto parametros, CancellationToken cancellationToken);
 
+    /// <summary>Programa de puntos de fidelidad (llega a las cajas con los parámetros).</summary>
+    Task<Comun.Dominio.Clientes.ProgramaPuntos> ObtenerProgramaPuntosAsync(CancellationToken cancellationToken);
+    Task<Comun.Dominio.Clientes.ProgramaPuntos> GuardarProgramaPuntosAsync(Comun.Dominio.Clientes.ProgramaPuntos programa, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<SucursalDetalleDto>> ListarSucursalesAsync(CancellationToken cancellationToken);
 
     /// <summary>Crea la sucursal con su almacén principal.</summary>

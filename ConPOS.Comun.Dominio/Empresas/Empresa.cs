@@ -20,6 +20,29 @@ public sealed class Empresa : EntidadAuditable
     public string? Telefono { get; private set; }
     public string? Correo { get; private set; }
 
+    // ---- Puntos de fidelidad (llegan a las cajas con los parámetros) ----
+
+    public bool PuntosActivo { get; private set; }
+    public decimal PuntosMontoPorPunto { get; private set; } = 1000m;
+    public int PuntosPorMonto { get; private set; } = 1;
+    public decimal PuntosValorPunto { get; private set; } = 10m;
+    public int PuntosMinimoCanje { get; private set; } = 10;
+    public int PuntosMesesVencimiento { get; private set; }
+
+    public Clientes.ProgramaPuntos ProgramaPuntos =>
+        new(PuntosActivo, PuntosMontoPorPunto, PuntosPorMonto, PuntosValorPunto, PuntosMinimoCanje, PuntosMesesVencimiento);
+
+    public void ConfigurarPuntos(Clientes.ProgramaPuntos programa)
+    {
+        programa.Validar();
+        PuntosActivo = programa.Activo;
+        PuntosMontoPorPunto = Math.Round(programa.MontoPorPunto, 2);
+        PuntosPorMonto = programa.PuntosPorMonto;
+        PuntosValorPunto = Math.Round(programa.ValorPunto, 2);
+        PuntosMinimoCanje = programa.MinimoCanje;
+        PuntosMesesVencimiento = programa.MesesVencimiento;
+    }
+
     // ---- Parámetros de operación de las cajas (llegan a todas en cada sincronización) ----
 
     /// <summary>Diferencia de efectivo aceptada al cerrar el turno sin autorización.</summary>

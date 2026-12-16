@@ -34,6 +34,7 @@ public sealed class CuentaPorCobrar : EntidadSincronizable
             Monto = nota.Total,
             Saldo = nota.Total,
             Estado = EstadoCuentaPorCobrar.Pendiente,
+            PorcentajePuntos = 0,   // cargos (flete, intereses): no dan puntos
         };
 
     public static CuentaPorCobrar DeVenta(Venta venta)
@@ -54,6 +55,7 @@ public sealed class CuentaPorCobrar : EntidadSincronizable
             Monto = venta.MontoCredito,
             Saldo = venta.MontoCredito,
             Estado = EstadoCuentaPorCobrar.Pendiente,
+            PorcentajePuntos = venta.PorcentajePuntos,
         };
     }
 
@@ -66,6 +68,9 @@ public sealed class CuentaPorCobrar : EntidadSincronizable
     public decimal Monto { get; private set; }
     public decimal Saldo { get; private set; }
     public EstadoCuentaPorCobrar Estado { get; private set; }
+
+    /// <summary>Parte de lo que se cobre de esta cuenta que da puntos de fidelidad (0 a 1; la de la venta).</summary>
+    public decimal PorcentajePuntos { get; private set; } = 1m;
 
     /// <summary>Aplica hasta <paramref name="monto"/> al saldo y devuelve lo aplicado.</summary>
     public decimal Aplicar(decimal monto)
@@ -90,12 +95,12 @@ public sealed class CuentaPorCobrar : EntidadSincronizable
 
     public static CuentaPorCobrar Replicar(
         Guid id, Guid clienteId, string numeroVenta, string? encf, DateTimeOffset fecha, DateOnly vencimiento, decimal monto, decimal saldo,
-        EstadoCuentaPorCobrar estado, long version, bool eliminado)
+        EstadoCuentaPorCobrar estado, long version, bool eliminado, decimal porcentajePuntos = 1m)
     {
         var cuenta = new CuentaPorCobrar(id)
         {
             ClienteId = clienteId, NumeroVenta = numeroVenta, ENcf = encf, Fecha = fecha, Vencimiento = vencimiento,
-            Monto = monto, Saldo = saldo, Estado = estado,
+            Monto = monto, Saldo = saldo, Estado = estado, PorcentajePuntos = Math.Clamp(porcentajePuntos, 0, 1),
         };
         cuenta.EstablecerVersionReplicada(version, eliminado);
         return cuenta;
@@ -138,6 +143,12 @@ public sealed class Abono : BaseEntity, INoAuditable
 
     /// <summary>Parte del abono que no se aplicó a facturas (queda como saldo a favor del cliente).</summary>
     public decimal SinAplicar { get; private set; }
+
+    /// <summary>Puntos de fidelidad ganados con el abono (lo pagado de facturas a crédito, según la parte que acumula).</summary>
+    public int PuntosGanados { get; private set; }
+
+    public void AsignarPuntos(int puntos) =>
+        PuntosGanados = puntos >= 0 ? puntos : throw new DominioException("Los puntos del abono no pueden ser negativos.");
 
     public IReadOnlyCollection<AplicacionAbono> Aplicaciones => _aplicaciones;
 

@@ -28,7 +28,7 @@
 <MudTable T="ClienteDto" Items="_clientes" Filter="Coincide" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
         <MudTh>Cliente</MudTh><MudTh>RNC/Cédula</MudTh><MudTh>Comprobante</MudTh><MudTh Style="text-align:right">Límite</MudTh>
-        <MudTh Style="text-align:right">Saldo</MudTh><MudTh Style="text-align:right">Disponible</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+        <MudTh Style="text-align:right">Saldo</MudTh><MudTh Style="text-align:right">Disponible</MudTh><MudTh Style="text-align:right">Puntos</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd><b>@context.Nombre</b></MudTd>
@@ -37,6 +37,7 @@
         <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.LimiteCredito.ToString("N2") : "—")</MudTd>
         <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
         <MudTd Style="text-align:right">@(context.CreditoHabilitado ? context.Disponible.ToString("N2") : "—")</MudTd>
+        <MudTd Style="text-align:right">@(context.Puntos > 0 ? context.Puntos.ToString("N0") : "—")</MudTd>
         <MudTd>
             @if (_gestionar)
             {
@@ -51,6 +52,9 @@
             <MudTooltip Text="Estado de cuenta">
                 <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Size="Size.Small" aria-label="Estado de cuenta" OnClick="() => EstadoCuentaAsync(context.Id)" />
             </MudTooltip>
+            <MudTooltip Text="Puntos de fidelidad">
+                <MudIconButton Icon="@Icons.Material.Filled.Stars" Size="Size.Small" aria-label="Puntos de fidelidad" OnClick="() => PuntosAsync(context.Id)" />
+            </MudTooltip>
             @if (_gestionar)
             {
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />
@@ -60,6 +64,36 @@
     <NoRecordsContent><MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_busqueda) ? "No hay clientes." : $"Ningún cliente coincide con \"{_busqueda.Trim()}\".")</MudText></NoRecordsContent>
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
 </MudTable>
+
+@if (_puntos is { } p)
+{
+    <MudPaper Outlined="true" Class="pa-3 mt-3">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">Puntos de fidelidad · @p.Cliente.Nombre</MudText>
+            <MudSpacer />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Cerrar" aria-label="Cerrar" OnClick="() => _puntos = null" />
+        </MudStack>
+        <MudText Typo="Typo.body1" Class="mb-2">Saldo: <b>@p.Saldo.ToString("N0") puntos</b> (RD$ @p.Valor.ToString("N2"))</MudText>
+        <MudSimpleTable Dense="true">
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Documento</th><th style="text-align:right">Puntos</th></tr></thead>
+            <tbody>
+                @if (p.Movimientos.Count == 0)
+                {
+                    <tr><td colspan="4" class="mud-text-secondary">El cliente todavía no tiene movimientos de puntos.</td></tr>
+                }
+                @foreach (var m in p.Movimientos)
+                {
+                    <tr>
+                        <td>@m.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@m.Concepto</td>
+                        <td>@m.Documento</td>
+                        <td style="text-align:right; color:@(m.Puntos < 0 ? "#B91C1C" : "#15803D")">@(m.Puntos > 0 ? "+" : "")@m.Puntos</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
 
 @if (_estado is { } e)
 {
@@ -216,6 +250,13 @@
     private IReadOnlyList<ClienteDto> _clientes = [];
     private IReadOnlyList<ListaPrecioDto> _listas = [];
     private EstadoCuentaDto? _estado;
+    private PuntosClienteDto? _puntos;
+
+    private async Task PuntosAsync(Guid id)
+    {
+        _estado = null;
+        _puntos = await Servicio.ObtenerPuntosAsync(id, CancellationToken.None);
+    }
     private Formulario _f = new();
     private Guid? _editandoId;
     private string? _busqueda, _error;
@@ -288,7 +329,11 @@
         _dialogoVisible = true;
     }
 
-    private async Task EstadoCuentaAsync(Guid id) => _estado = await Servicio.ObtenerEstadoCuentaAsync(id, CancellationToken.None);
+    private async Task EstadoCuentaAsync(Guid id)
+    {
+        _puntos = null;
+        _estado = await Servicio.ObtenerEstadoCuentaAsync(id, CancellationToken.None);
+    }
 
     private async Task GuardarAsync()
     {

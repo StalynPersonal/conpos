@@ -17,8 +17,22 @@ public sealed class ClienteService(
     ICuentaPorCobrarRepository cuentas,
     IAbonoRepository abonos,
     IUnidadDeTrabajo unidadDeTrabajo,
-    TimeProvider reloj) : IClienteService
+    TimeProvider reloj,
+    IVentaRepository ventas,
+    IEmpresaRepository empresas) : IClienteService
 {
+    public async Task<PuntosClienteDto?> ObtenerPuntosAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (await clientes.ObtenerAsync(id, cancellationToken) is not { } cliente)
+        {
+            return null;
+        }
+
+        var programa = (await empresas.ObtenerAsync(cancellationToken))?.ProgramaPuntos ?? Comun.Dominio.Clientes.ProgramaPuntos.Inactivo;
+        return new PuntosClienteDto(Mapear(cliente), cliente.Puntos, programa.Valor(cliente.Puntos),
+            await ventas.ListarPuntosAsync(id, 200, cancellationToken));
+    }
+
     public async Task<IReadOnlyList<ClienteDto>> ListarAsync(string? texto, int maximo, CancellationToken cancellationToken) =>
         (await clientes.ListarAsync(texto, Math.Clamp(maximo, 1, 1000), cancellationToken)).Select(Mapear).ToList();
 
@@ -85,7 +99,7 @@ public sealed class ClienteService(
 
     internal static ClienteDto Mapear(Cliente c) => new(
         c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, c.TipoComprobante, c.ListaPrecioId, c.Activo,
-        c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor);
+        c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.Puntos);
 
     private static CuentaPorCobrarDto MapearCuenta(CuentaPorCobrar c, string cliente, DateOnly hoy) => new(
         c.Id, c.ClienteId, cliente, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, c.DiasVencida(hoy));

@@ -21,10 +21,14 @@ public sealed record ClienteDto(
     decimal LimiteCredito,
     int DiasCredito,
     decimal Saldo,
-    decimal SaldoAFavor)
+    decimal SaldoAFavor,
+    int Puntos = 0)
 {
     public decimal Disponible => Math.Max(0, LimiteCredito - Saldo);
 }
+
+/// <summary>Puntos de fidelidad de un cliente: saldo, su valor al canjear y los movimientos.</summary>
+public sealed record PuntosClienteDto(ClienteDto Cliente, int Saldo, decimal Valor, IReadOnlyList<Comun.Dominio.Repositorios.MovimientoPuntos> Movimientos);
 
 public sealed record GuardarClienteDto(
     string Nombre,
@@ -96,7 +100,7 @@ public sealed record RegistrarEntregaDto(string RecibidoPor, string? Cedula, IRe
 public sealed record AbonoEntranteDto(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, MetodoPago Metodo,
     string? Referencia, string Usuario, IReadOnlyList<DatosAplicacion> Aplicaciones, string? CodigoCaja = null,
-    Guid? FormaPagoId = null, string? FormaPagoNombre = null);
+    Guid? FormaPagoId = null, string? FormaPagoNombre = null, int PuntosGanados = 0);
 
 public sealed record CotizacionEntranteDto(
     Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, ClienteVenta Cliente,

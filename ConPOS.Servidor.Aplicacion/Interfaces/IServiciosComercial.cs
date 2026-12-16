@@ -13,6 +13,9 @@ public interface IClienteService
     Task ActualizarAsync(Guid id, GuardarClienteDto dto, CancellationToken cancellationToken);
     Task<EstadoCuentaDto?> ObtenerEstadoCuentaAsync(Guid id, CancellationToken cancellationToken);
     Task<ResumenCuentasCobrarDto> ResumirCuentasCobrarAsync(CancellationToken cancellationToken);
+
+    /// <summary>Puntos de fidelidad del cliente con su historial; null si no existe.</summary>
+    Task<PuntosClienteDto?> ObtenerPuntosAsync(Guid id, CancellationToken cancellationToken);
 }
 
 /// <summary>Despachos / conduces (flujo 3.15): el almacén entrega lo pendiente.</summary>

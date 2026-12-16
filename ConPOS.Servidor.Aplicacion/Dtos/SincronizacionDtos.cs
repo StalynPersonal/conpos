@@ -43,7 +43,9 @@ public sealed record VentaEntranteDto(
     Guid? CotizacionId = null,
     Guid? PromocionFacturaId = null,
     string? PromocionFacturaNombre = null,
-    string? CodigoCaja = null);
+    string? CodigoCaja = null,
+    int PuntosGanados = 0,
+    decimal PorcentajePuntos = 1m);
 
 public sealed record TurnoEntranteDto(
     Guid Id,

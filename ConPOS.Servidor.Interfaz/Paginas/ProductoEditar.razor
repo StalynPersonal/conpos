@@ -81,6 +81,10 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="6"><MudNumericField @bind-Value="_stockMinimo" Label="Stock mínimo" Variant="Variant.Outlined" Min="0" /></MudItem>
+                <MudItem xs="12">
+                    <MudSwitch T="bool" @bind-Value="_acumulaPuntos" Color="Color.Primary" Label="Acumula puntos de fidelidad" />
+                    <MudText Typo="Typo.caption" Class="d-block">Si se apaga, lo que se pague por este producto no da puntos al cliente (por ejemplo, cigarrillos).</MudText>
+                </MudItem>
                 <MudItem xs="12"><MudTextField @bind-Value="_descripcion" Label="Descripción (opcional)" Variant="Variant.Outlined" Lines="2" /></MudItem>
             </MudGrid>
         </MudPaper>
@@ -459,6 +463,7 @@
     private Guid? _marcaId;
     private TasaItbis _tasaItbis = TasaItbis.General;
     private decimal _stockMinimo;
+    private bool _acumulaPuntos = true;
     /// <summary>Si la empresa captura los precios con el ITBIS incluido (ADR 0006) o por fuera (se suma al vender). Cambia las etiquetas y la columna de referencia.</summary>
     private bool _incluyeItbis = true;
     private List<FilaPrecio> _precios = [];
@@ -522,6 +527,7 @@
         (_nuevoCodigo, _errorCodigo) = (null, null);
         (_categoriaId, _marcaId, _unidadBaseId, _tasaItbis, _stockMinimo) =
             (_detalle.CategoriaId, _detalle.MarcaId, _detalle.UnidadBaseId, _detalle.TasaItbis, _detalle.StockMinimo);
+        _acumulaPuntos = _detalle.AcumulaPuntos;
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
         _conversiones = _detalle.Conversiones.Select(c => new FilaConversion { UnidadId = c.UnidadId, Factor = c.Factor, CodigoBarras = c.CodigoBarras }).ToList();
         _esKit = _detalle.EsKit;
@@ -598,7 +604,8 @@
             _conversiones.Select(c => new ConversionDto(c.UnidadId, c.Factor, c.CodigoBarras)).ToList(),
             _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
             _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : [],
-            _codigosBarras.Skip(1).ToList());
+            _codigosBarras.Skip(1).ToList(),
+            _acumulaPuntos);
         if (_esKit && _componentes.Count == 0)
         {
             _error = "Agregue al menos un componente o desmarque \"Es un kit\".";

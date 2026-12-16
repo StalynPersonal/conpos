@@ -6,6 +6,7 @@ public sealed record DatosEmpresaDto(
     decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true, bool MostrarEsperadoCierre = false);
 
 public sealed record ParametrosCajasDto(
-    decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true, bool MostrarEsperadoCierre = false);
+    decimal ToleranciaCierre, bool PermitirExistenciaNegativa, bool PrecioIncluyeItbis = true, bool MostrarEsperadoCierre = false,
+    Comun.Dominio.Clientes.ProgramaPuntos? Puntos = null);
 
 public sealed record SucursalDetalleDto(Guid Id, string Codigo, string Nombre, string? Direccion, string? Telefono, string? Correo, bool Activa, int Cajas);

@@ -52,6 +52,7 @@ internal sealed class CuentaPorCobrarConfiguracion : IEntityTypeConfiguration<Cu
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Monto).HasPrecision(18, 2);
         builder.Property(e => e.Saldo).HasPrecision(18, 2);
+        builder.Property(e => e.PorcentajePuntos).HasPrecision(9, 6);
         builder.HasIndex(e => new { e.ClienteId, e.Estado });
         builder.HasOne<Cliente>().WithMany().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Restrict);
         // Sin llave a ventas: la cuenta tiene el Id de la venta a crédito o el de la nota de débito (E33) que la originó.

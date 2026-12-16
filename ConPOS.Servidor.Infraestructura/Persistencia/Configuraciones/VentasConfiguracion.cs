@@ -96,6 +96,7 @@ internal sealed class VentaConfiguracion : IEntityTypeConfiguration<Venta>
         builder.Ignore(e => e.DesgloseItbis);
         builder.Ignore(e => e.EsCredito);
         builder.Property(e => e.MontoCredito).HasPrecision(18, 2);
+        builder.Property(e => e.PorcentajePuntos).HasPrecision(9, 6);
         builder.HasIndex(e => e.ClienteId);
         foreach (var monto in new[] { nameof(Venta.Subtotal), nameof(Venta.Descuento), nameof(Venta.Itbis), nameof(Venta.Total), nameof(Venta.Cambio) })
         {

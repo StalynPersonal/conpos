@@ -60,7 +60,9 @@ public sealed record VentaSync(
     Guid? CotizacionId = null,
     Guid? PromocionFacturaId = null,
     string? PromocionFacturaNombre = null,
-    string? CodigoCaja = null);
+    string? CodigoCaja = null,
+    int PuntosGanados = 0,
+    decimal PorcentajePuntos = 1m);
 
 public sealed record LineaVentaSync(
     Guid Id,
@@ -127,7 +129,7 @@ public sealed record MovimientoCajaSync(
 public sealed record AbonoSync(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, int Metodo,
     string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones, string? CodigoCaja = null,
-    Guid? FormaPagoId = null, string? FormaPagoNombre = null);
+    Guid? FormaPagoId = null, string? FormaPagoNombre = null, int PuntosGanados = 0);
 
 public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
 
@@ -174,7 +176,7 @@ public sealed record CambiosResponse<T>(IReadOnlyList<T> Elementos, bool HayMas)
 
 public sealed record UnidadSync(Guid Id, string Codigo, string Nombre, bool PermiteDecimales, bool Activa, long ChangeVersion, bool Eliminado);
 
-public sealed record CategoriaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado);
+public sealed record CategoriaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado, bool AcumulaPuntos = true);
 
 public sealed record MotivoDevolucionSync(Guid Id, string Nombre, bool Activo, long ChangeVersion, bool Eliminado);
 
@@ -201,7 +203,8 @@ public sealed record ProductoSync(
     bool Activo,
     long ChangeVersion,
     bool Eliminado,
-    bool EsKit = false);
+    bool EsKit = false,
+    bool AcumulaPuntos = true);
 
 /// <summary>Componente de un kit (fase 16): <paramref name="Cantidad"/> en unidad base del componente por unidad del kit.</summary>
 public sealed record ComponenteKitSync(Guid Id, Guid KitId, Guid ComponenteId, decimal Cantidad, long ChangeVersion, bool Eliminado);
@@ -220,13 +223,14 @@ public sealed record PrecioSync(
 
 public sealed record ClienteSync(
     Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int TipoComprobante, Guid? ListaPrecioId,
-    bool Activo, bool CreditoHabilitado, decimal LimiteCredito, int DiasCredito, decimal Saldo, decimal SaldoAFavor, long ChangeVersion, bool Eliminado);
+    bool Activo, bool CreditoHabilitado, decimal LimiteCredito, int DiasCredito, decimal Saldo, decimal SaldoAFavor, long ChangeVersion, bool Eliminado,
+    int Puntos = 0);
 
 public sealed record SuplidorSync(Guid Id, string Nombre, string? Documento, bool Activo, long ChangeVersion, bool Eliminado);
 
 public sealed record CuentaCobrarSync(
     Guid Id, Guid ClienteId, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento, decimal Monto, decimal Saldo,
-    int Estado, long ChangeVersion, bool Eliminado);
+    int Estado, long ChangeVersion, bool Eliminado, decimal PorcentajePuntos = 1m);
 
 // ---------------------------------------------------------------------------------------------
 // CONSULTAS EN LÍNEA (la caja necesita el servidor)

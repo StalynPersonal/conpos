@@ -359,6 +359,7 @@ public sealed class SincronizacionService(
         var (asignacion, secuencia) = await ConfirmarENcfAsync(
             v.ENcf, venta.TipoComprobante, venta.Fecha, $"la venta {venta.NumeroTexto}", terminal, e => ventas.ExisteENcfAsync(e, cancellationToken), cancellationToken);
         venta.AsignarENcf(v.ENcf!, asignacion.Vencimiento);
+        venta.AsignarPuntos(v.ClienteId is null ? 0 : v.PuntosGanados, v.PorcentajePuntos);
         asignacion.RegistrarUso(secuencia);
         ventas.Agregar(venta);
 
@@ -371,6 +372,11 @@ public sealed class SincronizacionService(
         if (venta.EsCredito)
         {
             await RegistrarCreditoAsync(venta, cancellationToken);
+        }
+
+        if (venta.PuntosGanados > 0)
+        {
+            await RecalcularPuntosAsync(venta.ClienteId!.Value, cancellationToken);
         }
 
         // Salida de inventario por línea con el Id de la línea: el mismo que usó la caja (ADR 0007). Un kit mueve sus
@@ -457,6 +463,18 @@ public sealed class SincronizacionService(
         await RecalcularSaldoAsync(cliente, cancellationToken);
     }
 
+    /// <summary>Guarda lo pendiente y recalcula los puntos del cliente (llegan a las cajas con la sincronización).</summary>
+    private async Task RecalcularPuntosAsync(Guid clienteId, CancellationToken cancellationToken)
+    {
+        if (await clientes.ObtenerAsync(clienteId, cancellationToken) is not { } cliente)
+        {
+            return;
+        }
+
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        cliente.ActualizarPuntos(await ventas.SumarPuntosAsync(clienteId, cancellationToken));
+    }
+
     /// <summary>Guarda lo pendiente de la transacción y recalcula el saldo del cliente con sus cuentas.</summary>
     private async Task RecalcularSaldoAsync(Cliente cliente, CancellationToken cancellationToken)
     {
@@ -511,9 +529,15 @@ public sealed class SincronizacionService(
         }
 
         abono.RegistrarAplicacionReal(reales.Select(r => new DatosAplicacion(r.Key, r.Value)).ToList());
+        abono.AsignarPuntos(a.PuntosGanados);
         cliente.ActualizarSaldo(cliente.Saldo, cliente.SaldoAFavor + restante);
         abonos.Agregar(abono);
         await RecalcularSaldoAsync(cliente, cancellationToken);
+        if (abono.PuntosGanados > 0)
+        {
+            await RecalcularPuntosAsync(cliente.Id, cancellationToken);
+        }
+
         return abono.Id;
     }
 

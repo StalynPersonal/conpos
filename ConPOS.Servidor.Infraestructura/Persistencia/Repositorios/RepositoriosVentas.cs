@@ -42,6 +42,32 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
         return filas.Select(f => new VentasPorCaja(f.Caja, f.Cantidad, f.Total)).ToList();
     }
 
+    public async Task<int> SumarPuntosAsync(Guid clienteId, CancellationToken cancellationToken) =>
+        await db.Ventas.Where(v => v.ClienteId == clienteId).SumAsync(v => v.PuntosGanados, cancellationToken)
+        + await db.Abonos.Where(a => a.ClienteId == clienteId).SumAsync(a => a.PuntosGanados, cancellationToken);
+
+    public async Task<IReadOnlyList<MovimientoPuntos>> ListarPuntosAsync(Guid clienteId, int maximo, CancellationToken cancellationToken)
+    {
+        var ventas = await db.Ventas.AsNoTracking()
+            .Where(v => v.ClienteId == clienteId && v.PuntosGanados != 0)
+            .OrderByDescending(v => v.Fecha).Take(maximo)
+            .Select(v => new { v.Fecha, v.CodigoCaja, v.NumeroCaja, v.Numero, v.PuntosGanados })
+            .ToListAsync(cancellationToken);
+        var abonos = await db.Abonos.AsNoTracking()
+            .Where(a => a.ClienteId == clienteId && a.PuntosGanados != 0)
+            .OrderByDescending(a => a.Fecha).Take(maximo)
+            .Select(a => new { a.Fecha, a.CodigoCaja, a.NumeroCaja, a.Numero, a.PuntosGanados })
+            .ToListAsync(cancellationToken);
+
+        return ventas.Select(v => new MovimientoPuntos(v.Fecha, "Ganó en la venta",
+                v.CodigoCaja is { Length: > 0 } c ? Venta.FormatearNumero(c, v.Numero) : Venta.FormatearNumero(v.NumeroCaja, v.Numero), v.PuntosGanados))
+            .Concat(abonos.Select(a => new MovimientoPuntos(a.Fecha, "Ganó con el abono",
+                a.CodigoCaja is { Length: > 0 } c ? $"RI-{c}-{a.Numero:D6}" : $"RI-C{a.NumeroCaja}-{a.Numero:D6}", a.PuntosGanados)))
+            .OrderByDescending(m => m.Fecha)
+            .Take(maximo)
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<Venta>> ListarRecientesAsync(int maximo, CancellationToken cancellationToken) =>
         await db.Ventas.AsNoTracking()
             .Include(v => v.Pagos)

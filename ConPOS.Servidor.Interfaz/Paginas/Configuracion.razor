@@ -120,6 +120,45 @@
     </MudDialog>
 }
 
+@if (_puntos is not null)
+{
+    <AuthorizeView Policy="@Permisos.ConfiguracionParametros" Context="puntosCtx">
+    <MudPaper Outlined="true" Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" Class="mb-1">Puntos de fidelidad</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            Los clientes registrados ganan puntos con lo que pagan (con ITBIS). Las ventas a crédito ganan al pagar, con los abonos.
+            Los productos o categorías marcados "no acumula puntos" no cuentan. Las cajas reciben estos datos al sincronizar.
+        </MudText>
+        <MudSwitch T="bool" @bind-Value="_puntos.Activo" Color="Color.Primary" Label="Programa activo" Class="mb-2" />
+        <MudGrid Spacing="2">
+            <MudItem xs="6" sm="2">
+                <MudNumericField T="int" @bind-Value="_puntos.PuntosPorMonto" Label="Gana (puntos)" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudNumericField T="decimal" @bind-Value="_puntos.MontoPorPunto" Label="Por cada (con ITBIS)" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Format="N2" Min="0.01m" Adornment="Adornment.Start" AdornmentText="RD$" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudNumericField T="decimal" @bind-Value="_puntos.ValorPunto" Label="Valor de cada punto al canjear" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Format="N2" Min="0" Adornment="Adornment.Start" AdornmentText="RD$" />
+            </MudItem>
+            <MudItem xs="6" sm="2">
+                <MudNumericField T="int" @bind-Value="_puntos.MinimoCanje" Label="Mínimo para canjear" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+            </MudItem>
+            <MudItem xs="6" sm="2">
+                <MudNumericField T="int" @bind-Value="_puntos.MesesVencimiento" Label="Vencen a los (meses)" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Min="0" Max="120" HelperText="0 = no vencen" />
+            </MudItem>
+        </MudGrid>
+        <MudText Typo="Typo.caption" Class="d-block my-2">
+            Ejemplo: una compra de RD$ @((_puntos.MontoPorPunto * 2.5m).ToString("N2")) gana @(EjemploPuntos) punto(s), que valen RD$ @((EjemploPuntos * _puntos.ValorPunto).ToString("N2")) al canjear.
+            Lo que no llega al monto no se acumula.
+        </MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarPuntosAsync">Guardar puntos</MudButton>
+    </MudPaper>
+    </AuthorizeView>
+}
+
 @if (_correo is not null)
 {
     <AuthorizeView Policy="@Permisos.ConfiguracionCorreo" Context="correoCtx">
@@ -218,6 +257,33 @@
 
     private EmpresaEditable? _empresa;
     private CorreoEditable? _correo;
+    private PuntosEditable? _puntos;
+
+    private int EjemploPuntos => _puntos is null ? 0 : (int)Math.Floor(2.5m) * _puntos.PuntosPorMonto;
+
+    private Task GuardarPuntosAsync() => EjecutarAsync(async () =>
+    {
+        _puntos = PuntosEditable.Desde(await Empresas.GuardarProgramaPuntosAsync(new ConPOS.Comun.Dominio.Clientes.ProgramaPuntos(
+            _puntos!.Activo, _puntos.MontoPorPunto, _puntos.PuntosPorMonto, _puntos.ValorPunto, _puntos.MinimoCanje, _puntos.MesesVencimiento),
+            CancellationToken.None));
+        Avisos.Add("Puntos de fidelidad guardados. Las cajas los reciben al sincronizar.", Severity.Success);
+    });
+
+    private sealed class PuntosEditable
+    {
+        public bool Activo { get; set; }
+        public decimal MontoPorPunto { get; set; }
+        public int PuntosPorMonto { get; set; }
+        public decimal ValorPunto { get; set; }
+        public int MinimoCanje { get; set; }
+        public int MesesVencimiento { get; set; }
+
+        public static PuntosEditable Desde(ConPOS.Comun.Dominio.Clientes.ProgramaPuntos p) => new()
+        {
+            Activo = p.Activo, MontoPorPunto = p.MontoPorPunto, PuntosPorMonto = p.PuntosPorMonto, ValorPunto = p.ValorPunto,
+            MinimoCanje = p.MinimoCanje, MesesVencimiento = p.MesesVencimiento,
+        };
+    }
     private string? _correoPrueba;
     private bool _enviandoPrueba;
 
@@ -270,6 +336,7 @@
             _empresa = EmpresaEditable.Desde(await Empresas.ObtenerAsync(CancellationToken.None));
             _sucursales = await Empresas.ListarSucursalesAsync(CancellationToken.None);
             _correo = CorreoEditable.Desde(await Correo.ObtenerAsync(CancellationToken.None));
+            _puntos = PuntosEditable.Desde(await Empresas.ObtenerProgramaPuntosAsync(CancellationToken.None));
         }
         catch (DominioException)
         {

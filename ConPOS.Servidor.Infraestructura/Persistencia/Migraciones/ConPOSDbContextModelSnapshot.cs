@@ -96,6 +96,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("activa");
 
+                    b.Property<bool>("AcumulaPuntos")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acumula_puntos");
+
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint")
                         .HasColumnName("change_version");
@@ -567,6 +571,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("activo");
 
+                    b.Property<bool>("AcumulaPuntos")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acumula_puntos");
+
                     b.Property<Guid>("CategoriaId")
                         .HasColumnType("uuid")
                         .HasColumnName("categoria_id");
@@ -871,6 +879,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("numero_caja");
 
+                    b.Property<int>("PuntosGanados")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_ganados");
+
                     b.Property<string>("Referencia")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -1013,6 +1025,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nombre");
 
+                    b.Property<int>("Puntos")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos");
+
                     b.Property<decimal>("Saldo")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -1112,6 +1128,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("numero_venta");
+
+                    b.Property<decimal>("PorcentajePuntos")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("porcentaje_puntos");
 
                     b.Property<decimal>("Saldo")
                         .HasPrecision(18, 2)
@@ -2620,6 +2641,32 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("PrecioIncluyeItbis")
                         .HasColumnType("boolean")
                         .HasColumnName("precio_incluye_itbis");
+
+                    b.Property<bool>("PuntosActivo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("puntos_activo");
+
+                    b.Property<int>("PuntosMesesVencimiento")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_meses_vencimiento");
+
+                    b.Property<int>("PuntosMinimoCanje")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_minimo_canje");
+
+                    b.Property<decimal>("PuntosMontoPorPunto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("puntos_monto_por_punto");
+
+                    b.Property<int>("PuntosPorMonto")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_por_monto");
+
+                    b.Property<decimal>("PuntosValorPunto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("puntos_valor_punto");
 
                     b.Property<string>("Rnc")
                         .IsRequired()
@@ -5149,6 +5196,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("numero_caja");
 
+                    b.Property<decimal>("PorcentajePuntos")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("porcentaje_puntos");
+
                     b.Property<Guid?>("PromocionFacturaId")
                         .HasColumnType("uuid")
                         .HasColumnName("promocion_factura_id");
@@ -5157,6 +5209,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("promocion_factura_nombre");
+
+                    b.Property<int>("PuntosGanados")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_ganados");
 
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)

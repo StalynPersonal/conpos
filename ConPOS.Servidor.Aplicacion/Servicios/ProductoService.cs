@@ -91,7 +91,8 @@ public sealed class ProductoService(
             p.PreciosVigentes().OrderBy(x => x.ListaPrecioId).ThenBy(x => x.CantidadMinima)
                 .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
             p.EsKit, componentes, disponible, costo, p.CodigosAlternosVigentes().Select(c => c.Codigo).Order(StringComparer.Ordinal).ToList(),
-            await productos.TieneMovimientosAsync(p.Id, cancellationToken));
+            await productos.TieneMovimientosAsync(p.Id, cancellationToken),
+            p.AcumulaPuntos);
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
@@ -101,6 +102,7 @@ public sealed class ProductoService(
 
         var producto = new Producto(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId,
             dto.MarcaId, dto.UnidadBaseId, dto.TasaItbis, dto.StockMinimo);
+        producto.CambiarAcumulaPuntos(dto.AcumulaPuntos ?? true);
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
         await AplicarComponentesAsync(producto, dto, nuevo: true, cancellationToken);
 
@@ -127,6 +129,11 @@ public sealed class ProductoService(
 
         await ValidarReferenciasAsync(dto, id, cancellationToken);
         producto.Actualizar(dto.Codigo, dto.CodigoBarras, dto.Nombre, dto.Descripcion, dto.CategoriaId, dto.MarcaId, dto.TasaItbis, dto.StockMinimo);
+        if (dto.AcumulaPuntos is { } acumula)
+        {
+            producto.CambiarAcumulaPuntos(acumula);
+        }
+
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
         await AplicarComponentesAsync(producto, dto, nuevo: false, cancellationToken);
 

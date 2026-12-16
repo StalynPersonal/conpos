@@ -4,7 +4,8 @@ namespace ConPOS.Servidor.Aplicacion.Dtos;
 
 public sealed record UnidadDto(Guid Id, string Codigo, string Nombre, bool PermiteDecimales, bool Activa);
 
-public sealed record CategoriaDto(Guid Id, string Nombre, bool Activa);
+/// <param name="AcumulaPuntos">Si sus productos dan puntos de fidelidad (null al guardar = no cambia).</param>
+public sealed record CategoriaDto(Guid Id, string Nombre, bool Activa, bool? AcumulaPuntos = null);
 
 public sealed record MarcaDto(Guid Id, string Nombre, bool Activa);
 
@@ -62,7 +63,8 @@ public sealed record GuardarProductoDto(
     IReadOnlyList<ConversionDto> Conversiones,
     IReadOnlyList<PrecioDto> Precios,
     IReadOnlyList<ComponenteDto>? Componentes = null,
-    IReadOnlyList<string>? CodigosAlternos = null);
+    IReadOnlyList<string>? CodigosAlternos = null,
+    bool? AcumulaPuntos = null);   // null = no cambia (al crear: acumula)
 
 public sealed record ProductoDetalleDto(
     Guid Id,
@@ -85,7 +87,8 @@ public sealed record ProductoDetalleDto(
     decimal? DisponibleKit = null,
     decimal? CostoPromedio = null,
     IReadOnlyList<string>? CodigosAlternos = null,
-    bool TieneMovimientos = false);
+    bool TieneMovimientos = false,
+    bool AcumulaPuntos = true);
 
 public static class AccionImportacion
 {

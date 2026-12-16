@@ -39,7 +39,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         MapCambios<Unidad, UnidadSync>(grupo, EntidadesSincronizadas.Unidades,
             u => new UnidadSync(u.Id, u.Codigo, u.Nombre, u.PermiteDecimales, u.Activa, u.ChangeVersion, u.Eliminado));
         MapCambios<Categoria, CategoriaSync>(grupo, EntidadesSincronizadas.Categorias,
-            c => new CategoriaSync(c.Id, c.Nombre, c.Activa, c.ChangeVersion, c.Eliminado));
+            c => new CategoriaSync(c.Id, c.Nombre, c.Activa, c.ChangeVersion, c.Eliminado, c.AcumulaPuntos));
         MapCambios<Marca, MarcaSync>(grupo, EntidadesSincronizadas.Marcas,
             m => new MarcaSync(m.Id, m.Nombre, m.Activa, m.ChangeVersion, m.Eliminado));
         MapCambios<MotivoDevolucion, MotivoDevolucionSync>(grupo, EntidadesSincronizadas.MotivosDevolucion,
@@ -52,7 +52,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             l => new ListaPrecioSync(l.Id, l.Nombre, l.EsPredeterminada, l.Activa, l.ChangeVersion, l.Eliminado));
         MapCambios<Producto, ProductoSync>(grupo, EntidadesSincronizadas.Productos,
             p => new ProductoSync(p.Id, p.Codigo, p.CodigoBarras, p.Nombre, p.Descripcion, p.CategoriaId, p.MarcaId, p.UnidadBaseId,
-                (int)p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.Eliminado, p.EsKit));
+                (int)p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.Eliminado, p.EsKit, p.AcumulaPuntos));
         MapCambios<ComponenteKit, ComponenteKitSync>(grupo, EntidadesSincronizadas.Componentes,
             c => new ComponenteKitSync(c.Id, c.KitId, c.ComponenteId, c.Cantidad, c.ChangeVersion, c.Eliminado));
         MapCambios<ConversionUnidad, ConversionSync>(grupo, EntidadesSincronizadas.Conversiones,
@@ -70,7 +70,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 u.DescuentoMaximo));
         MapCambios<Cliente, ClienteSync>(grupo, EntidadesSincronizadas.Clientes,
             c => new ClienteSync(c.Id, c.Nombre, c.Documento, c.Telefono, c.Correo, c.Direccion, (int)c.TipoComprobante, c.ListaPrecioId, c.Activo,
-                c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado));
+                c.CreditoHabilitado, c.LimiteCredito, c.DiasCredito, c.Saldo, c.SaldoAFavor, c.ChangeVersion, c.Eliminado, c.Puntos));
         MapCambios<Comun.Dominio.Promociones.Promocion, PromocionSync>(grupo, EntidadesSincronizadas.Promociones, p => new PromocionSync(
             p.Id, p.Nombre, (int)p.Tipo, p.Desde, p.Hasta, p.DiasSemana, p.HoraDesde, p.HoraHasta, p.ListasPrecio, p.Sucursales, p.Prioridad,
             p.TopePorVenta, p.Porcentaje, p.LleveN, p.PagueM, p.PrecioPaquete, p.MontoMinimo, p.DescuentoMonto,
@@ -79,7 +79,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         MapCambios<Comun.Dominio.Compras.Suplidor, SuplidorSync>(grupo, EntidadesSincronizadas.Suplidores,
             s => new SuplidorSync(s.Id, s.Nombre, s.Documento, s.Activo, s.ChangeVersion, s.Eliminado));
         MapCambios<CuentaPorCobrar, CuentaCobrarSync>(grupo, EntidadesSincronizadas.CuentasCobrar,
-            c => new CuentaCobrarSync(c.Id, c.ClienteId, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, (int)c.Estado, c.ChangeVersion, c.Eliminado));
+            c => new CuentaCobrarSync(c.Id, c.ClienteId, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto, c.Saldo, (int)c.Estado, c.ChangeVersion, c.Eliminado,
+                c.PorcentajePuntos));
 
         grupo.MapGet($"/cambios/{EntidadesSincronizadas.Existencias}", async (
                 ClaimsPrincipal usuario, ISincronizacionService servicio, long desde, int? limite, CancellationToken cancellationToken) =>
@@ -147,7 +148,9 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 v.CotizacionId,
                 v.PromocionFacturaId,
                 v.PromocionFacturaNombre,
-                v.CodigoCaja)
+                v.CodigoCaja,
+                v.PuntosGanados,
+                v.PorcentajePuntos)
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(
@@ -166,7 +169,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
         o.Abono is { } a
             ? new AbonoEntranteDto(a.Id, a.TurnoId, a.Numero, a.Fecha.ToUniversalTime(), a.ClienteId, a.ClienteNombre, a.Monto, (MetodoPago)a.Metodo,
                 a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja,
-                a.FormaPagoId, a.FormaPagoNombre)
+                a.FormaPagoId, a.FormaPagoNombre, a.PuntosGanados)
             : null,
         o.Cotizacion is { } c
             ? new CotizacionEntranteDto(c.Id, c.Numero, c.Fecha.ToUniversalTime(), c.VigenciaDias, c.Usuario, c.ClienteId,

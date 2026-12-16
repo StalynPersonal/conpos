@@ -9,8 +9,17 @@ namespace ConPOS.Comun.Dominio.Repositorios;
 /// <summary>Ventas por caja en un período (para el dashboard).</summary>
 public sealed record VentasPorCaja(int NumeroCaja, int Cantidad, decimal Total);
 
+/// <summary>Un movimiento de puntos de fidelidad de un cliente (venta o abono que los ganó).</summary>
+public sealed record MovimientoPuntos(DateTimeOffset Fecha, string Concepto, string Documento, int Puntos);
+
 public interface IVentaRepository
 {
+    /// <summary>Puntos de fidelidad del cliente: lo ganado en ventas y abonos.</summary>
+    Task<int> SumarPuntosAsync(Guid clienteId, CancellationToken cancellationToken);
+
+    /// <summary>Historial de puntos del cliente, del más nuevo al más viejo.</summary>
+    Task<IReadOnlyList<MovimientoPuntos>> ListarPuntosAsync(Guid clienteId, int maximo, CancellationToken cancellationToken);
+
     Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
     Task<bool> ExisteENcfAsync(string encf, CancellationToken cancellationToken);
 

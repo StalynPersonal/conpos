@@ -171,6 +171,11 @@ public sealed class Producto : EntidadSincronizable
 
     public void CambiarEstado(bool activo) => Activo = activo;
 
+    /// <summary>Si el producto da puntos de fidelidad (además, su categoría debe acumular).</summary>
+    public bool AcumulaPuntos { get; private set; } = true;
+
+    public void CambiarAcumulaPuntos(bool acumula) => AcumulaPuntos = acumula;
+
     /// <summary>
     /// Corrige la unidad base de un producto mal creado. Solo es válido mientras el producto no tiene historia
     /// (inventario, ventas, compras...): eso lo verifica el servicio, que tiene acceso a los repositorios.

@@ -17,6 +17,9 @@ internal sealed class EmpresaConfiguracion : IEntityTypeConfiguration<Empresa>
         builder.Property(e => e.Telefono).HasMaxLength(30);
         builder.Property(e => e.Correo).HasMaxLength(150);
         builder.Property(e => e.ToleranciaCierre).HasPrecision(18, 2);
+        builder.Property(e => e.PuntosMontoPorPunto).HasPrecision(18, 2);
+        builder.Property(e => e.PuntosValorPunto).HasPrecision(18, 2);
+        builder.Ignore(e => e.ProgramaPuntos);
     }
 }
 
