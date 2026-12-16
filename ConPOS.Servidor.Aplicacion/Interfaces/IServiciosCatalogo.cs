@@ -23,6 +23,11 @@ public interface ICatalogoService
     Task<IReadOnlyList<MotivoDevolucionDto>> ListarMotivosDevolucionAsync(bool soloActivos, CancellationToken cancellationToken);
     Task<MotivoDevolucionDto> GuardarMotivoDevolucionAsync(MotivoDevolucionDto dto, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<FormaPagoDto>> ListarFormasPagoAsync(bool soloActivas, CancellationToken cancellationToken);
+
+    /// <summary>Agrega o edita (no se eliminan). Nombre único; efectivo, crédito y nota de crédito, una forma cada uno.</summary>
+    Task<FormaPagoDto> GuardarFormaPagoAsync(FormaPagoDto dto, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ListaPrecioDto>> ListarListasPrecioAsync(bool soloActivas, CancellationToken cancellationToken);
     Task<ListaPrecioDto> GuardarListaPrecioAsync(ListaPrecioDto dto, CancellationToken cancellationToken);
 }

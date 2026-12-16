@@ -111,11 +111,11 @@
                 <tbody>
                     @foreach (var m in d.Metodos)
                     {
-                        var metodo = m.Metodo;
-                        var contado = cuadrado ? (m.Contado ?? 0) : _conteos.GetValueOrDefault(metodo);
+                        var forma = m.Forma;
+                        var contado = cuadrado ? (m.Contado ?? 0) : _conteos.GetValueOrDefault(forma);
                         var dif = contado - m.Esperado;
                         <tr>
-                            <td>@MetodosPago.Nombre(metodo)</td>
+                            <td>@m.NombreForma</td>
                             <td style="text-align:right">@m.Esperado.ToString("N2")</td>
                             <td style="text-align:right">@m.Declarado.ToString("N2")</td>
                             <td style="text-align:right">
@@ -125,7 +125,7 @@
                                 }
                                 else if (_cuadrar)
                                 {
-                                    <MudNumericField T="decimal" Value="_conteos.GetValueOrDefault(metodo)" ValueChanged="v => _conteos[metodo] = v"
+                                    <MudNumericField T="decimal" Value="_conteos.GetValueOrDefault(forma)" ValueChanged="v => _conteos[forma] = v"
                                                      Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0" HideSpinButtons="true" />
                                 }
                                 else
@@ -184,7 +184,7 @@
 
     private bool _dialogo, _guardando, _cuadrar;
     private CuadreDetalleDto? _detalle;
-    private readonly Dictionary<MetodoPago, decimal> _conteos = [];
+    private readonly Dictionary<Guid, decimal> _conteos = [];
     private string? _motivo, _errorDialogo;
 
     protected override async Task OnInitializedAsync()
@@ -236,7 +236,7 @@
         try
         {
             var usuario = await UsuarioActualAsync();
-            var conteos = _detalle.Metodos.Select(m => new ConteoCuadreDto(m.Metodo, _conteos.GetValueOrDefault(m.Metodo))).ToList();
+            var conteos = _detalle.Metodos.Select(m => new ConteoCuadreDto(m.Forma, _conteos.GetValueOrDefault(m.Forma))).ToList();
             await Servicio.CuadrarAsync(_detalle.TurnoId, conteos, _motivo, usuario, CancellationToken.None);
             Avisos.Add("Turno cuadrado.", Severity.Success);
             _dialogo = false;

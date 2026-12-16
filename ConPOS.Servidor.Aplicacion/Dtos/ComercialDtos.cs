@@ -84,7 +84,8 @@ public sealed record RegistrarEntregaDto(string RecibidoPor, string? Cedula, IRe
 
 public sealed record AbonoEntranteDto(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, MetodoPago Metodo,
-    string? Referencia, string Usuario, IReadOnlyList<DatosAplicacion> Aplicaciones, string? CodigoCaja = null);
+    string? Referencia, string Usuario, IReadOnlyList<DatosAplicacion> Aplicaciones, string? CodigoCaja = null,
+    Guid? FormaPagoId = null, string? FormaPagoNombre = null);
 
 public sealed record CotizacionEntranteDto(
     Guid Id, long Numero, DateTimeOffset Fecha, int VigenciaDias, string Usuario, Guid? ClienteId, ClienteVenta Cliente,

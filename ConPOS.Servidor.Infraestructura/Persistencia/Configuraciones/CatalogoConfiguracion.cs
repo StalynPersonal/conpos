@@ -36,6 +36,17 @@ internal sealed class MarcaConfiguracion : IEntityTypeConfiguration<Marca>
     }
 }
 
+internal sealed class FormaPagoConfiguracion : IEntityTypeConfiguration<Comun.Dominio.Ventas.FormaPago>
+{
+    public void Configure(EntityTypeBuilder<Comun.Dominio.Ventas.FormaPago> builder)
+    {
+        builder.ToTable("formas_pago");
+        builder.ConfigurarSincronizable();
+        builder.Property(e => e.Nombre).HasMaxLength(Comun.Dominio.Ventas.FormaPago.LargoNombre).IsRequired();
+        builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);
+    }
+}
+
 internal sealed class MotivoDevolucionConfiguracion : IEntityTypeConfiguration<MotivoDevolucion>
 {
     public void Configure(EntityTypeBuilder<MotivoDevolucion> builder)

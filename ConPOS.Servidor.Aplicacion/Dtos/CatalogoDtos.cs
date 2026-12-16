@@ -10,6 +10,10 @@ public sealed record MarcaDto(Guid Id, string Nombre, bool Activa);
 
 public sealed record MotivoDevolucionDto(Guid Id, string Nombre, bool Activo);
 
+/// <param name="EsBase">Una de las seis formas iniciales: su tipo no cambia.</param>
+/// <param name="EnUso">Tiene pagos, abonos o cuadres: su tipo ya no cambia.</param>
+public sealed record FormaPagoDto(Guid Id, string Nombre, Comun.Dominio.Ventas.MetodoPago Tipo, bool Activa, bool EsBase = false, bool EnUso = false);
+
 public sealed record ListaPrecioDto(Guid Id, string Nombre, bool EsPredeterminada, bool Activa);
 
 public sealed record PaginaDto<T>(IReadOnlyList<T> Elementos, int Total, int Pagina, int TamanoPagina)

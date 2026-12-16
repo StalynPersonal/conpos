@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IMarcaRepository, MarcaRepository>();
         services.AddScoped<IMotivoDevolucionRepository, MotivoDevolucionRepository>();
+        services.AddScoped<IFormaPagoRepository, FormaPagoRepository>();
         services.AddScoped<IListaPrecioRepository, ListaPrecioRepository>();
         services.AddScoped<IProductoRepository, ProductoRepository>();
         services.AddScoped<IProductoImagenRepository, ProductoImagenRepository>();

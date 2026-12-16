@@ -127,6 +127,12 @@ public sealed class Abono : BaseEntity, INoAuditable
     public string ClienteNombre { get; private set; } = string.Empty;
     public decimal Monto { get; private set; }
     public MetodoPago Metodo { get; private set; }
+
+    /// <summary>Forma del catálogo; null en abonos anteriores al catálogo (= forma base del tipo).</summary>
+    public Guid? FormaPagoId { get; private set; }
+
+    public string? FormaPagoNombre { get; private set; }
+
     public string? Referencia { get; private set; }
     public string Usuario { get; private set; } = string.Empty;
 
@@ -142,7 +148,8 @@ public sealed class Abono : BaseEntity, INoAuditable
 
     public static Abono Registrar(
         Guid id, Guid terminalId, int numeroCaja, Guid turnoId, long numero, DateTimeOffset fecha, Guid clienteId, string clienteNombre,
-        decimal monto, MetodoPago metodo, string? referencia, string usuario, IReadOnlyCollection<DatosAplicacion> aplicaciones, string? codigoCaja = null)
+        decimal monto, MetodoPago metodo, string? referencia, string usuario, IReadOnlyCollection<DatosAplicacion> aplicaciones, string? codigoCaja = null,
+        Guid? formaPagoId = null, string? formaPagoNombre = null)
     {
         if (monto <= 0)
         {
@@ -171,6 +178,8 @@ public sealed class Abono : BaseEntity, INoAuditable
             ClienteNombre = Guardia.Texto(clienteNombre, "El cliente", 150),
             Monto = monto,
             Metodo = metodo,
+            FormaPagoId = FormaPago.FormaDe(formaPagoId, metodo),
+            FormaPagoNombre = Guardia.TextoOpcional(FormaPago.NombreDe(formaPagoNombre, metodo), "La forma de pago", FormaPago.LargoNombre),
             Referencia = Guardia.TextoOpcional(referencia, "La referencia", 60),
             Usuario = Guardia.Texto(usuario, "El usuario", 50),
         };

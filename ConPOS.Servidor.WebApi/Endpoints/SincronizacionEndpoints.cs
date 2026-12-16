@@ -44,6 +44,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             m => new MarcaSync(m.Id, m.Nombre, m.Activa, m.ChangeVersion, m.Eliminado));
         MapCambios<MotivoDevolucion, MotivoDevolucionSync>(grupo, EntidadesSincronizadas.MotivosDevolucion,
             m => new MotivoDevolucionSync(m.Id, m.Nombre, m.Activo, m.ChangeVersion, m.Eliminado));
+        MapCambios<FormaPago, FormaPagoSync>(grupo, EntidadesSincronizadas.FormasPago,
+            f => new FormaPagoSync(f.Id, f.Nombre, (int)f.Tipo, f.Activa, f.ChangeVersion, f.Eliminado));
         MapCambios<PoliticaDocumento, PoliticaDocumentoSync>(grupo, EntidadesSincronizadas.PoliticasDocumento,
             p => new PoliticaDocumentoSync(p.Id, (int)p.Tipo, p.Texto, p.ChangeVersion, p.Eliminado));
         MapCambios<ListaPrecio, ListaPrecioSync>(grupo, EntidadesSincronizadas.ListasPrecio,
@@ -137,7 +139,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                     l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
                     l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
                     l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
-                v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
+                v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
                 v.Total,
                 v.ENcf?.Trim(),
                 v.ClienteId,
@@ -154,7 +156,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                     ? new CierreEntranteDto(
                         (t.CerradoEn ?? o.Fecha).ToUniversalTime(), t.CerradoPor ?? t.Usuario, t.EfectivoEsperado ?? 0, t.TotalVendido ?? 0,
                         t.Denominaciones.Select(d => new ConteoDenominacion(d.Valor, d.Cantidad)).ToList(),
-                        t.Metodos.Select(m => new DeclaracionCuadre((MetodoPago)m.Metodo, m.Esperado, m.Declarado)).ToList())
+                        t.Metodos.Select(m => new DeclaracionCuadre((MetodoPago)m.Metodo, m.Esperado, m.Declarado, m.FormaPagoId, m.Nombre)).ToList())
                     : null,
                 t.Numero, t.CodigoCaja)
             : null,
@@ -163,7 +165,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.Abono is { } a
             ? new AbonoEntranteDto(a.Id, a.TurnoId, a.Numero, a.Fecha.ToUniversalTime(), a.ClienteId, a.ClienteNombre, a.Monto, (MetodoPago)a.Metodo,
-                a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja)
+                a.Referencia, a.Usuario, a.Aplicaciones.Select(x => new DatosAplicacion(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja,
+                a.FormaPagoId, a.FormaPagoNombre)
             : null,
         o.Cotizacion is { } c
             ? new CotizacionEntranteDto(c.Id, c.Numero, c.Fecha.ToUniversalTime(), c.VigenciaDias, c.Usuario, c.ClienteId,

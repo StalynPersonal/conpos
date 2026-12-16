@@ -64,6 +64,22 @@ internal sealed class MarcaRepository(ConPOSDbContext db) : IMarcaRepository
     public void Agregar(Marca marca) => db.Marcas.Add(marca);
 }
 
+internal sealed class FormaPagoRepository(ConPOSDbContext db) : IFormaPagoRepository
+{
+    public async Task<IReadOnlyList<Comun.Dominio.Ventas.FormaPago>> ListarAsync(bool soloActivas, CancellationToken cancellationToken) =>
+        await db.FormasPago.Where(f => !f.Eliminado && (!soloActivas || f.Activa)).OrderBy(f => f.Tipo).ThenBy(f => f.Nombre).ToListAsync(cancellationToken);
+
+    public Task<Comun.Dominio.Ventas.FormaPago?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.FormasPago.FirstOrDefaultAsync(f => f.Id == id && !f.Eliminado, cancellationToken);
+
+    public async Task<bool> EnUsoAsync(Guid id, CancellationToken cancellationToken) =>
+        await db.Ventas.AnyAsync(v => v.Pagos.Any(p => p.FormaPagoId == id), cancellationToken)
+        || await db.Abonos.AnyAsync(a => a.FormaPagoId == id, cancellationToken)
+        || await db.Turnos.AnyAsync(t => t.CuadreMetodos.Any(m => m.FormaPagoId == id), cancellationToken);
+
+    public void Agregar(Comun.Dominio.Ventas.FormaPago forma) => db.FormasPago.Add(forma);
+}
+
 internal sealed class MotivoDevolucionRepository(ConPOSDbContext db) : IMotivoDevolucionRepository
 {
     public async Task<IReadOnlyList<MotivoDevolucion>> ListarAsync(bool soloActivos, CancellationToken cancellationToken) =>

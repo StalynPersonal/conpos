@@ -52,6 +52,7 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
             m.HasKey(x => x.Id);
             m.Property(x => x.Id).ValueGeneratedNever();
             m.Property(x => x.Metodo).HasConversion<string>().HasMaxLength(20);
+            m.Property(x => x.Nombre).HasMaxLength(60);
             foreach (var monto in new[] { nameof(CuadreMetodo.Esperado), nameof(CuadreMetodo.Declarado), nameof(CuadreMetodo.Contado), nameof(CuadreMetodo.Diferencia) })
             {
                 m.Property(monto).HasPrecision(18, 2);
@@ -156,6 +157,7 @@ internal sealed class PagoVentaConfiguracion : IEntityTypeConfiguration<PagoVent
         builder.Property(e => e.Metodo).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Monto).HasPrecision(18, 2);
         builder.Property(e => e.Referencia).HasMaxLength(60);
+        builder.Property(e => e.FormaPagoNombre).HasMaxLength(60);
     }
 }
 

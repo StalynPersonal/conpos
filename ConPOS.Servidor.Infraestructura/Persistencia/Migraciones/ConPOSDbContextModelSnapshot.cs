@@ -843,6 +843,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
 
+                    b.Property<Guid?>("FormaPagoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("forma_pago_id");
+
+                    b.Property<string>("FormaPagoNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("forma_pago_nombre");
+
                     b.Property<string>("Metodo")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4495,6 +4504,63 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("devoluciones", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.FormaPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_version");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("CreadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("creado_por");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eliminado");
+
+                    b.Property<DateTimeOffset?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modificado_por");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_formas_pago");
+
+                    b.HasIndex("ChangeVersion")
+                        .HasDatabaseName("ix_formas_pago_change_version");
+
+                    b.ToTable("formas_pago", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaCotizacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4969,6 +5035,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("FormaPagoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("forma_pago_id");
+
+                    b.Property<string>("FormaPagoNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("forma_pago_nombre");
 
                     b.Property<string>("Metodo")
                         .IsRequired()
@@ -5763,11 +5838,20 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                                 .HasColumnType("numeric(18,2)")
                                 .HasColumnName("esperado");
 
+                            b1.Property<Guid?>("FormaPagoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("forma_pago_id");
+
                             b1.Property<string>("Metodo")
                                 .IsRequired()
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)")
                                 .HasColumnName("metodo");
+
+                            b1.Property<string>("Nombre")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("nombre");
 
                             b1.Property<Guid>("TurnoId")
                                 .HasColumnType("uuid")

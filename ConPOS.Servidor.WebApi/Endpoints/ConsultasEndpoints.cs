@@ -95,7 +95,7 @@ public sealed class ConsultasEndpoints : IEndpointModule
                 v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad,
                     l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
                     l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
-                v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
+                v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
                 v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre),
             v.TerminalId, v.NumeroCaja, v.NumeroTexto,
             devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList());

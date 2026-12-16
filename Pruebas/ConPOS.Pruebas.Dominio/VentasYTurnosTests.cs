@@ -176,6 +176,72 @@ public sealed class VentasYTurnosTests
     }
 
     [Fact]
+    public void Las_formas_de_pago_normalizan_el_nombre_y_el_efectivo_no_se_desactiva()
+    {
+        var visa = new FormaPago("  Tarjeta   Visa/MC ", MetodoPago.Tarjeta);
+        Assert.Equal("Tarjeta Visa/MC", visa.Nombre);
+        Assert.False(visa.EsBase);
+        visa.CambiarEstado(false);
+        Assert.False(visa.Activa);
+
+        var iniciales = FormaPago.CrearIniciales();
+        Assert.Equal(Enum.GetValues<MetodoPago>().Length, iniciales.Count);
+        Assert.All(iniciales, f => Assert.True(f.EsBase));
+
+        var efectivo = iniciales.Single(f => f.Tipo == MetodoPago.Efectivo);
+        Assert.Throws<DominioException>(() => efectivo.CambiarEstado(false));
+        Assert.Throws<DominioException>(() => efectivo.CambiarTipo(MetodoPago.Tarjeta));
+
+        Assert.True(FormaPago.PermiteVarias(MetodoPago.Transferencia));
+        Assert.False(FormaPago.PermiteVarias(MetodoPago.Credito));
+        // Datos anteriores al catálogo (sin forma) se atribuyen a la forma base del tipo.
+        Assert.Equal(FormaPago.IdBase(MetodoPago.Cheque), FormaPago.FormaDe(null, MetodoPago.Cheque));
+    }
+
+    [Fact]
+    public void El_cuadre_separa_dos_formas_de_tarjeta()
+    {
+        var visa = Guid.CreateVersion7();
+        var amex = Guid.CreateVersion7();
+        var cuadre = CuadreTurno.Calcular(
+            fondoInicial: 1000m,
+            cantidadVentas: 3,
+            totalVendido: 4500m,
+            pagosBrutos:
+            [
+                new CobroPorMetodo(MetodoPago.Efectivo, 1, 1200m),
+                new CobroPorMetodo(MetodoPago.Tarjeta, 1, 2000m, visa, "Tarjeta Visa/MC"),
+                new CobroPorMetodo(MetodoPago.Tarjeta, 1, 1500m, amex, "Tarjeta AMEX"),
+            ],
+            cambioEntregado: 200m,
+            movimientos: [],
+            abonosOtrosMetodos: [new CobroPorMetodo(MetodoPago.Tarjeta, 1, 300m, visa, "Tarjeta Visa/MC")]);
+
+        Assert.Equal(2300m, cuadre.EsperadoDe(visa));
+        Assert.Equal(1500m, cuadre.EsperadoDe(amex));
+        Assert.Equal(3800m, cuadre.EsperadoDe(MetodoPago.Tarjeta));
+        Assert.Equal(2000m, cuadre.EfectivoEsperado);
+        Assert.Equal(["Tarjeta AMEX", "Tarjeta Visa/MC"], cuadre.FormasACuadrar().Select(f => f.Nombre));
+
+        // Cierre ciego y cuadre por forma: AMEX cuadra, a Visa le faltan 100.
+        var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 1000m, DateTimeOffset.UtcNow);
+        turno.Cerrar(2000m, 4500m, [],
+        [
+            new DeclaracionCuadre(MetodoPago.Efectivo, 2000m, 2000m, FormaPago.IdBase(MetodoPago.Efectivo), "Efectivo"),
+            new DeclaracionCuadre(MetodoPago.Tarjeta, 2300m, 2200m, visa, "Tarjeta Visa/MC"),
+            new DeclaracionCuadre(MetodoPago.Tarjeta, 1500m, 1500m, amex, "Tarjeta AMEX"),
+        ], "cajero", DateTimeOffset.UtcNow);
+
+        Assert.Throws<DominioException>(() =>
+            turno.Cuadrar([(FormaPago.IdBase(MetodoPago.Efectivo), 2000m), (visa, 2200m), (amex, 1500m)], Tolerancias, null, "encargado", DateTimeOffset.UtcNow));
+        turno.Cuadrar([(FormaPago.IdBase(MetodoPago.Efectivo), 2000m), (visa, 2200m), (amex, 1500m)], Tolerancias, "Voucher perdido", "encargado", DateTimeOffset.UtcNow);
+
+        Assert.Equal(-100m, turno.CuadreMetodos.Single(m => m.Forma == visa).Diferencia);
+        Assert.Equal(0m, turno.CuadreMetodos.Single(m => m.Forma == amex).Diferencia);
+        Assert.Equal("Tarjeta AMEX", turno.CuadreMetodos.Single(m => m.Forma == amex).NombreForma);
+    }
+
+    [Fact]
     public void El_cuadre_dentro_de_la_tolerancia_no_requiere_motivo()
     {
         var turno = new Turno(Terminal, Usuario, "cajero", "Juan Pérez", 1000m, DateTimeOffset.UtcNow);

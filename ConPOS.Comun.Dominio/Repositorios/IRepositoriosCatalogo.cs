@@ -24,6 +24,18 @@ public interface IMarcaRepository
     void Agregar(Marca marca);
 }
 
+public interface IFormaPagoRepository
+{
+    /// <summary>Por tipo y nombre.</summary>
+    Task<IReadOnlyList<Ventas.FormaPago>> ListarAsync(bool soloActivas, CancellationToken cancellationToken);
+    Task<Ventas.FormaPago?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>True si algún pago, abono o cuadre usa la forma (entonces su tipo ya no cambia).</summary>
+    Task<bool> EnUsoAsync(Guid id, CancellationToken cancellationToken);
+
+    void Agregar(Ventas.FormaPago forma);
+}
+
 public interface IMotivoDevolucionRepository
 {
     Task<IReadOnlyList<MotivoDevolucion>> ListarAsync(bool soloActivos, CancellationToken cancellationToken);

@@ -1,6 +1,7 @@
 @page "/admin/catalogos"
 @attribute [Authorize(Policy = Permisos.CatalogosVer)]
 @using ConPOS.Comun.Dominio.Excepciones
+@using ConPOS.Comun.Dominio.Ventas
 @inject ICatalogoService Catalogo
 @inject IAuthorizationService Autorizacion
 @inject ISnackbar Avisos
@@ -102,6 +103,36 @@
         </MudTable>
     </MudTabPanel>
 
+    <MudTabPanel Text="Formas de pago">
+        <MudText Typo="Typo.body2" Class="mt-3">
+            Las formas que el cajero ve al cobrar. El <b>tipo</b> decide cómo se comportan (cambio, referencia, e-CF y 607). Tarjeta, transferencia y
+            cheque pueden tener varias (ej. "Tarjeta Visa/MC", "Transferencia BHD"); el cuadre del turno es por forma. No se eliminan: desactive la que ya no use.
+        </MudText>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
+            <MudTextField @bind-Value="_busquedaForma" Immediate="true" DebounceInterval="200" Clearable="true" Placeholder="Buscar por nombre o tipo"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 360px;" />
+            <MudSpacer />
+            @if (_gestionar)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Nuevo(Tipo.Forma)">Nueva forma de pago</MudButton>
+            }
+        </MudStack>
+        <MudTable T="FormaPagoDto" Items="_formas" Filter="f => Coincide(_busquedaForma, f.Nombre, MetodosPago.Nombre(f.Tipo))" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
+            <HeaderContent><MudTh>Nombre</MudTh><MudTh>Tipo</MudTh><MudTh>Referencia al cobrar</MudTh><MudTh>Estado</MudTh><MudTh></MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Nombre</MudTd>
+                <MudTd>@MetodosPago.Nombre(context.Tipo)</MudTd>
+                <MudTd>@Referencia(context.Tipo)</MudTd>
+                <MudTd><InterruptorEstado Activo="context.Activa" Femenino="true" Deshabilitado="!_gestionar || context.Tipo == MetodoPago.Efectivo"
+                                          MotivoDeshabilitado="El efectivo siempre está activo"
+                                          AlCambiar="() => CambiarEstadoAsync(context.Nombre, !context.Activa, () => Catalogo.GuardarFormaPagoAsync(context with { Activa = !context.Activa }, CancellationToken.None))" /></MudTd>
+                <MudTd Style="text-align: right;">@if (_gestionar){<MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Editar" aria-label="Editar" OnClick="() => Editar(context)" />}</MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaForma)</MudText></NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
+    </MudTabPanel>
+
     <MudTabPanel Text="Listas de precios">
         <MudText Typo="Typo.body2" Class="mt-3">La lista predeterminada aplica a todos. Las demás se asignan a clientes y tienen prioridad cuando el producto tiene precio en ellas.</MudText>
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="my-3">
@@ -147,6 +178,18 @@
             {
                 <MudCheckBox T="bool" @bind-Value="_fracciones" Label="Se vende en fracciones (ej. 1.5 m, 2.25 lb)" Dense="true" />
             }
+            @if (_tipo == Tipo.Forma)
+            {
+                var forma = _formas.FirstOrDefault(f => f.Id == _id);
+                var tipoFijo = forma is { EsBase: true } or { EnUso: true };
+                <MudSelect T="MetodoPago" @bind-Value="_tipoPago" Label="Tipo" Variant="Variant.Outlined" Disabled="tipoFijo"
+                           HelperText="@(tipoFijo ? (forma!.EsBase ? "Forma base: su tipo no cambia" : "Ya tiene cobros: su tipo no cambia") : "Decide el comportamiento al cobrar, en el e-CF y en el 607")">
+                    @foreach (var t in TiposDisponibles(forma))
+                    {
+                        <MudSelectItem T="MetodoPago" Value="t">@MetodosPago.Nombre(t)</MudSelectItem>
+                    }
+                </MudSelect>
+            }
             @if (_id != Guid.Empty)
             {
                 <MudText Typo="Typo.caption">El estado se cambia con el interruptor de la lista. Los cambios llegan a las cajas en la próxima sincronización.</MudText>
@@ -181,7 +224,7 @@
         }
     }
 
-    private enum Tipo { Unidad, Categoria, Marca, Motivo, Lista }
+    private enum Tipo { Unidad, Categoria, Marca, Motivo, Lista, Forma }
 
     private static readonly int[] Tamanos = [10, 25, 50, 100];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
@@ -191,7 +234,9 @@
     private IReadOnlyList<MarcaDto> _marcas = [];
     private IReadOnlyList<MotivoDevolucionDto> _motivos = [];
     private IReadOnlyList<ListaPrecioDto> _listas = [];
-    private string? _busquedaUnidad, _busquedaCategoria, _busquedaMarca, _busquedaMotivo, _busquedaLista;
+    private IReadOnlyList<FormaPagoDto> _formas = [];
+    private string? _busquedaUnidad, _busquedaCategoria, _busquedaMarca, _busquedaMotivo, _busquedaLista, _busquedaForma;
+    private MetodoPago _tipoPago = MetodoPago.Tarjeta;
     private int _pestana;
     private bool _gestionar;
 
@@ -218,7 +263,20 @@
         _marcas = await Catalogo.ListarMarcasAsync(false, CancellationToken.None);
         _motivos = await Catalogo.ListarMotivosDevolucionAsync(false, CancellationToken.None);
         _listas = await Catalogo.ListarListasPrecioAsync(false, CancellationToken.None);
+        _formas = await Catalogo.ListarFormasPagoAsync(false, CancellationToken.None);
     }
+
+    private static string Referencia(MetodoPago tipo) => tipo switch
+    {
+        MetodoPago.Tarjeta or MetodoPago.Transferencia => "Obligatoria",
+        MetodoPago.Cheque => "Opcional",
+        MetodoPago.NotaCredito => "e-NCF de la nota (E34)",
+        _ => "—",
+    };
+
+    /// <summary>Al crear, solo los tipos que admiten varias formas; al editar, además el tipo actual.</summary>
+    private static IEnumerable<MetodoPago> TiposDisponibles(FormaPagoDto? forma) =>
+        Enum.GetValues<MetodoPago>().Where(t => FormaPago.PermiteVarias(t) || forma?.Tipo == t);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
     private static bool Coincide(string? busqueda, params string[] textos)
@@ -243,6 +301,7 @@
         Tipo.Categoria => "categoría",
         Tipo.Marca => "marca",
         Tipo.Motivo => "motivo de devolución",
+        Tipo.Forma => "forma de pago",
         _ => "lista de precios",
     };
 
@@ -253,7 +312,11 @@
         _dialogoVisible = true;
     }
 
-    private void Nuevo(Tipo tipo) => Abrir(tipo, Guid.Empty, "", "", false, true);
+    private void Nuevo(Tipo tipo)
+    {
+        _tipoPago = MetodoPago.Tarjeta;
+        Abrir(tipo, Guid.Empty, "", "", false, true);
+    }
 
     private void Editar(UnidadDto u) => Abrir(Tipo.Unidad, u.Id, u.Codigo, u.Nombre, u.PermiteDecimales, u.Activa);
 
@@ -264,6 +327,12 @@
     private void Editar(MotivoDevolucionDto m) => Abrir(Tipo.Motivo, m.Id, "", m.Nombre, false, m.Activo);
 
     private void Editar(ListaPrecioDto l) => Abrir(Tipo.Lista, l.Id, "", l.Nombre, false, l.Activa);
+
+    private void Editar(FormaPagoDto f)
+    {
+        _tipoPago = f.Tipo;
+        Abrir(Tipo.Forma, f.Id, "", f.Nombre, false, f.Activa);
+    }
 
     private async Task GuardarAsync()
     {
@@ -284,6 +353,9 @@
                     break;
                 case Tipo.Motivo:
                     await Catalogo.GuardarMotivoDevolucionAsync(new MotivoDevolucionDto(_id, nombre, _activa), CancellationToken.None);
+                    break;
+                case Tipo.Forma:
+                    await Catalogo.GuardarFormaPagoAsync(new FormaPagoDto(_id, nombre, _tipoPago, _activa), CancellationToken.None);
                     break;
                 default:
                     var predeterminada = _listas.FirstOrDefault(l => l.Id == _id)?.EsPredeterminada ?? false;

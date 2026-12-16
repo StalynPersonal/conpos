@@ -83,7 +83,8 @@ public sealed record DatosLineaVenta(
     string? PromocionNombre = null,
     decimal DescuentoFactura = 0);
 
-public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia);
+/// <param name="FormaPagoId">Forma del catálogo; sin ella se atribuye a la forma base del tipo.</param>
+public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia, Guid? FormaPagoId = null, string? FormaPagoNombre = null);
 
 public sealed record ClienteVenta(string Nombre, string? Documento)
 {
@@ -494,10 +495,20 @@ public sealed class PagoVenta : BaseEntity, INoAuditable
         Metodo = datos.Metodo;
         Monto = datos.Monto;
         Referencia = Guardia.TextoOpcional(datos.Referencia, "La referencia", 60);
+        FormaPagoId = FormaPago.FormaDe(datos.FormaPagoId, datos.Metodo);
+        FormaPagoNombre = Guardia.TextoOpcional(FormaPago.NombreDe(datos.FormaPagoNombre, datos.Metodo), "La forma de pago", FormaPago.LargoNombre);
     }
 
     public Guid VentaId { get; private set; }
+
+    /// <summary>Tipo de la forma de pago (decide el comportamiento, el código del e-CF y la columna del 607).</summary>
     public MetodoPago Metodo { get; private set; }
+
+    /// <summary>Forma del catálogo con que se pagó. Null en pagos anteriores al catálogo (= forma base del tipo).</summary>
+    public Guid? FormaPagoId { get; private set; }
+
+    /// <summary>Nombre de la forma al momento del pago (no cambia si luego se renombra en el catálogo).</summary>
+    public string? FormaPagoNombre { get; private set; }
 
     /// <summary>Lo entregado con este método. En efectivo puede superar lo que falta: la diferencia es el cambio.</summary>
     public decimal Monto { get; private set; }

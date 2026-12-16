@@ -57,7 +57,8 @@ public sealed record ConteoDenominacion(decimal Valor, int Cantidad)
 }
 
 /// <summary>Lo que el cajero declara por forma de pago al cerrar (ciego): lo que el sistema esperaba y lo que contó.</summary>
-public sealed record DeclaracionCuadre(MetodoPago Metodo, decimal Esperado, decimal Declarado);
+/// <param name="FormaPagoId">Forma del catálogo (el cuadre es por forma); null = la forma base del tipo.</param>
+public sealed record DeclaracionCuadre(MetodoPago Metodo, decimal Esperado, decimal Declarado, Guid? FormaPagoId = null, string? Nombre = null);
 
 /// <summary>
 /// Turno de un cajero en una caja: desde la apertura con el fondo inicial hasta el cierre con el cuadre.
@@ -217,7 +218,7 @@ public sealed class Turno : BaseEntity, INoAuditable
                 throw new DominioException("Los montos del cuadre no pueden ser negativos.");
             }
 
-            _cuadreMetodos.Add(new CuadreMetodo(Id, m.Metodo, m.Esperado, m.Declarado));
+            _cuadreMetodos.Add(new CuadreMetodo(Id, m.Metodo, m.Esperado, m.Declarado, m.FormaPagoId, m.Nombre));
         }
     }
 
@@ -228,6 +229,16 @@ public sealed class Turno : BaseEntity, INoAuditable
     /// </summary>
     public void Cuadrar(
         IReadOnlyCollection<(MetodoPago Metodo, decimal Contado)> conteos,
+        IReadOnlyDictionary<MetodoPago, decimal> tolerancias,
+        string? motivo,
+        string cuadradoPor,
+        DateTimeOffset cuadradoEn) =>
+        Cuadrar(conteos.Select(c => (FormaPago.IdBase(c.Metodo), c.Contado)).ToList(), tolerancias, motivo, cuadradoPor, cuadradoEn);
+
+    /// <param name="conteos">Lo contado por cada forma de pago del cuadre (las que falten cuentan como 0).</param>
+    /// <param name="tolerancias">Por tipo: toda forma de ese tipo usa esa tolerancia (el efectivo, la de la empresa).</param>
+    public void Cuadrar(
+        IReadOnlyCollection<(Guid FormaPagoId, decimal Contado)> conteos,
         IReadOnlyDictionary<MetodoPago, decimal> tolerancias,
         string? motivo,
         string cuadradoPor,
@@ -242,7 +253,7 @@ public sealed class Turno : BaseEntity, INoAuditable
         var hayDiferencia = false;
         foreach (var cm in _cuadreMetodos)
         {
-            var contado = conteos.Where(c => c.Metodo == cm.Metodo).Select(c => (decimal?)c.Contado).FirstOrDefault() ?? 0m;
+            var contado = conteos.Where(c => c.FormaPagoId == cm.Forma).Select(c => (decimal?)c.Contado).FirstOrDefault() ?? 0m;
             if (contado < 0)
             {
                 throw new DominioException("El monto contado no puede ser negativo.");
@@ -279,16 +290,30 @@ public sealed class CuadreMetodo : BaseEntity, INoAuditable
 {
     private CuadreMetodo() { }
 
-    internal CuadreMetodo(Guid turnoId, MetodoPago metodo, decimal esperado, decimal declarado)
+    internal CuadreMetodo(Guid turnoId, MetodoPago metodo, decimal esperado, decimal declarado, Guid? formaPagoId = null, string? nombre = null)
     {
         TurnoId = turnoId;
         Metodo = metodo;
+        FormaPagoId = FormaPago.FormaDe(formaPagoId, metodo);
+        Nombre = FormaPago.NombreDe(nombre, metodo);
         Esperado = Catalogo.Montos.Redondear(esperado);
         Declarado = Catalogo.Montos.Redondear(declarado);
     }
 
     public Guid TurnoId { get; private set; }
+
+    /// <summary>Tipo de la forma de pago.</summary>
     public MetodoPago Metodo { get; private set; }
+
+    /// <summary>Forma del catálogo; null en cuadres anteriores al catálogo (= forma base del tipo).</summary>
+    public Guid? FormaPagoId { get; private set; }
+
+    public string? Nombre { get; private set; }
+
+    /// <summary>La forma de este renglón (la base del tipo si es un cuadre anterior al catálogo).</summary>
+    public Guid Forma => FormaPago.FormaDe(FormaPagoId, Metodo);
+
+    public string NombreForma => FormaPago.NombreDe(Nombre, Metodo);
 
     /// <summary>Lo que el sistema registró para ese método (ventas + abonos; en efectivo con fondo y movimientos).</summary>
     public decimal Esperado { get; private set; }
@@ -385,7 +410,16 @@ public sealed class MovimientoCaja : BaseEntity, INoAuditable
 
 /// <param name="Transacciones">Cantidad de pagos con ese método.</param>
 /// <param name="Monto">Neto cobrado. En efectivo ya se restó el cambio entregado.</param>
-public sealed record CobroPorMetodo(MetodoPago Metodo, int Transacciones, decimal Monto);
+/// <param name="FormaPagoId">Forma del catálogo; null = la forma base del tipo (datos anteriores al catálogo).</param>
+public sealed record CobroPorMetodo(MetodoPago Metodo, int Transacciones, decimal Monto, Guid? FormaPagoId = null, string? Nombre = null)
+{
+    public Guid Forma => FormaPago.FormaDe(FormaPagoId, Metodo);
+
+    public string NombreForma => FormaPago.NombreDe(Nombre, Metodo);
+}
+
+/// <summary>Una forma de pago que se cuadra en el turno, con lo que el sistema espera de ella.</summary>
+public sealed record FormaEsperada(Guid FormaPagoId, MetodoPago Metodo, string Nombre, decimal Esperado);
 
 /// <summary>
 /// Cuadre del turno (flujo 3.21):
@@ -411,11 +445,28 @@ public sealed record CuadreTurno(
 {
     public decimal EfectivoEsperado => FondoInicial + VentasEfectivo + AbonosEfectivo + Entradas - Salidas - Retiros - Reembolsos - PagosSuplidores;
 
-    /// <summary>Lo que debe haber de una forma de pago: el efectivo de la gaveta, o lo cobrado en ventas más los abonos de clientes.</summary>
+    /// <summary>Lo que debe haber de un tipo (todas sus formas): el efectivo de la gaveta, o lo cobrado en ventas más los abonos.</summary>
     public decimal EsperadoDe(MetodoPago metodo) => metodo == MetodoPago.Efectivo
         ? EfectivoEsperado
-        : (Cobros.FirstOrDefault(c => c.Metodo == metodo)?.Monto ?? 0m)
+        : Cobros.Where(c => c.Metodo == metodo).Sum(c => c.Monto)
           + (AbonosOtrosMetodos?.Where(a => a.Metodo == metodo).Sum(a => a.Monto) ?? 0m);
+
+    /// <summary>Lo que debe haber de una forma de pago del catálogo (ventas más abonos con esa forma).</summary>
+    public decimal EsperadoDe(Guid formaPagoId) =>
+        Cobros.Where(c => c.Forma == formaPagoId).Sum(c => c.Monto)
+        + (AbonosOtrosMetodos?.Where(a => a.Forma == formaPagoId).Sum(a => a.Monto) ?? 0m);
+
+    /// <summary>
+    /// Formas de tarjeta, transferencia y cheque con cobros en el turno (lo que el cajero debe declarar además del
+    /// efectivo). El crédito y la nota de crédito no se cuadran.
+    /// </summary>
+    public IReadOnlyList<FormaEsperada> FormasACuadrar() =>
+        Cobros.Concat(AbonosOtrosMetodos ?? [])
+            .Where(c => FormaPago.PermiteVarias(c.Metodo))
+            .GroupBy(c => c.Forma)
+            .Select(g => new FormaEsperada(g.Key, g.First().Metodo, g.First().NombreForma, EsperadoDe(g.Key)))
+            .OrderBy(f => f.Metodo).ThenBy(f => f.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     /// <param name="pagosBrutos">Por método: cantidad y suma de lo entregado (en efectivo incluye el cambio).</param>
     /// <param name="cambioEntregado">Suma del cambio devuelto en las ventas del turno.</param>
@@ -432,16 +483,24 @@ public sealed record CuadreTurno(
         int cantidadDevoluciones = 0,
         IReadOnlyCollection<CobroPorMetodo>? abonosOtrosMetodos = null)
     {
+        // Por forma de pago. El efectivo es una sola forma: a él se le resta el cambio entregado.
         var cobros = pagosBrutos
-            .GroupBy(p => p.Metodo)
+            .GroupBy(p => (p.Metodo, p.Forma))
             .Select(g => new CobroPorMetodo(
-                g.Key,
+                g.Key.Metodo,
                 g.Sum(p => p.Transacciones),
-                g.Sum(p => p.Monto) - (g.Key == MetodoPago.Efectivo ? cambioEntregado : 0)))
-            .OrderBy(c => c.Metodo)
+                g.Sum(p => p.Monto),
+                g.Key.Forma,
+                g.First().NombreForma))
+            .OrderBy(c => c.Metodo).ThenBy(c => c.NombreForma, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        var primerEfectivo = cobros.FindIndex(c => c.Metodo == MetodoPago.Efectivo);
+        if (primerEfectivo >= 0)
+        {
+            cobros[primerEfectivo] = cobros[primerEfectivo] with { Monto = cobros[primerEfectivo].Monto - cambioEntregado };
+        }
 
-        var efectivo = cobros.FirstOrDefault(c => c.Metodo == MetodoPago.Efectivo)?.Monto ?? 0;
+        var efectivo = cobros.Where(c => c.Metodo == MetodoPago.Efectivo).Sum(c => c.Monto);
 
         return new CuadreTurno(
             fondoInicial,
@@ -459,8 +518,8 @@ public sealed record CuadreTurno(
             cantidadDevoluciones,
             movimientos.Where(m => m.Tipo == TipoMovimientoCaja.PagoSuplidor).Sum(m => m.Monto),
             abonosOtrosMetodos?.Where(a => a.Metodo != MetodoPago.Efectivo)
-                .GroupBy(a => a.Metodo)
-                .Select(g => new CobroPorMetodo(g.Key, g.Sum(a => a.Transacciones), g.Sum(a => a.Monto)))
+                .GroupBy(a => (a.Metodo, a.Forma))
+                .Select(g => new CobroPorMetodo(g.Key.Metodo, g.Sum(a => a.Transacciones), g.Sum(a => a.Monto), g.Key.Forma, g.First().NombreForma))
                 .OrderBy(a => a.Metodo)
                 .ToList());
     }

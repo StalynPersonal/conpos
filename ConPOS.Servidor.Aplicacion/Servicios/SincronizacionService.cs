@@ -483,7 +483,7 @@ public sealed class SincronizacionService(
             ?? throw new DominioException("El cliente del abono no existe en el servidor.");
 
         var abono = Abono.Registrar(a.Id, terminal.Id, terminal.Numero, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre,
-            a.Monto, a.Metodo, a.Referencia, a.Usuario, a.Aplicaciones, a.CodigoCaja);
+            a.Monto, a.Metodo, a.Referencia, a.Usuario, a.Aplicaciones, a.CodigoCaja, a.FormaPagoId, a.FormaPagoNombre);
 
         var pendientes = await cuentas.ListarPendientesAsync(cliente.Id, cancellationToken);
         var reales = new Dictionary<Guid, decimal>();
@@ -744,6 +744,6 @@ public sealed class VentaService(
         var lista = await ventas.ListarRecientesAsync(Math.Clamp(maximo, 1, 500), cancellationToken);
         return lista.Select(v => new VentaRecibidaDto(
             v.Id, v.NumeroTexto, v.NumeroCaja, v.Fecha, v.Usuario, v.ClienteNombre, v.TipoComprobante, v.ENcf, v.Total,
-            string.Join(" + ", v.Pagos.Select(p => MetodosPago.Nombre(p.Metodo)).Distinct()))).ToList();
+            string.Join(" + ", v.Pagos.Select(p => FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo)).Distinct()))).ToList();
     }
 }

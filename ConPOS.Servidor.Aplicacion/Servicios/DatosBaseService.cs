@@ -10,6 +10,7 @@ public sealed class DatosBaseService(
     IListaPrecioRepository listas,
     ICategoriaRepository categorias,
     IMotivoDevolucionRepository motivosDevolucion,
+    IFormaPagoRepository formasPago,
     IComprasRepository compras,
     IRolRepository roles,
     IUnidadDeTrabajo unidadDeTrabajo) : IDatosBaseService
@@ -48,6 +49,14 @@ public sealed class DatosBaseService(
                 motivosDevolucion.Agregar(motivo);
             }
 
+            cambios = true;
+        }
+
+        // Formas de pago base (una por tipo, con Id fijo): también en instalaciones de antes del catálogo.
+        var formas = await formasPago.ListarAsync(soloActivas: false, cancellationToken);
+        foreach (var forma in Comun.Dominio.Ventas.FormaPago.CrearIniciales().Where(f => formas.All(x => x.Id != f.Id)))
+        {
+            formasPago.Agregar(forma);
             cambios = true;
         }
 

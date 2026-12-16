@@ -26,12 +26,12 @@ public sealed class CuadreService(
         var turno = await turnos.ObtenerConCuadreAsync(turnoId, cancellationToken)
             ?? throw new DominioException("El turno no existe.");
 
-        // El efectivo usa la tolerancia de la empresa; las demás formas de pago deben cuadrar exactas.
+        // El efectivo usa la tolerancia de la empresa; las demás formas de pago deben cuadrar exactas. El cuadre es por forma.
         var tolerancia = (await empresas.ObtenerAsync(cancellationToken))?.ToleranciaCierre ?? 0m;
         var tolerancias = new Dictionary<MetodoPago, decimal> { [MetodoPago.Efectivo] = tolerancia };
 
         turno.Cuadrar(
-            conteos.Select(c => (c.Metodo, c.Contado)).ToList(),
+            conteos.Select(c => (c.FormaPagoId, c.Contado)).ToList(),
             tolerancias,
             motivo,
             usuario,
@@ -50,7 +50,7 @@ public sealed class CuadreService(
 
         var empresa = await empresas.ObtenerAsync(cancellationToken);
         var metodos = d.Metodos
-            .Select(m => new LineaCuadreMetodo(MetodosPago.Nombre(m.Metodo), m.Esperado, m.Declarado, m.Contado ?? 0, m.Diferencia ?? 0))
+            .Select(m => new LineaCuadreMetodo(m.NombreForma, m.Esperado, m.Declarado, m.Contado ?? 0, m.Diferencia ?? 0))
             .ToList();
         var denominaciones = d.Denominaciones
             .Select(x => new LineaCuadreDenominacion(x.Valor, x.Cantidad))

@@ -12,6 +12,7 @@ public sealed class CatalogoService(
     ICategoriaRepository categorias,
     IMarcaRepository marcas,
     IMotivoDevolucionRepository motivosDevolucion,
+    IFormaPagoRepository formasPago,
     IListaPrecioRepository listas,
     IUnidadDeTrabajo unidadDeTrabajo,
     IValidator<UnidadDto> validadorUnidad) : ICatalogoService
@@ -112,6 +113,53 @@ public sealed class CatalogoService(
         motivo.CambiarEstado(dto.Activo);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         return new MotivoDevolucionDto(motivo.Id, motivo.Nombre, motivo.Activo);
+    }
+
+    public async Task<IReadOnlyList<FormaPagoDto>> ListarFormasPagoAsync(bool soloActivas, CancellationToken cancellationToken)
+    {
+        var lista = new List<FormaPagoDto>();
+        foreach (var f in await formasPago.ListarAsync(soloActivas, cancellationToken))
+        {
+            lista.Add(new FormaPagoDto(f.Id, f.Nombre, f.Tipo, f.Activa, f.EsBase, !f.EsBase && await formasPago.EnUsoAsync(f.Id, cancellationToken)));
+        }
+
+        return lista;
+    }
+
+    public async Task<FormaPagoDto> GuardarFormaPagoAsync(FormaPagoDto dto, CancellationToken cancellationToken)
+    {
+        var nombre = Comun.Dominio.Ventas.FormaPago.NormalizarNombre(dto.Nombre);
+        var todas = await formasPago.ListarAsync(false, cancellationToken);
+        RechazarRepetido(todas.Select(f => (f.Id, f.Nombre)), dto.Id, nombre, "la forma de pago");
+
+        // Efectivo, crédito y nota de crédito tienen una sola forma: no se puede crear otra de ese tipo.
+        if (!Comun.Dominio.Ventas.FormaPago.PermiteVarias(dto.Tipo) && todas.Any(f => f.Id != dto.Id && f.Tipo == dto.Tipo))
+        {
+            throw new DominioException(
+                $"Solo puede haber una forma de pago de tipo {Comun.Dominio.Ventas.MetodosPago.Nombre(dto.Tipo)}. Varias formas solo se permiten en tarjeta, transferencia y cheque.");
+        }
+
+        Comun.Dominio.Ventas.FormaPago forma;
+        if (dto.Id == Guid.Empty)
+        {
+            forma = new Comun.Dominio.Ventas.FormaPago(nombre, dto.Tipo);
+            formasPago.Agregar(forma);
+        }
+        else
+        {
+            forma = await formasPago.ObtenerPorIdAsync(dto.Id, cancellationToken) ?? throw new DominioException("La forma de pago no existe.");
+            if (forma.Tipo != dto.Tipo && await formasPago.EnUsoAsync(forma.Id, cancellationToken))
+            {
+                throw new DominioException("El tipo no se puede cambiar: la forma de pago ya tiene cobros registrados.");
+            }
+
+            forma.Actualizar(nombre);
+            forma.CambiarTipo(dto.Tipo);
+        }
+
+        forma.CambiarEstado(dto.Activa);
+        await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        return new FormaPagoDto(forma.Id, forma.Nombre, forma.Tipo, forma.Activa, forma.EsBase);
     }
 
     public async Task<IReadOnlyList<ListaPrecioDto>> ListarListasPrecioAsync(bool soloActivas, CancellationToken cancellationToken) =>

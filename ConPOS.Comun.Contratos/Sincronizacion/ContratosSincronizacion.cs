@@ -83,7 +83,8 @@ public sealed record LineaVentaSync(
     string? PromocionNombre = null,
     decimal DescuentoFactura = 0);
 
-public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia);
+/// <param name="FormaPagoId">Forma del catálogo (cajas anteriores no la mandan: se toma la base del tipo).</param>
+public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia, Guid? FormaPagoId = null, string? FormaPagoNombre = null);
 
 /// <summary>
 /// El turno completo. En "TurnoCerrado" vienen además los datos del cierre ciego: el conteo por
@@ -109,7 +110,7 @@ public sealed record TurnoSync(
 public sealed record DenominacionSync(decimal Valor, int Cantidad);
 
 /// <summary>Lo esperado y lo declarado por el cajero (ciego) para una forma de pago, al cerrar.</summary>
-public sealed record CuadreMetodoSync(int Metodo, decimal Esperado, decimal Declarado);
+public sealed record CuadreMetodoSync(int Metodo, decimal Esperado, decimal Declarado, Guid? FormaPagoId = null, string? Nombre = null);
 
 public sealed record MovimientoCajaSync(
     Guid Id,
@@ -125,7 +126,8 @@ public sealed record MovimientoCajaSync(
 /// <summary>Abono a cuentas por cobrar. Las aplicaciones son la propuesta de la caja; el servidor aplica con los saldos reales.</summary>
 public sealed record AbonoSync(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre, decimal Monto, int Metodo,
-    string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones, string? CodigoCaja = null);
+    string? Referencia, string Usuario, IReadOnlyList<AplicacionAbonoSync> Aplicaciones, string? CodigoCaja = null,
+    Guid? FormaPagoId = null, string? FormaPagoNombre = null);
 
 public sealed record AplicacionAbonoSync(Guid CuentaId, decimal Monto);
 
@@ -175,6 +177,9 @@ public sealed record UnidadSync(Guid Id, string Codigo, string Nombre, bool Perm
 public sealed record CategoriaSync(Guid Id, string Nombre, bool Activa, long ChangeVersion, bool Eliminado);
 
 public sealed record MotivoDevolucionSync(Guid Id, string Nombre, bool Activo, long ChangeVersion, bool Eliminado);
+
+/// <param name="Tipo">Valor de MetodoPago: decide el comportamiento de la forma.</param>
+public sealed record FormaPagoSync(Guid Id, string Nombre, int Tipo, bool Activa, long ChangeVersion, bool Eliminado);
 
 public sealed record PoliticaDocumentoSync(Guid Id, int Tipo, string Texto, long ChangeVersion, bool Eliminado);
 

@@ -41,7 +41,8 @@ internal sealed class CuadresConsulta(ConPOSDbContext db) : ICuadresConsulta
         return new CuadreDetalleDto(
             t.Id, t.Numero, fila.NumeroEnSucursal, fila.Sucursal, t.NombreUsuario, t.AbiertoEn, t.CerradoEn, t.Estado,
             t.CuadradoPor, t.CuadradoEn, t.MotivoDiferencia,
-            t.CuadreMetodos.OrderBy(m => m.Metodo).Select(m => new CuadreMetodoDto(m.Metodo, m.Esperado, m.Declarado, m.Contado, m.Diferencia)).ToList(),
+            t.CuadreMetodos.OrderBy(m => m.Metodo).ThenBy(m => m.Nombre)
+                .Select(m => new CuadreMetodoDto(m.Metodo, m.Esperado, m.Declarado, m.Contado, m.Diferencia, m.FormaPagoId, m.Nombre)).ToList(),
             t.Denominaciones.OrderByDescending(d => d.Valor).Select(d => new DenominacionCuadreDto(d.Valor, d.Cantidad)).ToList());
     }
 }
