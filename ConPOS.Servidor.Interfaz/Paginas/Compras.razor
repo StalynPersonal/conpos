@@ -47,7 +47,7 @@
                     <MudTooltip Text="Ver detalle">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalle(context)" />
                     </MudTooltip>
-                    <MudTooltip Text="Imprimir orden (PDF térmico 80 mm)">
+                    <MudTooltip Text="Imprimir orden (abre el PDF)">
                         <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary"
                                        Href="@OrdenPdf(context.Id, "termico")" Target="_blank" />
                     </MudTooltip>
@@ -113,7 +113,7 @@
                     <MudTooltip Text="Ver detalle">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalleRecepcion(context)" />
                     </MudTooltip>
-                    <MudTooltip Text="Imprimir recepción (PDF térmico 80 mm)">
+                    <MudTooltip Text="Imprimir recepción (abre el PDF)">
                         <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary"
                                        Href="@RecepcionPdf(context.Id, "termico")" Target="_blank" />
                     </MudTooltip>

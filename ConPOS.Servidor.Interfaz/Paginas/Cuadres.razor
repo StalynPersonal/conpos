@@ -67,8 +67,8 @@
         <MudTd Style="text-align:right; white-space:nowrap">
             @if (context.Estado == EstadoTurno.Cuadrado)
             {
-                <MudTooltip Text="Imprimir cuadre (PDF)">
-                    <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.TurnoId)" Target="_blank" />
+                <MudTooltip Text="Imprimir cuadre (abre el PDF)">
+                    <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.TurnoId)" Target="_blank" />
                 </MudTooltip>
             }
             <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" OnClick="() => AbrirAsync(context.TurnoId)">
@@ -160,7 +160,7 @@
         <MudButton OnClick="() => _dialogo = false">Cerrar</MudButton>
         @if (_detalle is { Estado: EstadoTurno.Cuadrado } visto)
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
                        Href="@Comprobante(visto.TurnoId)" Target="_blank">Imprimir cuadre</MudButton>
         }
         @if (_detalle is { Estado: EstadoTurno.Cerrado } && _cuadrar)
