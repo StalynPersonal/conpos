@@ -70,6 +70,9 @@ public interface IProductoRepository
     /// <summary>Código y nombre de varios productos (para mostrar en listados de documentos).</summary>
     Task<IReadOnlyDictionary<Guid, (string Codigo, string Nombre)>> ObtenerNombresAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
+    /// <summary>Tasa de ITBIS de varios productos (p. ej. para estimar el ITBIS de una orden de compra).</summary>
+    Task<IReadOnlyDictionary<Guid, TasaItbis>> ObtenerTasasItbisAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     void Agregar(Producto producto);
 
     /// <summary>Componentes vigentes de los kits indicados (los que no son kits no aparecen).</summary>

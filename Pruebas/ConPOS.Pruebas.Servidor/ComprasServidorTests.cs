@@ -97,6 +97,8 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
         var parcial = (await Compras(s => s.ListarOrdenesAsync(true, CancellationToken.None))).Single(o => o.Id == orden);
         Assert.Equal(EstadoOrdenCompra.Parcial, parcial.Estado);
         Assert.Equal(10m, parcial.Lineas.Single().Pendiente);
+        // La orden muestra el ITBIS estimado (18 % de 2,000) y el total con ITBIS, igual que la recepción.
+        Assert.Equal((2000m, 360m, 2360m), (parcial.TotalEsperado, parcial.ItbisEstimado, parcial.TotalConItbis));
 
         await Compras(s => s.RegistrarRecepcionAsync(Recepcion(suplidor, orden, CondicionPago.Contado, new LineaRecepcionDto(producto, 10, 100m)), CancellationToken.None));
         Assert.DoesNotContain(await Compras(s => s.ListarOrdenesAsync(true, CancellationToken.None)), o => o.Id == orden);

@@ -42,7 +42,7 @@
                 <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
                 <MudTd>@context.Suplidor</MudTd>
                 <MudTd>@context.Estado</MudTd>
-                <MudTd Style="text-align:right">@context.TotalEsperado.ToString("N2")</MudTd>
+                <MudTd Style="text-align:right">@context.TotalConItbis.ToString("N2")</MudTd>
                 <MudTd Style="text-align:right; white-space:nowrap">
                     <MudTooltip Text="Ver detalle">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="() => VerDetalle(context)" />
@@ -105,7 +105,7 @@
                 <MudTd>@context.Suplidor</MudTd>
                 <MudTd>@(context.OrdenCompra ?? "—")</MudTd>
                 <MudTd Style="font-family:monospace">@(context.ENcf ?? context.Ncf ?? "—")</MudTd>
-                <MudTd>@context.Condicion</MudTd>
+                <MudTd>@NombreCondicion(context.Condicion)</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
                 <MudTd Style="text-align:right">@(context.Retenciones > 0 ? context.Retenciones.ToString("N2") : "—")</MudTd>
                 <MudTd Style="text-align:right"><b>@context.APagar.ToString("N2")</b></MudTd>
@@ -228,7 +228,7 @@
         @if (_ordenACancelar is { } orden)
         {
             <MudText Typo="Typo.body1">
-                ¿Seguro que quiere cancelar la orden <b>@orden.Numero</b> de @orden.Suplidor por RD$ @orden.TotalEsperado.ToString("N2")?
+                ¿Seguro que quiere cancelar la orden <b>@orden.Numero</b> de @orden.Suplidor por RD$ @orden.TotalConItbis.ToString("N2")?
             </MudText>
             <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">Esta acción no se puede deshacer.</MudText>
         }
@@ -278,8 +278,16 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th colspan="5" style="text-align:right">Total esperado</th>
+                        <th colspan="5" style="text-align:right">Subtotal (sin ITBIS)</th>
                         <th style="text-align:right">@d.TotalEsperado.ToString("N2")</th>
+                    </tr>
+                    <tr>
+                        <th colspan="5" style="text-align:right">ITBIS estimado</th>
+                        <th style="text-align:right">@d.ItbisEstimado.ToString("N2")</th>
+                    </tr>
+                    <tr>
+                        <th colspan="5" style="text-align:right">Total esperado</th>
+                        <th style="text-align:right">@d.TotalConItbis.ToString("N2")</th>
                     </tr>
                 </tfoot>
             </MudSimpleTable>
@@ -301,7 +309,7 @@
                 <MudSelect T="Guid?" Value="_r.OrdenId" ValueChanged="CargarOrden" Label="Orden de compra (opcional)" Variant="Variant.Outlined" Clearable="true">
                     @foreach (var o in _ordenes.Where(o => o.SuplidorId == _r.SuplidorId && o.Estado is EstadoOrdenCompra.Pendiente or EstadoOrdenCompra.Parcial))
                     {
-                        <MudSelectItem T="Guid?" Value="@o.Id">@o.Numero · @o.TotalEsperado.ToString("N2")</MudSelectItem>
+                        <MudSelectItem T="Guid?" Value="@o.Id">@o.Numero · @o.TotalConItbis.ToString("N2")</MudSelectItem>
                     }
                 </MudSelect>
             </MudItem>
@@ -387,7 +395,7 @@
                     <b>Fecha:</b> @d.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm") · <b>Almacén:</b> @NombreAlmacen(d.AlmacenId) · <b>Orden:</b> @(d.OrdenCompra ?? "—")
                 </MudText>
                 <MudText Typo="Typo.body2">
-                    <b>Comprobante:</b> @(d.ENcf ?? d.Ncf ?? "—") · <b>Condición:</b> @d.Condicion
+                    <b>Comprobante:</b> @(d.ENcf ?? d.Ncf ?? "—") · <b>Condición:</b> @NombreCondicion(d.Condicion)
                     @if (!string.IsNullOrWhiteSpace(d.Referencia))
                     {
                         <span> · <b>Referencia:</b> @d.Referencia</span>
@@ -443,6 +451,8 @@
 </MudDialog>
 
 @code {
+    private static string NombreCondicion(CondicionPago condicion) => condicion == CondicionPago.Credito ? "Crédito" : "Contado";
+
     public sealed class LineaEditable
     {
         public required Guid ProductoId { get; init; }

@@ -1,3 +1,4 @@
+using ConPOS.Comun.Dominio.Catalogo;
 using ConPOS.Comun.Dominio.Comun;
 using ConPOS.Comun.Dominio.Compras;
 using ConPOS.Comun.Dominio.Excepciones;
@@ -109,7 +110,9 @@ public sealed class ComprasService(
     public async Task<IReadOnlyList<OrdenCompraDto>> ListarOrdenesAsync(bool soloAbiertas, CancellationToken cancellationToken)
     {
         var nombres = (await compras.ListarSuplidoresAsync(null, cancellationToken)).ToDictionary(s => s.Id, s => s.Nombre);
-        return (await compras.ListarOrdenesAsync(soloAbiertas, cancellationToken)).Select(o => Mapear(o, nombres)).ToList();
+        var ordenes = await compras.ListarOrdenesAsync(soloAbiertas, cancellationToken);
+        var tasas = await productos.ObtenerTasasItbisAsync(ordenes.SelectMany(o => o.Lineas).Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
+        return ordenes.Select(o => Mapear(o, nombres, tasas)).ToList();
     }
 
     public async Task<Guid> CrearOrdenAsync(CrearOrdenDto dto, CancellationToken cancellationToken)
@@ -370,9 +373,13 @@ public sealed class ComprasService(
         }
     }
 
-    private static OrdenCompraDto Mapear(OrdenCompra o, IReadOnlyDictionary<Guid, string> nombres) => new(
+    /// <summary>El ITBIS de cada línea se estima igual que en la recepción: subtotal × tasa del producto, redondeado por línea.</summary>
+    private static OrdenCompraDto Mapear(OrdenCompra o, IReadOnlyDictionary<Guid, string> nombres, IReadOnlyDictionary<Guid, TasaItbis> tasas) => new(
         o.Id, o.NumeroTexto, o.SuplidorId, nombres.GetValueOrDefault(o.SuplidorId, "—"), o.AlmacenId, o.Fecha, o.Estado, o.TotalEsperado, o.Notas,
-        o.Lineas.Select(l => new LineaOrdenDetalleDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Recibida)).ToList(),
+        o.Lineas.Select(l => new LineaOrdenDetalleDto(l.ProductoId, l.Codigo, l.Descripcion, l.Cantidad, l.CostoEsperado, l.Recibida,
+            tasas.TryGetValue(l.ProductoId, out var tasa)
+                ? Montos.Redondear(Montos.Redondear(l.Cantidad * l.CostoEsperado) * Itbis.Porcentaje(tasa) / 100m)
+                : 0)).ToList(),
         o.Condicion, o.TipoBienServicio);
 
     private static RecepcionDto Mapear(RecepcionCompra r, string suplidor, string? orden) => new(

@@ -19,14 +19,22 @@ public sealed record EditarOrdenDto(
     Guid Id, Guid SuplidorId, Guid AlmacenId, string? Notas, IReadOnlyList<LineaOrdenDto> Lineas,
     CondicionPago Condicion = CondicionPago.Contado, int TipoBienServicio = TiposBienServicio.CostoDeVenta);
 
-public sealed record LineaOrdenDetalleDto(Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoEsperado, decimal Recibida)
+/// <param name="Itbis">ITBIS estimado de la línea con la tasa actual del producto (el real sale en la recepción).</param>
+public sealed record LineaOrdenDetalleDto(
+    Guid ProductoId, string Codigo, string Descripcion, decimal Cantidad, decimal CostoEsperado, decimal Recibida, decimal Itbis = 0)
 {
     public decimal Pendiente => Cantidad - Recibida;
 }
 
 public sealed record OrdenCompraDto(
     Guid Id, string Numero, Guid SuplidorId, string Suplidor, Guid AlmacenId, DateTimeOffset Fecha, EstadoOrdenCompra Estado, decimal TotalEsperado,
-    string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas, CondicionPago Condicion, int TipoBienServicio);
+    string? Notas, IReadOnlyList<LineaOrdenDetalleDto> Lineas, CondicionPago Condicion, int TipoBienServicio)
+{
+    /// <summary>ITBIS estimado (tasa actual de cada producto); el TotalEsperado es sin ITBIS.</summary>
+    public decimal ItbisEstimado => Lineas.Sum(l => l.Itbis);
+
+    public decimal TotalConItbis => TotalEsperado + ItbisEstimado;
+}
 
 /// <param name="CostoUnitario">Por unidad base, sin ITBIS.</param>
 /// <param name="FechaVencimiento">Vencimiento del producto recibido (opcional, solo si aplica).</param>
