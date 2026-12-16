@@ -68,6 +68,32 @@ public sealed class PuntosFidelidadTests
     }
 
     [Fact]
+    public void Vence_lo_ganado_antes_del_corte_que_no_se_gasto()
+    {
+        // Ganó 30 (20 hace más de 12 meses, 5 por vencer); canjeó 8: se gastan primero los viejos → vencen 12.
+        var t = new TotalesPuntos(Ganados: 30, Canjeados: 8, Descontados: 0, GanadosAntesDelCorte: 20, GanadosAntesDelAviso: 25);
+        Assert.Equal((12, 5, 10), (t.Vencidos, t.PorVencer, t.Saldo));
+
+        // Si gastó más de lo viejo, no vence nada.
+        var gastado = t with { Canjeados = 22 };
+        Assert.Equal((0, 3, 8), (gastado.Vencidos, gastado.PorVencer, gastado.Saldo));
+
+        // Sin vencimiento el saldo es lo neto.
+        Assert.Equal(22, new TotalesPuntos(30, 8, 0).Saldo);
+    }
+
+    [Fact]
+    public void El_corte_de_vencimiento_depende_de_los_meses()
+    {
+        var ahora = new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
+        Assert.Null(UnoPorMil.CorteVencimiento(ahora));
+        var conVencimiento = UnoPorMil with { MesesVencimiento = 12 };
+        Assert.Equal(ahora.AddYears(-1), conVencimiento.CorteVencimiento(ahora));
+        Assert.Equal(ahora.AddYears(-1).AddDays(30), conVencimiento.CorteAviso(ahora));
+        Assert.Null((conVencimiento with { Activo = false }).CorteVencimiento(ahora));
+    }
+
+    [Fact]
     public void La_devolucion_quita_la_parte_devuelta_sin_pasar_de_lo_ganado()
     {
         // Ganó 7 puntos con 1,000 que acumulan: tres devoluciones parciales quitan en total exactamente 7.

@@ -16,6 +16,15 @@ public interface IClienteService
 
     /// <summary>Puntos de fidelidad del cliente con su historial; null si no existe.</summary>
     Task<PuntosClienteDto?> ObtenerPuntosAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Recalcula el saldo de puntos de los clientes con el vencimiento del día (lo corre el servidor cada hora) y
+    /// guarda los que cambiaron, para que lleguen a las cajas. Devuelve cuántos cambiaron.
+    /// </summary>
+    Task<int> ActualizarVencimientoPuntosAsync(CancellationToken cancellationToken);
+
+    /// <summary>Puntos de cada cliente con movimientos (para el reporte), de mayor a menor saldo.</summary>
+    Task<IReadOnlyList<PuntosPorClienteDto>> ResumirPuntosAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Despachos / conduces (flujo 3.15): el almacén entrega lo pendiente.</summary>

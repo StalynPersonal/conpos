@@ -22,6 +22,7 @@ public enum TipoReporte
     CuentasPorCobrar = 40,
     CuentasPorPagar = 41,
     Gastos = 42,
+    PuntosFidelidad = 43,
     ComprobantesFiscales = 50,
     Sincronizacion = 60,
 }

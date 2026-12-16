@@ -14,8 +14,12 @@ public sealed record MovimientoPuntos(DateTimeOffset Fecha, string Concepto, str
 
 public interface IVentaRepository
 {
-    /// <summary>Puntos de fidelidad del cliente: lo ganado en ventas y abonos.</summary>
-    Task<int> SumarPuntosAsync(Guid clienteId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Totales de puntos por cliente (de uno, o de todos los que tienen movimientos). <paramref name="corte"/> y
+    /// <paramref name="aviso"/>: instantes para contar lo ganado antes (vencimiento); null = no vencen.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, Clientes.TotalesPuntos>> TotalesPuntosAsync(
+        Guid? clienteId, DateTimeOffset? corte, DateTimeOffset? aviso, CancellationToken cancellationToken);
 
     /// <summary>Historial de puntos del cliente, del más nuevo al más viejo.</summary>
     Task<IReadOnlyList<MovimientoPuntos>> ListarPuntosAsync(Guid clienteId, int maximo, CancellationToken cancellationToken);

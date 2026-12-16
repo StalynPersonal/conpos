@@ -28,6 +28,67 @@ public sealed class PuntosCajaServidorTests(ServidorPruebas servidor) : IClassFi
     }
 
     [Fact]
+    public async Task Los_puntos_vencen_a_los_meses_configurados_y_salen_en_el_reporte()
+    {
+        await servidor.EjecutarAsync<IEmpresaService, ProgramaPuntos>(s => s.GuardarProgramaPuntosAsync(
+            new ProgramaPuntos(true, 100m, 1, 5m, 10, 12), CancellationToken.None));
+        try
+        {
+            await Entorno.ProductoAsync("PTS-VE", precio: 100m, cantidad: 100);
+            var cliente = await servidor.EjecutarAsync<IClienteService, Guid>(s => s.CrearAsync(new GuardarClienteDto(
+                "Cliente Vencimiento SRL", "131000095", null, null, null, TipoComprobanteFiscal.CreditoFiscal, null, true, false, 0m, 0), CancellationToken.None));
+            await using var caja = await Entorno.CajaListaParaVenderAsync();
+            var venta = caja.Obtener<IVentaEnCurso>();
+            var producto = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("PTS-VE", CancellationToken.None))!;
+
+            // Tres ventas al contado: 20, 5 y 3 puntos.
+            var ids = new List<Guid>();
+            foreach (var cantidad in new[] { 20m, 5m, 3m })
+            {
+                var registrado = (await caja.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!;
+                await venta.EstablecerClienteRegistradoAsync(registrado, TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None);
+                Assert.True((await venta.AgregarAsync(producto, cantidad, producto.UnidadSugeridaId, CancellationToken.None)).Exitoso);
+                var cobrada = await caja.Obtener<IPuntoVentaService>().CobrarAsync(
+                    [new DatosPago(MetodoPago.Efectivo, cantidad * 100m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
+                Assert.True(cobrada.Exitoso, cobrada.Error);
+                ids.Add(cobrada.Valor!.Id);
+            }
+
+            Assert.True((await caja.SincronizarAsync()).Exitosa);
+            Assert.Equal(28, (await servidor.EjecutarAsync<IClienteService, ClienteDto?>(s => s.ObtenerAsync(cliente, CancellationToken.None)))!.Puntos);
+
+            // La primera es de hace 13 meses (vencida) y la segunda vence en 10 días.
+            var ahora = DateTimeOffset.UtcNow;
+            await using (var alcance = servidor.Services.CreateAsyncScope())
+            {
+                var db = alcance.ServiceProvider.GetRequiredService<ConPOSDbContext>();
+                await db.Ventas.Where(v => v.Id == ids[0]).ExecuteUpdateAsync(s => s.SetProperty(v => v.Fecha, ahora.AddMonths(-13)));
+                await db.Ventas.Where(v => v.Id == ids[1]).ExecuteUpdateAsync(s => s.SetProperty(v => v.Fecha, ahora.AddMonths(-12).AddDays(10)));
+            }
+
+            // El proceso horario del servidor actualiza el saldo y la caja lo recibe.
+            Assert.True(await servidor.EjecutarAsync<IClienteService, int>(s => s.ActualizarVencimientoPuntosAsync(CancellationToken.None)) >= 1);
+            Assert.Equal(8, (await servidor.EjecutarAsync<IClienteService, ClienteDto?>(s => s.ObtenerAsync(cliente, CancellationToken.None)))!.Puntos);
+            Assert.True((await caja.SincronizarAsync()).Exitosa);
+            Assert.Equal(8, (await caja.Obtener<IClientesLocales>().ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+
+            var puntos = (await servidor.EjecutarAsync<IClienteService, PuntosClienteDto?>(s => s.ObtenerPuntosAsync(cliente, CancellationToken.None)))!;
+            Assert.Equal((8, 20, 5, 12), (puntos.Saldo, puntos.Vencidos, puntos.PorVencer, puntos.MesesVencimiento));
+            Assert.Contains(puntos.Movimientos, m => m.Concepto.StartsWith("Vencieron") && m.Puntos == -20);
+
+            // Reporte: la fila del cliente con lo vencido, lo por vencer, el saldo y su valor.
+            var reporte = await servidor.EjecutarAsync<IReportesService, ConPOS.Comun.Reportes.DocumentoReporte>(s => s.GenerarAsync(
+                new SolicitudReporteDto(TipoReporte.PuntosFidelidad, DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today)), CancellationToken.None));
+            var fila = Assert.Single(reporte.Secciones[0].Filas, f => (string?)f[0] == "Cliente Vencimiento SRL");
+            Assert.Equal<object?>([28, 0, 0, 20, 5, 8, 40m], fila.Skip(2).ToList());
+        }
+        finally
+        {
+            await servidor.EjecutarAsync<IEmpresaService, ProgramaPuntos>(s => s.GuardarProgramaPuntosAsync(ProgramaPuntos.Inactivo, CancellationToken.None));
+        }
+    }
+
+    [Fact]
     public async Task Canjea_puntos_como_pago_y_la_devolucion_los_descuenta()
     {
         // 1 punto por cada RD$ 100; cada punto vale RD$ 5; mínimo 10 para canjear.

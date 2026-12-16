@@ -54,6 +54,8 @@ public sealed class ReportesService(
         new(TipoReporte.CuentasPorCobrar, Finanzas, "Cuentas por cobrar", "Antigüedad de saldos por cliente.", UsaPeriodo: false, Grafico: false),
         new(TipoReporte.CuentasPorPagar, Finanzas, "Cuentas por pagar", "Facturas pendientes por suplidor con su vencimiento.", UsaPeriodo: false, Grafico: false),
         new(TipoReporte.Gastos, Finanzas, "Gastos", "Gastos por categoría y su detalle."),
+        new(TipoReporte.PuntosFidelidad, Finanzas, "Puntos de fidelidad", "Puntos ganados, canjeados, vencidos y saldo por cliente, con lo que valen (lo que se debe a los clientes).",
+            UsaPeriodo: false, Grafico: false),
         new(TipoReporte.ComprobantesFiscales, Fiscal, "Comprobantes fiscales", "e-CF por tipo y estado ante la DGII."),
         new(TipoReporte.Sincronizacion, Sistema, "Sincronización de cajas", "Última sincronización, pendientes y rechazos de cada caja.", UsaPeriodo: false),
     ];
@@ -132,6 +134,7 @@ public sealed class ReportesService(
             TipoReporte.CuentasPorCobrar => await CuentasPorCobrarAsync(cancellationToken),
             TipoReporte.CuentasPorPagar => await CuentasPorPagarAsync(cancellationToken),
             TipoReporte.Gastos => await GastosAsync(solicitud, cancellationToken),
+            TipoReporte.PuntosFidelidad => await PuntosFidelidadAsync(cancellationToken),
             TipoReporte.ComprobantesFiscales => await ComprobantesAsync(p, cancellationToken),
             TipoReporte.Sincronizacion => await SincronizacionAsync(cancellationToken),
             _ => throw new DominioException("El reporte no existe."),
@@ -565,6 +568,23 @@ public sealed class ReportesService(
                 r.PorCliente.Select(c => (IReadOnlyList<object?>)[c.Cliente, c.Antiguedad.PorVencer, c.Antiguedad.De1a30, c.Antiguedad.De31a60,
                     c.Antiguedad.De61a90, c.Antiguedad.MasDe90, c.Antiguedad.Total]).ToList(),
                 ["Total", r.Total.PorVencer, r.Total.De1a30, r.Total.De31a60, r.Total.De61a90, r.Total.MasDe90, r.Total.Total]),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SeccionReporte>> PuntosFidelidadAsync(CancellationToken cancellationToken)
+    {
+        var filas = await clientes.ResumirPuntosAsync(cancellationToken);
+        return
+        [
+            new SeccionReporte("Saldo por cliente",
+                [new("Cliente"), new("RNC / Cédula"), new("Ganados", TipoColumna.Entero), new("Canjeados", TipoColumna.Entero),
+                    new("Por devoluciones", TipoColumna.Entero), new("Vencidos", TipoColumna.Entero),
+                    new($"Vencen en {Comun.Dominio.Clientes.ProgramaPuntos.DiasAvisoVencimiento} días", TipoColumna.Entero),
+                    new("Saldo", TipoColumna.Entero), new("Valor", TipoColumna.Moneda)],
+                filas.Select(f => (IReadOnlyList<object?>)[f.Cliente, f.Documento ?? "—", f.Ganados, f.Canjeados, f.Descontados, f.Vencidos, f.PorVencer,
+                    f.Saldo, f.Valor]).ToList(),
+                ["Total", null, filas.Sum(f => f.Ganados), filas.Sum(f => f.Canjeados), filas.Sum(f => f.Descontados), filas.Sum(f => f.Vencidos),
+                    filas.Sum(f => f.PorVencer), filas.Sum(f => f.Saldo), filas.Sum(f => f.Valor)]),
         ];
     }
 

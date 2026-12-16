@@ -11,6 +11,12 @@ public interface IClienteRepository
     Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken);
     void Agregar(Cliente cliente);
 
+    /// <summary>Puntos guardados de los clientes que tienen (distinto de cero).</summary>
+    Task<IReadOnlyDictionary<Guid, int>> PuntosGuardadosAsync(CancellationToken cancellationToken);
+
+    /// <summary>Nombre y documento de esos clientes (para el reporte de puntos).</summary>
+    Task<IReadOnlyDictionary<Guid, (string Nombre, string? Documento)>> NombresAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>El cliente existente al que apunta un Id creado en una caja (si el RNC o la cédula ya existían).</summary>
     Task<Guid?> ObtenerEquivalenciaAsync(Guid idEnCaja, CancellationToken cancellationToken);
 

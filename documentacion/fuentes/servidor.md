@@ -207,7 +207,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Estado de cuenta:** el icono de la fila despliega la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
 
-**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono", "Canjeó como pago", "Devolución"), documento y puntos (los canjes y devoluciones restan). Ver §22 para configurar el programa.
+**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono", "Canjeó como pago", "Devolución"), documento y puntos (los canjes y devoluciones restan). Si los puntos vencen, el historial muestra un renglón **Vencieron** con los puntos perdidos y un aviso con los que **vencen en los próximos 30 días**. Ver §22 para configurar el programa.
 
 ---
 
@@ -381,6 +381,8 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 2. Ajuste los filtros de la derecha: rango **Desde/Hasta** (con atajos **Hoy / Este mes / Mes pasado**), **agrupar por** día o mes, **almacén**, **sucursal** o **código**, según el reporte.
 3. Pulse **Ver** para verlo en pantalla, o **Excel** / **PDF** para descargarlo.
 
+**Puntos de fidelidad** (grupo Finanzas): por cada cliente con puntos muestra los ganados, canjeados, quitados por devoluciones, vencidos, los que vencen en los próximos 30 días, el saldo y lo que vale en pesos. El total de la columna **Valor** es lo que la empresa debe a sus clientes en puntos.
+
 **Formatos de la DGII (606 / 607):** elija el **año** y el **mes** y pulse **606** o **607** para descargar el archivo del período.
 
 ---
@@ -464,6 +466,7 @@ La restauración corre en una sola transacción: si falla (por ejemplo porque un
   - Los productos (o categorías) marcados como **no acumula puntos** no cuentan.
   - **Canje:** en la caja, la forma de pago **Puntos** paga con los puntos del cliente (puntos enteros, al menos el mínimo y no más de los que tiene). Lo pagado con puntos no gana puntos. En el e-CF y en el 607 va como *otras formas de pago*.
   - **Devoluciones:** quitan la parte devuelta de los puntos que ganó la venta.
+  - **Vencimiento:** con *Vencen a los N meses* mayor que 0, los puntos ganados hace más de N meses que el cliente no ha usado se pierden. Al canjear se gastan primero los más viejos. El servidor revisa el vencimiento **cada hora** y el saldo nuevo llega a las cajas en la próxima sincronización. Si se cambia a 0, los puntos dejan de vencer y los ya vencidos vuelven al saldo.
   - Las cajas reciben el programa en la próxima sincronización.
 - **Correo saliente (SMTP)** (permiso *Correo saliente*): servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
 - **Licencia** (permiso *Cargar o cambiar la licencia*): muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.

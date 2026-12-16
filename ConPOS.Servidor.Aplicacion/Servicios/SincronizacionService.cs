@@ -44,6 +44,7 @@ public sealed class SincronizacionService(
     IUnidadDeTrabajo unidadDeTrabajo,
     IUsuarioActual usuarioActual,
     Microsoft.Extensions.Logging.ILogger<SincronizacionService> logger,
+    IEmpresaRepository empresas,
     TimeProvider reloj) : ISincronizacionService
 {
     public const int LimiteMaximo = 1000;
@@ -472,7 +473,10 @@ public sealed class SincronizacionService(
         }
 
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        cliente.ActualizarPuntos(await ventas.SumarPuntosAsync(clienteId, cancellationToken));
+        var programa = (await empresas.ObtenerAsync(cancellationToken))?.ProgramaPuntos ?? ProgramaPuntos.Inactivo;
+        var ahora = reloj.GetUtcNow();
+        var totales = await ventas.TotalesPuntosAsync(clienteId, programa.CorteVencimiento(ahora), programa.CorteAviso(ahora), cancellationToken);
+        cliente.ActualizarPuntos((totales.GetValueOrDefault(clienteId) ?? TotalesPuntos.Cero).Saldo);
     }
 
     /// <summary>Guarda lo pendiente de la transacción y recalcula el saldo del cliente con sus cuentas.</summary>

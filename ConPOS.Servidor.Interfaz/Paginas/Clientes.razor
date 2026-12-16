@@ -73,7 +73,17 @@
             <MudSpacer />
             <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Cerrar" aria-label="Cerrar" OnClick="() => _puntos = null" />
         </MudStack>
-        <MudText Typo="Typo.body1" Class="mb-2">Saldo: <b>@p.Saldo.ToString("N0") puntos</b> (RD$ @p.Valor.ToString("N2"))</MudText>
+        <MudText Typo="Typo.body1" Class="mb-2">
+            Saldo: <b>@p.Saldo.ToString("N0") puntos</b> (RD$ @p.Valor.ToString("N2"))
+            @if (p.MesesVencimiento > 0)
+            {
+                <span class="mud-text-secondary"> · vencen a los @p.MesesVencimiento meses</span>
+            }
+        </MudText>
+        @if (p.PorVencer > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@p.PorVencer.ToString("N0") puntos vencen en los próximos @ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.DiasAvisoVencimiento días.</MudAlert>
+        }
         <MudSimpleTable Dense="true">
             <thead><tr><th>Fecha</th><th>Concepto</th><th>Documento</th><th style="text-align:right">Puntos</th></tr></thead>
             <tbody>

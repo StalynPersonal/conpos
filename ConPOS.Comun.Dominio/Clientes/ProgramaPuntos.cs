@@ -13,6 +13,16 @@ public sealed record ProgramaPuntos(
 {
     public static ProgramaPuntos Inactivo { get; } = new(false, 1000m, 1, 10m, 10, 0);
 
+    /// <summary>Días antes de vencer en que se avisa ("vencen en los próximos 30 días").</summary>
+    public const int DiasAvisoVencimiento = 30;
+
+    /// <summary>Los puntos ganados antes de este instante ya vencieron (null si no vencen).</summary>
+    public DateTimeOffset? CorteVencimiento(DateTimeOffset ahora) =>
+        Activo && MesesVencimiento > 0 ? ahora.AddMonths(-MesesVencimiento) : null;
+
+    /// <summary>Los ganados antes de este instante vencen dentro de los próximos <see cref="DiasAvisoVencimiento"/> días.</summary>
+    public DateTimeOffset? CorteAviso(DateTimeOffset ahora) => CorteVencimiento(ahora)?.AddDays(DiasAvisoVencimiento);
+
     /// <summary>Puntos que gana un monto pagado (ya con ITBIS y solo lo que acumula).</summary>
     public int Calcular(decimal monto) =>
         Activo && MontoPorPunto > 0 && PuntosPorMonto > 0 && monto > 0

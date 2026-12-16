@@ -42,10 +42,73 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
         return filas.Select(f => new VentasPorCaja(f.Caja, f.Cantidad, f.Total)).ToList();
     }
 
-    public async Task<int> SumarPuntosAsync(Guid clienteId, CancellationToken cancellationToken) =>
-        await db.Ventas.Where(v => v.ClienteId == clienteId).SumAsync(v => v.PuntosGanados - v.PuntosCanjeados, cancellationToken)
-        + await db.Abonos.Where(a => a.ClienteId == clienteId).SumAsync(a => a.PuntosGanados, cancellationToken)
-        - await db.Devoluciones.Where(d => d.ClienteId == clienteId).SumAsync(d => d.PuntosDescontados, cancellationToken);
+    public async Task<IReadOnlyDictionary<Guid, Comun.Dominio.Clientes.TotalesPuntos>> TotalesPuntosAsync(
+        Guid? clienteId, DateTimeOffset? corte, DateTimeOffset? aviso, CancellationToken cancellationToken)
+    {
+        // Sin vencimiento, un instante anterior a cualquier documento: nada queda "antes del corte".
+        var nunca = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var c = corte ?? nunca;
+        var a = aviso ?? nunca;
+
+        var ventas = await db.Ventas.AsNoTracking()
+            .Where(v => v.ClienteId != null && (clienteId == null || v.ClienteId == clienteId) && (v.PuntosGanados != 0 || v.PuntosCanjeados != 0))
+            .GroupBy(v => v.ClienteId!.Value)
+            .Select(g => new
+            {
+                Id = g.Key,
+                Ganados = g.Sum(v => v.PuntosGanados),
+                Canjeados = g.Sum(v => v.PuntosCanjeados),
+                Antes = g.Sum(v => v.Fecha < c ? v.PuntosGanados : 0),
+                AntesAviso = g.Sum(v => v.Fecha < a ? v.PuntosGanados : 0),
+            })
+            .ToListAsync(cancellationToken);
+        var abonos = await db.Abonos.AsNoTracking()
+            .Where(x => (clienteId == null || x.ClienteId == clienteId) && x.PuntosGanados != 0)
+            .GroupBy(x => x.ClienteId)
+            .Select(g => new
+            {
+                Id = g.Key,
+                Ganados = g.Sum(x => x.PuntosGanados),
+                Antes = g.Sum(x => x.Fecha < c ? x.PuntosGanados : 0),
+                AntesAviso = g.Sum(x => x.Fecha < a ? x.PuntosGanados : 0),
+            })
+            .ToListAsync(cancellationToken);
+        var devoluciones = await db.Devoluciones.AsNoTracking()
+            .Where(d => d.ClienteId != null && (clienteId == null || d.ClienteId == clienteId) && d.PuntosDescontados != 0)
+            .GroupBy(d => d.ClienteId!.Value)
+            .Select(g => new { Id = g.Key, Descontados = g.Sum(d => d.PuntosDescontados) })
+            .ToListAsync(cancellationToken);
+
+        var totales = new Dictionary<Guid, Comun.Dominio.Clientes.TotalesPuntos>();
+        Comun.Dominio.Clientes.TotalesPuntos De(Guid id) => totales.GetValueOrDefault(id) ?? Comun.Dominio.Clientes.TotalesPuntos.Cero;
+        foreach (var v in ventas)
+        {
+            var t = De(v.Id);
+            totales[v.Id] = t with
+            {
+                Ganados = t.Ganados + v.Ganados, Canjeados = t.Canjeados + v.Canjeados,
+                GanadosAntesDelCorte = t.GanadosAntesDelCorte + v.Antes, GanadosAntesDelAviso = t.GanadosAntesDelAviso + v.AntesAviso,
+            };
+        }
+
+        foreach (var x in abonos)
+        {
+            var t = De(x.Id);
+            totales[x.Id] = t with
+            {
+                Ganados = t.Ganados + x.Ganados,
+                GanadosAntesDelCorte = t.GanadosAntesDelCorte + x.Antes, GanadosAntesDelAviso = t.GanadosAntesDelAviso + x.AntesAviso,
+            };
+        }
+
+        foreach (var d in devoluciones)
+        {
+            var t = De(d.Id);
+            totales[d.Id] = t with { Descontados = t.Descontados + d.Descontados };
+        }
+
+        return totales;
+    }
 
     public async Task<IReadOnlyList<MovimientoPuntos>> ListarPuntosAsync(Guid clienteId, int maximo, CancellationToken cancellationToken)
     {

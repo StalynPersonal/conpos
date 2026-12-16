@@ -33,10 +33,11 @@ try
         builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.EnvioFiscalWorker>();
     }
 
-    // Respaldo diario de la base (las pruebas lo apagan).
+    // Respaldo diario de la base y vencimiento de los puntos de fidelidad cada hora (las pruebas lo apagan).
     if (builder.Configuration.GetValue("Respaldos:Automatico", true))
     {
         builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.RespaldoWorker>();
+        builder.Services.AddHostedService<ConPOS.Servidor.WebApi.Servicios.PuntosWorker>();
     }
 
     var app = builder.Build();

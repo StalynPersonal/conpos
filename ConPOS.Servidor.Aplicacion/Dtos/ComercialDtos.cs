@@ -28,7 +28,13 @@ public sealed record ClienteDto(
 }
 
 /// <summary>Puntos de fidelidad de un cliente: saldo, su valor al canjear y los movimientos.</summary>
-public sealed record PuntosClienteDto(ClienteDto Cliente, int Saldo, decimal Valor, IReadOnlyList<Comun.Dominio.Repositorios.MovimientoPuntos> Movimientos);
+/// <param name="PorVencer">Puntos que vencen en los próximos días de aviso (30).</param>
+public sealed record PuntosClienteDto(ClienteDto Cliente, int Saldo, decimal Valor, IReadOnlyList<Comun.Dominio.Repositorios.MovimientoPuntos> Movimientos,
+    int Vencidos = 0, int PorVencer = 0, int MesesVencimiento = 0);
+
+/// <summary>Una fila del reporte de puntos de fidelidad.</summary>
+public sealed record PuntosPorClienteDto(
+    string Cliente, string? Documento, int Ganados, int Canjeados, int Descontados, int Vencidos, int PorVencer, int Saldo, decimal Valor);
 
 public sealed record GuardarClienteDto(
     string Nombre,

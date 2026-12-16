@@ -28,9 +28,64 @@ public sealed class ClienteService(
             return null;
         }
 
+        var (programa, ahora, corte) = await ProgramaAsync(cancellationToken);
+        var totales = (await ventas.TotalesPuntosAsync(id, corte, programa.CorteAviso(ahora), cancellationToken)).GetValueOrDefault(id)
+            ?? Comun.Dominio.Clientes.TotalesPuntos.Cero;
+        var movimientos = (await ventas.ListarPuntosAsync(id, 200, cancellationToken)).ToList();
+        if (totales.Vencidos > 0 && corte is { } fechaCorte)
+        {
+            // El vencimiento no es un documento: se muestra como un renglón al día del corte.
+            movimientos.Add(new Comun.Dominio.Repositorios.MovimientoPuntos(fechaCorte, $"Vencieron (más de {programa.MesesVencimiento} meses)", "—", -totales.Vencidos));
+            movimientos = movimientos.OrderByDescending(m => m.Fecha).ToList();
+        }
+
+        return new PuntosClienteDto(Mapear(cliente), totales.Saldo, programa.Valor(totales.Saldo), movimientos,
+            totales.Vencidos, totales.PorVencer, programa.Activo ? programa.MesesVencimiento : 0);
+    }
+
+    public async Task<int> ActualizarVencimientoPuntosAsync(CancellationToken cancellationToken)
+    {
+        var (programa, ahora, corte) = await ProgramaAsync(cancellationToken);
+        var totales = await ventas.TotalesPuntosAsync(null, corte, programa.CorteAviso(ahora), cancellationToken);
+        var guardados = await clientes.PuntosGuardadosAsync(cancellationToken);
+
+        var cambiados = 0;
+        foreach (var id in totales.Keys.Union(guardados.Keys))
+        {
+            var saldo = (totales.GetValueOrDefault(id) ?? Comun.Dominio.Clientes.TotalesPuntos.Cero).Saldo;
+            if (saldo != guardados.GetValueOrDefault(id) && await clientes.ObtenerAsync(id, cancellationToken) is { } cliente)
+            {
+                cliente.ActualizarPuntos(saldo);
+                cambiados++;
+            }
+        }
+
+        if (cambiados > 0)
+        {
+            await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
+        }
+
+        return cambiados;
+    }
+
+    public async Task<IReadOnlyList<PuntosPorClienteDto>> ResumirPuntosAsync(CancellationToken cancellationToken)
+    {
+        var (programa, ahora, corte) = await ProgramaAsync(cancellationToken);
+        var totales = await ventas.TotalesPuntosAsync(null, corte, programa.CorteAviso(ahora), cancellationToken);
+        var nombres = await clientes.NombresAsync(totales.Keys.ToList(), cancellationToken);
+        return totales
+            .Select(t => (Totales: t.Value, Datos: nombres.GetValueOrDefault(t.Key, ("(cliente no encontrado)", null))))
+            .Select(x => new PuntosPorClienteDto(x.Datos.Nombre, x.Datos.Documento, x.Totales.Ganados, x.Totales.Canjeados, x.Totales.Descontados,
+                x.Totales.Vencidos, x.Totales.PorVencer, x.Totales.Saldo, programa.Valor(x.Totales.Saldo)))
+            .OrderByDescending(p => p.Saldo).ThenBy(p => p.Cliente)
+            .ToList();
+    }
+
+    private async Task<(Comun.Dominio.Clientes.ProgramaPuntos Programa, DateTimeOffset Ahora, DateTimeOffset? Corte)> ProgramaAsync(CancellationToken cancellationToken)
+    {
         var programa = (await empresas.ObtenerAsync(cancellationToken))?.ProgramaPuntos ?? Comun.Dominio.Clientes.ProgramaPuntos.Inactivo;
-        return new PuntosClienteDto(Mapear(cliente), cliente.Puntos, programa.Valor(cliente.Puntos),
-            await ventas.ListarPuntosAsync(id, 200, cancellationToken));
+        var ahora = reloj.GetUtcNow();
+        return (programa, ahora, programa.CorteVencimiento(ahora));
     }
 
     public async Task<IReadOnlyList<ClienteDto>> ListarAsync(string? texto, int maximo, CancellationToken cancellationToken) =>

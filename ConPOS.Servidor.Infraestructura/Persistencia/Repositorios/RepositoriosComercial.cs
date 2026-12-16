@@ -28,6 +28,13 @@ internal sealed class ClienteRepository(ConPOSDbContext db) : IClienteRepository
     public Task<Cliente?> ObtenerPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
         db.Clientes.FirstOrDefaultAsync(c => c.Documento == documento, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> PuntosGuardadosAsync(CancellationToken cancellationToken) =>
+        await db.Clientes.AsNoTracking().Where(c => c.Puntos != 0).ToDictionaryAsync(c => c.Id, c => c.Puntos, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, (string Nombre, string? Documento)>> NombresAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        (await db.Clientes.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new { c.Id, c.Nombre, c.Documento }).ToListAsync(cancellationToken))
+            .ToDictionary(c => c.Id, c => (c.Nombre, c.Documento));
+
     public async Task<Guid?> ObtenerEquivalenciaAsync(Guid idEnCaja, CancellationToken cancellationToken) =>
         await db.EquivalenciasCliente.Where(e => e.Id == idEnCaja).Select(e => (Guid?)e.ClienteId).FirstOrDefaultAsync(cancellationToken);
 
