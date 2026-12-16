@@ -10,6 +10,22 @@ namespace ConPOS.Caja.Infraestructura.Persistencia;
 
 internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : ICatalogoLocal
 {
+    public async Task<IReadOnlySet<Guid>> ProductosSinPuntosAsync(IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
+    {
+        if (productoIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var categoriasSin = db.Categorias.Where(c => !c.AcumulaPuntos).Select(c => c.Id);
+        var ids = await db.Productos.AsNoTracking()
+            .Where(p => productoIds.Contains(p.Id) && (!p.AcumulaPuntos || categoriasSin.Contains(p.CategoriaId)))
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+        return ids.ToHashSet();
+    }
+
     public async Task<IReadOnlyList<ProductoEncontradoDto>> BuscarAsync(string texto, int maximo, CancellationToken cancellationToken)
     {
         var limpio = (texto ?? string.Empty).Trim();

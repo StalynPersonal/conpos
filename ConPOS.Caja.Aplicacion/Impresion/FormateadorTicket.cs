@@ -95,6 +95,16 @@ public static partial class FormateadorTicket
             t.Fila("Cambio", Monto(venta.Cambio), negrita: true);
         }
 
+        if (venta.PuntosGanados > 0 || venta.PuntosSaldo is not null)
+        {
+            t.Separador();
+            t.Fila("Puntos ganados", venta.PuntosGanados.ToString("N0"));
+            if (venta.PuntosSaldo is { } saldoPuntos)
+            {
+                t.Fila("Saldo de puntos", saldoPuntos.ToString("N0"));
+            }
+        }
+
         t.Separador();
         t.Fila("Artículos:", Cantidad(venta.Lineas.Sum(l => l.Cantidad)));
         if (venta.Lineas.Any(l => l.TasaItbis == TasaItbis.Exento))

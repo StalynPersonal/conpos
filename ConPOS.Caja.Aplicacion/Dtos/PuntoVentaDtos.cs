@@ -33,8 +33,12 @@ public sealed record ParametrosCajaDto(
     TimeSpan? DesfaseReloj = null,
     DateTimeOffset? DesfaseMedidoEn = null,
     bool PrecioIncluyeItbis = true,
-    bool MostrarEsperadoCierre = false)
+    bool MostrarEsperadoCierre = false,
+    ConPOS.Comun.Dominio.Clientes.ProgramaPuntos? Puntos = null)
 {
+    /// <summary>Programa de puntos de fidelidad que fija el servidor (inactivo si no ha llegado).</summary>
+    public ConPOS.Comun.Dominio.Clientes.ProgramaPuntos Programa => Puntos ?? ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.Inactivo;
+
     /// <summary>La tolerancia del cierre y la existencia negativa vienen del servidor (panel > Configuración).</summary>
     public bool DelServidor => ParametrosServidorEn is not null;
 
@@ -119,7 +123,9 @@ public sealed record DocumentoVentaDto(
     string? PromocionFactura = null,
     decimal DescuentoFactura = 0,
     bool PrecioIncluyeItbis = true,
-    string? Politica = null);
+    string? Politica = null,
+    int PuntosGanados = 0,
+    int? PuntosSaldo = null);
 
 public enum Alineacion
 {

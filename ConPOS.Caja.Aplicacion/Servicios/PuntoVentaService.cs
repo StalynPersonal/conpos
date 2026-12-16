@@ -23,8 +23,36 @@ public sealed class PuntoVentaService(
     IInventarioLocal inventario,
     IGuardiaReloj guardiaReloj,
     IConsultasServidor servidor,
+    ICatalogoLocal catalogo,
     TimeProvider reloj) : IPuntoVentaService
 {
+    public async Task<(ConPOS.Comun.Dominio.Clientes.ProgramaPuntos Programa, decimal Porcentaje)?> PuntosVentaEnCursoAsync(CancellationToken cancellationToken)
+    {
+        var programa = (await parametros.ObtenerAsync(cancellationToken)).Programa;
+        if (!programa.Activo || venta.ClienteRegistrado is null || venta.EstaVacia)
+        {
+            return null;
+        }
+
+        var sinPuntos = await catalogo.ProductosSinPuntosAsync(venta.Lineas.Select(l => l.Producto.Id).Distinct().ToList(), cancellationToken);
+        var porcentaje = ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.Proporcion(
+            venta.Lineas.Where(l => !sinPuntos.Contains(l.Producto.Id)).Sum(l => l.Total), venta.Lineas.Sum(l => l.Total));
+        return (programa, porcentaje);
+    }
+
+    /// <summary>
+    /// Puntos de la venta: la parte que acumula (sin productos que no dan puntos) de lo pagado al contado.
+    /// Lo a crédito gana con los abonos, según el porcentaje que guarda la venta (y su cuenta por cobrar).
+    /// </summary>
+    private static void AsignarPuntos(Venta v, ConPOS.Comun.Dominio.Clientes.ProgramaPuntos programa, IReadOnlySet<Guid> sinPuntos)
+    {
+        var porcentaje = ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.Proporcion(
+            v.Lineas.Where(l => !sinPuntos.Contains(l.ProductoId)).Sum(l => l.BaseImponible + l.Itbis),
+            v.Lineas.Sum(l => l.BaseImponible + l.Itbis));
+        var puntos = v.ClienteId is null ? 0 : programa.Calcular((v.Total - v.MontoCredito) * porcentaje);
+        v.AsignarPuntos(puntos, porcentaje);
+    }
+
     /// <summary>
     /// Todo descuento necesita PIN de supervisor, salvo que quien vende sea supervisor (permiso Autorizar):
     /// entonces descuenta hasta su propio tope sin PIN (vacío o 0 = sin límite, igual que lo que autoriza con su PIN).
@@ -283,6 +311,8 @@ public sealed class PuntoVentaService(
 
         var cliente = venta.ClienteRegistrado;
         var datosConduce = opciones.Conduce;
+        var programa = (await parametros.ObtenerAsync(cancellationToken)).Programa;
+        var sinPuntos = await catalogo.ProductosSinPuntosAsync(venta.Lineas.Select(l => l.Producto.Id).Distinct().ToList(), cancellationToken);
 
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
             l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
@@ -294,11 +324,16 @@ public sealed class PuntoVentaService(
         try
         {
             registrada = await pos.GuardarVentaAsync(
-                numero => Venta.Registrar(
-                    Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
-                    usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
-                    cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre,
-                    configuracion.CodigoCaja),
+                numero =>
+                {
+                    var nueva = Venta.Registrar(
+                        Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(),
+                        usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
+                        cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre,
+                        configuracion.CodigoCaja);
+                    AsignarPuntos(nueva, programa, sinPuntos);
+                    return nueva;
+                },
                 datosConduce is null
                     ? null
                     : v => Conduce.Crear(Guid.CreateVersion7(), v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,

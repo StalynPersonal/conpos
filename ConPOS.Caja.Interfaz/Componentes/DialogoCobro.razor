@@ -99,6 +99,20 @@
             </MudPaper>
         }
 
+        @if (_puntos is { } puntosVenta)
+        {
+            var credito = _pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto ?? 0);
+            var gana = puntosVenta.Programa.Calcular(Math.Max(0, Total - credito) * puntosVenta.Porcentaje);
+            <MudText Typo="Typo.body2" Class="mt-3" Style="display:block;">
+                <MudIcon Icon="@Icons.Material.Filled.Stars" Size="Size.Small" Color="Color.Success" Style="vertical-align: middle;" />
+                Esta venta gana: <b>@gana.ToString("N0") puntos</b>
+                @if (credito > 0)
+                {
+                    <span class="mud-text-secondary"> (lo fiado gana al pagarse)</span>
+                }
+            </MudText>
+        }
+
         <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
             <tbody>
                 <tr><td>Pagado</td><td style="text-align:right">@Pagado.ToString("N2")</td></tr>
@@ -155,7 +169,11 @@
         // Sin forma de pago predeterminada: el cajero agrega la que use (+ Efectivo, + Tarjeta...).
         _formato = FormatoPredeterminado;
         _formas = await Catalogo.ListarFormasPagoAsync(soloActivas: true, CancellationToken.None);
+        _puntos = await PuntoVenta.PuntosVentaEnCursoAsync(CancellationToken.None);
     }
+
+    /// <summary>Programa de puntos y parte de la venta que acumula; null sin cliente registrado o sin programa.</summary>
+    private (ConPOS.Comun.Dominio.Clientes.ProgramaPuntos Programa, decimal Porcentaje)? _puntos;
 
     private static string FormateadorCantidad(decimal valor) => valor.ToString("0.##");
 

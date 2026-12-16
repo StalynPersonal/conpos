@@ -115,7 +115,8 @@ public interface IParametrosLocales
 
     /// <summary>Aplica los parámetros que fija el servidor (en cada sincronización).</summary>
     Task AplicarDelServidorAsync(
-        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre, CancellationToken cancellationToken);
+        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre,
+        ConPOS.Comun.Dominio.Clientes.ProgramaPuntos? puntos, CancellationToken cancellationToken);
 }
 
 /// <summary>Autorización de operaciones sensibles con el PIN de un supervisor (funciona sin conexión).</summary>
@@ -310,6 +311,13 @@ public interface IPuntoVentaService
 
     /// <summary>Registra la venta en curso con sus pagos y la imprime. La venta queda guardada aunque falle la impresión.</summary>
     Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Para mostrar los puntos que gana la venta en curso: el programa y la parte del total que acumula (0 a 1).
+    /// Gana <c>Programa.Calcular((total - crédito) × Porcentaje)</c>; lo a crédito gana al pagarse.
+    /// Null sin cliente registrado o con el programa inactivo.
+    /// </summary>
+    Task<(ConPOS.Comun.Dominio.Clientes.ProgramaPuntos Programa, decimal Porcentaje)?> PuntosVentaEnCursoAsync(CancellationToken cancellationToken);
 
     /// <summary>Cobro con PIN de supervisor para el crédito y conduce de despacho.</summary>
     Task<Resultado<VentaRegistradaDto>> CobrarAsync(IReadOnlyList<DatosPago> pagos, FormatoImpresion formato, OpcionesCobro opciones, CancellationToken cancellationToken);

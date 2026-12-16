@@ -12,7 +12,9 @@ namespace ConPOS.Caja.Aplicacion.Impresion;
 public static partial class FormateadorTicket
 {
     /// <summary>Recibo de ingreso por abono a cuentas por cobrar (no es un comprobante fiscal).</summary>
-    public static DocumentoTexto Abono(EncabezadoDocumento encabezado, Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoRestante, int columnas, string? politica = null)
+    /// <param name="puntosSaldo">Con el programa de puntos activo: saldo de puntos del cliente (el recibo muestra también los ganados).</param>
+    public static DocumentoTexto Abono(EncabezadoDocumento encabezado, Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoRestante, int columnas,
+        string? politica = null, int? puntosSaldo = null)
     {
         var t = new Constructor(columnas);
         Encabezado(t, encabezado);
@@ -41,6 +43,12 @@ public static partial class FormateadorTicket
 
         t.Separador();
         t.Fila("Saldo pendiente", "RD$ " + Monto(saldoRestante), negrita: true);
+        if (puntosSaldo is { } puntos)
+        {
+            t.Fila("Puntos ganados", abono.PuntosGanados.ToString("N0"));
+            t.Fila("Saldo de puntos", puntos.ToString("N0"));
+        }
+
         Politica(t, politica);
         Firmas(t, "Recibido por", "Cliente");
         return t.Crear($"Recibo {abono.NumeroTexto}") with { CodigoBarras = abono.NumeroTexto };

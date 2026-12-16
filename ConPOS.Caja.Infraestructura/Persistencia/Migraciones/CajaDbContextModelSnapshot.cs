@@ -350,6 +350,24 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("PrecioIncluyeItbis")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("PuntosActivo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PuntosMesesVencimiento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PuntosMinimoCanje")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PuntosMontoPorPunto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PuntosPorMonto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PuntosValorPunto")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ToleranciaCierre")
                         .HasColumnType("INTEGER");
 
@@ -480,6 +498,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AcumulaPuntos")
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("ChangeVersion")
@@ -793,6 +814,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("Activo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AcumulaPuntos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("CategoriaId")
                         .HasColumnType("TEXT");
 
@@ -988,6 +1012,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PuntosGanados")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Referencia")
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
@@ -1094,6 +1121,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Puntos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Saldo")
                         .HasColumnType("INTEGER");
 
@@ -1158,6 +1188,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("PorcentajePuntos")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("Saldo")
                         .HasColumnType("INTEGER");
@@ -2255,11 +2288,17 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("NumeroCaja")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("PorcentajePuntos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("PromocionFacturaId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PromocionFacturaNombre")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PuntosGanados")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("Subtotal")
                         .HasColumnType("INTEGER");

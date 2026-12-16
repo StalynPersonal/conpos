@@ -82,7 +82,8 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
 5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.
 6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad.
-7. Pulse **Guardar**.
+7. El switch **Acumula puntos de fidelidad** (encendido por defecto) decide si el producto da puntos al cliente. Apáguelo en productos que no deben dar puntos (ver §22, *Puntos de fidelidad*).
+8. Pulse **Guardar**.
 
 **Imagen del producto (para la pantalla táctil de la caja):** en la ficha, el recuadro **Imagen** permite ponerle una foto al producto. Guarde primero el producto, luego pulse **Subir imagen** y elija un archivo **JPG o PNG**. El sistema la **reduce a 400 px** y la guarda optimizada para que pese poco. Con **Reemplazar** cambia la imagen y con **Quitar** la elimina. Es **una sola imagen por producto** y baja a **todas las cajas** (la usa el modo táctil del POS; ver §16). En el listado de productos la imagen aparece como miniatura.
 
@@ -120,7 +121,8 @@ Por cada promoción puede **Duplicar** (para crear una parecida), **Editar** o c
 En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz** para editar y el **interruptor** para activar/desactivar.
 
 - **Unidades:** código, nombre y si **se vende en fracciones** (para vender por peso o medida con decimales).
-- **Categorías**, **Marcas**, **Motivos de devolución:** solo nombre y estado.
+- **Categorías:** nombre, estado y el switch **Sus productos acumulan puntos de fidelidad**. Si se apaga, ningún producto de la categoría da puntos, aunque el producto tenga su switch encendido. La columna **Puntos** muestra "Acumula" o "No acumula".
+- **Marcas**, **Motivos de devolución:** solo nombre y estado.
 - **Listas de precios:** nombre y tipo (predeterminada o por cliente). La lista predeterminada no se puede desactivar.
 - **Formas de pago:** nombre y **tipo** (Efectivo, Tarjeta, Transferencia, Cheque, Crédito o Nota de crédito). Las formas de pago **no se eliminan**: solo se agregan, se editan o se desactivan. Reglas:
   - El nombre no se puede repetir (sin importar mayúsculas ni espacios).
@@ -204,6 +206,8 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 4. Pulse **Crear**.
 
 **Estado de cuenta:** el icono de la fila despliega la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
+
+**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono"), documento y puntos. Ver §22 para configurar el programa.
 
 ---
 
@@ -453,6 +457,12 @@ La restauración corre en una sola transacción: si falla (por ejemplo porque un
 
 - **Datos de la empresa** y **Sucursales** (permiso *Datos de la empresa y sucursales*): razón social, RNC, nombre comercial, dirección, teléfono y **correo**; y las sucursales con su **código** (2 dígitos), nombre, dirección, **teléfono** y **correo** propios. El teléfono y el correo de la sucursal salen en los tickets, las facturas y los e-CF de las cajas de esa sucursal; si se dejan vacíos se usan los de la empresa.
 - **Parámetros de las cajas** (permiso *Parámetros y tolerancias*): **tolerancia del cierre** (RD$), permitir **vender con existencia negativa**, **los precios ya incluyen el ITBIS** y **mostrar el efectivo esperado al cajero** en el cierre.
+- **Puntos de fidelidad** (permiso *Parámetros y tolerancias*): active el programa e indique cuántos **puntos gana** el cliente **por cada RD$** pagado (por ejemplo 1 punto por cada RD$ 1,000), el **valor de cada punto** al canjearlo, el **mínimo para canjear** y en cuántos **meses vencen** (0 = no vencen). Reglas:
+  - Solo ganan puntos los **clientes registrados** (no el consumidor final).
+  - Se calculan sobre el **total con ITBIS** y en puntos enteros: lo que no llega al monto no se acumula.
+  - Lo vendido **a crédito** gana puntos **cuando se paga**, con los abonos.
+  - Los productos (o categorías) marcados como **no acumula puntos** no cuentan.
+  - Las cajas reciben el programa en la próxima sincronización. El canje de puntos como forma de pago llegará en una próxima versión.
 - **Correo saliente (SMTP)** (permiso *Correo saliente*): servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
 - **Licencia** (permiso *Cargar o cambiar la licencia*): muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.
 

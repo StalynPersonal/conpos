@@ -65,7 +65,7 @@ internal sealed class AlmacenLocal(
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(
                 db, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
-                parametros.PrecioIncluyeItbis, parametros.MostrarEsperadoCierre, reloj.GetUtcNow(), cancellationToken);
+                parametros.PrecioIncluyeItbis, parametros.MostrarEsperadoCierre, Programa(parametros.Puntos), reloj.GetUtcNow(), cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -99,11 +99,14 @@ internal sealed class AlmacenLocal(
         {
             await ParametrosLocalesSqlite.AplicarDelServidorAsync(
                 db, parametros.ToleranciaCierre, parametros.PermitirExistenciaNegativa,
-                parametros.PrecioIncluyeItbis, parametros.MostrarEsperadoCierre, reloj.GetUtcNow(), cancellationToken);
+                parametros.PrecioIncluyeItbis, parametros.MostrarEsperadoCierre, Programa(parametros.Puntos), reloj.GetUtcNow(), cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    private static ConPOS.Comun.Dominio.Clientes.ProgramaPuntos? Programa(ProgramaPuntosResponse? p) =>
+        p is null ? null : new(p.Activo, p.MontoPorPunto, p.PuntosPorMonto, p.ValorPunto, p.MinimoCanje, p.MesesVencimiento);
 
     public async Task<string?> ObtenerSecretoAsync(CancellationToken cancellationToken)
     {

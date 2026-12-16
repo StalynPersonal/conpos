@@ -172,7 +172,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             IReadOnlyList<UnidadSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => Unidad.Replicar(x.Id, x.Codigo, x.Nombre, x.PermiteDecimales, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<CategoriaSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
-                x => Categoria.Replicar(x.Id, x.Nombre, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
+                x => ConPuntos(Categoria.Replicar(x.Id, x.Nombre, x.Activa, x.ChangeVersion, x.Eliminado), x.AcumulaPuntos), cancellationToken),
             IReadOnlyList<MarcaSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => Marca.Replicar(x.Id, x.Nombre, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<MotivoDevolucionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
@@ -184,8 +184,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             IReadOnlyList<ListaPrecioSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ListaPrecio.Replicar(x.Id, x.Nombre, x.EsPredeterminada, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ProductoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
-                x => Producto.Replicar(x.Id, x.Codigo, x.CodigoBarras, x.Nombre, x.Descripcion, x.CategoriaId, x.MarcaId, x.UnidadBaseId,
-                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit), cancellationToken),
+                x => ConPuntos(Producto.Replicar(x.Id, x.Codigo, x.CodigoBarras, x.Nombre, x.Descripcion, x.CategoriaId, x.MarcaId, x.UnidadBaseId,
+                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit), x.AcumulaPuntos), cancellationToken),
             IReadOnlyList<ComponenteKitSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ComponenteKit.Replicar(x.Id, x.KitId, x.ComponenteId, x.Cantidad, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<CodigoBarrasSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
@@ -213,7 +213,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                     x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<CuentaCobrarSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => CuentaPorCobrar.Replicar(x.Id, x.ClienteId, x.NumeroVenta, x.ENcf, x.Fecha, x.Vencimiento, x.Monto, x.Saldo,
-                    (EstadoCuentaPorCobrar)x.Estado, x.ChangeVersion, x.Eliminado), cancellationToken),
+                    (EstadoCuentaPorCobrar)x.Estado, x.ChangeVersion, x.Eliminado, x.PorcentajePuntos), cancellationToken),
             _ => throw new NotSupportedException($"No se sabe aplicar {typeof(T).Name}."),
         };
 
@@ -233,6 +233,18 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
     }
 
     /// <summary>Alta si no existe; si existe, se copian los valores de la réplica. Devuelve la mayor versión.</summary>
+    private static Categoria ConPuntos(Categoria categoria, bool acumula)
+    {
+        categoria.CambiarAcumulaPuntos(acumula);
+        return categoria;
+    }
+
+    private static Producto ConPuntos(Producto producto, bool acumula)
+    {
+        producto.CambiarAcumulaPuntos(acumula);
+        return producto;
+    }
+
     private static async Task<long> UpsertAsync<TSync, TEntidad>(
         CajaDbContext db, IReadOnlyList<TSync> elementos, Func<TSync, Guid> id, Func<TSync, long> version,
         Func<TSync, TEntidad> replicar, CancellationToken cancellationToken) where TEntidad : BaseEntity
@@ -265,7 +277,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
     {
         var version = await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
             x => Cliente.Replicar(x.Id, x.Nombre, x.Documento, x.Telefono, x.Correo, x.Direccion, (TipoComprobanteFiscal)x.TipoComprobante,
-                x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado),
+                x.ListaPrecioId, x.Activo, x.CreditoHabilitado, x.LimiteCredito, x.DiasCredito, x.Saldo, x.SaldoAFavor, x.ChangeVersion, x.Eliminado, x.Puntos),
             cancellationToken);
 
         var documentos = l.Where(x => !x.Eliminado && x.Documento != null).Select(x => x.Documento!).Distinct().ToList();
@@ -319,11 +331,13 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         v.CotizacionId,
         v.PromocionFacturaId,
         v.PromocionFacturaNombre,
-        v.CodigoCaja);
+        v.CodigoCaja,
+        v.PuntosGanados,
+        v.PorcentajePuntos);
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
-        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja, a.FormaPagoId, a.FormaPagoNombre);
+        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja, a.FormaPagoId, a.FormaPagoNombre, a.PuntosGanados);
 
     private static CotizacionSync Mapear(Cotizacion c) => new(
         c.Id, c.Numero, c.Fecha, c.VenceEn.DayNumber - HoraDominicana.Fecha(c.Fecha).DayNumber, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento,

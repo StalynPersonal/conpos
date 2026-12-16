@@ -2,6 +2,7 @@
 @inject ISecuenciasLocales Secuencias
 @inject IClientesLocales Clientes
 @inject IClientesCajaService AltaClientes
+@inject IParametrosLocales Parametros
 
 <MudDialog>
     <TitleContent>Cliente y comprobante</TitleContent>
@@ -32,6 +33,10 @@
                                 <tr>
                                     <th>Cliente</th>
                                     <th style="width: 140px;">RNC / Cédula</th>
+                                    @if (_conPuntos)
+                                    {
+                                        <th style="width: 80px; text-align: right;">Puntos</th>
+                                    }
                                 </tr>
                             </thead>
                             <tbody>
@@ -50,6 +55,10 @@
                                             }
                                         </td>
                                         <td>@(c.Documento ?? "—")</td>
+                                        @if (_conPuntos)
+                                        {
+                                            <td style="text-align: right;">@(c.Puntos > 0 ? c.Puntos.ToString("N0") : "—")</td>
+                                        }
                                     </tr>
                                 }
                             </tbody>
@@ -172,7 +181,11 @@
         _documento = Venta.Cliente.Documento;
         _nombre = Venta.Cliente.Nombre == ClienteVenta.ConsumidorFinal ? null : Venta.Cliente.Nombre;
         _disponibles = await Secuencias.ResumirAsync(CancellationToken.None);
+        _conPuntos = (await Parametros.ObtenerAsync(CancellationToken.None)).Programa.Activo;
     }
+
+    /// <summary>Con el programa de puntos activo se muestra la columna Puntos.</summary>
+    private bool _conPuntos;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

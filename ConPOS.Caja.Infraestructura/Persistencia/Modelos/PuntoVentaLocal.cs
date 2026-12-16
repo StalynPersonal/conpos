@@ -87,6 +87,14 @@ public sealed class ParametrosLocales
     /// <summary>Lo fija el servidor: si es verdadero, la pantalla de cierre muestra el efectivo esperado al cajero (cierre no ciego).</summary>
     public bool MostrarEsperadoCierre { get; set; }
 
+    /// <summary>Programa de puntos de fidelidad (lo fija el servidor).</summary>
+    public bool PuntosActivo { get; set; }
+    public decimal PuntosMontoPorPunto { get; set; } = 1000m;
+    public int PuntosPorMonto { get; set; } = 1;
+    public decimal PuntosValorPunto { get; set; } = 10m;
+    public int PuntosMinimoCanje { get; set; } = 10;
+    public int PuntosMesesVencimiento { get; set; }
+
     /// <summary>
     /// Cuándo llegaron del servidor el descuento máximo, la tolerancia y la existencia negativa. Desde entonces esos
     /// tres valores solo los cambia el servidor.

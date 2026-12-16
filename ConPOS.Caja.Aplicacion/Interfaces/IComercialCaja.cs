@@ -25,14 +25,17 @@ public sealed record ClienteCajaDto(
     int DiasCredito,
     decimal SaldoServidor,
     decimal SaldoConocido,
-    decimal SaldoAFavor)
+    decimal SaldoAFavor,
+    int Puntos = 0)
 {
     public decimal Disponible => Math.Max(0, LimiteCredito - SaldoConocido);
 }
 
 /// <param name="PendienteDeSincronizar">Venta a crédito de esta caja que el servidor todavía no recibió.</param>
+/// <param name="PorcentajePuntos">Parte de lo que se abone a esta cuenta que gana puntos de fidelidad (0 a 1).</param>
 public sealed record CuentaPendienteDto(
-    Guid CuentaId, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento, decimal Monto, decimal Saldo, bool PendienteDeSincronizar);
+    Guid CuentaId, string NumeroVenta, string? ENcf, DateTimeOffset Fecha, DateOnly Vencimiento, decimal Monto, decimal Saldo, bool PendienteDeSincronizar,
+    decimal PorcentajePuntos = 1m);
 
 /// <summary>Clientes replicados del servidor y su crédito (funciona sin conexión).</summary>
 public interface IClientesLocales

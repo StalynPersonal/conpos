@@ -100,6 +100,8 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 4. Elija el **comprobante fiscal**: **E32 Consumo**, **E31 Crédito fiscal**, **E44 Regímenes especiales** (exento) o **E45 Gubernamental**. Cada uno indica cuántos e-NCF quedan.
 5. Pulse **Aceptar** (o **Consumidor final** si no lleva datos).
 
+**Puntos de fidelidad:** si la empresa tiene activo el programa de puntos, la lista de clientes muestra la columna **Puntos** y, al elegir un cliente registrado, en sus datos aparece el aviso **⭐ 45 puntos = RD$ 450.00** (los puntos que tiene y lo que valen). En el modo clásico los avisos (lista de precios y puntos) van en una fila entre los datos del cliente y el comprobante; en el táctil, en una columna a la derecha. Los puntos ganados en esta caja se suman enseguida, aunque todavía no se hayan enviado al servidor.
+
 ### 5.3 Descuento (F4)
 
 1. Pulse **F4**.
@@ -115,7 +117,7 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 1. Pulse **F12 · COBRAR**.
 2. Agregue una o varias **formas de pago** (se pueden combinar: pago mixto). Aparece un botón por cada forma de pago activa del catálogo del servidor, por ejemplo **+ Efectivo**, **+ Tarjeta Visa/MC**, **+ Tarjeta AMEX**, **+ Transferencia**, **+ Cheque**, **+ Nota de crédito** o **+ Crédito** (este último solo si el cliente registrado lo permite).
 3. En efectivo escriba lo **recibido** (o pulse **Exacto**). En tarjeta, transferencia o cheque escriba la **referencia / aprobación**. En **nota de crédito** escriba su **e-NCF** (E34…) y pulse **Verificar**: muestra lo que le queda y propone usarlo (sin pasar de lo que falta). Si sobra, el resto queda para otra compra; si no alcanza, complete con otra forma de pago. Una nota de esta caja se puede usar sin conexión; una de otra caja necesita conexión con el servidor.
-4. Verifique **Pagado**, **Pendiente** y el **Cambio a devolver**. No se puede confirmar si queda pendiente.
+4. Verifique **Pagado**, **Pendiente** y el **Cambio a devolver**. No se puede confirmar si queda pendiente. Con un cliente registrado y el programa de puntos activo, se muestra **Esta venta gana: N puntos** (lo pagado a crédito gana puntos al abonarse; los productos que no acumulan puntos no cuentan). El ticket imprime los **puntos ganados** y el **saldo de puntos** del cliente.
 5. Si el cliente **no se lleva todo**, active el switch de **conduce de despacho** e indique el destino (retirar en almacén o enviar), la dirección y el contacto, y cuánto queda pendiente por artículo.
 6. Elija la impresión (Térmica / No imprimir).
 7. Pulse **Confirmar venta** (Enter). Mientras procesa muestra "Cobrando…".
@@ -156,7 +158,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 1. Busque el cliente por nombre o RNC/cédula y selecciónelo (muestra lo que debe).
 2. Escriba el **monto del abono** y elija la **forma de pago** de la lista (las del catálogo; en tarjeta/transferencia/cheque, la **referencia**). El botón **Saldo total** rellena todo lo que debe.
 3. Si quiere, marque las **facturas** a las que aplicar el abono (si no, se aplica de la más antigua a la más nueva).
-4. Pulse **Registrar abono** (imprime el recibo).
+4. Pulse **Registrar abono** (imprime el recibo). Con el programa de puntos activo, el abono gana los puntos de la parte fiada y el recibo muestra los **puntos ganados** y el **saldo de puntos**.
 
 ---
 

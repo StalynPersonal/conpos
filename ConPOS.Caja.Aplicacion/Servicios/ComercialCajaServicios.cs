@@ -171,6 +171,7 @@ public sealed class CobrosService(
     IAlmacenLocal almacenLocal,
     IServicioImpresion impresion,
     ISesionCaja sesion,
+    IParametrosLocales parametros,
     TimeProvider reloj) : ICobrosService
 {
     public Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
@@ -261,12 +262,22 @@ public sealed class CobrosService(
         var orden = (elegidas ?? []).Select(e => e.CuentaId).Concat(pendientes.Select(c => c.CuentaId)).Distinct();
         var aplicaciones = orden.Where(aplicado.ContainsKey).Select(id => new DatosAplicacion(id, aplicado[id])).ToList();
 
+        // Puntos de fidelidad: lo aplicado a cada factura, por la parte de ella que acumula. El saldo a favor no gana.
+        var programa = (await parametros.ObtenerAsync(cancellationToken)).Programa;
+        var porcentajes = pendientes.ToDictionary(c => c.CuentaId, c => c.PorcentajePuntos);
+        var puntos = programa.Calcular(aplicaciones.Sum(a => a.Monto * porcentajes.GetValueOrDefault(a.CuentaId)));
+
         Abono abono;
         try
         {
-            abono = await pos.GuardarAbonoAsync(numero => Abono.Registrar(
-                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), cliente.Id, cliente.Nombre,
-                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones, configuracion.CodigoCaja, formaPagoId, formaPagoNombre), cancellationToken);
+            abono = await pos.GuardarAbonoAsync(numero =>
+            {
+                var nuevo = Abono.Registrar(
+                    Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), cliente.Id, cliente.Nombre,
+                    monto, metodo, referencia, usuario.NombreUsuario, aplicaciones, configuracion.CodigoCaja, formaPagoId, formaPagoNombre);
+                nuevo.AsignarPuntos(puntos);
+                return nuevo;
+            }, cancellationToken);
         }
         catch (DominioException ex)
         {

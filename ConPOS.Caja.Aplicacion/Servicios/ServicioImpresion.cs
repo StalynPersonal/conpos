@@ -52,7 +52,8 @@ public sealed class ServicioImpresion(
         var p = await parametros.ObtenerAsync(cancellationToken);
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
         var politica = await politicas.ObtenerAsync(TipoDocumento.Venta, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal, politica);
+        var documento = await ConPuntosAsync(
+            CrearDocumento(venta, await EncabezadoAsync(cancellationToken), esCopia, p.PrecioIncluyeItbis, fiscal, politica), venta, p, cancellationToken);
         var nombre = esCopia ? $"Venta {venta.NumeroTexto} (copia)" : $"Venta {venta.NumeroTexto}";
 
         var resultado = await EjecutarAsync(nombre, async () =>
@@ -96,7 +97,8 @@ public sealed class ServicioImpresion(
         var fiscal = await comprobantes.ObtenerParaImpresionAsync(ventaId, cancellationToken);
         var p = await parametros.ObtenerAsync(cancellationToken);
         var politica = await politicas.ObtenerAsync(TipoDocumento.Venta, cancellationToken);
-        var documento = CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal, politica);
+        var documento = await ConPuntosAsync(
+            CrearDocumento(venta, await EncabezadoAsync(cancellationToken), false, p.PrecioIncluyeItbis, fiscal, politica), venta, p, cancellationToken);
         var carpeta = Path.Combine(Path.GetTempPath(), "ConPOS", "correo");
         Directory.CreateDirectory(carpeta);
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.pdf");
@@ -191,7 +193,8 @@ public sealed class ServicioImpresion(
 
         var saldo = (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.SaldoConocido ?? 0;
         var politica = await politicas.ObtenerAsync(TipoDocumento.Abono, cancellationToken);
-        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, politica);
+        var puntos = p.Programa.Activo ? (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.Puntos : null;
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, politica, puntos);
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta: abono.Metodo == MetodoPago.Efectivo, formato: formato);
     }
 
@@ -302,6 +305,18 @@ public sealed class ServicioImpresion(
             ? new EncabezadoDocumento("ConPOS", "-", null, null, "-", 0)
             : new EncabezadoDocumento(c.EmpresaNombre, c.EmpresaRnc, c.SucursalDireccion ?? c.EmpresaDireccion,
                 c.SucursalTelefono ?? c.EmpresaTelefono, c.SucursalNombre, c.NumeroCaja, c.SucursalCorreo ?? c.EmpresaCorreo);
+    }
+
+    /// <summary>Puntos de fidelidad en el ticket: los que ganó la venta y, en el original, el saldo del cliente.</summary>
+    private async Task<DocumentoVentaDto> ConPuntosAsync(DocumentoVentaDto documento, Venta venta, ParametrosCajaDto p, CancellationToken cancellationToken)
+    {
+        if (!p.Programa.Activo || venta.ClienteId is not { } clienteId)
+        {
+            return documento;
+        }
+
+        var saldo = documento.EsCopia ? null : (await clientes.ObtenerAsync(clienteId, cancellationToken))?.Puntos;
+        return documento with { PuntosGanados = venta.PuntosGanados, PuntosSaldo = saldo };
     }
 
     public static DocumentoVentaDto CrearDocumento(

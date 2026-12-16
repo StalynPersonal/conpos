@@ -2,6 +2,7 @@ using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Caja.Infraestructura.Persistencia.Contextos;
 using ConPOS.Caja.Infraestructura.Persistencia.Modelos;
+using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Comun.Dominio.Excepciones;
 using ConPOS.Comun.Dominio.Ventas;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,8 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             : new ParametrosCajaDto(p.FormatoPredeterminado, p.ImpresoraTermica, p.ColumnasTicket, p.AbrirGaveta,
                 p.CarpetaPdf, p.ToleranciaCierre, p.FondoSugerido, p.CertificadoHuella,
                 p.VigenciaCotizacionDias, p.TopeCreditoSinConexion, p.PermitirExistenciaNegativa, p.ParametrosServidorEn,
-                p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn, p.PrecioIncluyeItbis, p.MostrarEsperadoCierre);
+                p.DesfaseRelojSegundos is { } s ? TimeSpan.FromSeconds(s) : null, p.DesfaseMedidoEn, p.PrecioIncluyeItbis, p.MostrarEsperadoCierre,
+                new ProgramaPuntos(p.PuntosActivo, p.PuntosMontoPorPunto, p.PuntosPorMonto, p.PuntosValorPunto, p.PuntosMinimoCanje, p.PuntosMesesVencimiento));
     }
 
     public async Task GuardarAsync(ParametrosCajaDto parametros, CancellationToken cancellationToken)
@@ -69,17 +71,18 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
     }
 
     public async Task AplicarDelServidorAsync(
-        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre, CancellationToken cancellationToken)
+        decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre,
+        ProgramaPuntos? puntos, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
-        await AplicarDelServidorAsync(db, toleranciaCierre, permitirExistenciaNegativa, precioIncluyeItbis, mostrarEsperadoCierre, DateTimeOffset.UtcNow, cancellationToken);
+        await AplicarDelServidorAsync(db, toleranciaCierre, permitirExistenciaNegativa, precioIncluyeItbis, mostrarEsperadoCierre, puntos, DateTimeOffset.UtcNow, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Sin guardar: lo usa también el registro de la caja, dentro de su transacción.</summary>
     internal static async Task AplicarDelServidorAsync(
         CajaDbContext db, decimal toleranciaCierre, bool permitirExistenciaNegativa, bool precioIncluyeItbis, bool mostrarEsperadoCierre,
-        DateTimeOffset ahora, CancellationToken cancellationToken)
+        ProgramaPuntos? puntos, DateTimeOffset ahora, CancellationToken cancellationToken)
     {
         var p = await db.Parametros.FirstOrDefaultAsync(x => x.Id == ParametrosLocales.IdUnico, cancellationToken);
         if (p is null)
@@ -94,6 +97,15 @@ internal sealed class ParametrosLocalesSqlite(IDbContextFactory<CajaDbContext> f
             };
             db.Parametros.Add(p);
         }
+
+        // Los puntos no cuentan en ParametrosServidorEn: se aplican siempre que lleguen.
+        var programa = puntos ?? ProgramaPuntos.Inactivo;
+        p.PuntosActivo = programa.Activo;
+        p.PuntosMontoPorPunto = programa.MontoPorPunto;
+        p.PuntosPorMonto = programa.PuntosPorMonto;
+        p.PuntosValorPunto = programa.ValorPunto;
+        p.PuntosMinimoCanje = programa.MinimoCanje;
+        p.PuntosMesesVencimiento = programa.MesesVencimiento;
 
         if (p.ParametrosServidorEn is not null && p.ToleranciaCierre == toleranciaCierre
             && p.PermitirExistenciaNegativa == permitirExistenciaNegativa && p.PrecioIncluyeItbis == precioIncluyeItbis

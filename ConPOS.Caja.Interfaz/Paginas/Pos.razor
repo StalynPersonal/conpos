@@ -146,7 +146,9 @@ else if (_listo)
 
         Venta.Cambio += AlCambiarVenta;
         _listas = (await Catalogo.ListarListasPrecioAsync(CancellationToken.None)).ToDictionary(l => l.Id);
-        _incluyeItbis = (await Parametros.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
+        var parametrosCaja = await Parametros.ObtenerAsync(CancellationToken.None);
+        _incluyeItbis = parametrosCaja.PrecioIncluyeItbis;
+        _programaPuntos = parametrosCaja.Programa;
         _tactil = (await AlmacenLocal.ObtenerConfiguracionAsync(CancellationToken.None))?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
         await RefrescarProximaFacturaAsync();
         _listo = true;
@@ -154,7 +156,12 @@ else if (_listo)
 
     private Dictionary<Guid, ListaPrecioCajaDto> _listas = [];
 
-    private bool HayAvisosCliente => ListaDelCliente is not null;
+    private ConPOS.Comun.Dominio.Clientes.ProgramaPuntos _programaPuntos = ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.Inactivo;
+
+    /// <summary>Puntos de fidelidad del cliente registrado (si el programa está activo).</summary>
+    private int? PuntosCliente => _programaPuntos.Activo && Venta.ClienteRegistrado is { } c ? c.Puntos : null;
+
+    private bool HayAvisosCliente => ListaDelCliente is not null || PuntosCliente is not null;
 
     /// <summary>Avisos del cliente elegido (su lista de precios). En el modo clásico van en fila; en el táctil, en columna.</summary>
     private RenderFragment AvisosCliente =>
@@ -163,6 +170,11 @@ else if (_listo)
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
                          Class="ma-0" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
+            }
+            @if (PuntosCliente is { } puntos)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Stars"
+                         Class="ma-0" Title="Puntos de fidelidad del cliente y lo que valen al canjearlos">@puntos.ToString("N0") puntos = RD$ @_programaPuntos.Valor(puntos).ToString("N2")</MudChip>
             }
         </text>;
 

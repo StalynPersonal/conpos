@@ -52,7 +52,7 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
             .ToListAsync(cancellationToken);
         var cuentas = replicadas
             .Select(c => new CuentaPendienteDto(c.Id, c.NumeroVenta, c.ENcf, c.Fecha, c.Vencimiento, c.Monto,
-                Math.Max(0, c.Saldo - aplicadoSinEnviar.GetValueOrDefault(c.Id)), false))
+                Math.Max(0, c.Saldo - aplicadoSinEnviar.GetValueOrDefault(c.Id)), false, c.PorcentajePuntos))
             .ToList();
 
         // Ventas a crédito de esta caja que el servidor todavía no convirtió en cuenta por cobrar.
@@ -60,7 +60,7 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
         {
             cuentas.Add(new CuentaPendienteDto(venta.Id, venta.NumeroTexto, venta.ENcf, venta.Fecha,
                 venta.FechaLimitePago ?? DateOnly.FromDateTime(venta.Fecha.Date), venta.MontoCredito,
-                Math.Max(0, venta.MontoCredito - aplicadoSinEnviar.GetValueOrDefault(venta.Id)), true));
+                Math.Max(0, venta.MontoCredito - aplicadoSinEnviar.GetValueOrDefault(venta.Id)), true, venta.PorcentajePuntos));
         }
 
         return cuentas.Where(c => c.Saldo > 0).OrderBy(c => c.Fecha).ToList();
@@ -77,8 +77,17 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
             .SumAsync(cancellationToken);
 
         var conocido = Math.Max(0, c.Saldo + creditoLocal - abonosSinEnviar - rebajasSinEnviar);
+
+        // Puntos: los del servidor más los que ganó en esta caja con ventas y abonos que aún no se enviaron.
+        var puntosVentas = await IdsSinEnviar(db, OperacionPendiente.Venta)
+            .Join(db.Ventas.Where(v => v.ClienteId == c.Id), id => id, v => v.Id, (_, v) => v.PuntosGanados)
+            .SumAsync(cancellationToken);
+        var puntosAbonos = await IdsSinEnviar(db, OperacionPendiente.Abono)
+            .Join(db.Abonos.Where(a => a.ClienteId == c.Id), id => id, a => a.Id, (_, a) => a.PuntosGanados)
+            .SumAsync(cancellationToken);
+
         return new ClienteCajaDto(c.Id, c.Nombre, c.Documento, c.TipoComprobante, c.ListaPrecioId, c.CreditoHabilitado, c.LimiteCredito,
-            c.DiasCredito, c.Saldo, conocido, c.SaldoAFavor);
+            c.DiasCredito, c.Saldo, conocido, c.SaldoAFavor, Math.Max(0, c.Puntos + puntosVentas + puntosAbonos));
     }
 
     private static async Task<List<Venta>> VentasCreditoSinCuentaAsync(CajaDbContext db, Guid clienteId, CancellationToken cancellationToken) =>
