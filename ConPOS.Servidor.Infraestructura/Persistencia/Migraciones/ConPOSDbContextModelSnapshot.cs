@@ -4506,6 +4506,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(20)")
                         .HasColumnName("numero_venta");
 
+                    b.Property<int>("PuntosDescontados")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_descontados");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -5209,6 +5213,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("promocion_factura_nombre");
+
+                    b.Property<int>("PuntosCanjeados")
+                        .HasColumnType("integer")
+                        .HasColumnName("puntos_canjeados");
 
                     b.Property<int>("PuntosGanados")
                         .HasColumnType("integer")

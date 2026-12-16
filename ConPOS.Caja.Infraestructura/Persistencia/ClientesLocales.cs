@@ -78,13 +78,16 @@ internal sealed class ClientesLocales(IDbContextFactory<CajaDbContext> fabrica) 
 
         var conocido = Math.Max(0, c.Saldo + creditoLocal - abonosSinEnviar - rebajasSinEnviar);
 
-        // Puntos: los del servidor más los que ganó en esta caja con ventas y abonos que aún no se enviaron.
+        // Puntos: los del servidor más lo que ganó y canjeó en esta caja con ventas, abonos y devoluciones que aún no se enviaron.
         var puntosVentas = await IdsSinEnviar(db, OperacionPendiente.Venta)
-            .Join(db.Ventas.Where(v => v.ClienteId == c.Id), id => id, v => v.Id, (_, v) => v.PuntosGanados)
+            .Join(db.Ventas.Where(v => v.ClienteId == c.Id), id => id, v => v.Id, (_, v) => v.PuntosGanados - v.PuntosCanjeados)
             .SumAsync(cancellationToken);
         var puntosAbonos = await IdsSinEnviar(db, OperacionPendiente.Abono)
             .Join(db.Abonos.Where(a => a.ClienteId == c.Id), id => id, a => a.Id, (_, a) => a.PuntosGanados)
-            .SumAsync(cancellationToken);
+            .SumAsync(cancellationToken)
+            - await IdsSinEnviar(db, OperacionPendiente.Devolucion)
+                .Join(db.Devoluciones.Where(d => d.ClienteId == c.Id), id => id, d => d.Id, (_, d) => d.PuntosDescontados)
+                .SumAsync(cancellationToken);
 
         return new ClienteCajaDto(c.Id, c.Nombre, c.Documento, c.TipoComprobante, c.ListaPrecioId, c.CreditoHabilitado, c.LimiteCredito,
             c.DiasCredito, c.Saldo, conocido, c.SaldoAFavor, Math.Max(0, c.Puntos + puntosVentas + puntosAbonos));

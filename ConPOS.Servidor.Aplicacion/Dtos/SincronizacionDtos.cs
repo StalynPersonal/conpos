@@ -45,7 +45,8 @@ public sealed record VentaEntranteDto(
     string? PromocionFacturaNombre = null,
     string? CodigoCaja = null,
     int PuntosGanados = 0,
-    decimal PorcentajePuntos = 1m);
+    decimal PorcentajePuntos = 1m,
+    int PuntosCanjeados = 0);
 
 public sealed record TurnoEntranteDto(
     Guid Id,

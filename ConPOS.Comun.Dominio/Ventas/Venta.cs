@@ -20,6 +20,12 @@ public enum MetodoPago
     /// puede pasar de lo que le queda disponible (lo valida la caja).
     /// </summary>
     NotaCredito = 6,
+
+    /// <summary>
+    /// Canje de puntos de fidelidad del cliente registrado. La referencia dice cuántos puntos ("45 puntos"); no da
+    /// cambio y no gana puntos. Que el cliente tenga los puntos lo valida la caja (como la nota de crédito).
+    /// </summary>
+    Puntos = 7,
 }
 
 public enum FormatoImpresion
@@ -40,6 +46,7 @@ public static class MetodosPago
         MetodoPago.Cheque => "Cheque",
         MetodoPago.Credito => "Crédito",
         MetodoPago.NotaCredito => "Nota de crédito",
+        MetodoPago.Puntos => "Puntos",
         _ => metodo.ToString(),
     };
 
@@ -169,21 +176,33 @@ public sealed class Venta : BaseEntity, INoAuditable
     /// <summary>Parte del total (0 a 1) que acumula puntos: sin los productos que no dan puntos. La usa la cuenta por cobrar.</summary>
     public decimal PorcentajePuntos { get; private set; } = 1m;
 
+    /// <summary>Puntos de fidelidad que el cliente canjeó como pago en esta venta (forma de pago Puntos).</summary>
+    public int PuntosCanjeados { get; private set; }
+
+    /// <summary>Lo pagado con puntos (no gana puntos).</summary>
+    public decimal MontoPuntos => _pagos.Where(p => p.Metodo == MetodoPago.Puntos).Sum(p => p.Monto);
+
     /// <summary>Los calcula la caja (programa de puntos, productos que acumulan) y viajan con la venta.</summary>
-    public void AsignarPuntos(int puntos, decimal porcentaje)
+    public void AsignarPuntos(int puntos, decimal porcentaje, int canjeados = 0)
     {
-        if (puntos < 0 || porcentaje is < 0 or > 1)
+        if (puntos < 0 || canjeados < 0 || porcentaje is < 0 or > 1)
         {
             throw new DominioException("Los puntos de la venta no son válidos.");
         }
 
-        if (puntos > 0 && ClienteId is null)
+        if ((puntos > 0 || canjeados > 0) && ClienteId is null)
         {
-            throw new DominioException("Solo un cliente registrado gana puntos.");
+            throw new DominioException("Solo un cliente registrado gana o canjea puntos.");
+        }
+
+        if ((canjeados > 0) != (MontoPuntos > 0))
+        {
+            throw new DominioException("Los puntos canjeados no coinciden con el pago con puntos.");
         }
 
         PuntosGanados = puntos;
         PorcentajePuntos = porcentaje;
+        PuntosCanjeados = canjeados;
     }
 
     public IReadOnlyCollection<LineaVenta> Lineas => _lineas;
@@ -349,6 +368,11 @@ public sealed class Venta : BaseEntity, INoAuditable
             throw new DominioException("Para vender a crédito seleccione un cliente registrado.");
         }
 
+        if (pagos.Any(p => p.Metodo == MetodoPago.Puntos) && ClienteId is null)
+        {
+            throw new DominioException("Para pagar con puntos seleccione un cliente registrado.");
+        }
+
         if (pagos.Any(p => !Enum.IsDefined(p.Metodo)))
         {
             throw new DominioException("Forma de pago no reconocida.");
@@ -363,7 +387,7 @@ public sealed class Venta : BaseEntity, INoAuditable
         var sinEfectivo = pagos.Where(p => p.Metodo != MetodoPago.Efectivo).Sum(p => p.Monto);
         if (sinEfectivo > Total)
         {
-            throw new DominioException("Los pagos con tarjeta, transferencia, cheque, crédito o nota de crédito no pueden superar el total: solo el efectivo da cambio.");
+            throw new DominioException("Los pagos con tarjeta, transferencia, cheque, crédito, nota de crédito o puntos no pueden superar el total: solo el efectivo da cambio.");
         }
 
         var recibido = pagos.Sum(p => p.Monto);

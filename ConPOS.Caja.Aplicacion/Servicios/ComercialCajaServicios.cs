@@ -527,8 +527,23 @@ public sealed class DevolucionService(
     IAutorizacionService autorizacion,
     IServicioImpresion impresion,
     ISesionCaja sesion,
+    ICatalogoLocal catalogo,
     TimeProvider reloj) : IDevolucionService
 {
+    /// <summary>
+    /// Puntos que se le quitan al cliente: la parte devuelta (de lo que acumula) de los puntos que ganó la venta,
+    /// contando lo ya devuelto antes para no quitar nunca más de lo ganado.
+    /// </summary>
+    private static int PuntosADescontar(Venta venta, IReadOnlyDictionary<Guid, DevueltoLinea> antes, Devolucion devolucion, IReadOnlySet<Guid> sinPuntos)
+    {
+        var acumulan = venta.Lineas.Where(l => !sinPuntos.Contains(l.ProductoId)).Select(l => l.Id).ToHashSet();
+        return ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.PuntosADescontar(
+            venta.PuntosGanados,
+            venta.Lineas.Where(l => acumulan.Contains(l.Id)).Sum(l => l.Total),
+            antes.Where(d => acumulan.Contains(d.Key)).Sum(d => d.Value.Total),
+            devolucion.Lineas.Where(l => acumulan.Contains(l.LineaVentaId)).Sum(l => l.Total));
+    }
+
     public async Task<Resultado<VentaParaDevolverDto>> BuscarVentaAsync(string texto, CancellationToken cancellationToken)
     {
         var encontrada = await ObtenerVentaAsync(texto, cancellationToken);
@@ -601,14 +616,23 @@ public sealed class DevolucionService(
         var datos = actual.Valor;
 
         var configuracion = await almacenLocal.ObtenerConfiguracionAsync(cancellationToken) ?? throw new DominioException("La caja no está registrada.");
+        var sinPuntos = datos.Venta.PuntosGanados > 0
+            ? await catalogo.ProductosSinPuntosAsync(datos.Venta.Lineas.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken)
+            : new HashSet<Guid>();
         Devolucion devolucion;
         try
         {
             // Lo ya devuelto se vuelve a sumar dentro de la transacción: una devolución que se guardó mientras
             // tanto (doble clic, otra pantalla) cuenta, y no se puede devolver más de lo vendido.
-            devolucion = await pos.GuardarDevolucionAsync(datos.Venta.ENcf!, (numero, locales) => Devolucion.Registrar(
-                Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
-                autorizadoPor, motivo, datos.Venta, datos.DevueltoCon(locales), lineas, forma, configuracion.CodigoCaja), cancellationToken);
+            devolucion = await pos.GuardarDevolucionAsync(datos.Venta.ENcf!, (numero, locales) =>
+            {
+                var antes = datos.DevueltoCon(locales);
+                var nueva = Devolucion.Registrar(
+                    Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), usuario.NombreUsuario,
+                    autorizadoPor, motivo, datos.Venta, antes, lineas, forma, configuracion.CodigoCaja);
+                nueva.AsignarPuntos(nueva.ClienteId is null ? 0 : PuntosADescontar(datos.Venta, antes, nueva, sinPuntos));
+                return nueva;
+            }, cancellationToken);
         }
         catch (DominioException ex)
         {
@@ -717,6 +741,11 @@ public sealed class DevolucionService(
             v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
             v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
+        if (v.ClienteId is not null)
+        {
+            venta.AsignarPuntos(v.PuntosGanados, v.PorcentajePuntos, v.PuntosCanjeados);
+        }
+
         return venta;
     }
 
@@ -760,6 +789,11 @@ public sealed class DevolucionService(
             if (d.ENcf is { } encf)
             {
                 devolucion.AsignarENcf(encf);
+            }
+
+            if (devolucion.ClienteId is not null)
+            {
+                devolucion.AsignarPuntos(d.PuntosDescontados);
             }
         }
         catch (DominioException ex)

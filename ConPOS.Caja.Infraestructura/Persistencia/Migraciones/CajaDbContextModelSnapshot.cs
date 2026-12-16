@@ -1894,6 +1894,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PuntosDescontados")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Subtotal")
                         .HasColumnType("INTEGER");
 
@@ -2296,6 +2299,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
 
                     b.Property<string>("PromocionFacturaNombre")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PuntosCanjeados")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("PuntosGanados")
                         .HasColumnType("INTEGER");

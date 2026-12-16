@@ -314,7 +314,8 @@ public interface IPuntoVentaService
 
     /// <summary>
     /// Para mostrar los puntos que gana la venta en curso: el programa y la parte del total que acumula (0 a 1).
-    /// Gana <c>Programa.Calcular((total - crédito) × Porcentaje)</c>; lo a crédito gana al pagarse.
+    /// Gana <c>Programa.Calcular((total - crédito - puntos) × Porcentaje)</c>; lo a crédito gana al pagarse y lo
+    /// pagado con puntos no gana.
     /// Null sin cliente registrado o con el programa inactivo.
     /// </summary>
     Task<(ConPOS.Comun.Dominio.Clientes.ProgramaPuntos Programa, decimal Porcentaje)?> PuntosVentaEnCursoAsync(CancellationToken cancellationToken);

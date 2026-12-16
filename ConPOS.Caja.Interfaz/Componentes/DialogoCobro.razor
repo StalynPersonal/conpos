@@ -26,8 +26,17 @@
                 <MudText Style="width: 150px;"><b>@pago.Nombre</b></MudText>
                 <MudNumericField T="decimal?" @bind-Value="pago.Monto" Label="@(pago.Metodo == MetodoPago.Efectivo ? "Recibido" : "Monto")"
                                  Variant="Variant.Outlined" Format="N2" Min="0" Immediate="true" Margin="Margin.Dense"
-                                 OnKeyUp="AlPresionarTecla" Style="width: 170px;" Disabled="_confirmando" />
-                @if (pago.Metodo == MetodoPago.NotaCredito)
+                                 OnKeyUp="AlPresionarTecla" Style="width: 170px;" Disabled="@(_confirmando || pago.Metodo == MetodoPago.Puntos)" />
+                @if (pago.Metodo == MetodoPago.Puntos && _puntos is { } programaCanje)
+                {
+                    <MudNumericField T="int?" Value="pago.Puntos" ValueChanged="v => CambiarPuntos(pago, v)" Label="Puntos a canjear"
+                                     Variant="Variant.Outlined" Min="0" Immediate="true" Margin="Margin.Dense" Style="width: 150px;" Disabled="_confirmando"
+                                     OnKeyUp="AlPresionarTecla"
+                                     HelperText="@($"Tiene {SaldoPuntos:N0} (RD$ {programaCanje.Programa.Valor(SaldoPuntos):N2}) · 1 punto = RD$ {programaCanje.Programa.ValorPunto:N2}")"
+                                     Error="@(pago.Puntos > 0 && programaCanje.Programa.MotivoNoCanje(pago.Puntos.Value, SaldoPuntos) is not null)"
+                                     ErrorText="@(pago.Puntos > 0 ? programaCanje.Programa.MotivoNoCanje(pago.Puntos.Value, SaldoPuntos) : null)" />
+                }
+                else if (pago.Metodo == MetodoPago.NotaCredito)
                 {
                     <MudTextField @bind-Value="pago.Referencia" Label="e-NCF de la nota (E34...)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando"
                                   HelperText="@pago.Info" OnKeyUp="e => AlTeclearNotaAsync(e, pago)" />
@@ -51,7 +60,8 @@
 
         <MudStack Row="true" Spacing="1" Class="mb-1">
             @* Una opción por forma activa del catálogo (panel > Catálogos > Formas de pago); el crédito solo con cliente registrado. *@
-            @foreach (var forma in _formas.Where(f => f.Tipo != MetodoPago.Credito || Venta.ClienteRegistrado is not null))
+            @foreach (var forma in _formas.Where(f => (f.Tipo != MetodoPago.Credito || Venta.ClienteRegistrado is not null)
+                                                     && (f.Tipo != MetodoPago.Puntos || (_puntos is not null && SaldoPuntos > 0 && _pagos.All(p => p.Metodo != MetodoPago.Puntos)))))
             {
                 <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(forma)" Disabled="_confirmando">+ @forma.Nombre</MudButton>
             }
@@ -102,7 +112,8 @@
         @if (_puntos is { } puntosVenta)
         {
             var credito = _pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto ?? 0);
-            var gana = puntosVenta.Programa.Calcular(Math.Max(0, Total - credito) * puntosVenta.Porcentaje);
+            var conPuntos = _pagos.Where(p => p.Metodo == MetodoPago.Puntos).Sum(p => p.Monto ?? 0);
+            var gana = puntosVenta.Programa.Calcular(Math.Max(0, Total - credito - conPuntos) * puntosVenta.Porcentaje);
             <MudText Typo="Typo.body2" Class="mt-3" Style="display:block;">
                 <MudIcon Icon="@Icons.Material.Filled.Stars" Size="Size.Small" Color="Color.Success" Style="vertical-align: middle;" />
                 Esta venta gana: <b>@gana.ToString("N0") puntos</b>
@@ -181,7 +192,26 @@
     {
         // Lo que falta se propone en el pago nuevo (lo normal al combinar efectivo y tarjeta). La nota de crédito
         // espera a que se verifique su saldo.
+        if (forma.Tipo == MetodoPago.Puntos && _puntos is { } p)
+        {
+            // Propone los puntos que alcanzan para lo que falta, sin pasar de los que tiene.
+            var pago = new PagoEditable(forma);
+            var alcanza = p.Programa.ValorPunto > 0 ? (int)Math.Floor(Pendiente / p.Programa.ValorPunto) : 0;
+            CambiarPuntos(pago, Math.Min(SaldoPuntos, alcanza));
+            _pagos.Add(pago);
+            return;
+        }
+
         _pagos.Add(new PagoEditable(forma) { Monto = forma.Tipo != MetodoPago.NotaCredito && Pendiente > 0 ? Pendiente : null });
+    }
+
+    /// <summary>Puntos que tiene el cliente registrado (los conocidos por esta caja).</summary>
+    private int SaldoPuntos => Venta.ClienteRegistrado?.Puntos ?? 0;
+
+    private void CambiarPuntos(PagoEditable pago, int? puntos)
+    {
+        pago.Puntos = puntos is > 0 ? puntos : null;
+        pago.Monto = pago.Puntos is { } n && _puntos is { } p ? p.Programa.Valor(n) : null;
     }
 
     private Task AlTeclearNotaAsync(KeyboardEventArgs e, PagoEditable pago) => e.Key == "Enter" ? VerificarNotaAsync(pago) : Task.CompletedTask;
@@ -297,5 +327,8 @@
 
         /// <summary>Saldo de la nota de crédito verificada, o por qué no se puede usar.</summary>
         public string? Info { get; set; }
+
+        /// <summary>Puntos a canjear (forma de pago Puntos); el monto es su valor.</summary>
+        public int? Puntos { get; set; }
     }
 }

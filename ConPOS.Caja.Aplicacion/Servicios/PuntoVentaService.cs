@@ -44,13 +44,53 @@ public sealed class PuntoVentaService(
     /// Puntos de la venta: la parte que acumula (sin productos que no dan puntos) de lo pagado al contado.
     /// Lo a crédito gana con los abonos, según el porcentaje que guarda la venta (y su cuenta por cobrar).
     /// </summary>
-    private static void AsignarPuntos(Venta v, ConPOS.Comun.Dominio.Clientes.ProgramaPuntos programa, IReadOnlySet<Guid> sinPuntos)
+    private static void AsignarPuntos(Venta v, ConPOS.Comun.Dominio.Clientes.ProgramaPuntos programa, IReadOnlySet<Guid> sinPuntos, int canjeados)
     {
         var porcentaje = ConPOS.Comun.Dominio.Clientes.ProgramaPuntos.Proporcion(
             v.Lineas.Where(l => !sinPuntos.Contains(l.ProductoId)).Sum(l => l.BaseImponible + l.Itbis),
             v.Lineas.Sum(l => l.BaseImponible + l.Itbis));
-        var puntos = v.ClienteId is null ? 0 : programa.Calcular((v.Total - v.MontoCredito) * porcentaje);
-        v.AsignarPuntos(puntos, porcentaje);
+        // Lo pagado con puntos tampoco gana puntos.
+        var puntos = v.ClienteId is null ? 0 : programa.Calcular((v.Total - v.MontoCredito - v.MontoPuntos) * porcentaje);
+        v.AsignarPuntos(puntos, porcentaje, canjeados);
+    }
+
+    /// <summary>
+    /// Canje de puntos como pago: cliente registrado, programa activo, puntos enteros, al menos el mínimo y no más de
+    /// los que tiene (lo que sabe esta caja: el servidor más lo que ganó y canjeó aquí sin enviar). Sin conexión se
+    /// acepta igual, como la nota de crédito. Devuelve los puntos canjeados y los pagos con la referencia "N puntos".
+    /// </summary>
+    private async Task<Resultado<(int Puntos, IReadOnlyList<DatosPago> Pagos)>> ValidarCanjeAsync(
+        IReadOnlyList<DatosPago> pagos, ConPOS.Comun.Dominio.Clientes.ProgramaPuntos programa, CancellationToken cancellationToken)
+    {
+        var monto = pagos.Where(p => p.Metodo == MetodoPago.Puntos).Sum(p => p.Monto);
+        if (monto <= 0)
+        {
+            return Resultado<(int, IReadOnlyList<DatosPago>)>.Ok((0, pagos));
+        }
+
+        if (venta.ClienteRegistrado is not { } registrado)
+        {
+            return Resultado<(int, IReadOnlyList<DatosPago>)>.Falla("Para pagar con puntos seleccione un cliente registrado (F3).");
+        }
+
+        if (programa.PuntosDeMonto(monto) is not { } puntos)
+        {
+            return Resultado<(int, IReadOnlyList<DatosPago>)>.Falla(
+                $"El pago con puntos debe ser de puntos enteros: cada punto vale RD$ {programa.ValorPunto:N2}.");
+        }
+
+        var saldo = (await clientes.ObtenerAsync(registrado.Id, cancellationToken))?.Puntos ?? 0;
+        if (programa.MotivoNoCanje(puntos, saldo) is { } motivo)
+        {
+            return Resultado<(int, IReadOnlyList<DatosPago>)>.Falla(motivo);
+        }
+
+        // Un solo pago con puntos, con la cantidad en la referencia (sale en el ticket y en el panel).
+        var primero = pagos.First(p => p.Metodo == MetodoPago.Puntos);
+        var unidos = pagos.Where(p => p.Metodo != MetodoPago.Puntos)
+            .Append(primero with { Monto = monto, Referencia = $"{puntos:N0} puntos" })
+            .ToList();
+        return Resultado<(int, IReadOnlyList<DatosPago>)>.Ok((puntos, unidos));
     }
 
     /// <summary>
@@ -312,6 +352,14 @@ public sealed class PuntoVentaService(
         var cliente = venta.ClienteRegistrado;
         var datosConduce = opciones.Conduce;
         var programa = (await parametros.ObtenerAsync(cancellationToken)).Programa;
+        var canje = await ValidarCanjeAsync(pagos, programa, cancellationToken);
+        if (!canje.Exitoso)
+        {
+            return Resultado<VentaRegistradaDto>.Falla(canje.Error!);
+        }
+
+        var (puntosCanjeados, pagosFinales) = canje.Valor;
+        pagos = pagosFinales;
         var sinPuntos = await catalogo.ProductosSinPuntosAsync(venta.Lineas.Select(l => l.Producto.Id).Distinct().ToList(), cancellationToken);
 
         var lineas = venta.Lineas.Select(l => new DatosLineaVenta(
@@ -331,7 +379,7 @@ public sealed class PuntoVentaService(
                         usuario.UsuarioId, usuario.NombreUsuario, venta.Cliente, venta.TipoComprobante, lineas, pagos,
                         cliente?.Id, cliente?.DiasCredito ?? 0, venta.CotizacionId, venta.PromocionFacturaId, venta.PromocionFacturaNombre,
                         configuracion.CodigoCaja);
-                    AsignarPuntos(nueva, programa, sinPuntos);
+                    AsignarPuntos(nueva, programa, sinPuntos, puntosCanjeados);
                     return nueva;
                 },
                 datosConduce is null

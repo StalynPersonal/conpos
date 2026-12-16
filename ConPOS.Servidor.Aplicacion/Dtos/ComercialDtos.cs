@@ -108,7 +108,8 @@ public sealed record CotizacionEntranteDto(
 
 public sealed record DevolucionEntranteDto(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
-    FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total, string? CodigoCaja = null);
+    FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total, string? CodigoCaja = null,
+    int PuntosDescontados = 0);
 
 public sealed record ConduceEntranteDto(
     Guid Id, Guid VentaId, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<DatosLineaConduce> Lineas);

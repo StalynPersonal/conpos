@@ -49,4 +49,33 @@ public sealed class PuntosFidelidadTests
         Assert.Throws<DominioException>(() => (UnoPorMil with { ValorPunto = -1 }).Validar());
         Assert.Throws<DominioException>(() => (UnoPorMil with { MesesVencimiento = 121 }).Validar());
     }
+
+    [Theory]
+    [InlineData(50, 5)]
+    [InlineData(100, 10)]
+    [InlineData(55, null)]
+    [InlineData(0, null)]
+    public void El_monto_canjeado_debe_ser_de_puntos_enteros(decimal monto, int? esperado) =>
+        Assert.Equal(esperado, (UnoPorMil with { ValorPunto = 10m }).PuntosDeMonto(monto));
+
+    [Fact]
+    public void El_canje_respeta_el_minimo_y_el_saldo()
+    {
+        Assert.Null(UnoPorMil.MotivoNoCanje(10, 45));
+        Assert.Contains("mínimo", UnoPorMil.MotivoNoCanje(9, 45));
+        Assert.Contains("45", UnoPorMil.MotivoNoCanje(46, 45));
+        Assert.NotNull((UnoPorMil with { Activo = false }).MotivoNoCanje(10, 45));
+    }
+
+    [Fact]
+    public void La_devolucion_quita_la_parte_devuelta_sin_pasar_de_lo_ganado()
+    {
+        // Ganó 7 puntos con 1,000 que acumulan: tres devoluciones parciales quitan en total exactamente 7.
+        var primera = ProgramaPuntos.PuntosADescontar(7, 1000m, 0m, 300m);
+        var segunda = ProgramaPuntos.PuntosADescontar(7, 1000m, 300m, 300m);
+        var tercera = ProgramaPuntos.PuntosADescontar(7, 1000m, 600m, 400m);
+        Assert.Equal((2, 2, 3), (primera, segunda, tercera));
+        Assert.Equal(0, ProgramaPuntos.PuntosADescontar(0, 1000m, 0m, 1000m));
+        Assert.Equal(0, ProgramaPuntos.PuntosADescontar(7, 1000m, 1000m, 100m));
+    }
 }

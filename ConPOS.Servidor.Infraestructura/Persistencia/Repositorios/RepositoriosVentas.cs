@@ -43,15 +43,21 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
     }
 
     public async Task<int> SumarPuntosAsync(Guid clienteId, CancellationToken cancellationToken) =>
-        await db.Ventas.Where(v => v.ClienteId == clienteId).SumAsync(v => v.PuntosGanados, cancellationToken)
-        + await db.Abonos.Where(a => a.ClienteId == clienteId).SumAsync(a => a.PuntosGanados, cancellationToken);
+        await db.Ventas.Where(v => v.ClienteId == clienteId).SumAsync(v => v.PuntosGanados - v.PuntosCanjeados, cancellationToken)
+        + await db.Abonos.Where(a => a.ClienteId == clienteId).SumAsync(a => a.PuntosGanados, cancellationToken)
+        - await db.Devoluciones.Where(d => d.ClienteId == clienteId).SumAsync(d => d.PuntosDescontados, cancellationToken);
 
     public async Task<IReadOnlyList<MovimientoPuntos>> ListarPuntosAsync(Guid clienteId, int maximo, CancellationToken cancellationToken)
     {
         var ventas = await db.Ventas.AsNoTracking()
-            .Where(v => v.ClienteId == clienteId && v.PuntosGanados != 0)
+            .Where(v => v.ClienteId == clienteId && (v.PuntosGanados != 0 || v.PuntosCanjeados != 0))
             .OrderByDescending(v => v.Fecha).Take(maximo)
-            .Select(v => new { v.Fecha, v.CodigoCaja, v.NumeroCaja, v.Numero, v.PuntosGanados })
+            .Select(v => new { v.Fecha, v.CodigoCaja, v.NumeroCaja, v.Numero, v.PuntosGanados, v.PuntosCanjeados })
+            .ToListAsync(cancellationToken);
+        var devoluciones = await db.Devoluciones.AsNoTracking()
+            .Where(d => d.ClienteId == clienteId && d.PuntosDescontados != 0)
+            .OrderByDescending(d => d.Fecha).Take(maximo)
+            .Select(d => new { d.Fecha, d.CodigoCaja, d.NumeroCaja, d.Numero, d.PuntosDescontados })
             .ToListAsync(cancellationToken);
         var abonos = await db.Abonos.AsNoTracking()
             .Where(a => a.ClienteId == clienteId && a.PuntosGanados != 0)
@@ -59,8 +65,15 @@ internal sealed class VentaRepository(ConPOSDbContext db) : IVentaRepository
             .Select(a => new { a.Fecha, a.CodigoCaja, a.NumeroCaja, a.Numero, a.PuntosGanados })
             .ToListAsync(cancellationToken);
 
-        return ventas.Select(v => new MovimientoPuntos(v.Fecha, "Ganó en la venta",
-                v.CodigoCaja is { Length: > 0 } c ? Venta.FormatearNumero(c, v.Numero) : Venta.FormatearNumero(v.NumeroCaja, v.Numero), v.PuntosGanados))
+        static string NumeroVenta(string? codigo, int caja, long numero) =>
+            codigo is { Length: > 0 } c ? Venta.FormatearNumero(c, numero) : Venta.FormatearNumero(caja, numero);
+
+        return ventas.Where(v => v.PuntosGanados != 0)
+                .Select(v => new MovimientoPuntos(v.Fecha, "Ganó en la venta", NumeroVenta(v.CodigoCaja, v.NumeroCaja, v.Numero), v.PuntosGanados))
+            .Concat(ventas.Where(v => v.PuntosCanjeados != 0)
+                .Select(v => new MovimientoPuntos(v.Fecha, "Canjeó como pago", NumeroVenta(v.CodigoCaja, v.NumeroCaja, v.Numero), -v.PuntosCanjeados)))
+            .Concat(devoluciones.Select(d => new MovimientoPuntos(d.Fecha, "Devolución",
+                d.CodigoCaja is { Length: > 0 } c ? $"DEV-{c}-{d.Numero:D6}" : $"DEV-C{d.NumeroCaja}-{d.Numero:D6}", -d.PuntosDescontados)))
             .Concat(abonos.Select(a => new MovimientoPuntos(a.Fecha, "Ganó con el abono",
                 a.CodigoCaja is { Length: > 0 } c ? $"RI-{c}-{a.Numero:D6}" : $"RI-C{a.NumeroCaja}-{a.Numero:D6}", a.PuntosGanados)))
             .OrderByDescending(m => m.Fecha)

@@ -24,6 +24,75 @@ public sealed class PuntosCajaServidorTests(ServidorPruebas servidor) : IClassFi
         await servidor.ConfigurarSiFaltaAsync();
         await servidor.EjecutarAsync<ILicenciaService, LicenciaDto>(s => s.CargarAsync(servidor.EmitirLicencia(cajas: 10), CancellationToken.None));
         await servidor.AsegurarRangoAsync(TipoComprobanteFiscal.CreditoFiscal);
+        await servidor.AsegurarRangoAsync(TipoComprobanteFiscal.NotaCredito);
+    }
+
+    [Fact]
+    public async Task Canjea_puntos_como_pago_y_la_devolucion_los_descuenta()
+    {
+        // 1 punto por cada RD$ 100; cada punto vale RD$ 5; mínimo 10 para canjear.
+        await servidor.EjecutarAsync<IEmpresaService, ProgramaPuntos>(s => s.GuardarProgramaPuntosAsync(
+            new ProgramaPuntos(true, 100m, 1, 5m, 10, 0), CancellationToken.None));
+        try
+        {
+            await Entorno.ProductoAsync("PTS-CJ", precio: 100m, cantidad: 100);
+            var cliente = await servidor.EjecutarAsync<IClienteService, Guid>(s => s.CrearAsync(new GuardarClienteDto(
+                "Cliente Canje SRL", "131000094", null, null, null, TipoComprobanteFiscal.CreditoFiscal, null, true, false, 0m, 0), CancellationToken.None));
+            await using var caja = await Entorno.CajaListaParaVenderAsync();
+            var venta = caja.Obtener<IVentaEnCurso>();
+            var puntoVenta = caja.Obtener<IPuntoVentaService>();
+            var clientes = caja.Obtener<IClientesLocales>();
+            var producto = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("PTS-CJ", CancellationToken.None))!;
+
+            async Task PrepararAsync(decimal cantidad)
+            {
+                var registrado = (await clientes.ObtenerAsync(cliente, CancellationToken.None))!;
+                await venta.EstablecerClienteRegistradoAsync(registrado, TipoComprobanteFiscal.CreditoFiscal, CancellationToken.None);
+                Assert.True((await venta.AgregarAsync(producto, cantidad, producto.UnidadSugeridaId, CancellationToken.None)).Exitoso);
+            }
+
+            // Venta 1: 2,000 en efectivo → 20 puntos.
+            await PrepararAsync(20);
+            var primera = await puntoVenta.CobrarAsync([new DatosPago(MetodoPago.Efectivo, 2000m, null)], FormatoImpresion.NoImprimir, CancellationToken.None);
+            Assert.True(primera.Exitoso, primera.Error);
+            Assert.Equal(20, (await clientes.ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+
+            // Venta 2 de 300: más puntos de los que tiene, o un monto que no es de puntos enteros, no se acepta.
+            await PrepararAsync(3);
+            Assert.Contains("solo tiene 20",
+                (await puntoVenta.CobrarAsync([new DatosPago(MetodoPago.Puntos, 105m, null), new DatosPago(MetodoPago.Efectivo, 195m, null)],
+                    FormatoImpresion.NoImprimir, CancellationToken.None)).Error);
+            Assert.Contains("puntos enteros",
+                (await puntoVenta.CobrarAsync([new DatosPago(MetodoPago.Puntos, 52m, null), new DatosPago(MetodoPago.Efectivo, 248m, null)],
+                    FormatoImpresion.NoImprimir, CancellationToken.None)).Error);
+
+            // Canjea 10 puntos (RD$ 50) y paga 250 en efectivo: lo pagado con puntos no gana → 2 puntos. Saldo 20 − 10 + 2 = 12.
+            var segunda = await puntoVenta.CobrarAsync([new DatosPago(MetodoPago.Puntos, 50m, null), new DatosPago(MetodoPago.Efectivo, 250m, null)],
+                FormatoImpresion.NoImprimir, CancellationToken.None);
+            Assert.True(segunda.Exitoso, segunda.Error);
+            Assert.Equal(12, (await clientes.ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+
+            // Devolución de la mitad de la venta 1: le quita la mitad de los 20 puntos que ganó → saldo 2.
+            var devoluciones = caja.Obtener<IDevolucionService>();
+            var encontrada = await devoluciones.BuscarVentaAsync(primera.Valor!.Numero, CancellationToken.None);
+            Assert.True(encontrada.Exitoso, encontrada.Error);
+            var devolucion = await devoluciones.RegistrarAsync(encontrada.Valor!, [new DatosLineaDevolucion(encontrada.Valor!.Lineas[0].LineaVentaId, 10)],
+                "Cliente cambió de idea", null, FormatoImpresion.NoImprimir, CancellationToken.None);
+            Assert.True(devolucion.Exitoso, devolucion.Error);
+            Assert.Equal(2, (await clientes.ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+
+            Assert.True((await caja.SincronizarAsync()).Exitosa);
+            var puntos = (await servidor.EjecutarAsync<IClienteService, PuntosClienteDto?>(s => s.ObtenerPuntosAsync(cliente, CancellationToken.None)))!;
+            Assert.Equal(2, puntos.Saldo);
+            Assert.Equal([-10, -10, 2, 20], puntos.Movimientos.Select(m => m.Puntos).OrderBy(p => p));
+            Assert.Contains(puntos.Movimientos, m => m.Concepto == "Canjeó como pago");
+            Assert.Contains(puntos.Movimientos, m => m.Concepto == "Devolución");
+            Assert.Equal(2, (await clientes.ObtenerAsync(cliente, CancellationToken.None))!.Puntos);
+        }
+        finally
+        {
+            await servidor.EjecutarAsync<IEmpresaService, ProgramaPuntos>(s => s.GuardarProgramaPuntosAsync(ProgramaPuntos.Inactivo, CancellationToken.None));
+        }
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

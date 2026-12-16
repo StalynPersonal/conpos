@@ -333,7 +333,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         v.PromocionFacturaNombre,
         v.CodigoCaja,
         v.PuntosGanados,
-        v.PorcentajePuntos);
+        v.PorcentajePuntos,
+        v.PuntosCanjeados);
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
@@ -349,7 +350,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
 
     private static DevolucionSync Mapear(Devolucion d) => new(
         d.Id, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId, (int)d.FormaReembolso, d.ENcf,
-        d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja);
+        d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja,
+        d.PuntosDescontados);
 
     private static ConduceSync Mapear(Conduce c) => new(
         c.Id, c.VentaId, (int)c.Destino, c.Direccion, c.Contacto, c.Telefono,

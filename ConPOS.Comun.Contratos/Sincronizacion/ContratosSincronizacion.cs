@@ -62,7 +62,8 @@ public sealed record VentaSync(
     string? PromocionFacturaNombre = null,
     string? CodigoCaja = null,
     int PuntosGanados = 0,
-    decimal PorcentajePuntos = 1m);
+    decimal PorcentajePuntos = 1m,
+    int PuntosCanjeados = 0);
 
 public sealed record LineaVentaSync(
     Guid Id,
@@ -147,7 +148,8 @@ public sealed record AnulacionCotizacionSync(Guid CotizacionId, string Usuario, 
 /// <param name="Total">Total calculado por la caja: el servidor lo recalcula y debe coincidir.</param>
 public sealed record DevolucionSync(
     Guid Id, Guid TurnoId, long Numero, DateTimeOffset Fecha, string Usuario, string AutorizadoPor, string Motivo, Guid VentaId,
-    int FormaReembolso, string? ENcf, IReadOnlyList<LineaDevolucionSync> Lineas, decimal Total, string? CodigoCaja = null);
+    int FormaReembolso, string? ENcf, IReadOnlyList<LineaDevolucionSync> Lineas, decimal Total, string? CodigoCaja = null,
+    int PuntosDescontados = 0);
 
 public sealed record LineaDevolucionSync(Guid LineaVentaId, decimal Cantidad);
 

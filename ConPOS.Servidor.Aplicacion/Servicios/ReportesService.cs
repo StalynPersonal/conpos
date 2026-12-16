@@ -718,7 +718,7 @@ public sealed class ReportesService(
             decimal Suma(params MetodoPago[] metodos) => cobros.Where(c => metodos.Contains(c.Metodo)).Sum(c => c.Monto);
             registros.Add(new Registro607(v.ClienteDocumento, v.ENcf!, null, HoraDominicana.Fecha(v.Fecha), v.Base, v.Itbis,
                 Suma(MetodoPago.Efectivo), Suma(MetodoPago.Cheque, MetodoPago.Transferencia), Suma(MetodoPago.Tarjeta), Suma(MetodoPago.Credito),
-                OtrasFormas: Suma(MetodoPago.NotaCredito)));
+                OtrasFormas: Suma(MetodoPago.NotaCredito, MetodoPago.Puntos)));
         }
 
         foreach (var d in (await consultas.DevolucionesAsync(inicio, fin, cancellationToken)).Where(d => d.ENcf is not null).OrderBy(d => d.Fecha))

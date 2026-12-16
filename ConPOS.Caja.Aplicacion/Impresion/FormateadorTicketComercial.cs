@@ -138,6 +138,11 @@ public static partial class FormateadorTicket
         t.Fila("Subtotal (sin ITBIS)", Monto(devolucion.Subtotal));
         t.Fila("ITBIS", Monto(devolucion.Itbis));
         t.Fila("TOTAL", "RD$ " + Monto(devolucion.Total), negrita: true);
+        if (devolucion.PuntosDescontados > 0)
+        {
+            t.Fila("Puntos descontados", devolucion.PuntosDescontados.ToString("N0"));
+        }
+
         t.Fila("Autorizó:", devolucion.AutorizadoPor);
         Politica(t, politica);
         t.Separador();

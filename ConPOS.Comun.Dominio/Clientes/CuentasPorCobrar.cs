@@ -167,7 +167,7 @@ public sealed class Abono : BaseEntity, INoAuditable
             throw new DominioException("El abono debe ser mayor que cero.");
         }
 
-        if (metodo is MetodoPago.Credito or MetodoPago.NotaCredito || !Enum.IsDefined(metodo))
+        if (metodo is MetodoPago.Credito or MetodoPago.NotaCredito or MetodoPago.Puntos || !Enum.IsDefined(metodo))
         {
             throw new DominioException("Forma de pago no válida para un abono.");
         }

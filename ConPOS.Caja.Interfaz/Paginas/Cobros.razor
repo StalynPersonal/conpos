@@ -125,7 +125,7 @@
     protected override async Task OnInitializedAsync()
     {
         var formas = await Catalogo.ListarFormasPagoAsync(true, CancellationToken.None);
-        _formas = formas.Where(f => f.Tipo is not (MetodoPago.Credito or MetodoPago.NotaCredito)).ToList();
+        _formas = formas.Where(f => f.Tipo is not (MetodoPago.Credito or MetodoPago.NotaCredito or MetodoPago.Puntos)).ToList();
     }
 
     private void Marcar(CuentaPendienteDto cuenta, bool marcada)

@@ -150,7 +150,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 v.PromocionFacturaNombre,
                 v.CodigoCaja,
                 v.PuntosGanados,
-                v.PorcentajePuntos)
+                v.PorcentajePuntos,
+                v.PuntosCanjeados)
             : null,
         o.Turno is { } t
             ? new TurnoEntranteDto(
@@ -177,7 +178,8 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.Devolucion is { } d
             ? new DevolucionEntranteDto(d.Id, d.TurnoId, d.Numero, d.Fecha.ToUniversalTime(), d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId,
-                (FormaReembolso)d.FormaReembolso, d.ENcf?.Trim(), d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja)
+                (FormaReembolso)d.FormaReembolso, d.ENcf?.Trim(), d.Lineas.Select(l => new DatosLineaDevolucion(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja,
+                d.PuntosDescontados)
             : null,
         o.Conduce is { } cd
             ? new ConduceEntranteDto(cd.Id, cd.VentaId, (DestinoConduce)cd.Destino, cd.Direccion, cd.Contacto, cd.Telefono,

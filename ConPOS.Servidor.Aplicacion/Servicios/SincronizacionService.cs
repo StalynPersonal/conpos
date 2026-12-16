@@ -359,7 +359,7 @@ public sealed class SincronizacionService(
         var (asignacion, secuencia) = await ConfirmarENcfAsync(
             v.ENcf, venta.TipoComprobante, venta.Fecha, $"la venta {venta.NumeroTexto}", terminal, e => ventas.ExisteENcfAsync(e, cancellationToken), cancellationToken);
         venta.AsignarENcf(v.ENcf!, asignacion.Vencimiento);
-        venta.AsignarPuntos(v.ClienteId is null ? 0 : v.PuntosGanados, v.PorcentajePuntos);
+        venta.AsignarPuntos(v.ClienteId is null ? 0 : v.PuntosGanados, v.PorcentajePuntos, v.ClienteId is null ? 0 : v.PuntosCanjeados);
         asignacion.RegistrarUso(secuencia);
         ventas.Agregar(venta);
 
@@ -374,7 +374,7 @@ public sealed class SincronizacionService(
             await RegistrarCreditoAsync(venta, cancellationToken);
         }
 
-        if (venta.PuntosGanados > 0)
+        if (venta.PuntosGanados > 0 || venta.PuntosCanjeados > 0)
         {
             await RecalcularPuntosAsync(venta.ClienteId!.Value, cancellationToken);
         }
@@ -627,6 +627,7 @@ public sealed class SincronizacionService(
         var (asignacion, secuencia) = await ConfirmarENcfAsync(d.ENcf, TipoComprobanteFiscal.NotaCredito, devolucion.Fecha,
             $"la devolución {devolucion.NumeroTexto}", terminal, e => devoluciones.ExisteENcfAsync(e, cancellationToken), cancellationToken);
         devolucion.AsignarENcf(d.ENcf!);
+        devolucion.AsignarPuntos(devolucion.ClienteId is null ? 0 : d.PuntosDescontados);
         asignacion.RegistrarUso(secuencia);
         devoluciones.Agregar(devolucion);
 
@@ -667,6 +668,11 @@ public sealed class SincronizacionService(
             var aplicado = (await cuentas.ObtenerAsync(venta.Id, cancellationToken))?.Aplicar(devolucion.Total) ?? 0;
             cliente.ActualizarSaldo(cliente.Saldo, cliente.SaldoAFavor + devolucion.Total - aplicado);
             await RecalcularSaldoAsync(cliente, cancellationToken);
+        }
+
+        if (devolucion.PuntosDescontados > 0)
+        {
+            await RecalcularPuntosAsync(devolucion.ClienteId!.Value, cancellationToken);
         }
 
         return devolucion.Id;

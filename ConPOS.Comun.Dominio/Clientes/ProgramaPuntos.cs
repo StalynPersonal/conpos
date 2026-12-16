@@ -22,6 +22,51 @@ public sealed record ProgramaPuntos(
     /// <summary>Valor en pesos de una cantidad de puntos.</summary>
     public decimal Valor(int puntos) => Math.Round(Math.Max(0, puntos) * ValorPunto, 2);
 
+    /// <summary>Puntos que equivalen a un monto canjeado; null si el monto no es de puntos enteros.</summary>
+    public int? PuntosDeMonto(decimal monto)
+    {
+        if (ValorPunto <= 0 || monto <= 0)
+        {
+            return null;
+        }
+
+        var puntos = (int)Math.Round(monto / ValorPunto, MidpointRounding.AwayFromZero);
+        return puntos > 0 && Valor(puntos) == Math.Round(monto, 2) ? puntos : null;
+    }
+
+    /// <summary>Por qué no se pueden canjear esos puntos (programa inactivo, menos del mínimo o más de los que tiene); null si se puede.</summary>
+    public string? MotivoNoCanje(int puntos, int saldo)
+    {
+        if (!Activo || ValorPunto <= 0)
+        {
+            return "El programa de puntos no está activo.";
+        }
+
+        if (puntos < Math.Max(1, MinimoCanje))
+        {
+            return $"El canje mínimo es de {Math.Max(1, MinimoCanje):N0} puntos.";
+        }
+
+        return puntos > saldo ? $"El cliente solo tiene {Math.Max(0, saldo):N0} puntos." : null;
+    }
+
+    /// <summary>
+    /// Puntos a quitar por una devolución: la parte devuelta de los <paramref name="ganados"/> en la venta, según el
+    /// total de lo que acumula. Se calcula con lo devuelto acumulado (antes y después), así varias devoluciones parciales
+    /// nunca quitan más de lo que la venta ganó.
+    /// </summary>
+    public static int PuntosADescontar(int ganados, decimal totalQueAcumula, decimal devueltoAntes, decimal devueltoAhora)
+    {
+        if (ganados <= 0 || totalQueAcumula <= 0 || devueltoAhora <= 0)
+        {
+            return 0;
+        }
+
+        int Hasta(decimal devuelto) =>
+            (int)Math.Round(ganados * Math.Clamp(devuelto / totalQueAcumula, 0, 1), MidpointRounding.AwayFromZero);
+        return Math.Max(0, Hasta(devueltoAntes + devueltoAhora) - Hasta(devueltoAntes));
+    }
+
     public void Validar()
     {
         if (MontoPorPunto is <= 0 or > 10_000_000)

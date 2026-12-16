@@ -83,6 +83,20 @@ public sealed class Devolucion : BaseEntity, INoAuditable
     public decimal Itbis { get; private set; }
     public decimal Total { get; private set; }
 
+    /// <summary>Puntos de fidelidad que se le quitan al cliente: la parte devuelta de los que ganó con la venta.</summary>
+    public int PuntosDescontados { get; private set; }
+
+    /// <summary>Los calcula la caja (ver <c>ProgramaPuntos.PuntosADescontar</c>) y viajan con la devolución.</summary>
+    public void AsignarPuntos(int puntos)
+    {
+        if (puntos < 0 || (puntos > 0 && ClienteId is null))
+        {
+            throw new DominioException("Los puntos descontados de la devolución no son válidos.");
+        }
+
+        PuntosDescontados = puntos;
+    }
+
     public IReadOnlyCollection<LineaDevolucion> Lineas => _lineas;
 
     /// <summary>Prefijo "{códigoSucursal}{nºcaja}" del número (ej. 0101); vacío en devoluciones anteriores.</summary>

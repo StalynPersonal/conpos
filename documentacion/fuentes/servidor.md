@@ -124,9 +124,9 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 - **Categorías:** nombre, estado y el switch **Sus productos acumulan puntos de fidelidad**. Si se apaga, ningún producto de la categoría da puntos, aunque el producto tenga su switch encendido. La columna **Puntos** muestra "Acumula" o "No acumula".
 - **Marcas**, **Motivos de devolución:** solo nombre y estado.
 - **Listas de precios:** nombre y tipo (predeterminada o por cliente). La lista predeterminada no se puede desactivar.
-- **Formas de pago:** nombre y **tipo** (Efectivo, Tarjeta, Transferencia, Cheque, Crédito o Nota de crédito). Las formas de pago **no se eliminan**: solo se agregan, se editan o se desactivan. Reglas:
+- **Formas de pago:** nombre y **tipo** (Efectivo, Tarjeta, Transferencia, Cheque, Crédito, Nota de crédito o Puntos). Las formas de pago **no se eliminan**: solo se agregan, se editan o se desactivan. Reglas:
   - El nombre no se puede repetir (sin importar mayúsculas ni espacios).
-  - Solo **tarjeta, transferencia y cheque** admiten varias formas (por ejemplo "Tarjeta Visa/MC" y "Tarjeta AMEX", o "Transferencia BHD" y "Transferencia Popular"). Efectivo, crédito y nota de crédito tienen una sola (se puede cambiar su nombre).
+  - Solo **tarjeta, transferencia y cheque** admiten varias formas (por ejemplo "Tarjeta Visa/MC" y "Tarjeta AMEX", o "Transferencia BHD" y "Transferencia Popular"). Efectivo, crédito, nota de crédito y puntos tienen una sola (se puede cambiar su nombre). La forma **Puntos** es el canje de puntos de fidelidad; si la empresa no usa el programa, puede desactivarla.
   - El **efectivo** no se puede desactivar. El tipo de una forma base o de una forma que ya tiene cobros no se puede cambiar.
   - El tipo decide cómo se comporta: si da cambio (solo efectivo), si pide aprobación/referencia (tarjeta y transferencia) y cómo se reporta en el e-CF y el 607.
   - Los cambios llegan a las cajas en la próxima sincronización: cada forma activa aparece como un botón al cobrar.
@@ -207,7 +207,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Estado de cuenta:** el icono de la fila despliega la **antigüedad de saldos**, las facturas pendientes (con atraso) y los abonos recientes del cliente.
 
-**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono"), documento y puntos. Ver §22 para configurar el programa.
+**Puntos de fidelidad:** la columna **Puntos** muestra el saldo de puntos de cada cliente. El icono de la **estrella** en la fila abre su historial: el saldo (y lo que vale en pesos) y cada movimiento con fecha, concepto ("Ganó en la venta", "Ganó con el abono", "Canjeó como pago", "Devolución"), documento y puntos (los canjes y devoluciones restan). Ver §22 para configurar el programa.
 
 ---
 
@@ -462,7 +462,9 @@ La restauración corre en una sola transacción: si falla (por ejemplo porque un
   - Se calculan sobre el **total con ITBIS** y en puntos enteros: lo que no llega al monto no se acumula.
   - Lo vendido **a crédito** gana puntos **cuando se paga**, con los abonos.
   - Los productos (o categorías) marcados como **no acumula puntos** no cuentan.
-  - Las cajas reciben el programa en la próxima sincronización. El canje de puntos como forma de pago llegará en una próxima versión.
+  - **Canje:** en la caja, la forma de pago **Puntos** paga con los puntos del cliente (puntos enteros, al menos el mínimo y no más de los que tiene). Lo pagado con puntos no gana puntos. En el e-CF y en el 607 va como *otras formas de pago*.
+  - **Devoluciones:** quitan la parte devuelta de los puntos que ganó la venta.
+  - Las cajas reciben el programa en la próxima sincronización.
 - **Correo saliente (SMTP)** (permiso *Correo saliente*): servidor, puerto, SSL/TLS, usuario, contraseña y datos del remitente; puede **enviar una prueba**.
 - **Licencia** (permiso *Cargar o cambiar la licencia*): muestra los datos de la licencia cargada y permite cargar un archivo `.conpos` nuevo.
 

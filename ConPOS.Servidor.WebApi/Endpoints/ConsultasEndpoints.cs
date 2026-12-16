@@ -81,7 +81,8 @@ public sealed class ConsultasEndpoints : IEndpointModule
         var c = datos.Comprobante;
         return TypedResults.Ok(new DevolucionConsultaResponse(
             new DevolucionSync(d.Id, d.TurnoId, d.Numero, d.Fecha, d.Usuario, d.AutorizadoPor, d.Motivo, d.VentaId, (int)d.FormaReembolso, d.ENcf,
-                d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja),
+                d.Lineas.OrderBy(l => l.Orden).Select(l => new LineaDevolucionSync(l.LineaVentaId, l.Cantidad)).ToList(), d.Total, d.CodigoCaja,
+                d.PuntosDescontados),
             d.TerminalId, d.NumeroCaja,
             VentaParaCaja(datos.Venta, new Dictionary<Guid, DevueltoLinea>()),
             c is null ? null : new ComprobanteImpresionSync((int)c.Estado, c.CodigoSeguridad, c.FechaFirma, c.MontoTotal, c.RncComprador, c.EsResumen)));
@@ -96,7 +97,8 @@ public sealed class ConsultasEndpoints : IEndpointModule
                     l.Cantidad, l.CantidadBase, l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
                     l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
                 v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
-                v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre),
+                v.Total, v.ENcf, v.ClienteId, diasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre,
+                PuntosGanados: v.PuntosGanados, PorcentajePuntos: v.PorcentajePuntos, PuntosCanjeados: v.PuntosCanjeados),
             v.TerminalId, v.NumeroCaja, v.NumeroTexto,
             devuelto.Select(d => new DevueltoLineaSync(d.Key, d.Value.Cantidad, d.Value.Total)).ToList());
     }
