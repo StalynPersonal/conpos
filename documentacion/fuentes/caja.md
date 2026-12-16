@@ -112,7 +112,7 @@ Cuando la venta tiene muchos artículos, **solo la lista se desplaza** (con su e
 ### 5.4 Cobrar (F12)
 
 1. Pulse **F12 · COBRAR**.
-2. Agregue una o varias **formas de pago** (se pueden combinar: pago mixto): **+ Efectivo**, **+ Tarjeta**, **+ Transferencia**, **+ Cheque**, **+ Nota de crédito** o **+ Crédito** (este último solo si el cliente registrado lo permite).
+2. Agregue una o varias **formas de pago** (se pueden combinar: pago mixto). Aparece un botón por cada forma de pago activa del catálogo del servidor, por ejemplo **+ Efectivo**, **+ Tarjeta Visa/MC**, **+ Tarjeta AMEX**, **+ Transferencia**, **+ Cheque**, **+ Nota de crédito** o **+ Crédito** (este último solo si el cliente registrado lo permite).
 3. En efectivo escriba lo **recibido** (o pulse **Exacto**). En tarjeta, transferencia o cheque escriba la **referencia / aprobación**. En **nota de crédito** escriba su **e-NCF** (E34…) y pulse **Verificar**: muestra lo que le queda y propone usarlo (sin pasar de lo que falta). Si sobra, el resto queda para otra compra; si no alcanza, complete con otra forma de pago. Una nota de esta caja se puede usar sin conexión; una de otra caja necesita conexión con el servidor.
 4. Verifique **Pagado**, **Pendiente** y el **Cambio a devolver**. No se puede confirmar si queda pendiente.
 5. Si el cliente **no se lleva todo**, active el switch de **conduce de despacho** e indique el destino (retirar en almacén o enviar), la dirección y el contacto, y cuánto queda pendiente por artículo.
@@ -153,7 +153,7 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 **Cobros** registra los abonos de los clientes a crédito. Entrega un **recibo de ingreso** (no es comprobante fiscal).
 
 1. Busque el cliente por nombre o RNC/cédula y selecciónelo (muestra lo que debe).
-2. Escriba el **monto del abono** y la **forma de pago** (en tarjeta/transferencia/cheque, la **referencia**). El botón **Saldo total** rellena todo lo que debe.
+2. Escriba el **monto del abono** y elija la **forma de pago** de la lista (las del catálogo; en tarjeta/transferencia/cheque, la **referencia**). El botón **Saldo total** rellena todo lo que debe.
 3. Si quiere, marque las **facturas** a las que aplicar el abono (si no, se aplica de la más antigua a la más nueva).
 4. Pulse **Registrar abono** (imprime el recibo).
 
@@ -202,7 +202,7 @@ La nota sale marcada como **COPIA**, con su código de seguridad y su QR, no abr
 
 1. Si hay una venta en curso sin cobrar, termínela: el cierre se bloquea mientras exista.
 2. **Cuente el efectivo:** active **Por denominación** para contar billetes y monedas uno por uno, o escriba el total en **Efectivo contado**.
-3. Escriba lo cobrado en **tarjeta**, **transferencia** y **cheque** (por ejemplo, el total del cierre de lote del datáfono).
+3. Escriba lo cobrado en cada **forma de pago** que aparece (cada tarjeta, transferencia y cheque del catálogo por separado; por ejemplo, el total del cierre de lote de cada datáfono).
 4. Pulse **Cerrar turno e imprimir conteo** y confirme. Se imprime el conteo y el turno queda **pendiente de cuadre** en el servidor.
 5. Si hay una actualización descargada, puede **Reiniciar ahora** para instalarla.
 

@@ -969,6 +969,13 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("Fecha")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("FormaPagoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FormaPagoNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Metodo")
                         .HasColumnType("INTEGER");
 
@@ -1889,6 +1896,45 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.ToTable("devoluciones", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.FormaPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ChangeVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ModificadoEn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("formas_pago", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.LineaCotizacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2127,6 +2173,13 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("FormaPagoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FormaPagoNombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Metodo")
                         .HasColumnType("INTEGER");
 
@@ -2339,8 +2392,14 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                             b1.Property<long>("Esperado")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<Guid?>("FormaPagoId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<int>("Metodo")
                                 .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Nombre")
+                                .HasColumnType("TEXT");
 
                             b1.Property<Guid>("TurnoId")
                                 .HasColumnType("TEXT");

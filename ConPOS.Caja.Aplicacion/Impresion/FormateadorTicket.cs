@@ -149,9 +149,9 @@ public static partial class FormateadorTicket
         {
             // Cuadre final (servidor): esperado, contado y diferencia por forma de pago.
             t.Texto("CUADRE POR FORMA DE PAGO", negrita: true);
-            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo))
+            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo).ThenBy(c => c.NombreForma))
             {
-                t.Texto(MetodosPago.Nombre(cm.Metodo), negrita: true);
+                t.Texto(cm.NombreForma, negrita: true);
                 t.Fila("  Esperado", Monto(cm.Esperado));
                 t.Fila("  Contado", Monto(cm.Contado ?? 0));
                 var dif = cm.Diferencia ?? 0;
@@ -162,9 +162,9 @@ public static partial class FormateadorTicket
         {
             // Preliminar (cierre ciego): solo lo que el cajero contó/declaró, sin esperado ni diferencia.
             t.Texto("CONTEO DECLARADO", negrita: true);
-            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo))
+            foreach (var cm in turno.CuadreMetodos.OrderBy(c => c.Metodo).ThenBy(c => c.NombreForma))
             {
-                t.Fila(MetodosPago.Nombre(cm.Metodo), Monto(cm.Declarado));
+                t.Fila(cm.NombreForma, Monto(cm.Declarado));
             }
 
             t.Fila("Total contado", Monto(turno.CuadreMetodos.Sum(c => c.Declarado)), negrita: true);

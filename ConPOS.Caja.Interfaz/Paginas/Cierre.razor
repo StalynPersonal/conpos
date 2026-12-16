@@ -82,13 +82,14 @@ else
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Otras formas de pago</b></MudText>
-                <MudText Typo="Typo.caption" Class="mb-3" Style="display:block;">Lo recibido por cada una (ej. tarjeta: total del cierre de lote del datáfono).</MudText>
-                <MudNumericField T="decimal" @bind-Value="_tarjeta" Label="Tarjeta" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
-                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
-                <MudNumericField T="decimal" @bind-Value="_transferencia" Label="Transferencia" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
-                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
-                <MudNumericField T="decimal" @bind-Value="_cheque" Label="Cheque" Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
-                                 Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" />
+                <MudText Typo="Typo.caption" Class="mb-3" Style="display:block;">Lo recibido por cada una (ej. tarjeta: total del cierre de lote de ese datáfono).</MudText>
+                @foreach (var forma in _formas)
+                {
+                    var id = forma.Id;
+                    <MudNumericField T="decimal" Value="_declarado.GetValueOrDefault(id)" ValueChanged="v => _declarado[id] = Math.Max(0, v)" Label="@forma.Nombre"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="N2" Min="0"
+                                     Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
+                }
             </MudPaper>
         </MudItem>
 
@@ -97,9 +98,10 @@ else
                 <MudSimpleTable Dense="true" Elevation="0">
                     <tbody>
                         <tr><td>Efectivo</td><td style="text-align:right">@EfectivoContado.ToString("N2")</td></tr>
-                        <tr><td>Tarjeta</td><td style="text-align:right">@_tarjeta.ToString("N2")</td></tr>
-                        <tr><td>Transferencia</td><td style="text-align:right">@_transferencia.ToString("N2")</td></tr>
-                        <tr><td>Cheque</td><td style="text-align:right">@_cheque.ToString("N2")</td></tr>
+                        @foreach (var forma in _formas)
+                        {
+                            <tr><td>@forma.Nombre</td><td style="text-align:right">@_declarado.GetValueOrDefault(forma.Id).ToString("N2")</td></tr>
+                        }
                         <tr><td><b>Total contado</b></td><td style="text-align:right"><b>@TotalContado.ToString("N2")</b></td></tr>
                         @if (_mostrarEsperado)
                         {
@@ -133,16 +135,19 @@ else
 @code {
     private readonly Dictionary<decimal, int> _conteo = Denominaciones.PesoDominicano.ToDictionary(d => d, _ => 0);
     private ResumenTurnoDto? _resumen;
-    private decimal _contadoSinDetalle, _tarjeta, _transferencia, _cheque;
+    private decimal _contadoSinDetalle;
+    private IReadOnlyList<FormaPagoCajaDto> _formas = [];
+    private readonly Dictionary<Guid, decimal> _declarado = [];
     private bool _porDenominacion = true, _cerrando, _mostrarEsperado;
     private string? _error;
 
     private decimal EfectivoContado => _porDenominacion ? _conteo.Sum(c => c.Key * c.Value) : _contadoSinDetalle;
-    private decimal TotalContado => EfectivoContado + _tarjeta + _transferencia + _cheque;
+    private decimal TotalContado => EfectivoContado + _formas.Sum(f => _declarado.GetValueOrDefault(f.Id));
 
     protected override async Task OnInitializedAsync()
     {
         _resumen = await Turnos.ObtenerResumenAsync(CancellationToken.None);
+        _formas = await Turnos.FormasADeclararAsync(CancellationToken.None);
         _mostrarEsperado = (await Parametros.ObtenerAsync(CancellationToken.None)).MostrarEsperadoCierre;
     }
 
@@ -162,13 +167,8 @@ else
         var conteo = _porDenominacion
             ? _conteo.Select(c => new ConteoDenominacion(c.Key, c.Value)).ToList()
             : [];
-        var declarado = new Dictionary<MetodoPago, decimal>
-        {
-            [MetodoPago.Tarjeta] = _tarjeta,
-            [MetodoPago.Transferencia] = _transferencia,
-            [MetodoPago.Cheque] = _cheque,
-        };
-        var resultado = await Turnos.CerrarAsync(conteo, _porDenominacion ? null : _contadoSinDetalle, declarado, CancellationToken.None);
+        var declarado = _formas.ToDictionary(f => f.Id, f => _declarado.GetValueOrDefault(f.Id));
+        var resultado = await Turnos.CerrarPorFormaAsync(conteo, _porDenominacion ? null : _contadoSinDetalle, declarado, CancellationToken.None);
         _cerrando = false;
 
         if (!resultado.Exitoso)

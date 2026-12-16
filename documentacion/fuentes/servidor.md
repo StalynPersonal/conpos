@@ -114,13 +114,19 @@ Por cada promoción puede **Duplicar** (para crear una parecida), **Editar** o c
 
 ## 7. Catálogos
 
-**Menú: Catálogos** (`/admin/catalogos`), permiso *Ver catálogos* (crear/editar necesita *Crear y editar catálogos*). Son las listas que alimentan a los productos. Pestañas: **Unidades**, **Categorías**, **Marcas**, **Motivos de devolución** y **Listas de precios**.
+**Menú: Catálogos** (`/admin/catalogos`), permiso *Ver catálogos* (crear/editar necesita *Crear y editar catálogos*). Son las listas que alimentan a los productos. Pestañas: **Unidades**, **Categorías**, **Marcas**, **Motivos de devolución**, **Formas de pago** y **Listas de precios**.
 
 En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz** para editar y el **interruptor** para activar/desactivar.
 
 - **Unidades:** código, nombre y si **se vende en fracciones** (para vender por peso o medida con decimales).
 - **Categorías**, **Marcas**, **Motivos de devolución:** solo nombre y estado.
 - **Listas de precios:** nombre y tipo (predeterminada o por cliente). La lista predeterminada no se puede desactivar.
+- **Formas de pago:** nombre y **tipo** (Efectivo, Tarjeta, Transferencia, Cheque, Crédito o Nota de crédito). Las formas de pago **no se eliminan**: solo se agregan, se editan o se desactivan. Reglas:
+  - El nombre no se puede repetir (sin importar mayúsculas ni espacios).
+  - Solo **tarjeta, transferencia y cheque** admiten varias formas (por ejemplo "Tarjeta Visa/MC" y "Tarjeta AMEX", o "Transferencia BHD" y "Transferencia Popular"). Efectivo, crédito y nota de crédito tienen una sola (se puede cambiar su nombre).
+  - El **efectivo** no se puede desactivar. El tipo de una forma base o de una forma que ya tiene cobros no se puede cambiar.
+  - El tipo decide cómo se comporta: si da cambio (solo efectivo), si pide aprobación/referencia (tarjeta y transferencia) y cómo se reporta en el e-CF y el 607.
+  - Los cambios llegan a las cajas en la próxima sincronización: cada forma activa aparece como un botón al cobrar.
 
 ---
 
@@ -354,7 +360,7 @@ La caja aplica el cambio en su **próxima sincronización**. Para que el modo t�
 
 1. Filtre por **estado** (pendientes de cuadre o cuadrados), **sucursal** y rango de fechas, y pulse **Buscar**.
 2. En el turno a cuadrar pulse **Cuadrar**.
-3. En la ventana vea, por **forma de pago**, lo esperado, lo que declaró el cajero y escriba lo **contado**; el sistema muestra la diferencia.
+3. En la ventana vea, por **forma de pago** (cada forma del catálogo por separado: "Tarjeta Visa/MC" y "Tarjeta AMEX" se cuadran cada una con su lote), lo esperado, lo que declaró el cajero y escriba lo **contado**; el sistema muestra la diferencia. La tolerancia se aplica por tipo.
 4. Si la diferencia supera la tolerancia, escriba el **motivo** (obligatorio).
 5. Pulse **Cuadrar turno**. Después puede **Imprimir el cuadre** (PDF).
 

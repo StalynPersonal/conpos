@@ -153,6 +153,17 @@ public interface ITurnoService
     Task<Resultado<Guid>> CerrarAsync(
         IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
         IReadOnlyDictionary<MetodoPago, decimal> declaradoNoEfectivo, CancellationToken cancellationToken);
+
+    /// <param name="declaradoPorForma">Lo declarado por cada forma de pago del catálogo (tarjeta, transferencia, cheque).</param>
+    Task<Resultado<Guid>> CerrarPorFormaAsync(
+        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
+        IReadOnlyDictionary<Guid, decimal> declaradoPorForma, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Formas que el cajero debe declarar al cerrar: las activas de tarjeta, transferencia y cheque, más las que
+    /// tuvieron cobros en el turno aunque hoy estén inactivas. No dice cuánto se espera de cada una (cierre ciego).
+    /// </summary>
+    Task<IReadOnlyList<FormaPagoCajaDto>> FormasADeclararAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Línea de la venta que el cajero está armando.</summary>

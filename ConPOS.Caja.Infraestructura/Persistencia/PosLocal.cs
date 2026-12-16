@@ -355,11 +355,14 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         var total = await ventas.SumAsync(v => v.Total, cancellationToken);
         var cambio = await ventas.SumAsync(v => v.Cambio, cancellationToken);
 
-        var pagos = await db.PagosVenta
-            .Where(p => ventas.Any(v => v.Id == p.VentaId))
-            .GroupBy(p => p.Metodo)
-            .Select(g => new { Metodo = g.Key, Cantidad = g.Count(), Monto = g.Sum(p => p.Monto) })
-            .ToListAsync(cancellationToken);
+        // Por forma de pago (el cuadre es por forma). Se agrupa en memoria: SQLite no suma decimales.
+        var pagos = (await db.PagosVenta.AsNoTracking()
+                .Where(p => ventas.Any(v => v.Id == p.VentaId))
+                .Select(p => new { p.Metodo, p.FormaPagoId, p.FormaPagoNombre, p.Monto })
+                .ToListAsync(cancellationToken))
+            .GroupBy(p => (p.Metodo, Forma: FormaPago.FormaDe(p.FormaPagoId, p.Metodo)))
+            .Select(g => new CobroPorMetodo(g.Key.Metodo, g.Count(), g.Sum(p => p.Monto), g.Key.Forma, g.First().FormaPagoNombre))
+            .ToList();
 
         var movimientos = await db.MovimientosCaja.AsNoTracking()
             .Where(m => m.TurnoId == turno.Id)
@@ -367,19 +370,21 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             .ToListAsync(cancellationToken);
 
         // Abonos de clientes y reembolsos de devoluciones del turno: solo el efectivo afecta la gaveta.
-        var abonos = await db.Abonos.AsNoTracking().Where(a => a.TurnoId == turno.Id).Select(a => new { a.Metodo, a.Monto }).ToListAsync(cancellationToken);
+        var abonos = await db.Abonos.AsNoTracking().Where(a => a.TurnoId == turno.Id)
+            .Select(a => new { a.Metodo, a.Monto, a.FormaPagoId, a.FormaPagoNombre }).ToListAsync(cancellationToken);
         var devoluciones = await db.Devoluciones.AsNoTracking().Where(d => d.TurnoId == turno.Id).Select(d => new { d.FormaReembolso, d.Total }).ToListAsync(cancellationToken);
 
         return CuadreTurno.Calcular(
             turno.FondoInicial, cantidad, total,
-            pagos.Select(p => new CobroPorMetodo(p.Metodo, p.Cantidad, p.Monto)).ToList(),
+            pagos,
             cambio,
             movimientos.Select(m => (m.Tipo, m.Monto)).ToList(),
             abonos.Where(a => a.Metodo == MetodoPago.Efectivo).Sum(a => a.Monto),
             abonos.Count,
             devoluciones.Where(d => d.FormaReembolso == FormaReembolso.Efectivo).Sum(d => d.Total),
             devoluciones.Count,
-            abonos.Where(a => a.Metodo != MetodoPago.Efectivo).Select(a => new CobroPorMetodo(a.Metodo, 1, a.Monto)).ToList());
+            abonos.Where(a => a.Metodo != MetodoPago.Efectivo)
+                .Select(a => new CobroPorMetodo(a.Metodo, 1, a.Monto, a.FormaPagoId, a.FormaPagoNombre)).ToList());
     }
 
     public async Task<IReadOnlyList<MovimientoCajaDto>> ListarMovimientosCajaAsync(Guid turnoId, CancellationToken cancellationToken)
@@ -414,7 +419,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
 
         return ventas.Select(v => new VentaResumenDto(
             v.Id, v.NumeroTexto, v.Fecha, v.ClienteNombre, v.TipoComprobante, v.Total,
-            string.Join(" + ", v.Pagos.Select(p => MetodosPago.Nombre(p.Metodo)).Distinct()))).ToList();
+            string.Join(" + ", v.Pagos.Select(p => FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo)).Distinct()))).ToList();
     }
 
     public async Task<IReadOnlyList<DevolucionResumenDto>> ListarDevolucionesAsync(Guid turnoId, CancellationToken cancellationToken)

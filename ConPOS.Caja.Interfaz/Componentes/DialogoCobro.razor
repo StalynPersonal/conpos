@@ -1,5 +1,6 @@
 @inject IPuntoVentaService PuntoVenta
 @inject IVentaEnCurso Venta
+@inject ICatalogoLocal Catalogo
 @using ConPOS.Comun.Dominio.Despachos
 
 <MudDialog>
@@ -22,7 +23,7 @@
         @foreach (var pago in _pagos)
         {
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
-                <MudText Style="width: 120px;"><b>@MetodosPago.Nombre(pago.Metodo)</b></MudText>
+                <MudText Style="width: 150px;"><b>@pago.Nombre</b></MudText>
                 <MudNumericField T="decimal?" @bind-Value="pago.Monto" Label="@(pago.Metodo == MetodoPago.Efectivo ? "Recibido" : "Monto")"
                                  Variant="Variant.Outlined" Format="N2" Min="0" Immediate="true" Margin="Margin.Dense"
                                  OnKeyUp="AlPresionarTecla" Style="width: 170px;" Disabled="_confirmando" />
@@ -32,14 +33,14 @@
                                   HelperText="@pago.Info" OnKeyUp="e => AlTeclearNotaAsync(e, pago)" />
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => VerificarNotaAsync(pago)" Disabled="_confirmando">Verificar</MudButton>
                 }
-                else if (pago.Metodo != MetodoPago.Efectivo)
+                else if (pago.Metodo is not (MetodoPago.Efectivo or MetodoPago.Credito))
                 {
                     <MudTextField @bind-Value="pago.Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" Immediate="true"
                                   Label="@(pago.Metodo == MetodoPago.Tarjeta ? "Aprobación *" : pago.Metodo == MetodoPago.Transferencia ? "Referencia *" : "Referencia / número")"
                                   Error="@(MetodosPago.ExigeReferencia(pago.Metodo) && pago.Monto > 0 && string.IsNullOrWhiteSpace(pago.Referencia))"
                                   ErrorText="Obligatoria" />
                 }
-                else
+                else if (pago.Metodo == MetodoPago.Efectivo)
                 {
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => Exacto(pago)" Disabled="_confirmando">Exacto</MudButton>
                 }
@@ -49,14 +50,10 @@
         }
 
         <MudStack Row="true" Spacing="1" Class="mb-1">
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Efectivo)" Disabled="_confirmando">+ Efectivo</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Tarjeta)" Disabled="_confirmando">+ Tarjeta</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Transferencia)" Disabled="_confirmando">+ Transferencia</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Cheque)" Disabled="_confirmando">+ Cheque</MudButton>
-            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.NotaCredito)" Disabled="_confirmando">+ Nota de crédito</MudButton>
-            @if (Venta.ClienteRegistrado is not null)
+            @* Una opción por forma activa del catálogo (panel > Catálogos > Formas de pago); el crédito solo con cliente registrado. *@
+            @foreach (var forma in _formas.Where(f => f.Tipo != MetodoPago.Credito || Venta.ClienteRegistrado is not null))
             {
-                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(MetodoPago.Credito)" Disabled="_confirmando">+ Crédito</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => Agregar(forma)" Disabled="_confirmando">+ @forma.Nombre</MudButton>
             }
         </MudStack>
         <MudText Typo="Typo.caption">Puede repetir el mismo método (ej. dos tarjetas, cada una con su referencia).</MudText>
@@ -138,6 +135,7 @@
     [Parameter] public FormatoImpresion FormatoPredeterminado { get; set; }
 
     private readonly List<PagoEditable> _pagos = [];
+    private IReadOnlyList<FormaPagoCajaDto> _formas = [];
     private FormatoImpresion _formato;
     private string? _error, _motivoCredito, _pin, _direccion, _contacto, _telefono;
     private bool _confirmando, _conConduce;
@@ -152,19 +150,20 @@
     private decimal Pendiente => Math.Max(0, Total - Pagado);
     private decimal Cambio => Math.Max(0, Pagado - Total);
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         // Sin forma de pago predeterminada: el cajero agrega la que use (+ Efectivo, + Tarjeta...).
         _formato = FormatoPredeterminado;
+        _formas = await Catalogo.ListarFormasPagoAsync(soloActivas: true, CancellationToken.None);
     }
 
     private static string FormateadorCantidad(decimal valor) => valor.ToString("0.##");
 
-    private void Agregar(MetodoPago metodo)
+    private void Agregar(FormaPagoCajaDto forma)
     {
         // Lo que falta se propone en el pago nuevo (lo normal al combinar efectivo y tarjeta). La nota de crédito
         // espera a que se verifique su saldo.
-        _pagos.Add(new PagoEditable(metodo) { Monto = metodo != MetodoPago.NotaCredito && Pendiente > 0 ? Pendiente : null });
+        _pagos.Add(new PagoEditable(forma) { Monto = forma.Tipo != MetodoPago.NotaCredito && Pendiente > 0 ? Pendiente : null });
     }
 
     private Task AlTeclearNotaAsync(KeyboardEventArgs e, PagoEditable pago) => e.Key == "Enter" ? VerificarNotaAsync(pago) : Task.CompletedTask;
@@ -219,7 +218,8 @@
         _error = null;
         StateHasChanged();                  // muestra "Cobrando…" y bloquea el modal antes de la llamada de cobro
         await BloquearCierreAsync(true);    // mientras cobra, Esc tampoco cierra el diálogo
-        var pagos = _pagos.Where(p => p.Monto > 0).Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Referencia)).ToList();
+        var pagos = _pagos.Where(p => p.Monto > 0)
+            .Select(p => new DatosPago(p.Metodo, p.Monto!.Value, p.Metodo == MetodoPago.Credito ? null : p.Referencia, p.FormaPagoId, p.Nombre)).ToList();
 
         // Crédito fuera de lo permitido: primero se pide el PIN del supervisor.
         var credito = pagos.Where(p => p.Metodo == MetodoPago.Credito).Sum(p => p.Monto);
@@ -269,9 +269,11 @@
         await MudDialog.SetOptionsAsync(opciones);
     }
 
-    private sealed class PagoEditable(MetodoPago metodo)
+    private sealed class PagoEditable(FormaPagoCajaDto forma)
     {
-        public MetodoPago Metodo { get; } = metodo;
+        public MetodoPago Metodo { get; } = forma.Tipo;
+        public Guid FormaPagoId { get; } = forma.Id;
+        public string Nombre { get; } = forma.Nombre;
         public decimal? Monto { get; set; }
         public string? Referencia { get; set; }
 

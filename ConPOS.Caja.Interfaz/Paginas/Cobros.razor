@@ -2,6 +2,7 @@
 @inject IClientesLocales Clientes
 @inject ICobrosService ServicioCobros
 @inject IParametrosLocales Parametros
+@inject ICatalogoLocal Catalogo
 @inject ISnackbar Avisos
 
 <PageTitle>Cobros a clientes · ConPOS</PageTitle>
@@ -50,11 +51,11 @@
                 }
                 <MudNumericField T="decimal" @bind-Value="_monto" Label="Monto del abono" Variant="Variant.Outlined" Format="N2" Min="0" Class="mt-3"
                                  HelperText="@(_elegidas.Count > 0 ? $"Marcadas: RD$ {_elegidas.Values.Sum():N2}. Lo que pase de eso va a las más antiguas." : "Se aplica a las más antiguas. Marque facturas para elegir.")" />
-                <MudSelect T="MetodoPago" @bind-Value="_metodo" Label="Forma de pago" Variant="Variant.Outlined" Class="mt-2">
-                    <MudSelectItem T="MetodoPago" Value="MetodoPago.Efectivo">Efectivo</MudSelectItem>
-                    <MudSelectItem T="MetodoPago" Value="MetodoPago.Tarjeta">Tarjeta</MudSelectItem>
-                    <MudSelectItem T="MetodoPago" Value="MetodoPago.Transferencia">Transferencia</MudSelectItem>
-                    <MudSelectItem T="MetodoPago" Value="MetodoPago.Cheque">Cheque</MudSelectItem>
+                <MudSelect T="Guid" @bind-Value="_formaId" Label="Forma de pago" Variant="Variant.Outlined" Class="mt-2">
+                    @foreach (var forma in _formas)
+                    {
+                        <MudSelectItem T="Guid" Value="forma.Id">@forma.Nombre</MudSelectItem>
+                    }
                 </MudSelect>
                 @if (_metodo != MetodoPago.Efectivo)
                 {
@@ -113,9 +114,19 @@
     private ClienteCajaDto? _cliente;
     private IReadOnlyList<CuentaPendienteDto> _cuentas = [];
     private decimal _monto;
-    private MetodoPago _metodo = MetodoPago.Efectivo;
+    // Formas del catálogo que sirven para abonar (no crédito ni nota de crédito).
+    private IReadOnlyList<FormaPagoCajaDto> _formas = [];
+    private Guid _formaId = ConPOS.Comun.Dominio.Ventas.FormaPago.IdBase(MetodoPago.Efectivo);
+    private FormaPagoCajaDto? Forma => _formas.FirstOrDefault(f => f.Id == _formaId);
+    private MetodoPago _metodo => Forma?.Tipo ?? MetodoPago.Efectivo;
     private bool _registrando;
     private readonly Dictionary<Guid, decimal> _elegidas = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var formas = await Catalogo.ListarFormasPagoAsync(true, CancellationToken.None);
+        _formas = formas.Where(f => f.Tipo is not (MetodoPago.Credito or MetodoPago.NotaCredito)).ToList();
+    }
 
     private void Marcar(CuentaPendienteDto cuenta, bool marcada)
     {
@@ -158,7 +169,7 @@
         _elegidas.Clear();
         // Otro cliente: no se arrastran el monto, la forma de pago ni la referencia del anterior.
         _monto = 0;
-        _metodo = MetodoPago.Efectivo;
+        _formaId = ConPOS.Comun.Dominio.Ventas.FormaPago.IdBase(MetodoPago.Efectivo);
         _referencia = null;
         _cuentas = await Clientes.CuentasPendientesAsync(cliente.Id, CancellationToken.None);
     }
@@ -169,7 +180,8 @@
         _error = null;
         var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
         var elegidas = _elegidas.Where(e => e.Value > 0).Select(e => new ConPOS.Comun.Dominio.Clientes.DatosAplicacion(e.Key, e.Value)).ToList();
-        var resultado = await ServicioCobros.RegistrarAbonoAsync(_cliente!.Id, _monto, _metodo, _referencia, formato, elegidas, CancellationToken.None);
+        var resultado = await ServicioCobros.RegistrarAbonoAsync(_cliente!.Id, _monto, _metodo, _referencia, formato, elegidas, CancellationToken.None,
+            Forma?.Id, Forma?.Nombre);
         _registrando = false;
         if (resultado.Valor is { } abono)
         {

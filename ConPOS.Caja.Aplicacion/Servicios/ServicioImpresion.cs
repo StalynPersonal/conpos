@@ -325,7 +325,7 @@ public sealed class ServicioImpresion(
             venta.DesgloseItbis.Select(d => new ItbisPorTasaDto(d.Tasa, d.BaseImponible, d.Itbis)).ToList(),
             venta.Itbis,
             venta.Total,
-            venta.Pagos.Select(p => new PagoDocumentoDto(MetodosPago.Nombre(p.Metodo), p.Monto, p.Referencia)).ToList(),
+            venta.Pagos.Select(p => new PagoDocumentoDto(FormaPago.NombreDe(p.FormaPagoNombre, p.Metodo), p.Monto, p.Referencia)).ToList(),
             venta.Cambio,
             esCopia,
             fiscal?.CodigoSeguridad,

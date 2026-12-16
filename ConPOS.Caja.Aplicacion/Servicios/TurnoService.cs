@@ -15,6 +15,7 @@ public sealed class TurnoService(
     ISesionCaja sesion,
     IRespaldosCaja respaldos,
     IParametrosLocales parametros,
+    ICatalogoLocal catalogo,
     TimeProvider reloj) : ITurnoService
 {
     public Task<Turno?> ObtenerAbiertoAsync(CancellationToken cancellationToken) => pos.ObtenerTurnoAbiertoAsync(cancellationToken);
@@ -132,9 +133,29 @@ public sealed class TurnoService(
             await pos.ListarMovimientosCajaAsync(turno.Id, cancellationToken));
     }
 
-    public async Task<Resultado<Guid>> CerrarAsync(
+    /// <summary>Por tipo: cada monto se atribuye a la forma base del tipo (instalaciones sin formas adicionales).</summary>
+    public Task<Resultado<Guid>> CerrarAsync(
         IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
-        IReadOnlyDictionary<MetodoPago, decimal> declaradoNoEfectivo, CancellationToken cancellationToken)
+        IReadOnlyDictionary<MetodoPago, decimal> declaradoNoEfectivo, CancellationToken cancellationToken) =>
+        CerrarPorFormaAsync(conteo, efectivoContado, declaradoNoEfectivo.ToDictionary(d => FormaPago.IdBase(d.Key), d => d.Value), cancellationToken);
+
+    public async Task<IReadOnlyList<FormaPagoCajaDto>> FormasADeclararAsync(CancellationToken cancellationToken)
+    {
+        var activas = (await catalogo.ListarFormasPagoAsync(soloActivas: true, cancellationToken)).Where(f => FormaPago.PermiteVarias(f.Tipo)).ToList();
+        if (await pos.ObtenerTurnoAbiertoAsync(cancellationToken) is not { } turno)
+        {
+            return activas;
+        }
+
+        var conCobros = (await pos.CalcularCuadreAsync(turno, cancellationToken)).FormasACuadrar()
+            .Where(f => activas.All(a => a.Id != f.FormaPagoId))
+            .Select(f => new FormaPagoCajaDto(f.FormaPagoId, f.Nombre, f.Metodo));
+        return activas.Concat(conCobros).OrderBy(f => f.Tipo).ThenBy(f => f.Nombre, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public async Task<Resultado<Guid>> CerrarPorFormaAsync(
+        IReadOnlyCollection<ConteoDenominacion> conteo, decimal? efectivoContado,
+        IReadOnlyDictionary<Guid, decimal> declaradoPorForma, CancellationToken cancellationToken)
     {
         if (sesion.Actual is not { } usuario)
         {
@@ -164,17 +185,30 @@ public sealed class TurnoService(
             return Resultado<Guid>.Falla("El efectivo contado no puede ser negativo.");
         }
 
-        decimal Esperado(MetodoPago metodo) => cuadre.EsperadoDe(metodo);
-        decimal Declarado(MetodoPago metodo) => declaradoNoEfectivo.TryGetValue(metodo, out var m) ? m : 0m;
-
-        var metodos = new List<DeclaracionCuadre> { new(MetodoPago.Efectivo, cuadre.EfectivoEsperado, efectivoDeclarado) };
-        foreach (var metodo in new[] { MetodoPago.Tarjeta, MetodoPago.Transferencia, MetodoPago.Cheque })
+        // Un renglón por forma de pago: las que tuvieron cobros y las que el cajero declaró (aunque no se esperara nada).
+        var efectivo = (await catalogo.ListarFormasPagoAsync(soloActivas: false, cancellationToken)).FirstOrDefault(f => f.Tipo == MetodoPago.Efectivo);
+        var metodos = new List<DeclaracionCuadre>
         {
-            var esperado = Esperado(metodo);
-            var declarado = Declarado(metodo);
+            new(MetodoPago.Efectivo, cuadre.EfectivoEsperado, efectivoDeclarado, FormaPago.IdBase(MetodoPago.Efectivo), efectivo?.Nombre),
+        };
+        var formas = (await FormasADeclararAsync(cancellationToken)).ToDictionary(f => f.Id);
+        foreach (var f in cuadre.FormasACuadrar())
+        {
+            formas.TryAdd(f.FormaPagoId, new FormaPagoCajaDto(f.FormaPagoId, f.Nombre, f.Metodo));
+        }
+
+        foreach (var forma in formas.Values.OrderBy(f => f.Tipo).ThenBy(f => f.Nombre, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var esperado = cuadre.EsperadoDe(forma.Id);
+            var declarado = declaradoPorForma.TryGetValue(forma.Id, out var d) ? d : 0m;
+            if (declarado < 0)
+            {
+                return Resultado<Guid>.Falla("Lo declarado no puede ser negativo.");
+            }
+
             if (esperado > 0 || declarado > 0)
             {
-                metodos.Add(new DeclaracionCuadre(metodo, esperado, declarado));
+                metodos.Add(new DeclaracionCuadre(forma.Tipo, esperado, declarado, forma.Id, forma.Nombre));
             }
         }
 

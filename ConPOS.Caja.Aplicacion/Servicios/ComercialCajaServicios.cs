@@ -179,7 +179,7 @@ public sealed class CobrosService(
 
     public async Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
         Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, IReadOnlyList<DatosAplicacion>? elegidas,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? formaPagoId = null, string? formaPagoNombre = null)
     {
         if (sesion.Actual is not { } usuario)
         {
@@ -266,7 +266,7 @@ public sealed class CobrosService(
         {
             abono = await pos.GuardarAbonoAsync(numero => Abono.Registrar(
                 Guid.CreateVersion7(), configuracion.TerminalId, configuracion.NumeroCaja, turno.Id, numero, reloj.GetUtcNow(), cliente.Id, cliente.Nombre,
-                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones, configuracion.CodigoCaja), cancellationToken);
+                monto, metodo, referencia, usuario.NombreUsuario, aplicaciones, configuracion.CodigoCaja, formaPagoId, formaPagoNombre), cancellationToken);
         }
         catch (DominioException ex)
         {
@@ -703,7 +703,7 @@ public sealed class DevolucionService(
             v.Lineas.Select(l => new DatosLineaVenta(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase,
                 l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
                 DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList(),
-            v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia)).ToList(),
+            v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
             v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);
         return venta;

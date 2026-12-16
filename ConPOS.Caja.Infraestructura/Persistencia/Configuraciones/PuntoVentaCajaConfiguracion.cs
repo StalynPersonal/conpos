@@ -116,6 +116,7 @@ internal sealed class PagoVentaCajaConfiguracion : IEntityTypeConfiguration<Pago
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Referencia).HasMaxLength(60);
+        builder.Property(e => e.FormaPagoNombre).HasMaxLength(60);
     }
 }
 

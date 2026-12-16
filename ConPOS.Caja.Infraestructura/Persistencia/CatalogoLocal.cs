@@ -228,6 +228,21 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         return await db.MotivosDevolucion.AsNoTracking().Where(m => m.Activo && !m.Eliminado).OrderBy(m => m.Nombre).Select(m => m.Nombre).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FormaPagoCajaDto>> ListarFormasPagoAsync(bool soloActivas, CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var formas = await db.FormasPago.AsNoTracking().Where(f => !f.Eliminado).ToListAsync(cancellationToken);
+        if (formas.Count == 0)
+        {
+            formas = [.. Comun.Dominio.Ventas.FormaPago.CrearIniciales()];
+        }
+
+        return formas.Where(f => !soloActivas || f.Activa)
+            .OrderBy(f => f.Tipo).ThenBy(f => f.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .Select(f => new FormaPagoCajaDto(f.Id, f.Nombre, f.Tipo, f.Activa))
+            .ToList();
+    }
+
     private static IQueryable<Producto> CargarProducto(CajaDbContext db) =>
         db.Productos.AsNoTracking()
             .Include(p => p.Conversiones.Where(c => !c.Eliminado))

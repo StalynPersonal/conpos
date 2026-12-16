@@ -75,4 +75,12 @@ public interface ICatalogoLocal
 
     /// <summary>Motivos de devolución activos (catálogo del panel), para el desplegable de Devoluciones.</summary>
     Task<IReadOnlyList<string>> ListarMotivosDevolucionAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Formas de pago del catálogo del panel, por tipo y nombre. Si la caja todavía no lo sincronizó, las seis base.
+    /// </summary>
+    Task<IReadOnlyList<FormaPagoCajaDto>> ListarFormasPagoAsync(bool soloActivas, CancellationToken cancellationToken);
 }
+
+/// <summary>Forma de pago del catálogo: el <paramref name="Tipo"/> decide el comportamiento al cobrar.</summary>
+public sealed record FormaPagoCajaDto(Guid Id, string Nombre, Comun.Dominio.Ventas.MetodoPago Tipo, bool Activa = true);

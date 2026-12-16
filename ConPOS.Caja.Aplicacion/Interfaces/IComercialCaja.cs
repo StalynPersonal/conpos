@@ -69,7 +69,7 @@ public interface ICobrosService
     /// </summary>
     Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
         Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, IReadOnlyList<DatosAplicacion>? elegidas,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, Guid? formaPagoId = null, string? formaPagoNombre = null);
 }
 
 // ---------------------------------------------------------------------------------------------

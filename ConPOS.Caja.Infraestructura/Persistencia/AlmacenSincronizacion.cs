@@ -177,6 +177,8 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => Marca.Replicar(x.Id, x.Nombre, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<MotivoDevolucionSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => MotivoDevolucion.Replicar(x.Id, x.Nombre, x.Activo, x.ChangeVersion, x.Eliminado), cancellationToken),
+            IReadOnlyList<FormaPagoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
+                x => FormaPago.Replicar(x.Id, x.Nombre, (MetodoPago)x.Tipo, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<PoliticaDocumentoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => PoliticaDocumento.Replicar(x.Id, (TipoDocumento)x.Tipo, x.Texto, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ListaPrecioSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
@@ -309,7 +311,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
             l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
             l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
             l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
-        v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia)).ToList(),
+        v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
         v.Total,
         v.ENcf,
         v.ClienteId,
@@ -321,7 +323,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
 
     private static AbonoSync Mapear(Abono a) => new(
         a.Id, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo, a.Referencia, a.Usuario,
-        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja);
+        a.Aplicaciones.Select(x => new AplicacionAbonoSync(x.CuentaId, x.Monto)).ToList(), a.CodigoCaja, a.FormaPagoId, a.FormaPagoNombre);
 
     private static CotizacionSync Mapear(Cotizacion c) => new(
         c.Id, c.Numero, c.Fecha, c.VenceEn.DayNumber - HoraDominicana.Fecha(c.Fecha).DayNumber, c.Usuario, c.ClienteId, c.ClienteNombre, c.ClienteDocumento,
@@ -347,7 +349,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         incluirCierre ? t.EfectivoEsperado : null,
         incluirCierre ? t.TotalVendido : null,
         incluirCierre ? t.Denominaciones.Select(d => new DenominacionSync(d.Valor, d.Cantidad)).ToList() : [],
-        incluirCierre ? t.CuadreMetodos.Select(m => new CuadreMetodoSync((int)m.Metodo, m.Esperado, m.Declarado)).ToList() : [],
+        incluirCierre ? t.CuadreMetodos.Select(m => new CuadreMetodoSync((int)m.Metodo, m.Esperado, m.Declarado, m.FormaPagoId, m.Nombre)).ToList() : [],
         t.Numero, t.CodigoCaja);
 
     private static MovimientoCajaSync Mapear(MovimientoCaja m) =>
