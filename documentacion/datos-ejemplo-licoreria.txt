@@ -453,15 +453,44 @@ Devolución de una venta a CRÉDITO (ej.: VENTA 3): igual, solo emite la nota y 
 ================================================================================
  14. DESPACHOS / CONDUCES
 ================================================================================
-Conduce CD-000012 (de la VENTA 2, el cliente no se lleva todo)
-  Pendiente de entregar:
-    1  CAJA Presidente 650ml (24 und) -> a entregar en el local del cliente
-  Entrega 1: 1 caja, recibe "Encargado Colmado La Esquina", ced. 031-0555555-5
-  Estado: CERRADO (entregado completo)
+El conduce se crea AL COBRAR, con el switch "El cliente no se lleva todo:
+generar conduce de despacho" de la ventana de cobro. A una venta ya cobrada no se
+le puede agregar después; por eso las ventas de la sección 12 no sirven para esto.
+Haga estas dos ventas nuevas (los números suponen que las hace después de la
+VENTA 7, en la misma caja 0101):
 
-Conduce CD-000013
-  Pendiente: 6 Ron Barceló Añejo 1L -> entrega a domicilio
-  Estado: ABIERTO (pendiente de entrega)
+VENTA 8 — El cliente no se lleva nada; se entrega completo (E31)
+  Número: FAC-0101-000008
+  Cliente: Colmado La Esquina SRL (1-30-11111-1) | Lista: Mayorista
+  2  CAJA Presidente 650ml (24 und) @ 98.00 c/u = 4,704.00
+  Subtotal: 4,704.00 | ITBIS: 846.72 | TOTAL: 5,550.72 | Pago: transferencia
+  (Si la hace un martes, la promoción "Martes de Presidente" puede cambiar el precio.)
+  Al cobrar: activar el switch de conduce
+    Destino: enviar | Dirección: local del Colmado La Esquina | Contacto: Encargado
+    Se lleva: 0 -> pendiente: 2 cajas
+  -> Conduce CD-FAC-0101-000008 (lleva el número de la venta; se imprime con la factura)
+  Panel > Despachos (filtro "Solo pendientes de entregar"):
+    Entrega 1: 2 cajas, recibe "Encargado Colmado La Esquina", céd. 031-0555555-5
+    -> Estado: CERRADO (entregado completo)
+    Imprima el comprobante de entrega para que lo firme quien recibe.
+
+VENTA 9 — Se lleva una parte; la entrega queda a medias (E44)
+  Número: FAC-0101-000009
+  Cliente: Hotel Las Colinas (1-30-55555-5) | Lista: Detalle
+  6  Ron Barceló Añejo 1L @ 465.00 = 2,790.00
+  Subtotal: 2,790.00 | ITBIS: 502.20 | TOTAL: 3,292.20 | Pago: transferencia
+  Al cobrar: activar el switch de conduce
+    Destino: enviar | Dirección: Hotel Las Colinas | Contacto: Recepción
+    Se lleva: 2 -> pendiente: 4
+  -> Conduce CD-FAC-0101-000009
+  Panel > Despachos:
+    Entrega 1: 2 rones, recibe "Recepción Hotel Las Colinas", céd. 001-0444444-4
+    -> Estado: ABIERTO, quedan 2 pendientes (vuelva a "Registrar entrega" para el resto)
+
+Notas:
+  - Cada venta genera un solo conduce con todos sus artículos pendientes.
+  - El inventario sale completo al facturar; el conduce solo controla lo que falta
+    entregar físicamente (reporte de mercancía vendida pendiente de entregar).
 
 
 ================================================================================
