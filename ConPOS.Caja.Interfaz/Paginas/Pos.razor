@@ -34,7 +34,7 @@ else if (_listo)
         <div class="pos-tactil">
             <div class="pos-tactil-izq">
                 <MudPaper Class="pa-3 pos-tactil-cliente" Elevation="1">@ContenidoClienteTactil</MudPaper>
-                <div class="pos-tactil-grid"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" /></div>
+                <div class="pos-tactil-grid"><CuadriculaProductos AlElegir="AgregarPorCodigoAsync" ListaClienteId="Venta.ClienteRegistrado?.ListaPrecioId" /></div>
             </div>
             <div class="pos-tactil-der">
                 <div class="pos-tactil-carrito">@PanelCarritoTactil</div>
@@ -145,11 +145,23 @@ else if (_listo)
         }
 
         Venta.Cambio += AlCambiarVenta;
+        _listas = (await Catalogo.ListarListasPrecioAsync(CancellationToken.None)).ToDictionary(l => l.Id);
         _incluyeItbis = (await Parametros.ObtenerAsync(CancellationToken.None)).PrecioIncluyeItbis;
         _tactil = (await AlmacenLocal.ObtenerConfiguracionAsync(CancellationToken.None))?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
         await RefrescarProximaFacturaAsync();
         _listo = true;
     }
+
+    private Dictionary<Guid, ListaPrecioCajaDto> _listas = [];
+
+    /// <summary>
+    /// Nombre de la lista de precios del cliente cuando no es la predeterminada (Detalle): se avisa en la tarjeta del
+    /// cliente para que el cajero sepa por qué los precios cambian.
+    /// </summary>
+    private string? ListaDelCliente =>
+        Venta.ClienteRegistrado?.ListaPrecioId is { } id && _listas.TryGetValue(id, out var lista) && !lista.EsPredeterminada
+            ? lista.Nombre.ToUpperInvariant()
+            : null;
 
     /// <summary>Número que tendría la próxima factura (solo informativo). Se recalcula al abrir el POS y después de cada cobro.</summary>
     private async Task RefrescarProximaFacturaAsync()
@@ -577,6 +589,11 @@ else if (_listo)
                     {
                         <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
                     }
+                    @if (ListaDelCliente is { } listaCliente)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
+                                 Class="ml-0 mt-1" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
+                    }
                 </div>
                 @* Icono de cliente: abre la ventana para elegir/cambiar el cliente (igual que F3). *@
                 <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
@@ -614,6 +631,11 @@ else if (_listo)
                 @if (Venta.CotizacionNumero is { } cotizacion)
                 {
                     <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
+                }
+                @if (ListaDelCliente is { } listaCliente)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
+                             Class="ml-0 mt-1" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
                 }
             </div>
             @* Botón de cambiar cliente, al extremo derecho (igual que F3). *@

@@ -21,7 +21,12 @@ public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre,
 public sealed record CategoriaCajaDto(Guid Id, string Nombre);
 
 /// <summary>Un producto como mosaico de la pantalla táctil: nombre, precio e imagen (data URL) si tiene.</summary>
-public sealed record ProductoTactilDto(Guid Id, string Codigo, string Nombre, decimal? PrecioDetalle, string? ImagenUrl);
+/// <param name="PrecioDetalle">Precio de la lista del cliente si la tiene para el producto; si no, el de la lista Detalle.</param>
+/// <param name="DeListaCliente">El precio mostrado es el de la lista del cliente (no el de Detalle).</param>
+public sealed record ProductoTactilDto(Guid Id, string Codigo, string Nombre, decimal? PrecioDetalle, string? ImagenUrl, bool DeListaCliente = false);
+
+/// <summary>Lista de precios conocida por la caja (para el aviso de la lista del cliente en el POS).</summary>
+public sealed record ListaPrecioCajaDto(Guid Id, string Nombre, bool EsPredeterminada);
 
 /// <param name="UnidadSugeridaId">La unidad del código escaneado (ej. el código de la CAJA sugiere vender por caja).</param>
 public sealed record ProductoVentaDto(
@@ -65,7 +70,11 @@ public interface ICatalogoLocal
     /// Productos para la cuadrícula táctil: activos, filtrados por categoría o texto, con su imagen. Limitado a
     /// <paramref name="maximo"/> para no cargar miles de imágenes.
     /// </summary>
-    Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken);
+    /// <param name="listaClienteId">Lista del cliente de la venta: su precio reemplaza al de Detalle en los productos que lo tengan.</param>
+    Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(
+        string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken, Guid? listaClienteId = null);
+
+    Task<IReadOnlyList<ListaPrecioCajaDto>> ListarListasPrecioAsync(CancellationToken cancellationToken);
 
     /// <summary>Precio con la misma regla que el servidor (CalculadoraPrecio).</summary>
     Task<ResultadoPrecio> CalcularPrecioAsync(Guid productoId, decimal cantidad, Guid unidadId, Guid? listaClienteId, CancellationToken cancellationToken);

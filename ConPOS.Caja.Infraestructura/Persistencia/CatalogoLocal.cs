@@ -156,7 +156,15 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             .OrderBy(c => c.Nombre).Select(c => new CategoriaCajaDto(c.Id, c.Nombre)).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ListaPrecioCajaDto>> ListarListasPrecioAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        return await db.ListasPrecio.AsNoTracking().Where(l => !l.Eliminado)
+            .Select(l => new ListaPrecioCajaDto(l.Id, l.Nombre, l.EsPredeterminada)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ProductoTactilDto>> ListarParaTactilAsync(
+        string? texto, Guid? categoriaId, int maximo, CancellationToken cancellationToken, Guid? listaClienteId = null)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var listaDetalle = await ListaPredeterminadaAsync(db, cancellationToken);
@@ -174,7 +182,7 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         }
 
         var productos = await consulta
-            .Include(p => p.Precios.Where(x => !x.Eliminado && x.ListaPrecioId == listaDetalle && x.CantidadMinima == 0))
+            .Include(p => p.Precios.Where(x => !x.Eliminado && (x.ListaPrecioId == listaDetalle || x.ListaPrecioId == listaClienteId) && x.CantidadMinima == 0))
             .OrderBy(p => p.Nombre + "")
             .Take(Math.Clamp(maximo, 1, 120))
             .ToListAsync(cancellationToken);
@@ -185,9 +193,18 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
             .Select(i => new { i.ProductoId, i.Datos, i.ContentType })
             .ToDictionaryAsync(i => i.ProductoId, cancellationToken);
 
-        return productos.Select(p => new ProductoTactilDto(
-            p.Id, p.Codigo, p.Nombre, p.Precios.FirstOrDefault()?.Precio,
-            imagenes.TryGetValue(p.Id, out var imagen) ? $"data:{imagen.ContentType};base64,{Convert.ToBase64String(imagen.Datos)}" : null)).ToList();
+        // Igual que al vender: si la lista del cliente tiene precio para el producto, manda ese; si no, el de Detalle.
+        return productos.Select(p =>
+        {
+            var deCliente = listaClienteId is { } lista && lista != listaDetalle
+                ? p.Precios.FirstOrDefault(x => x.ListaPrecioId == lista)
+                : null;
+            var precio = deCliente ?? p.Precios.FirstOrDefault(x => x.ListaPrecioId == listaDetalle);
+            return new ProductoTactilDto(
+                p.Id, p.Codigo, p.Nombre, precio?.Precio,
+                imagenes.TryGetValue(p.Id, out var imagen) ? $"data:{imagen.ContentType};base64,{Convert.ToBase64String(imagen.Datos)}" : null,
+                deCliente is not null);
+        }).ToList();
     }
 
     public async Task<ResultadoPrecio> CalcularPrecioAsync(

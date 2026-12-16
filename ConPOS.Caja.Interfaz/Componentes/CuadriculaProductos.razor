@@ -43,7 +43,7 @@
                             </div>
                         }
                         <div class="pos-mosaico-nombre">@p.Nombre</div>
-                        <div class="pos-mosaico-precio">@(p.PrecioDetalle is { } precio ? $"RD$ {precio:N2}" : "—")</div>
+                        <div class="pos-mosaico-precio" title="@(p.DeListaCliente ? "Precio de la lista del cliente" : null)">@(p.PrecioDetalle is { } precio ? $"RD$ {precio:N2}" : "—")</div>
                     </button>
                 }
             </div>
@@ -63,6 +63,12 @@
     /// <summary>Se llama con el código del producto tocado (lo agrega la pantalla del POS).</summary>
     [Parameter] public EventCallback<string> AlElegir { get; set; }
 
+    /// <summary>Lista de precios del cliente de la venta: los precios se muestran con ella (null = Detalle).</summary>
+    [Parameter] public Guid? ListaClienteId { get; set; }
+
+    private Guid? _listaCargada;
+    private bool _iniciado;
+
     private IReadOnlyList<CategoriaCajaDto> _categorias = [];
     private IReadOnlyList<ProductoTactilDto> _productos = [];
     private Guid? _categoriaId;
@@ -72,7 +78,19 @@
     protected override async Task OnInitializedAsync()
     {
         _categorias = await Catalogo.ListarCategoriasAsync(CancellationToken.None);
+        _listaCargada = ListaClienteId;
+        _iniciado = true;
         await RecargarAsync();
+    }
+
+    /// <summary>Al cambiar el cliente (y con él la lista), se recargan los precios.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_iniciado && ListaClienteId != _listaCargada)
+        {
+            _listaCargada = ListaClienteId;
+            await RecargarAsync();
+        }
     }
 
     private async Task FiltrarCategoriaAsync(Guid? categoriaId)
@@ -85,7 +103,7 @@
     {
         _cargando = true;
         StateHasChanged();
-        _productos = await Catalogo.ListarParaTactilAsync(null, _categoriaId, Maximo, CancellationToken.None);
+        _productos = await Catalogo.ListarParaTactilAsync(null, _categoriaId, Maximo, CancellationToken.None, _listaCargada);
         _hayMas = _productos.Count >= Maximo;
         _cargando = false;
         StateHasChanged();

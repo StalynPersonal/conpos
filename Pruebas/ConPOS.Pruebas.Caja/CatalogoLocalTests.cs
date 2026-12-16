@@ -105,6 +105,27 @@ public sealed class CatalogoLocalTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_cuadricula_muestra_el_precio_de_la_lista_del_cliente_si_la_tiene()
+    {
+        var sinCliente = await Catalogo.ListarParaTactilAsync(null, null, 50, CancellationToken.None);
+        Assert.Equal((10m, false), Precio(sinCliente, "CLV-3"));
+
+        // Contratistas: el clavo tiene precio en su lista (9); el cable no, así que queda el de Detalle (38).
+        var contratista = await Catalogo.ListarParaTactilAsync(null, null, 50, CancellationToken.None, _contratistas.Id);
+        Assert.Equal((9m, true), Precio(contratista, "CLV-3"));
+        Assert.Equal((38m, false), Precio(contratista, "CAB-12N"));
+
+        // La lista Detalle como lista del cliente no cuenta como precio especial.
+        Assert.Equal((10m, false), Precio(await Catalogo.ListarParaTactilAsync(null, null, 50, CancellationToken.None, _detalle.Id), "CLV-3"));
+
+        var listas = await Catalogo.ListarListasPrecioAsync(CancellationToken.None);
+        Assert.Contains(listas, l => l.Id == _contratistas.Id && l.Nombre == "Contratistas" && !l.EsPredeterminada);
+
+        static (decimal?, bool) Precio(IReadOnlyList<ProductoTactilDto> lista, string codigo) =>
+            lista.Single(p => p.Codigo == codigo) is var p ? (p.PrecioDetalle, p.DeListaCliente) : default;
+    }
+
+    [Fact]
     public async Task Calcula_precios_sin_conexion_con_la_misma_regla_del_servidor()
     {
         var detalle = await Catalogo.CalcularPrecioAsync(_clavo.Id, 3, _und.Id, null, CancellationToken.None);
