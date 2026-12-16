@@ -272,6 +272,27 @@ html, body {
     flex: 0 0 auto;
 }
 
+/* Avisos del cliente (lista de precios, puntos): en el táctil, columna a la derecha junto al botón. */
+.pos-cliente-avisos {
+    margin-left: auto;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.pos-cliente-avisos + .pos-cliente-boton {
+    margin-left: 8px;
+}
+
+/* En el clásico, en una fila (bajan a otra línea si no caben). */
+.pos-cliente-avisos-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
 /* Escáner de código entre el carrito y los totales (alto natural). */
 .pos-tactil-escaner {
     flex: 0 0 auto;

@@ -154,6 +154,18 @@ else if (_listo)
 
     private Dictionary<Guid, ListaPrecioCajaDto> _listas = [];
 
+    private bool HayAvisosCliente => ListaDelCliente is not null;
+
+    /// <summary>Avisos del cliente elegido (su lista de precios). En el modo clásico van en fila; en el táctil, en columna.</summary>
+    private RenderFragment AvisosCliente =>
+        @<text>
+            @if (ListaDelCliente is { } listaCliente)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
+                         Class="ma-0" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
+            }
+        </text>;
+
     /// <summary>
     /// Nombre de la lista de precios del cliente cuando no es la predeterminada (Detalle): se avisa en la tarjeta del
     /// cliente para que el cajero sepa por qué los precios cambian.
@@ -589,17 +601,18 @@ else if (_listo)
                     {
                         <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
                     }
-                    @if (ListaDelCliente is { } listaCliente)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
-                                 Class="ml-0 mt-1" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
-                    }
                 </div>
                 @* Icono de cliente: abre la ventana para elegir/cambiar el cliente (igual que F3). *@
                 <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
                                Color="Color.Primary" OnClick="ElegirClienteAsync" Title="Cambiar cliente (F3)" aria-label="Cambiar cliente" />
             </MudStack>
-            <MudText Typo="Typo.caption" Class="mt-2" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
+            @if (HayAvisosCliente)
+            {
+                <MudDivider Class="my-2" />
+                <div class="pos-cliente-avisos-fila">@AvisosCliente</div>
+                <MudDivider Class="my-2" />
+            }
+            <MudText Typo="Typo.caption" Class="@(HayAvisosCliente ? "" : "mt-2")" Style="display:block;">Comprobante fiscal: <b>@TiposComprobante.Codigo(Venta.TipoComprobante) · @TiposComprobante.Nombre(Venta.TipoComprobante)</b></MudText>
         </div>;
 
     /// <summary>
@@ -632,12 +645,12 @@ else if (_listo)
                 {
                     <MudText Typo="Typo.caption" Style="display:block;">De la cotización @cotizacion</MudText>
                 }
-                @if (ListaDelCliente is { } listaCliente)
-                {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.LocalOffer"
-                             Class="ml-0 mt-1" Title="Los precios de esta venta son los de la lista del cliente">Precios: @listaCliente</MudChip>
-                }
             </div>
+            @* Avisos (lista de precios, puntos) en su propia columna, a la derecha, junto al botón. *@
+            @if (HayAvisosCliente)
+            {
+                <div class="pos-cliente-avisos">@AvisosCliente</div>
+            }
             @* Botón de cambiar cliente, al extremo derecho (igual que F3). *@
             <div class="pos-cliente-boton">
                 <MudIconButton Icon="@Icons.Material.Filled.Person" Variant="Variant.Outlined" Size="Size.Small"
