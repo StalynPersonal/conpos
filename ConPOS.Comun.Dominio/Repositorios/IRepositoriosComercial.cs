@@ -97,4 +97,7 @@ public interface IConduceRepository
     Task<Conduce?> ObtenerAsync(Guid id, CancellationToken cancellationToken);
     void Agregar(Conduce conduce);
     Task<IReadOnlyList<Conduce>> ListarAsync(bool soloPendientes, int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Siguiente consecutivo de conduces de la caja (para conduces de cajas que aún no lo envían).</summary>
+    Task<long> SiguienteNumeroAsync(string? codigoCaja, CancellationToken cancellationToken);
 }

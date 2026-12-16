@@ -162,6 +162,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<long>("UltimoAbonoServidor")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("UltimoConduceServidor")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("UltimoTurnoServidor")
                         .HasColumnType("INTEGER");
 
@@ -1278,6 +1281,10 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Contacto")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -1293,6 +1300,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("Fecha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Numero")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NumeroVenta")
@@ -1311,6 +1321,8 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Numero");
 
                     b.HasIndex("VentaId");
 

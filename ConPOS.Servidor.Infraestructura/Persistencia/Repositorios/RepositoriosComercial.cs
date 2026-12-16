@@ -174,6 +174,9 @@ internal sealed class ConduceRepository(ConPOSDbContext db) : IConduceRepository
 
     public void Agregar(Conduce conduce) => db.Conduces.Add(conduce);
 
+    public async Task<long> SiguienteNumeroAsync(string? codigoCaja, CancellationToken cancellationToken) =>
+        (await db.Conduces.Where(c => c.CodigoCaja == codigoCaja).MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0) + 1;
+
     public async Task<IReadOnlyList<Conduce>> ListarAsync(bool soloPendientes, int maximo, CancellationToken cancellationToken) =>
         await db.Conduces.AsNoTracking().Include(c => c.Lineas).Include(c => c.Entregas).AsSplitQuery()
             .Where(c => !soloPendientes || c.Estado != EstadoConduce.Cerrado)

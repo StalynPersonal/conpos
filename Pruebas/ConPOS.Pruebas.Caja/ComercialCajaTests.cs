@@ -479,6 +479,8 @@ public sealed class ComercialCajaTests : IAsyncLifetime
         await using var db = await DbAsync();
         var guardado = await db.Conduces.Include(c => c.Lineas).SingleAsync();
         Assert.Equal((venta.Valor!.Id, 15m, cemento.Id), (guardado.VentaId, guardado.Lineas.Single().Cantidad, guardado.Lineas.Single().LineaVentaId));
+        Assert.Equal(1, guardado.Numero);   // consecutivo propio de conduces (CD-0101-000001), no el de la venta
+        Assert.DoesNotContain("FAC", guardado.NumeroTexto);
 
         var operaciones = await PendientesAsync();
         Assert.Equal([OperacionPendiente.TurnoAbierto, OperacionPendiente.Venta, OperacionPendiente.Conduce], operaciones.Select(o => o.Tipo));

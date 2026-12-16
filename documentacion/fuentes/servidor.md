@@ -254,7 +254,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 13. Despachos
 
-**Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (registrar entregas necesita *Registrar entregas*). Son los **conduces**: mercancía vendida pendiente de entregar. Filtre por texto o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
+**Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (registrar entregas necesita *Registrar entregas*). Son los **conduces**: mercancía vendida pendiente de entregar. Cada conduce tiene su **propio número por caja** (por ejemplo `CD-0101-000001`) y debajo se ve la venta de la que sale (`Venta FAC-0101-000008`). Filtre por texto (número de conduce o de venta, cliente, artículo…) o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
 
 **Registrar una entrega:**
 

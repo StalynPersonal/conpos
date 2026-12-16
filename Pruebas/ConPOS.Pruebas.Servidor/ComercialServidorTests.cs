@@ -241,6 +241,9 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
             r => Assert.Equal(EstadosOperacionSync.Procesada, r.Estado));
 
         var pendiente = (await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(true, CancellationToken.None))).Single(c => c.Id == conduce.Id);
+        // Una caja que aún no manda el número del conduce recibe el siguiente de su caja; la venta queda a la vista.
+        Assert.Matches(@"^CD-.+-000001$", pendiente.Numero);
+        Assert.StartsWith("FAC-", pendiente.NumeroVenta);
         var linea = pendiente.Lineas.Single();
         var parcial = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 12 }), CancellationToken.None));

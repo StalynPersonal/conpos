@@ -153,8 +153,10 @@ public sealed record DevolucionSync(
 
 public sealed record LineaDevolucionSync(Guid LineaVentaId, decimal Cantidad);
 
+/// <param name="Numero">Consecutivo del conduce en la caja (CD-0101-000001); 0 si la caja es de una versión anterior.</param>
 public sealed record ConduceSync(
-    Guid Id, Guid VentaId, int Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<LineaConduceSync> Lineas);
+    Guid Id, Guid VentaId, int Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<LineaConduceSync> Lineas,
+    long Numero = 0);
 
 public sealed record LineaConduceSync(Guid LineaVentaId, decimal Cantidad);
 

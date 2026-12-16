@@ -237,6 +237,7 @@ internal sealed class ConduceConfiguracion : IEntityTypeConfiguration<Conduce>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.NumeroVenta).HasMaxLength(20).IsRequired();
+        builder.Property(e => e.CodigoCaja).HasMaxLength(10);
         builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
         builder.Property(e => e.Destino).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
@@ -245,6 +246,7 @@ internal sealed class ConduceConfiguracion : IEntityTypeConfiguration<Conduce>
         builder.Property(e => e.Telefono).HasMaxLength(30);
         builder.HasIndex(e => e.Estado);
         builder.HasIndex(e => e.VentaId);
+        builder.HasIndex(e => new { e.CodigoCaja, e.Numero });
         builder.HasOne<Venta>().WithMany().HasForeignKey(e => e.VentaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.ConduceId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(e => e.Entregas).WithOne().HasForeignKey(l => l.ConduceId).OnDelete(DeleteBehavior.Cascade);

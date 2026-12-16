@@ -692,7 +692,9 @@ public sealed class SincronizacionService(
 
         var venta = await ventas.ObtenerAsync(c.VentaId, cancellationToken)
             ?? throw new DominioException("La venta del conduce no está en el servidor.");
-        conduces.Agregar(Conduce.Crear(c.Id, venta, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Lineas));
+        // Una caja de una versión anterior no manda número: se le da el siguiente de su caja.
+        var numero = c.Numero > 0 ? c.Numero : await conduces.SiguienteNumeroAsync(venta.CodigoCaja, cancellationToken);
+        conduces.Agregar(Conduce.Crear(c.Id, numero, venta, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Lineas));
         return c.Id;
     }
 

@@ -36,6 +36,13 @@ public sealed class Conduce : BaseEntity, INoAuditable
     private Conduce(Guid id) : base(id) { }
 
     public Guid TerminalId { get; private set; }
+
+    /// <summary>Consecutivo propio del conduce en su caja (0 en los conduces anteriores a la numeración propia).</summary>
+    public long Numero { get; private set; }
+
+    /// <summary>Código de sucursal + caja (p. ej. 0101), el de la venta.</summary>
+    public string? CodigoCaja { get; private set; }
+
     public Guid VentaId { get; private set; }
     public string NumeroVenta { get; private set; } = string.Empty;
     public DateTimeOffset Fecha { get; private set; }
@@ -49,10 +56,12 @@ public sealed class Conduce : BaseEntity, INoAuditable
     public IReadOnlyCollection<LineaConduce> Lineas => _lineas;
     public IReadOnlyCollection<EntregaConduce> Entregas => _entregas;
 
-    public string NumeroTexto => $"CD-{NumeroVenta}";
+    /// <summary>CD-0101-000001: su propio consecutivo por caja, como DEV y COT. Los antiguos, sin número, llevan el de la venta.</summary>
+    public string NumeroTexto => Numero <= 0 ? $"CD-{NumeroVenta}"
+        : CodigoCaja is { Length: > 0 } prefijo ? $"CD-{prefijo}-{Numero:D6}" : $"CD-{Numero:D6}";
 
     public static Conduce Crear(
-        Guid id, Venta venta, DestinoConduce destino, string? direccion, string? contacto, string? telefono, IReadOnlyCollection<DatosLineaConduce> lineas)
+        Guid id, long numero, Venta venta, DestinoConduce destino, string? direccion, string? contacto, string? telefono, IReadOnlyCollection<DatosLineaConduce> lineas)
     {
         if (!Enum.IsDefined(destino))
         {
@@ -67,6 +76,8 @@ public sealed class Conduce : BaseEntity, INoAuditable
         var conduce = new Conduce(id)
         {
             TerminalId = venta.TerminalId,
+            Numero = numero > 0 ? numero : throw new DominioException("El número del conduce no es válido."),
+            CodigoCaja = venta.CodigoCaja,
             VentaId = venta.Id,
             NumeroVenta = venta.NumeroTexto,
             Fecha = venta.Fecha,

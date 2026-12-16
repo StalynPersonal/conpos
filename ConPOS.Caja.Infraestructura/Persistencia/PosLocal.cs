@@ -111,7 +111,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
         return ultimo + 1;
     }
 
-    public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken) =>
+    public Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, long, Conduce?>? conduce, CancellationToken cancellationToken) =>
         EscribirAsync(async db =>
         {
             var configuracion = await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ConfiguracionLocal.IdUnico, cancellationToken)
@@ -135,7 +135,10 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
 
             await AgregarOperacionAsync(db, OperacionPendiente.Venta, venta.Id, venta.Fecha, cancellationToken);
 
-            if (conduce?.Invoke(venta) is { } despacho)
+            // El conduce lleva su propio consecutivo de la caja (CD-0101-000001), como devoluciones y cotizaciones.
+            if (conduce is not null && conduce(venta, Math.Max(
+                    await db.Conduces.MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0,
+                    await PisoAsync(db, c => c.UltimoConduceServidor, cancellationToken)) + 1) is { } despacho)
             {
                 db.Conduces.Add(despacho);
                 await AgregarOperacionAsync(db, OperacionPendiente.Conduce, despacho.Id, venta.Fecha, cancellationToken);

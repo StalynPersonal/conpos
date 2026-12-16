@@ -14,7 +14,7 @@ public sealed record SecuenciasCajaResponse(
     IReadOnlyList<ParametroSecuenciaSync> Parametros,
     NumerosCajaSync? UltimosNumeros = null);
 
-public sealed record NumerosCajaSync(long Venta, long Abono, long Cotizacion, long Devolucion, long Turno);
+public sealed record NumerosCajaSync(long Venta, long Abono, long Cotizacion, long Devolucion, long Turno, long Conduce = 0);
 
 /// <param name="SolicitudId">Lo genera la caja: si repite la solicitud recibe la misma asignación.</param>
 /// <param name="Restantes">Números que le quedan a la caja de ese tipo.</param>

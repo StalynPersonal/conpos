@@ -31,7 +31,8 @@ public interface IPosLocal
     Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, CancellationToken cancellationToken);
 
     /// <summary>Igual que la anterior; además guarda el conduce de despacho (si hay) y marca facturada la cotización de origen.</summary>
-    Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, Conduce?>? conduce, CancellationToken cancellationToken);
+    /// <remarks>El conduce recibe la venta y su número (el siguiente consecutivo de conduces de la caja).</remarks>
+    Task<Venta> GuardarVentaAsync(Func<long, Venta> crear, Func<Venta, long, Conduce?>? conduce, CancellationToken cancellationToken);
 
     /// <summary>Número que tomaría la próxima venta (solo lectura, no consume nada). Misma cuenta que GuardarVentaAsync.</summary>
     Task<long> ProximoNumeroVentaAsync(CancellationToken cancellationToken);

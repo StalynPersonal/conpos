@@ -183,7 +183,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             : null,
         o.Conduce is { } cd
             ? new ConduceEntranteDto(cd.Id, cd.VentaId, (DestinoConduce)cd.Destino, cd.Direccion, cd.Contacto, cd.Telefono,
-                cd.Lineas.Select(l => new DatosLineaConduce(l.LineaVentaId, l.Cantidad)).ToList())
+                cd.Lineas.Select(l => new DatosLineaConduce(l.LineaVentaId, l.Cantidad)).ToList(), cd.Numero)
             : null,
         o.AnulacionCotizacion is { } ac
             ? new AnulacionCotizacionEntranteDto(ac.CotizacionId, ac.Usuario, ac.Motivo, ac.Fecha.ToUniversalTime())

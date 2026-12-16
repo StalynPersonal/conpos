@@ -177,7 +177,7 @@ public sealed class CreditoDevolucionesTests
     public void El_conduce_se_entrega_por_partes_hasta_cerrarse()
     {
         var venta = VentaCredito(Guid.CreateVersion7(), Linea(20, 520m, codigo: "CEM"), Linea(5, 100m, codigo: "VAR"));
-        var conduce = Conduce.Crear(Guid.CreateVersion7(), venta, DestinoConduce.Obra, "Residencial Las Palmas, lote 4", "Ing. Pérez", "809-555-1111",
+        var conduce = Conduce.Crear(Guid.CreateVersion7(), 3, venta, DestinoConduce.Obra, "Residencial Las Palmas, lote 4", "Ing. Pérez", "809-555-1111",
             [new DatosLineaConduce(venta.Lineas.First().Id, 20)]);
         var cemento = conduce.Lineas.Single();
 
@@ -191,8 +191,24 @@ public sealed class CreditoDevolucionesTests
         Assert.Equal(2, conduce.Entregas.Count);
         Assert.Equal(2, segunda.Secuencia);   // la secuencia es correlativa dentro del conduce
 
-        Assert.Throws<DominioException>(() => Conduce.Crear(Guid.CreateVersion7(), venta, DestinoConduce.Domicilio, null, null, null,
+        Assert.Throws<DominioException>(() => Conduce.Crear(Guid.CreateVersion7(), 4, venta, DestinoConduce.Domicilio, null, null, null,
             [new DatosLineaConduce(venta.Lineas.First().Id, 1)]));   // a domicilio sin dirección
+        Assert.Throws<DominioException>(() => Conduce.Crear(Guid.CreateVersion7(), 0, venta, DestinoConduce.Obra, "Obra", null, null,
+            [new DatosLineaConduce(venta.Lineas.First().Id, 1)]));   // sin número
+    }
+
+    [Fact]
+    public void El_conduce_lleva_su_propio_consecutivo_de_la_caja()
+    {
+        var linea = Linea(20, 520m, codigo: "CEM");
+        var venta = Venta.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), 1, Guid.CreateVersion7(), 8, Ahora, Guid.CreateVersion7(), "cajero",
+            Constructora, TipoComprobanteFiscal.CreditoFiscal, [linea], [new DatosPago(MetodoPago.Efectivo, linea.Importe, null)],
+            Guid.CreateVersion7(), codigoCaja: "0101");
+        var conduce = Conduce.Crear(Guid.CreateVersion7(), 1, venta, DestinoConduce.Almacen, null, null, null,
+            [new DatosLineaConduce(venta.Lineas.First().Id, 20)]);
+
+        Assert.Equal("CD-0101-000001", conduce.NumeroTexto);   // no repite el número de la venta
+        Assert.Equal("FAC-0101-000008", conduce.NumeroVenta);
     }
 
     [Fact]

@@ -16,7 +16,7 @@
 </MudText>
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
-    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por conduce, cliente, dirección, contacto o artículo"
+    <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por conduce, venta, cliente, dirección, contacto o artículo"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
     <MudSwitch T="bool" Value="_soloPendientes" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes de entregar" />
 </MudStack>
@@ -26,7 +26,13 @@
         <MudTh>Conduce</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Destino</MudTh><MudTh>Artículos</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd><b>@context.Numero</b></MudTd>
+        <MudTd>
+            <b>@context.Numero</b>
+            @if (context.NumeroVenta is { Length: > 0 } venta)
+            {
+                <MudText Typo="Typo.caption" Class="d-block" Style="color: var(--mud-palette-text-secondary);">Venta @venta</MudText>
+            }
+        </MudTd>
         <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd>@context.Cliente</MudTd>
         <MudTd>
@@ -71,6 +77,10 @@
         {
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
                 <MudText Typo="Typo.h6">Conduce @t.Numero · @t.Cliente</MudText>
+                @if (t.NumeroVenta is { Length: > 0 })
+                {
+                    <MudText Typo="Typo.body2" Style="color: var(--mud-palette-text-secondary);">Venta @t.NumeroVenta</MudText>
+                }
                 <MudChip T="string" Size="Size.Small" Color="@ColorEstado(t.Estado)">@t.Estado</MudChip>
             </MudStack>
         }
@@ -251,7 +261,7 @@
         $"/admin/despachos/comprobante/{conduceId}/{secuencia}?formato={formato}";
 
     private bool CoincideConduce(ConduceDto c) =>
-        Coincide(_busqueda, [c.Numero, c.Cliente, c.Direccion, c.Contacto, c.Telefono, .. c.Lineas.Select(l => l.Descripcion), .. c.Lineas.Select(l => l.Codigo)]);
+        Coincide(_busqueda, [c.Numero, c.NumeroVenta, c.Cliente, c.Direccion, c.Contacto, c.Telefono, .. c.Lineas.Select(l => l.Descripcion), .. c.Lineas.Select(l => l.Codigo)]);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
     private static bool Coincide(string? busqueda, params string?[] textos)

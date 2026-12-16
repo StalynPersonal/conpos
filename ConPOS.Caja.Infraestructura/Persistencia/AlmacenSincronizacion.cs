@@ -355,7 +355,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
 
     private static ConduceSync Mapear(Conduce c) => new(
         c.Id, c.VentaId, (int)c.Destino, c.Direccion, c.Contacto, c.Telefono,
-        c.Lineas.Select(l => new LineaConduceSync(l.LineaVentaId, l.Cantidad)).ToList());
+        c.Lineas.Select(l => new LineaConduceSync(l.LineaVentaId, l.Cantidad)).ToList(), c.Numero);
 
     private static TurnoSync Mapear(Turno t, bool incluirCierre) => new(
         t.Id, t.UsuarioId, t.Usuario, t.NombreUsuario, t.FondoInicial, t.AbiertoEn,

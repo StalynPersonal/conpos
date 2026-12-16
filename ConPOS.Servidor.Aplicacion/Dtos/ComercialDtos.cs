@@ -98,7 +98,7 @@ public sealed record EntregaConduceDto(int Secuencia, DateTimeOffset Fecha, stri
 
 public sealed record ConduceDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono,
-    EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas);
+    EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas, string NumeroVenta = "");
 
 public sealed record RegistrarEntregaDto(string RecibidoPor, string? Cedula, IReadOnlyDictionary<Guid, decimal> Cantidades);
 
@@ -118,8 +118,10 @@ public sealed record DevolucionEntranteDto(
     FormaReembolso FormaReembolso, string? ENcf, IReadOnlyList<DatosLineaDevolucion> Lineas, decimal Total, string? CodigoCaja = null,
     int PuntosDescontados = 0);
 
+/// <param name="Numero">Consecutivo del conduce en la caja; 0 si la caja es de una versión anterior (se numera aquí).</param>
 public sealed record ConduceEntranteDto(
-    Guid Id, Guid VentaId, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<DatosLineaConduce> Lineas);
+    Guid Id, Guid VentaId, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono, IReadOnlyList<DatosLineaConduce> Lineas,
+    long Numero = 0);
 
 // ---------- Consultas en línea de las cajas ----------
 

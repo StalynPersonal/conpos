@@ -165,11 +165,13 @@ internal sealed class ConduceCajaConfiguracion : IEntityTypeConfiguration<Conduc
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.NumeroVenta).HasMaxLength(20);
+        builder.Property(e => e.CodigoCaja).HasMaxLength(10);
         builder.Property(e => e.ClienteNombre).HasMaxLength(150);
         builder.Property(e => e.Direccion).HasMaxLength(200);
         builder.Property(e => e.Contacto).HasMaxLength(100);
         builder.Property(e => e.Telefono).HasMaxLength(30);
         builder.HasIndex(e => e.VentaId);
+        builder.HasIndex(e => e.Numero);
         builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.ConduceId);
         builder.HasMany(e => e.Entregas).WithOne().HasForeignKey(l => l.ConduceId);
         builder.Navigation(e => e.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);

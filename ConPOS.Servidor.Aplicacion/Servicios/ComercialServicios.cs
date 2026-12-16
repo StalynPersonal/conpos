@@ -251,7 +251,8 @@ public sealed class DespachoService(
     private static ConduceDto Mapear(Conduce c) => new(
         c.Id, c.NumeroTexto, c.Fecha, c.ClienteNombre, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Estado,
         c.Lineas.Select(l => new LineaConduceDto(l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.Entregada)).ToList(),
-        c.Entregas.OrderBy(e => e.Secuencia).Select(e => new EntregaConduceDto(e.Secuencia, e.Fecha, e.RecibidoPor, e.Cedula, e.Usuario, e.Detalle)).ToList());
+        c.Entregas.OrderBy(e => e.Secuencia).Select(e => new EntregaConduceDto(e.Secuencia, e.Fecha, e.RecibidoPor, e.Cedula, e.Usuario, e.Detalle)).ToList(),
+        c.NumeroVenta);
 }
 
 public sealed partial class ConsultasCajaService(

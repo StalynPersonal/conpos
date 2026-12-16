@@ -432,7 +432,7 @@ public sealed class PuntoVentaService(
                 },
                 datosConduce is null
                     ? null
-                    : v => Conduce.Crear(Guid.CreateVersion7(), v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,
+                    : (v, numeroConduce) => Conduce.Crear(Guid.CreateVersion7(), numeroConduce, v, datosConduce.Destino, datosConduce.Direccion, datosConduce.Contacto, datosConduce.Telefono,
                         datosConduce.Lineas.Select(l => new DatosLineaConduce(l.LineaId, l.Cantidad)).ToList()),
                 cancellationToken);
         }

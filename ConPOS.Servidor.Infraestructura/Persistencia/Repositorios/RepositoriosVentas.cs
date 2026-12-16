@@ -177,7 +177,8 @@ internal sealed class SincronizacionRepository(ConPOSDbContext db) : ISincroniza
         await db.Abonos.Where(a => a.CodigoCaja == codigoCaja).MaxAsync(a => (long?)a.Numero, cancellationToken) ?? 0,
         await db.Cotizaciones.Where(c => c.CodigoCaja == codigoCaja).MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0,
         await db.Devoluciones.Where(d => d.CodigoCaja == codigoCaja).MaxAsync(d => (long?)d.Numero, cancellationToken) ?? 0,
-        await db.Turnos.Where(t => t.CodigoCaja == codigoCaja).MaxAsync(t => (long?)t.Numero, cancellationToken) ?? 0);
+        await db.Turnos.Where(t => t.CodigoCaja == codigoCaja).MaxAsync(t => (long?)t.Numero, cancellationToken) ?? 0,
+        await db.Conduces.Where(c => c.CodigoCaja == codigoCaja).MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0);
 
     public async Task BloquearAsync(CancellationToken cancellationToken)
     {

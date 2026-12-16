@@ -2264,6 +2264,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(150)")
                         .HasColumnName("cliente_nombre");
 
+                    b.Property<string>("CodigoCaja")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("codigo_caja");
+
                     b.Property<string>("Contacto")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -2289,6 +2294,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
 
                     b.Property<string>("NumeroVenta")
                         .IsRequired()
@@ -2317,6 +2326,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("VentaId")
                         .HasDatabaseName("ix_conduces_venta_id");
+
+                    b.HasIndex("CodigoCaja", "Numero")
+                        .HasDatabaseName("ix_conduces_codigo_caja_numero");
 
                     b.ToTable("conduces", (string)null);
                 });
