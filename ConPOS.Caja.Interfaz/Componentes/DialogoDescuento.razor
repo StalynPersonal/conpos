@@ -32,13 +32,13 @@
 
             @if (_porMonto)
             {
-                <MudNumericField T="decimal" Value="_monto" ValueChanged="CambiarMontoAsync" Label="Descuento en monto" Variant="Variant.Outlined"
+                <MudNumericField T="decimal" @ref="_campoMonto" Value="_monto" ValueChanged="CambiarMontoAsync" Label="Descuento en monto" Variant="Variant.Outlined"
                                  Min="0" Format="N2" Adornment="Adornment.Start" AdornmentText="RD$" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
                 <MudText Typo="Typo.caption">Equivale a @_porcentaje.ToString("0.##") % · sobre RD$ @_base.ToString("N2") (sin ITBIS)</MudText>
             }
             else
             {
-                <MudNumericField T="decimal" Value="_porcentaje" ValueChanged="CambiarPorcentajeAsync" Label="Descuento" Variant="Variant.Outlined"
+                <MudNumericField T="decimal" @ref="_campoPorcentaje" Value="_porcentaje" ValueChanged="CambiarPorcentajeAsync" Label="Descuento" Variant="Variant.Outlined"
                                  Min="0" Max="100" Adornment="Adornment.End" AdornmentText="%" AutoFocus="true" Immediate="true" OnKeyUp="AlPresionarTecla" />
                 <MudText Typo="Typo.caption">Equivale a RD$ @MontoEquivalente.ToString("N2") · sobre RD$ @_base.ToString("N2") (sin ITBIS)</MudText>
             }
@@ -76,6 +76,18 @@
     private decimal _porcentaje, _monto, _base;
     private decimal? _tope;
     private string? _pin, _error;
+    private MudNumericField<decimal>? _campoMonto, _campoPorcentaje;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Al abrir, el cursor queda en el descuento con el valor seleccionado (se espera a que termine la animación
+        // de la ventana; si no, el diálogo le quita el foco).
+        if (firstRender && (_porMonto ? _campoMonto : _campoPorcentaje) is { } campo)
+        {
+            await Task.Delay(120);
+            await campo.SelectAsync();
+        }
+    }
 
     /// <summary>Alcance actual del descuento: la línea elegida, o toda la venta.</summary>
     private Guid? Alcance => _todaLaVenta ? null : LineaId;

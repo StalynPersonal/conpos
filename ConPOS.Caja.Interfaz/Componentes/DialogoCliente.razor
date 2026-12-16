@@ -174,11 +174,13 @@
         _disponibles = await Secuencias.ResumirAsync(CancellationToken.None);
     }
 
-    /// <summary>El AutoFocus dentro de un MudDialog no siempre prende; se fuerza el foco al primer campo tras el primer dibujo.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        // AutoFocus no basta: la animación de la ventana y la trampa de foco del diálogo se lo quitan. Se enfoca
+        // explícitamente apenas termina de abrir, para escribir sin hacer clic.
+        if (firstRender && _campoBusqueda is not null)
         {
+            await Task.Delay(120);
             await _campoBusqueda.FocusAsync();
         }
     }

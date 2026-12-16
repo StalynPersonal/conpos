@@ -8,7 +8,7 @@
         <MudGrid Spacing="3">
             @* IZQUIERDA: buscador + listado de cotizaciones *@
             <MudItem xs="12" sm="6">
-                <MudTextField T="string" @bind-Value="_filtro" Label="Buscar por número o cliente" Variant="Variant.Outlined" Immediate="true"
+                <MudTextField T="string" @ref="_campo" @bind-Value="_filtro" Label="Buscar por número o cliente" Variant="Variant.Outlined" Immediate="true"
                               AutoFocus="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" OnKeyUp="AlTeclearAsync"
                               HelperText="Las de otra caja se cargan escribiendo su número completo y Enter (con conexión)." />
                 <div style="height: 320px; overflow-y: auto;" class="mt-2">
@@ -150,6 +150,18 @@
 
     private string? _filtro, _error;
     private CotizacionCajaDto? _cotizacion;
+    private MudTextField<string>? _campo;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // AutoFocus no basta: la animación de la ventana y la trampa de foco del diálogo se lo quitan. Se enfoca
+        // explícitamente apenas termina de abrir, para escribir sin hacer clic.
+        if (firstRender && _campo is not null)
+        {
+            await Task.Delay(120);
+            await _campo.FocusAsync();
+        }
+    }
     private IReadOnlyList<CotizacionResumenCajaDto> _todas = [];
 
     /// <summary>La lista local filtrada por número o cliente, con las vigentes primero y de la más nueva a la más vieja.</summary>

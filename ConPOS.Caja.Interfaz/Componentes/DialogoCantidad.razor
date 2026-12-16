@@ -34,8 +34,10 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Selecciona el valor al abrir para que el cajero teclee la cantidad nueva de una vez.
+        // Se espera a que termine la animación de la ventana; si no, el diálogo le quita el foco.
         if (firstRender && _campo is not null)
         {
+            await Task.Delay(120);
             await _campo.SelectAsync();
         }
     }
