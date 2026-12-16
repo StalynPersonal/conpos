@@ -6,6 +6,7 @@
 @inject ITurnoService Turnos
 @inject IParametrosLocales Parametros
 @inject IAlmacenLocal AlmacenLocal
+@inject IMotorSincronizacion Motor
 @inject IPuntoVentaService PuntoVenta
 @inject IVentasSuspendidasService Suspendidas
 @inject IGuardiaReloj GuardiaReloj
@@ -145,6 +146,7 @@ else if (_listo)
         }
 
         Venta.Cambio += AlCambiarVenta;
+        Motor.Cambio += AlSincronizar;
         _listas = (await Catalogo.ListarListasPrecioAsync(CancellationToken.None)).ToDictionary(l => l.Id);
         var parametrosCaja = await Parametros.ObtenerAsync(CancellationToken.None);
         _incluyeItbis = parametrosCaja.PrecioIncluyeItbis;
@@ -220,6 +222,32 @@ else if (_listo)
     }
 
     private void AlCambiarVenta() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>
+    /// El modo (clásico o táctil) se cambia en el panel y llega con la sincronización: al terminar una, se vuelve a leer
+    /// y la pantalla cambia sin salir del POS (la venta en curso se conserva: los dos modos usan la misma).
+    /// </summary>
+    private void AlSincronizar()
+    {
+        if (Motor.EnCurso)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            var tactil = (await AlmacenLocal.ObtenerConfiguracionAsync(CancellationToken.None))?.ModoPos == ConPOS.Comun.Dominio.Terminales.ModoPos.Tactil;
+            if (tactil == _tactil)
+            {
+                return;
+            }
+
+            _tactil = tactil;
+            Avisos.Add(tactil ? "Esta caja ahora usa la pantalla táctil." : "Esta caja ahora usa la pantalla clásica.", Severity.Info);
+            StateHasChanged();
+            await EnfocarBusquedaAsync();
+        });
+    }
 
     [JSInvokable]
     public async Task AlPresionarAtajo(string tecla)
@@ -580,6 +608,7 @@ else if (_listo)
     public async ValueTask DisposeAsync()
     {
         Venta.Cambio -= AlCambiarVenta;
+        Motor.Cambio -= AlSincronizar;
         if (_referencia is not null)
         {
             try
