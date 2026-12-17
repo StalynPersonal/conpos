@@ -63,6 +63,7 @@ internal sealed class RecepcionCompraConfiguracion : IEntityTypeConfiguration<Re
     public void Configure(EntityTypeBuilder<RecepcionCompra> builder)
     {
         builder.ToTable("recepciones_compra");
+        builder.ConfigurarIntegracionErp();
         builder.ConfigurarAuditable();
         builder.Property(e => e.Comprobante).HasConversion<int>();
         builder.Property(e => e.Condicion).HasConversion<string>().HasMaxLength(20);
@@ -130,6 +131,7 @@ internal sealed class PagoSuplidorConfiguracion : IEntityTypeConfiguration<PagoS
     public void Configure(EntityTypeBuilder<PagoSuplidor> builder)
     {
         builder.ToTable("pagos_suplidor");
+        builder.ConfigurarIntegracionErp();
         builder.ConfigurarAuditable();
         builder.Property(e => e.Metodo).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Referencia).HasMaxLength(60);
@@ -222,6 +224,7 @@ internal sealed class GastoConfiguracion : IEntityTypeConfiguration<Gasto>
     public void Configure(EntityTypeBuilder<Gasto> builder)
     {
         builder.ToTable("gastos");
+        builder.ConfigurarIntegracionErp();
         builder.ConfigurarAuditable();
         builder.Property(e => e.Descripcion).HasMaxLength(300).IsRequired();
         builder.Property(e => e.ProveedorNombre).HasMaxLength(150);

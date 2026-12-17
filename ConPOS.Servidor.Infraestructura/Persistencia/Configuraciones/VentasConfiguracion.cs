@@ -85,6 +85,7 @@ internal sealed class VentaConfiguracion : IEntityTypeConfiguration<Venta>
     public void Configure(EntityTypeBuilder<Venta> builder)
     {
         builder.ToTable("ventas");
+        builder.ConfigurarIntegracionErp();
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.CodigoCaja).HasMaxLength(4);

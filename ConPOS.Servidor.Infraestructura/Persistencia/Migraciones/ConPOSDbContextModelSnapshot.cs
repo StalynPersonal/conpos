@@ -851,9 +851,22 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(4)")
                         .HasColumnName("codigo_caja");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<Guid?>("FormaPagoId")
                         .HasColumnType("uuid")
@@ -892,6 +905,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(60)")
                         .HasColumnName("referencia");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<decimal>("SinAplicar")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -916,6 +934,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("ClienteId")
                         .HasDatabaseName("ix_abonos_cliente_id");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_abonos_enviado_erp");
 
                     b.HasIndex("TerminalId", "Numero")
                         .IsUnique()
@@ -1419,9 +1440,22 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(13)")
                         .HasColumnName("e_ncf");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<decimal>("Itbis")
                         .HasPrecision(18, 2)
@@ -1470,6 +1504,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(150)")
                         .HasColumnName("proveedor_nombre");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -1511,6 +1550,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("ENcf")
                         .IsUnique()
                         .HasDatabaseName("ix_gastos_e_ncf");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_gastos_enviado_erp");
 
                     b.HasIndex("Fecha")
                         .HasDatabaseName("ix_gastos_fecha");
@@ -1894,9 +1936,22 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("creado_por");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<string>("Metodo")
                         .IsRequired()
@@ -1927,6 +1982,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(60)")
                         .HasColumnName("referencia");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<Guid>("SuplidorId")
                         .HasColumnType("uuid")
                         .HasColumnName("suplidor_id");
@@ -1939,6 +1999,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_pagos_suplidor");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_pagos_suplidor_enviado_erp");
 
                     b.HasIndex("Numero")
                         .IsUnique()
@@ -1989,6 +2052,15 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(13)")
                         .HasColumnName("e_ncf");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
@@ -1996,6 +2068,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Property<DateOnly>("FechaComprobante")
                         .HasColumnType("date")
                         .HasColumnName("fecha_comprobante");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<decimal>("IsrRetenido")
                         .HasPrecision(18, 2)
@@ -2049,6 +2125,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(60)")
                         .HasColumnName("referencia");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -2084,6 +2165,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("ENcf")
                         .IsUnique()
                         .HasDatabaseName("ix_recepciones_compra_e_ncf");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_recepciones_compra_enviado_erp");
 
                     b.HasIndex("Numero")
                         .IsUnique()
@@ -4559,9 +4643,22 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(13)")
                         .HasColumnName("e_ncf_original");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<DateTimeOffset>("FechaVenta")
                         .HasColumnType("timestamp with time zone")
@@ -4602,6 +4699,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("puntos_descontados");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -4636,6 +4738,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("ENcf")
                         .IsUnique()
                         .HasDatabaseName("ix_devoluciones_e_ncf");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_devoluciones_enviado_erp");
 
                     b.HasIndex("VentaId")
                         .HasDatabaseName("ix_devoluciones_venta_id");
@@ -5274,9 +5379,22 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("date")
                         .HasColumnName("e_ncf_vence");
 
+                    b.Property<bool>("EnviadoErp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviado_erp");
+
+                    b.Property<string>("ErrorErp")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_erp");
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("FechaEnvioErp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio_erp");
 
                     b.Property<DateOnly?>("FechaLimitePago")
                         .HasColumnType("date")
@@ -5322,6 +5440,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("puntos_ganados");
 
+                    b.Property<string>("ReferenciaErp")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia_erp");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -5363,6 +5486,9 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.HasIndex("ENcf")
                         .IsUnique()
                         .HasDatabaseName("ix_ventas_e_ncf");
+
+                    b.HasIndex("EnviadoErp")
+                        .HasDatabaseName("ix_ventas_enviado_erp");
 
                     b.HasIndex("Fecha")
                         .HasDatabaseName("ix_ventas_fecha");

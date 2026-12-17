@@ -64,6 +64,7 @@ internal sealed class AbonoConfiguracion : IEntityTypeConfiguration<Abono>
     public void Configure(EntityTypeBuilder<Abono> builder)
     {
         builder.ToTable("abonos");
+        builder.ConfigurarIntegracionErp();
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.ClienteNombre).HasMaxLength(150).IsRequired();
@@ -179,6 +180,7 @@ internal sealed class DevolucionConfiguracion : IEntityTypeConfiguration<Devoluc
     public void Configure(EntityTypeBuilder<Devolucion> builder)
     {
         builder.ToTable("devoluciones");
+        builder.ConfigurarIntegracionErp();
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Usuario).HasMaxLength(50).IsRequired();
