@@ -1,3 +1,4 @@
+using ConPOS.Comun.Dominio.Clientes;
 using ConPOS.Caja.Aplicacion.Dtos;
 using ConPOS.Caja.Aplicacion.Impresion;
 using ConPOS.Caja.Aplicacion.Interfaces;
@@ -175,7 +176,32 @@ public sealed class ServicioImpresion(
     }
 
     /// <summary>Cuadre y comprobantes de caja: en térmica como ticket; en PDF, el mismo texto en una hoja.</summary>
-    public async Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken)
+    public Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        ImprimirAbonoAsync(abonoId, formato, esCopia: false, cancellationToken);
+
+    public Task<ResultadoImpresion> ReimprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        ImprimirAbonoAsync(abonoId, formato, esCopia: true, cancellationToken);
+
+    public async Task<ResultadoImpresion> ImprimirCopiaAbonoAsync(
+        Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoCliente, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        var p = await parametros.ObtenerAsync(cancellationToken);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.Abono, cancellationToken);
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldoCliente, p.ColumnasTicket, politica, null, esCopia: true);
+        return await AuditarCopiaAsync(abono, await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato), cancellationToken);
+    }
+
+    private async Task<ResultadoImpresion> AuditarCopiaAsync(Abono abono, ResultadoImpresion resultado, CancellationToken cancellationToken)
+    {
+        if (resultado.Exitoso)
+        {
+            await almacenLocal.RegistrarAuditoriaAsync("Reimpresion", "Abono", abono.Id, abono.NumeroTexto, sesion.Actual?.NombreUsuario, cancellationToken);
+        }
+
+        return resultado;
+    }
+
+    private async Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, bool esCopia, CancellationToken cancellationToken)
     {
         if (await pos.ObtenerAbonoAsync(abonoId, cancellationToken) is not { } abono)
         {
@@ -193,8 +219,14 @@ public sealed class ServicioImpresion(
 
         var saldo = (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.SaldoConocido ?? 0;
         var politica = await politicas.ObtenerAsync(TipoDocumento.Abono, cancellationToken);
-        var puntos = p.Programa.Activo ? (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.Puntos : null;
-        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, politica, puntos);
+        // En la copia no va el saldo de puntos: el de hoy ya no es el de ese día.
+        var puntos = p.Programa.Activo && !esCopia ? (await clientes.ObtenerAsync(abono.ClienteId, cancellationToken))?.Puntos : null;
+        var documento = FormateadorTicket.Abono(await EncabezadoAsync(cancellationToken), abono, facturas, saldo, p.ColumnasTicket, politica, puntos, esCopia);
+        if (esCopia)
+        {
+            return await AuditarCopiaAsync(abono, await ImprimirTextoAsync(documento, p, cancellationToken, formato: formato), cancellationToken);
+        }
+
         return await ImprimirTextoAsync(documento, p, cancellationToken, abrirGaveta: abono.Metodo == MetodoPago.Efectivo, formato: formato);
     }
 

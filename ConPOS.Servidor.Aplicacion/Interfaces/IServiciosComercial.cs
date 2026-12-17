@@ -61,4 +61,7 @@ public interface IConsultasCajaService
 
     /// <summary>Devolución de cualquier caja por número o e-NCF, con su venta y su e-CF, para reimprimirla.</summary>
     Task<DevolucionParaReimprimirDto?> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken);
+
+    /// <summary>Recibo de ingreso de cualquier caja por su número completo, para reimprimirlo.</summary>
+    Task<AbonoParaReimprimirDto?> ObtenerAbonoAsync(string numero, CancellationToken cancellationToken);
 }

@@ -137,6 +137,10 @@ public sealed record VentaParaDevolucionDto(Venta Venta, IReadOnlyDictionary<Gui
 
 /// <summary>Devolución para reimprimir su nota de crédito desde una caja.</summary>
 /// <param name="Comprobante">Null si el e-CF todavía no llegó al servidor.</param>
+/// <param name="Facturas">Número legible de cada cuenta a la que se aplicó.</param>
+/// <param name="SaldoCliente">Saldo pendiente del cliente hoy.</param>
+public sealed record AbonoParaReimprimirDto(Abono Abono, IReadOnlyDictionary<Guid, string> Facturas, decimal SaldoCliente);
+
 public sealed record DevolucionParaReimprimirDto(Devolucion Devolucion, Venta Venta, ComprobanteFiscal? Comprobante);
 
 /// <param name="UsadoEnOtrasCajas">Lo pagado con la nota en cajas distintas de la que consulta.</param>

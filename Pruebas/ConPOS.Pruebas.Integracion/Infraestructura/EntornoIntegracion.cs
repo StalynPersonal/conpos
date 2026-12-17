@@ -191,6 +191,9 @@ public sealed class ClienteInterrumpible(IClienteServidor real) : IClienteServid
     public Task<ResultadoServidor<DevolucionConsultaResponse>> ObtenerDevolucionAsync(string token, string texto, CancellationToken cancellationToken) =>
         Caido ? Falla<DevolucionConsultaResponse>() : real.ObtenerDevolucionAsync(token, texto, cancellationToken);
 
+    public Task<ResultadoServidor<AbonoConsultaResponse>> ObtenerAbonoAsync(string token, string numero, CancellationToken cancellationToken) =>
+        Caido ? Falla<AbonoConsultaResponse>() : real.ObtenerAbonoAsync(token, numero, cancellationToken);
+
     public Task<ResultadoServidor<string>> EnviarRespaldoAsync(string token, string nombre, Stream contenido, CancellationToken cancellationToken) =>
         Caido ? Falla<string>() : real.EnviarRespaldoAsync(token, nombre, contenido, cancellationToken);
 }

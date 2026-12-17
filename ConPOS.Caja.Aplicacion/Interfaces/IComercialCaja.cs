@@ -74,7 +74,22 @@ public interface ICobrosService
     Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
         Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, IReadOnlyList<DatosAplicacion>? elegidas,
         CancellationToken cancellationToken, Guid? formaPagoId = null, string? formaPagoNombre = null);
+
+    /// <summary>Recibos de esta caja cuyo número, cliente o factura contiene el texto; sin texto, los más recientes.</summary>
+    Task<IReadOnlyList<ReciboResumenDto>> BuscarRecibosAsync(string? texto, CancellationToken cancellationToken);
+
+    /// <summary>Vuelve a imprimir un recibo de esta caja como COPIA (sin abrir la gaveta) y lo audita.</summary>
+    Task<ResultadoImpresion> ReimprimirReciboAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reimprime (COPIA) un recibo por su número (RI-0101-000001, o solo el consecutivo si es de esta caja). Si no está
+    /// en esta caja lo pide al servidor (requiere conexión).
+    /// </summary>
+    Task<ResultadoImpresion> ReimprimirReciboAsync(string numero, FormatoImpresion formato, CancellationToken cancellationToken);
 }
+
+/// <summary>Recibo de ingreso en la lista para reimprimir.</summary>
+public sealed record ReciboResumenDto(Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, string FormaPago, decimal Monto, string Facturas);
 
 // ---------------------------------------------------------------------------------------------
 // Cotizaciones
@@ -218,6 +233,9 @@ public interface IConsultasServidor
 
     /// <summary>Null si no existe. Falla si no hay conexión.</summary>
     Task<Resultado<Comun.Contratos.Sincronizacion.DevolucionConsultaResponse?>> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken);
+
+    /// <summary>Recibo de ingreso de otra caja. Null si no existe. Falla si no hay conexión.</summary>
+    Task<Resultado<Comun.Contratos.Sincronizacion.AbonoConsultaResponse?>> ObtenerAbonoAsync(string numero, CancellationToken cancellationToken);
 
     /// <summary>Pide al servidor enviar un PDF por correo (requiere conexión).</summary>
     Task<ResultadoOperacion> EnviarCorreoAsync(Comun.Contratos.Sistema.EnviarCorreoRequest solicitud, CancellationToken cancellationToken);

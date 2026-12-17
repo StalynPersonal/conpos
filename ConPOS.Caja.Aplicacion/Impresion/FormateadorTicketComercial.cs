@@ -14,11 +14,16 @@ public static partial class FormateadorTicket
     /// <summary>Recibo de ingreso por abono a cuentas por cobrar (no es un comprobante fiscal).</summary>
     /// <param name="puntosSaldo">Con el programa de puntos activo: saldo de puntos del cliente (el recibo muestra también los ganados).</param>
     public static DocumentoTexto Abono(EncabezadoDocumento encabezado, Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoRestante, int columnas,
-        string? politica = null, int? puntosSaldo = null)
+        string? politica = null, int? puntosSaldo = null, bool esCopia = false)
     {
         var t = new Constructor(columnas);
         Encabezado(t, encabezado);
         t.Separador();
+        if (esCopia)
+        {
+            t.Centro("*** COPIA ***", negrita: true);
+        }
+
         t.Centro("RECIBO DE INGRESO", negrita: true);
         t.Centro("(no es un comprobante fiscal)");
         t.Fila("Recibo:", abono.NumeroTexto);
@@ -42,7 +47,8 @@ public static partial class FormateadorTicket
         }
 
         t.Separador();
-        t.Fila("Saldo pendiente", "RD$ " + Monto(saldoRestante), negrita: true);
+        // En la copia el saldo es el de hoy: el recibo no guarda el que quedó ese día.
+        t.Fila(esCopia ? "Saldo pendiente hoy" : "Saldo pendiente", "RD$ " + Monto(saldoRestante), negrita: true);
         if (puntosSaldo is { } puntos)
         {
             t.Fila("Puntos ganados", abono.PuntosGanados.ToString("N0"));

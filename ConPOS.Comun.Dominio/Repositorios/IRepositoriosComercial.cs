@@ -43,6 +43,9 @@ public interface IAbonoRepository
     Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken);
     void Agregar(Abono abono);
     Task<IReadOnlyList<Abono>> ListarAsync(Guid? clienteId, int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Por número completo: RI-{códigoCaja}-{consecutivo} o el anterior RI-C{nºcaja}-{consecutivo}. Null si no existe.</summary>
+    Task<Abono?> BuscarPorNumeroAsync(string numero, CancellationToken cancellationToken);
 }
 
 public interface INotaDebitoRepository

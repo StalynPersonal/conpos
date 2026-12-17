@@ -458,6 +458,47 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ReciboResumenDto>> BuscarAbonosAsync(string? texto, int maximo, CancellationToken cancellationToken)
+    {
+        // El número RI-0101-000001 y las facturas se arman en memoria; una caja tiene pocos recibos.
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var abonos = await db.Abonos.AsNoTracking().Include(a => a.Aplicaciones).OrderByDescending(a => a.Numero).ToListAsync(cancellationToken);
+        var cuentaIds = abonos.SelectMany(a => a.Aplicaciones.Select(x => x.CuentaId)).Distinct().ToList();
+        var numeros = await db.CuentasCobrar.AsNoTracking().Where(c => cuentaIds.Contains(c.Id)).Select(c => new { c.Id, c.NumeroVenta }).ToListAsync(cancellationToken);
+        var ventas = await db.Ventas.AsNoTracking().Where(v => cuentaIds.Contains(v.Id)).ToListAsync(cancellationToken);
+        var facturas = numeros.ToDictionary(n => n.Id, n => n.NumeroVenta);
+        foreach (var v in ventas)
+        {
+            facturas.TryAdd(v.Id, v.NumeroTexto);
+        }
+
+        var buscado = texto?.Trim();
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        bool Contiene(string? valor) => valor is not null && comparador.IndexOf(valor, buscado!, opciones) >= 0;
+        return abonos
+            .Select(a => (Abono: a, Facturas: string.Join(", ", a.Aplicaciones.Select(x => facturas.GetValueOrDefault(x.CuentaId, "—")).Distinct())))
+            .Where(r => string.IsNullOrEmpty(buscado) || Contiene(r.Abono.NumeroTexto) || Contiene(r.Abono.ClienteNombre) || Contiene(r.Facturas))
+            .Take(maximo)
+            .Select(r => new ReciboResumenDto(r.Abono.Id, r.Abono.NumeroTexto, r.Abono.Fecha, r.Abono.ClienteNombre,
+                FormaPago.NombreDe(r.Abono.FormaPagoNombre, r.Abono.Metodo), r.Abono.Monto, r.Facturas))
+            .ToList();
+    }
+
+    public async Task<Abono?> BuscarAbonoAsync(string numero, CancellationToken cancellationToken)
+    {
+        var texto = numero.Trim().ToUpperInvariant();
+        var consecutivo = texto.Split('-')[^1];
+        if (!long.TryParse(consecutivo, out var n))
+        {
+            return null;
+        }
+
+        await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
+        var candidato = await db.Abonos.AsNoTracking().Include(a => a.Aplicaciones).FirstOrDefaultAsync(a => a.Numero == n, cancellationToken);
+        return candidato is not null && (texto == consecutivo || candidato.NumeroTexto == texto) ? candidato : null;
+    }
+
     public async Task<Venta?> ObtenerVentaAsync(Guid ventaId, CancellationToken cancellationToken)
     {
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);

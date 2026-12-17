@@ -298,8 +298,26 @@ public sealed partial class ConsultasCajaService(
     ICotizacionRepository cotizaciones,
     IVentaRepository ventas,
     IDevolucionRepository devoluciones,
-    IFacturacionRepository facturacion) : IConsultasCajaService
+    IFacturacionRepository facturacion,
+    IAbonoRepository abonos,
+    ICuentaPorCobrarRepository cuentas) : IConsultasCajaService
 {
+    public async Task<AbonoParaReimprimirDto?> ObtenerAbonoAsync(string numero, CancellationToken cancellationToken)
+    {
+        if (await abonos.BuscarPorNumeroAsync(numero, cancellationToken) is not { } abono)
+        {
+            return null;
+        }
+
+        var facturas = new Dictionary<Guid, string>();
+        foreach (var cuentaId in abono.Aplicaciones.Select(a => a.CuentaId).Distinct())
+        {
+            facturas[cuentaId] = (await cuentas.ObtenerAsync(cuentaId, cancellationToken))?.NumeroVenta ?? "—";
+        }
+
+        return new AbonoParaReimprimirDto(abono, facturas, await cuentas.SumarSaldoAsync(abono.ClienteId, cancellationToken));
+    }
+
     public async Task<Cotizacion?> ObtenerCotizacionAsync(string numero, CancellationToken cancellationToken)
     {
         var texto = numero.Trim().ToUpperInvariant();

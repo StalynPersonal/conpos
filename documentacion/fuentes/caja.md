@@ -161,6 +161,14 @@ Para cancelar toda la venta pulse **F10 · Cancelar venta** (pide confirmación)
 3. Si quiere, marque las **facturas** a las que aplicar el abono (si no, se aplica de la más antigua a la más nueva).
 4. Pulse **Registrar abono** (imprime el recibo). Con el programa de puntos activo, el abono gana los puntos de la parte fiada y el recibo muestra los **puntos ganados** y el **saldo de puntos**.
 
+**Reimprimir un recibo:** pulse **Reimprimir recibo** (arriba a la derecha de Cobros). Se abre una ventana:
+
+1. Al abrirla muestra los **recibos recientes de esta caja**. Para buscar uno, escriba parte del **número** (RI-0101-000001), el **cliente** o la **factura** y pulse **Buscar** (o Enter).
+2. Pulse el ícono de **imprimir** de la fila: sale una copia marcada **COPIA**, sin abrir la gaveta.
+3. Si el recibo es de **otra caja**, escriba su **número completo** (RI-0101-000001): como no está en esta caja, aparece el aviso "se pedirá al servidor" con el botón **Reimprimir**. Necesita conexión con el servidor.
+
+La copia muestra el **saldo pendiente de hoy** del cliente (no el que quedó el día del abono) y no muestra el saldo de puntos. Cada reimpresión queda en la auditoría.
+
 ---
 
 ## 8. Devoluciones (nota de crédito E34)

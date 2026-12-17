@@ -143,6 +143,26 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         Assert.Contains("No existe la devolución",
             (await cajaA.Obtener<IDevolucionService>().ReimprimirAsync("DEV-9999-000001", FormatoImpresion.NoImprimir, CancellationToken.None)).Mensaje);
 
+        // ---- Recibo de ingreso: la caja B lo encuentra en su lista; la caja A no lo tiene y lo pide al servidor ----
+        var numeroRecibo = abono.Valor!.Numero;
+        var enListaB = Assert.Single(await cajaB.Obtener<ICobrosService>().BuscarRecibosAsync(registradoA.Nombre, CancellationToken.None));
+        Assert.Equal((numeroRecibo, 400m), (enListaB.Numero, enListaB.Monto));
+        Assert.Empty(await cajaA.Obtener<ICobrosService>().BuscarRecibosAsync(numeroRecibo, CancellationToken.None));
+
+        var reciboServidor = await cajaA.Obtener<IConsultasServidor>().ObtenerAbonoAsync(numeroRecibo, CancellationToken.None);
+        Assert.True(reciboServidor.Exitoso, reciboServidor.Error);
+        Assert.Equal((400m, 600m), (reciboServidor.Valor!.Monto, reciboServidor.Valor.SaldoCliente));
+        Assert.Equal(400m, Assert.Single(reciboServidor.Valor.Aplicaciones).Monto);
+        Assert.NotEqual("—", reciboServidor.Valor.Aplicaciones[0].Factura);
+
+        // Sin impresora PDF aquí: el fallo al imprimir prueba que lo encontró (en B localmente, en A en el servidor) y lo armó.
+        Assert.Contains("no está disponible en este equipo",
+            (await cajaB.Obtener<ICobrosService>().ReimprimirReciboAsync(enListaB.Id, FormatoImpresion.NoImprimir, CancellationToken.None)).Mensaje);
+        Assert.Contains("no está disponible en este equipo",
+            (await cajaA.Obtener<ICobrosService>().ReimprimirReciboAsync(numeroRecibo, FormatoImpresion.NoImprimir, CancellationToken.None)).Mensaje);
+        Assert.Contains("No existe el recibo",
+            (await cajaA.Obtener<ICobrosService>().ReimprimirReciboAsync("RI-9999-000001", FormatoImpresion.NoImprimir, CancellationToken.None)).Mensaje);
+
         // ---- Sin servidor, la caja B ya no puede devolver ventas de otra caja ----
         var otraVez = await devoluciones.BuscarVentaAsync("E319999999999", CancellationToken.None);
         Assert.False(otraVez.Exitoso);

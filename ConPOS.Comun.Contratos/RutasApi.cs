@@ -41,6 +41,9 @@ public static class RutasApi
     /// <summary>GET {DevolucionPorNumero}/{texto}: devolución de cualquier caja por número (DEV-0101-000001) o e-NCF, para reimprimirla.</summary>
     public const string DevolucionPorNumero = "/api/consultas/devoluciones";
 
+    /// <summary>GET {AbonoPorNumero}/{numero}: recibo de ingreso de cualquier caja (RI-0101-000001), para reimprimirlo.</summary>
+    public const string AbonoPorNumero = "/api/consultas/abonos";
+
     /// <summary>POST: el servidor envía por correo el PDF que le manda la caja (requiere conexión).</summary>
     public const string CorreoDocumento = "/api/correo/documento";
 

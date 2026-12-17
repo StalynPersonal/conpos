@@ -34,6 +34,9 @@ public sealed class ConsultasServidor(
     public Task<Resultado<DevolucionConsultaResponse?>> ObtenerDevolucionAsync(string texto, CancellationToken cancellationToken) =>
         LlamarAsync(token => cliente.ObtenerDevolucionAsync(token, texto, cancellationToken), cancellationToken);
 
+    public Task<Resultado<AbonoConsultaResponse?>> ObtenerAbonoAsync(string numero, CancellationToken cancellationToken) =>
+        LlamarAsync(token => cliente.ObtenerAbonoAsync(token, numero, cancellationToken), cancellationToken);
+
     public async Task<ResultadoOperacion> EnviarCorreoAsync(EnviarCorreoRequest solicitud, CancellationToken cancellationToken)
     {
         var resultado = await LlamarAsync(token => cliente.EnviarCorreoAsync(token, solicitud, cancellationToken), cancellationToken);
@@ -172,8 +175,60 @@ public sealed class CobrosService(
     IServicioImpresion impresion,
     ISesionCaja sesion,
     IParametrosLocales parametros,
+    IConsultasServidor servidor,
     TimeProvider reloj) : ICobrosService
 {
+    public Task<IReadOnlyList<ReciboResumenDto>> BuscarRecibosAsync(string? texto, CancellationToken cancellationToken) =>
+        pos.BuscarAbonosAsync(texto?.Trim(), 200, cancellationToken);
+
+    public Task<ResultadoImpresion> ReimprimirReciboAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken) =>
+        impresion.ReimprimirAbonoAsync(abonoId, formato, cancellationToken);
+
+    public async Task<ResultadoImpresion> ReimprimirReciboAsync(string numero, FormatoImpresion formato, CancellationToken cancellationToken)
+    {
+        var texto = numero?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(texto))
+        {
+            return ResultadoImpresion.Falla("Escriba el número del recibo (RI-0101-000001).");
+        }
+
+        if (await pos.BuscarAbonoAsync(texto, cancellationToken) is { } local)
+        {
+            return await impresion.ReimprimirAbonoAsync(local.Id, formato, cancellationToken);
+        }
+
+        if (!texto.StartsWith("RI-", StringComparison.Ordinal) || texto.Split('-').Length != 3)
+        {
+            return ResultadoImpresion.Falla($"No hay un recibo {texto} en esta caja. Si es de otra caja, escriba su número completo (RI-0101-000001).");
+        }
+
+        var consulta = await servidor.ObtenerAbonoAsync(texto, cancellationToken);
+        if (!consulta.Exitoso)
+        {
+            return ResultadoImpresion.Falla($"El recibo no está en esta caja y no hay conexión con el servidor para buscarlo. ({consulta.Error})");
+        }
+
+        if (consulta.Valor is not { } r)
+        {
+            return ResultadoImpresion.Falla($"No existe el recibo {texto}.");
+        }
+
+        Abono abono;
+        try
+        {
+            abono = Abono.Registrar(r.Id, r.TerminalId, r.NumeroCaja, r.TurnoId, r.Numero, r.Fecha, r.ClienteId, r.ClienteNombre, r.Monto, (MetodoPago)r.Metodo,
+                r.Referencia, r.Usuario, r.Aplicaciones.Select(a => new DatosAplicacion(a.CuentaId, a.Monto)).ToList(), r.CodigoCaja, r.FormaPagoId, r.FormaPagoNombre);
+            abono.AsignarPuntos(r.PuntosGanados);
+        }
+        catch (DominioException ex)
+        {
+            return ResultadoImpresion.Falla($"No se pudo armar el recibo que mandó el servidor: {ex.Message}");
+        }
+
+        var facturas = r.Aplicaciones.GroupBy(a => a.CuentaId).ToDictionary(g => g.Key, g => g.First().Factura);
+        return await impresion.ImprimirCopiaAbonoAsync(abono, facturas, r.SaldoCliente, formato, cancellationToken);
+    }
+
     public Task<Resultado<AbonoRegistradoDto>> RegistrarAbonoAsync(
         Guid clienteId, decimal monto, MetodoPago metodo, string? referencia, FormatoImpresion formato, CancellationToken cancellationToken) =>
         RegistrarAbonoAsync(clienteId, monto, metodo, referencia, formato, null, cancellationToken);

@@ -77,6 +77,20 @@ internal sealed class AbonoRepository(ConPOSDbContext db) : IAbonoRepository
             .OrderByDescending(a => a.Fecha)
             .Take(maximo)
             .ToListAsync(cancellationToken);
+
+    public async Task<Abono?> BuscarPorNumeroAsync(string numero, CancellationToken cancellationToken)
+    {
+        var partes = numero.Trim().ToUpperInvariant().Split('-');
+        if (partes is not ["RI", var caja, var consecutivo] || !long.TryParse(consecutivo, out var n))
+        {
+            return null;
+        }
+
+        var consulta = db.Abonos.AsNoTracking().Include(a => a.Aplicaciones);
+        return caja.StartsWith('C') && int.TryParse(caja[1..], out var numeroCaja)
+            ? await consulta.FirstOrDefaultAsync(a => (a.CodigoCaja == null || a.CodigoCaja == "") && a.NumeroCaja == numeroCaja && a.Numero == n, cancellationToken)
+            : await consulta.FirstOrDefaultAsync(a => a.CodigoCaja == caja && a.Numero == n, cancellationToken);
+    }
 }
 
 internal sealed class CotizacionRepository(ConPOSDbContext db) : ICotizacionRepository

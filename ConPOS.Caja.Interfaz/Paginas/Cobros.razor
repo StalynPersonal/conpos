@@ -4,10 +4,17 @@
 @inject IParametrosLocales Parametros
 @inject ICatalogoLocal Catalogo
 @inject ISnackbar Avisos
+@inject IDialogService Dialogos
 
 <PageTitle>Cobros a clientes · ConPOS</PageTitle>
 
-<MudText Typo="Typo.h5" Class="mb-2">Cobros de cuentas por cobrar</MudText>
+<div class="d-flex align-center mb-2">
+    <MudText Typo="Typo.h5">Cobros de cuentas por cobrar</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print" OnClick="AbrirReimpresionAsync">
+        Reimprimir recibo
+    </MudButton>
+</div>
 <MudText Typo="Typo.body2" Class="mb-4">
     El abono se aplica a las facturas más antiguas del cliente, o a las que marque en la lista, y se entrega un recibo de ingreso
     (no es un comprobante fiscal).
@@ -109,6 +116,11 @@
 </MudGrid>
 
 @code {
+    /// <summary>Ventana para buscar un recibo (de esta caja o del servidor) y reimprimirlo como COPIA.</summary>
+    private Task AbrirReimpresionAsync() =>
+        Dialogos.ShowAsync<DialogoReimprimirRecibo>("Reimprimir recibo de ingreso", new DialogParameters(),
+            new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true, CloseButton = true });
+
     private string? _busqueda, _referencia, _error;
     private IReadOnlyList<ClienteCajaDto> _encontrados = [];
     private ClienteCajaDto? _cliente;

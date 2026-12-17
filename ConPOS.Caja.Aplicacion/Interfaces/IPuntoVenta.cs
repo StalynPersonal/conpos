@@ -100,6 +100,12 @@ public interface IPosLocal
     /// <summary>Devoluciones de esta caja cuyo número, e-NCF, factura, e-NCF de la venta o cliente contiene el texto.</summary>
     Task<IReadOnlyList<DevolucionResumenDto>> BuscarDevolucionesAsync(string texto, int maximo, CancellationToken cancellationToken);
 
+    /// <summary>Recibos de esta caja cuyo número, cliente o factura contiene el texto (sin texto, los más recientes).</summary>
+    Task<IReadOnlyList<ReciboResumenDto>> BuscarAbonosAsync(string? texto, int maximo, CancellationToken cancellationToken);
+
+    /// <summary>Recibo de esta caja por su número completo (RI-0101-000001) o solo el consecutivo. Null si no está.</summary>
+    Task<Abono?> BuscarAbonoAsync(string numero, CancellationToken cancellationToken);
+
     Task<Venta?> ObtenerVentaAsync(Guid ventaId, CancellationToken cancellationToken);
 
     Task<MovimientoCaja?> ObtenerMovimientoCajaAsync(Guid movimientoId, CancellationToken cancellationToken);
@@ -349,6 +355,13 @@ public interface IServicioImpresion
     Task<ResultadoImpresion> ImprimirMovimientoCajaAsync(Guid movimientoId, CancellationToken cancellationToken);
 
     Task<ResultadoImpresion> ImprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>Copia (COPIA, sin gaveta) de un recibo de esta caja, con el saldo del cliente de hoy. Se audita.</summary>
+    Task<ResultadoImpresion> ReimprimirAbonoAsync(Guid abonoId, FormatoImpresion formato, CancellationToken cancellationToken);
+
+    /// <summary>Copia de un recibo de otra caja (lo trajo el servidor), con sus facturas y el saldo de hoy.</summary>
+    Task<ResultadoImpresion> ImprimirCopiaAbonoAsync(
+        Abono abono, IReadOnlyDictionary<Guid, string> facturas, decimal saldoCliente, FormatoImpresion formato, CancellationToken cancellationToken);
 
     /// <summary>PDF de la venta (representación impresa, sin "COPIA") en un archivo temporal, para enviarlo por correo.</summary>
     Task<Resultado<string>> GenerarPdfVentaAsync(Guid ventaId, CancellationToken cancellationToken);

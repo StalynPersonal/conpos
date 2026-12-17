@@ -261,6 +261,16 @@ public sealed record DevolucionConsultaResponse(
 /// <summary>Lo que hace falta del e-CF para su representación impresa (código de seguridad y QR).</summary>
 public sealed record ComprobanteImpresionSync(int Estado, string CodigoSeguridad, DateTimeOffset FechaFirma, decimal MontoTotal, string? RncComprador, bool EsResumen);
 
+/// <summary>Factura a la que se aplicó un abono: el número legible de la venta (o de la nota de débito).</summary>
+public sealed record AplicacionAbonoConsulta(Guid CuentaId, string Factura, decimal Monto);
+
+/// <summary>Recibo de ingreso de cualquier caja, para reimprimirlo como COPIA.</summary>
+/// <param name="SaldoCliente">Saldo pendiente del cliente HOY en el servidor (el recibo no guarda el de ese momento).</param>
+public sealed record AbonoConsultaResponse(
+    Guid Id, Guid TerminalId, int NumeroCaja, string? CodigoCaja, Guid TurnoId, long Numero, DateTimeOffset Fecha, Guid ClienteId, string ClienteNombre,
+    decimal Monto, int Metodo, Guid? FormaPagoId, string? FormaPagoNombre, string? Referencia, string Usuario, int PuntosGanados,
+    IReadOnlyList<AplicacionAbonoConsulta> Aplicaciones, decimal SaldoCliente);
+
 public sealed record NotaCreditoConsultaResponse(string ENcf, decimal Total, Guid TerminalId, string Cliente, decimal UsadoEnOtrasCajas);
 
 /// <summary>Existencia confirmada del almacén de la caja.</summary>

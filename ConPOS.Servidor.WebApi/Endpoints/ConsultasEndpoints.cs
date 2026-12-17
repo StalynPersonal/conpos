@@ -26,6 +26,9 @@ public sealed class ConsultasEndpoints : IEndpointModule
         grupo.MapGet("/devoluciones/{texto}", ObtenerDevolucion)
             .WithSummary("Devolución de cualquier caja por número o e-NCF, con su venta y su e-CF (para reimprimir la nota de crédito)");
 
+        grupo.MapGet("/abonos/{numero}", ObtenerAbono)
+            .WithSummary("Recibo de ingreso de cualquier caja por su número (RI-0101-000001), para reimprimirlo");
+
         grupo.MapGet("/notas-credito/{encf}", ObtenerNotaCredito)
             .WithSummary("Nota de crédito de cualquier caja, con lo que otras cajas ya pagaron con ella (para usarla como pago)");
     }
@@ -37,6 +40,22 @@ public sealed class ConsultasEndpoints : IEndpointModule
         return await servicio.ObtenerNotaCreditoAsync(encf, terminal, cancellationToken) is { } n
             ? TypedResults.Ok(new NotaCreditoConsultaResponse(n.ENcf, n.Total, n.TerminalId, n.Cliente, n.UsadoEnOtrasCajas))
             : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<Ok<AbonoConsultaResponse>, NotFound>> ObtenerAbono(
+        string numero, IConsultasCajaService servicio, CancellationToken cancellationToken)
+    {
+        if (await servicio.ObtenerAbonoAsync(numero, cancellationToken) is not { } datos)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var a = datos.Abono;
+        return TypedResults.Ok(new AbonoConsultaResponse(
+            a.Id, a.TerminalId, a.NumeroCaja, a.CodigoCaja, a.TurnoId, a.Numero, a.Fecha, a.ClienteId, a.ClienteNombre, a.Monto, (int)a.Metodo,
+            a.FormaPagoId, a.FormaPagoNombre, a.Referencia, a.Usuario, a.PuntosGanados,
+            a.Aplicaciones.Select(x => new AplicacionAbonoConsulta(x.CuentaId, datos.Facturas.GetValueOrDefault(x.CuentaId, "—"), x.Monto)).ToList(),
+            datos.SaldoCliente));
     }
 
     private static async Task<Results<Ok<CotizacionConsultaResponse>, NotFound>> ObtenerCotizacion(

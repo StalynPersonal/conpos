@@ -1,0 +1,148 @@
+@inject ICobrosService Servicio
+@inject ISnackbar Avisos
+@inject IParametrosLocales Parametros
+
+@* Reimprimir un recibo de ingreso (abono): se busca en esta caja por número, cliente o factura; uno de otra caja
+   se pide al servidor con su número completo. Sale marcado COPIA, sin abrir la gaveta. *@
+<MudDialog>
+    <TitleContent>Reimprimir recibo de ingreso</TitleContent>
+    <DialogContent>
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-1">
+            <MudTextField @bind-Value="_busqueda" Label="Número (RI-0101-000001), cliente o factura" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" AutoFocus="true" OnKeyUp="AlTeclearAsync" Immediate="true" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_cargando">Buscar</MudButton>
+        </MudStack>
+        <MudText Typo="Typo.caption" Style="display:block;" Class="mb-3">
+            Puede escribir parte del texto. Busca en los recibos de esta caja; uno de otra caja se busca con su número completo
+            (RI-0101-000001) y necesita conexión con el servidor.
+        </MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_error</MudAlert>
+        }
+        @if (_remoto is { } remoto)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">
+                <div class="d-flex align-center" style="gap: 12px;">
+                    <span>El recibo <b>@remoto</b> no está en esta caja: se pedirá al servidor.</span>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Print"
+                               OnClick="() => ReimprimirAsync(null, remoto)" Disabled="_imprimiendo">Reimprimir</MudButton>
+                </div>
+            </MudAlert>
+        }
+        <MudText Typo="Typo.subtitle2" Class="mb-1">@Titulo</MudText>
+        <MudTable T="ReciboResumenDto" Items="_resultados" Dense="true" Hover="true" Elevation="0" RowsPerPage="10" Loading="_cargando">
+            <HeaderContent>
+                <MudTh>Recibo</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Facturas</MudTh><MudTh>Forma</MudTh>
+                <MudTh Style="text-align:right">Monto</MudTh><MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Recibo" Style="white-space:nowrap"><b>@context.Numero</b></MudTd>
+                <MudTd DataLabel="Fecha" Style="white-space:nowrap">@context.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                <MudTd DataLabel="Cliente">@context.Cliente</MudTd>
+                <MudTd DataLabel="Facturas">@context.Facturas</MudTd>
+                <MudTd DataLabel="Forma">@context.FormaPago</MudTd>
+                <MudTd DataLabel="Monto" Style="text-align:right">@context.Monto.ToString("N2")</MudTd>
+                <MudTd Style="text-align:right">
+                    <MudTooltip Text="Reimprimir (COPIA)">
+                        <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" aria-label="Reimprimir"
+                                       OnClick="() => ReimprimirAsync(context.Id, context.Numero)" Disabled="_imprimiendo" />
+                    </MudTooltip>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_buscado) ? "Todavía no hay recibos en esta caja." : "No hay recibos de esta caja que coincidan.")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
+        </MudTable>
+        <MudText Typo="Typo.caption" Style="display:block;" Class="mt-2">
+            La copia sale marcada COPIA, no abre la gaveta y muestra el saldo pendiente del cliente de hoy.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Close()">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly int[] Tamanos = [10, 25, 50];
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private IReadOnlyList<ReciboResumenDto> _resultados = [];
+    private string? _busqueda, _buscado, _error, _remoto;
+    private bool _cargando, _imprimiendo;
+
+    private string Titulo => string.IsNullOrWhiteSpace(_buscado)
+        ? "Recibos recientes de esta caja"
+        : $"{_resultados.Count} recibo(s) encontrado(s) en esta caja";
+
+    protected override Task OnInitializedAsync() => BuscarAsync();
+
+    private async Task AlTeclearAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await BuscarAsync();
+        }
+    }
+
+    private async Task BuscarAsync()
+    {
+        _cargando = true;
+        _error = null;
+        _remoto = null;
+        _buscado = _busqueda?.Trim();
+        try
+        {
+            _resultados = await Servicio.BuscarRecibosAsync(_buscado, CancellationToken.None);
+            if (_resultados.Count == 0 && !string.IsNullOrEmpty(_buscado))
+            {
+                // No está en esta caja: con el número completo se ofrece pedirlo al servidor.
+                var numero = _buscado.ToUpperInvariant();
+                if (numero.StartsWith("RI-", StringComparison.Ordinal) && numero.Split('-').Length == 3)
+                {
+                    _remoto = numero;
+                }
+                else
+                {
+                    _error = "No está en esta caja. Si es de otra caja, escriba su número completo (RI-0101-000001).";
+                }
+            }
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+
+    /// <summary>Térmica o PDF según la configuración de la caja. Sin id, se busca por número (puede ir al servidor).</summary>
+    private async Task ReimprimirAsync(Guid? id, string numero)
+    {
+        if (_imprimiendo)
+        {
+            return;
+        }
+
+        _imprimiendo = true;
+        try
+        {
+            var formato = (await Parametros.ObtenerAsync(CancellationToken.None)).FormatoPredeterminado;
+            var resultado = id is { } abonoId
+                ? await Servicio.ReimprimirReciboAsync(abonoId, formato, CancellationToken.None)
+                : await Servicio.ReimprimirReciboAsync(numero, formato, CancellationToken.None);
+            if (!resultado.Exitoso)
+            {
+                Avisos.Add(resultado.Mensaje!, Severity.Warning);
+            }
+            else
+            {
+                Avisos.Add(resultado.ArchivoPdf is { } pdf ? $"Copia de {numero} guardada en {pdf}" : $"Copia de {numero} enviada a la impresora.", Severity.Success);
+            }
+        }
+        finally
+        {
+            _imprimiendo = false;
+        }
+    }
+}
