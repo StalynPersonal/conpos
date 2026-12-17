@@ -212,6 +212,8 @@ el administrador fija el tramo de cada caja y comprobante en **Cajas y comproban
   cubren precio especial y paquete con el ITBIS por fuera). Manuales: servidor.md §5 y §6, MANUAL_PRUEBAS §14.1 y §16.2.
 
 ## Documentación de la base de datos (11/12/2026)
+- **16/12/2026:** se reemplazó por el Excel `documentacion/DICCIONARIO_BASEDATOS.xlsx` (una fila por columna con
+  qué guarda); se borraron `basedatos.md` y `MANUAL_BASEDATOS.docx`. Lo de abajo es el historial.
 - Nuevo manual técnico: **diccionario de datos** de las dos bases. Fuente `documentacion/fuentes/basedatos.md` →
   `MANUAL_BASEDATOS.docx` (se genera con `md2docx.js` igual que los demás manuales; no va en el paquete del cliente).
 - Una ficha por tabla (propósito + tabla Campo · Tipo · Descripción) de la base del **servidor (PostgreSQL, 70 tablas)**
