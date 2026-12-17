@@ -256,7 +256,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 **Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (despachar, volver a pendiente y cerrar necesita *Despachar, volver a pendiente y cerrar conduces*). Son los **conduces**: mercancía vendida que el cliente no se llevó. Cada conduce tiene su **propio número por caja** (por ejemplo `CD-0101-000001`) y debajo se ve la venta de la que sale (`Venta FAC-0101-000008`).
 
-Filtre por texto (número de conduce o de venta, cliente, artículo…), por **Tipo** (*Todos*, *Para envíos* o *Para entregar en almacén*) o por **Solo los que faltan por entregar**. Cada fila muestra el cliente, el tipo (**Envío** o **Entregar en almacén**), la dirección y el contacto, y el estado. Si un conduce se despachó y volvió sin entregarse, al lado del estado aparece **N intentos**.
+Filtre por texto (número de conduce o de venta, cliente, artículo…), por **Tipo** (*Todos*, *Para envíos* o *Para entregar en almacén*) o por **Solo los que faltan por entregar**. Cada fila muestra el cliente, el tipo (**Envío** o **Entregar en almacén**), la dirección y el contacto, y el estado. Con el ícono del **ojo** se abre el conduce: ahí se despacha, se registra la entrega o se vuelve a pendiente. Si está despachado, la impresora de la fila abre el comprobante para firmar.
 
 **Estados del conduce:** **Pendiente → Despachado → Cerrado.**
 
@@ -264,20 +264,20 @@ Filtre por texto (número de conduce o de venta, cliente, artículo…), por **T
 - **Despachado:** salió para envío o quedó listo para retirar, con las **cantidades** que se indicaron al despachar. Aquí se imprime el **comprobante para firmar**: lleva solo lo despachado, lo que queda pendiente y espacios en blanco para el nombre, la cédula y la firma de quien recibe.
 - **Cerrado:** se registró quién recibió. Es **definitivo**: no se puede cambiar. Si el cliente reclama después, se hace una devolución en la caja.
 
-**Despachar:** en la fila pulse el ícono del camión. En la columna **Despachar ahora** escriba cuánto sale de cada artículo (o pulse **Todo lo pendiente**), pulse **Despachar** y confirme.
+**Despachar:** abra el conduce con el ojo. En la columna **Despachar ahora** escriba cuánto sale de cada artículo (o pulse **Todo lo pendiente**), pulse **Despachar** y confirme.
 
 **Si no se entregó** (cliente ausente, dirección errónea…): abra el conduce (ícono del ojo), pulse **Volver a pendiente**, elija el motivo y, si quiere, escriba una nota. Queda en la línea de tiempo.
 
 **Registrar la entrega (Registrar o Cerrar):**
 
-1. En la fila pulse el ícono de la entrega (o abra el conduce con el ojo).
+1. Abra el conduce con el ojo.
 2. La columna **Recibió** viene llena con lo despachado; bájela si el cliente aceptó menos. Escriba **quién recibió** y su **cédula** (los dos son obligatorios).
 3. Si el despacho **no llevaba todo lo pendiente**, el botón dice **Registrar**: guarda esa entrega y el conduce vuelve a **Pendiente** con el resto, para el próximo despacho.
 4. Si el despacho **completaba todo lo pendiente**, el botón dice **Cerrar**: si el cliente recibió todo, el conduce queda **Cerrado**. Si recibió menos, vuelve a Pendiente con lo que faltó.
 
 Cada despacho entregado tiene **su propio comprobante** (#1, #2…), con su fecha, lo entregado en ese viaje y quién firmó.
 
-**Línea de tiempo:** dentro del conduce se ve cada paso, del más reciente al más antiguo, con fecha, estado, **quién lo hizo** y el detalle: creación en la caja (cajero, sucursal y caja), despachos, vueltas a pendiente con su motivo y entregas con quién recibió. En cada entrega hay un botón para reimprimir su **comprobante** ya lleno.
+**Línea de tiempo:** dentro del conduce se ve cada paso, del más reciente al más antiguo, con fecha, estado y **quién lo hizo**: creación en la caja (cajero, sucursal y caja), despachos, vueltas a pendiente con su motivo y entregas con quién recibió y su cédula. No repite los artículos (están en la tabla y en el comprobante); si volvió a pendiente, arriba aparece **N intentos**. En cada entrega hay un botón para reimprimir su **comprobante** ya lleno.
 
 ---
 

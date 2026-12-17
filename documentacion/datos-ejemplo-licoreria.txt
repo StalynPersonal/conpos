@@ -473,7 +473,7 @@ VENTA 8 — El cliente no se lleva nada; se entrega completo (E31)
   -> Conduce CD-0101-000001 (numeración propia por caja, como DEV y COT; se imprime con la factura)
      En Panel > Despachos debajo del conduce se ve "Venta FAC-0101-000008".
   Panel > Despachos (Tipo: "Para envíos"; estado PENDIENTE):
-    1. Despachar (ícono del camión), Despachar ahora: 2 (o Todo lo pendiente) -> DESPACHADO.
+    1. Abrir el conduce (ojo) > Despachar ahora: 2 (o Todo lo pendiente) -> DESPACHADO.
        Imprima el comprobante para firmar.
     2. Simule que el cliente no estaba: abra el conduce (ojo) > Volver a pendiente,
        motivo "Cliente ausente" -> PENDIENTE, con el chip "1 intento".

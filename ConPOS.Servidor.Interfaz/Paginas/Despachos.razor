@@ -54,29 +54,16 @@
         <MudTd>@Contacto(context)</MudTd>
         <MudTd>
             <MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip>
-            @if (context.IntentosFallidos > 0)
-            {
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">@Intentos(context.IntentosFallidos)</MudChip>
-            }
         </MudTd>
         <MudTd Style="text-align: right; white-space: nowrap;">
             <BotonObservacion Tipo="TipoDocumento.Conduce" DocumentoId="context.Id" Titulo="@($"Conduce {context.Numero}")" />
             <MudTooltip Text="Ver el conduce y su línea de tiempo">
                 <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" OnClick="() => Abrir(context)" />
             </MudTooltip>
-            @if (_entregar && context.Estado == EstadoConduce.Pendiente)
-            {
-                <MudTooltip Text="Despachar: indicar qué sale para envío o queda listo para retirar">
-                    <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Primary" OnClick="() => Abrir(context)" />
-                </MudTooltip>
-            }
-            else if (_entregar && context.Estado == EstadoConduce.Despachado)
+            @if (_entregar && context.Estado == EstadoConduce.Despachado)
             {
                 <MudTooltip Text="Imprimir comprobante para firmar (abre el PDF)">
                     <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.Id, 0)" Target="_blank" />
-                </MudTooltip>
-                <MudTooltip Text="@(DespachoCompleto(context) ? "Cerrar: registrar quién recibió" : "Registrar la entrega de lo despachado")">
-                    <MudIconButton Icon="@Icons.Material.Filled.TaskAlt" Size="Size.Small" Color="Color.Success" OnClick="() => Abrir(context)" />
                 </MudTooltip>
             }
         </MudTd>
@@ -208,9 +195,9 @@
                                     <span> · @c.Caja</span>
                                 }
                             </MudText>
-                            @if (!string.IsNullOrWhiteSpace(m.Detalle))
+                            @if (!string.IsNullOrWhiteSpace(DetalleMovimiento(m)))
                             {
-                                <MudText Typo="Typo.caption" Class="d-block">@(m.Tipo == TipoMovimientoConduce.VueltaAPendiente ? $"Motivo: {m.Detalle}" : m.Detalle)</MudText>
+                                <MudText Typo="Typo.caption" Class="d-block">@DetalleMovimiento(m)</MudText>
                             }
                             @if (m.SecuenciaEntrega is { } secuencia)
                             {
@@ -465,6 +452,17 @@
 
     private static bool DespachoCompleto(ConduceDto c) =>
         c.Estado == EstadoConduce.Despachado && c.Lineas.All(l => l.EnCamino == l.Pendiente);
+
+    /// <summary>
+    /// Lo que se muestra bajo cada paso, sin la lista de artículos (con muchos artículos llenaría la línea de tiempo;
+    /// el detalle está en la tabla y en el comprobante): el motivo al volver a pendiente y quién recibió en la entrega.
+    /// </summary>
+    private static string? DetalleMovimiento(MovimientoConduceDto m) => m.Tipo switch
+    {
+        TipoMovimientoConduce.VueltaAPendiente => $"Motivo: {m.Detalle}",
+        TipoMovimientoConduce.Entrega when m.Detalle?.IndexOf("Recibió:", StringComparison.Ordinal) is int i and >= 0 => m.Detalle[i..],
+        _ => null,
+    };
 
     private static string Intentos(int n) => n == 1 ? "1 intento" : $"{n} intentos";
 
