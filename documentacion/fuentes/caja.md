@@ -202,13 +202,13 @@ La nota sale marcada como **COPIA**, con su código de seguridad y su QR, no abr
 
 1. Elija el tipo: **Entrada de efectivo**, **Salida (gasto)**, **Retiro a bóveda** o **Pago a suplidor** (en este último, elija el suplidor).
 2. Escriba el **monto** y el **motivo** (por ejemplo "cambio", "transporte", "retiro de mediodía").
-3. Pulse **Registrar e imprimir comprobante**. A la derecha ve el historial de movimientos del turno. El efectivo esperado solo aparece si el administrador activó "Mostrar el efectivo esperado al cajero"; con el cierre ciego no se muestra.
+3. Pulse **Registrar e imprimir comprobante**. A la derecha ve el historial de movimientos del turno. El efectivo esperado solo aparece si el administrador activó "Mostrar lo esperado al cajero en el cierre"; con el cierre ciego no se muestra.
 
 ---
 
 ## 11. Cerrar el turno
 
-**Cierre** cierra el turno contando el efectivo. Es un **cierre a ciegas**: normalmente no verá lo esperado; el cuadre lo hace una persona autorizada en el servidor.
+**Cierre** cierra el turno contando el efectivo. Es un **cierre a ciegas**: normalmente no verá lo esperado; el cuadre lo hace una persona autorizada en el servidor. Si el administrador activó "Mostrar lo esperado al cajero en el cierre", el resumen muestra por cada forma de pago (efectivo, tarjeta, transferencia, cheque) lo contado, lo esperado y la diferencia. El comprobante impreso muestra solo lo contado.
 
 1. Si hay una venta en curso sin cobrar, termínela: el cierre se bloquea mientras exista.
 2. **Cuente el efectivo:** active **Por denominación** para contar billetes y monedas uno por uno, o escriba el total en **Efectivo contado**.

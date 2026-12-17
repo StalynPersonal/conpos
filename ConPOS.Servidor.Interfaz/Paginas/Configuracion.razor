@@ -52,10 +52,10 @@
                     Si se enciende, el precio que carga en cada producto ya trae el ITBIS adentro. Si se apaga, el precio es la base (sin ITBIS)
                     y el ITBIS se suma encima al vender. Aplica a todas las cajas.
                 </MudText>
-                <MudSwitch T="bool" @bind-Value="_empresa.MostrarEsperadoCierre" Color="Color.Primary" Label="Mostrar el efectivo esperado al cajero en el cierre" />
+                <MudSwitch T="bool" @bind-Value="_empresa.MostrarEsperadoCierre" Color="Color.Primary" Label="Mostrar lo esperado al cajero en el cierre" />
                 <MudText Typo="Typo.caption" Class="d-block mb-2">
                     Si se apaga (recomendado), el cierre es ciego: el cajero cuenta sin ver lo esperado y el cuadre real lo hace una
-                    persona autorizada en el panel. Si se enciende, la pantalla de cierre le muestra el efectivo esperado mientras cuenta.
+                    persona autorizada en el panel. Si se enciende, la pantalla de cierre le muestra lo esperado y la diferencia de cada forma de pago (efectivo, tarjeta, transferencia, cheque) mientras cuenta. El comprobante impreso sigue mostrando solo lo contado.
                 </MudText>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarParametrosAsync">Guardar parámetros</MudButton>
             </MudPaper>

@@ -94,27 +94,37 @@ else
             </MudPaper>
 
             <MudPaper Class="pa-4 mt-4" Elevation="1">
-                <MudSimpleTable Dense="true" Elevation="0">
-                    <tbody>
-                        <tr><td>Efectivo</td><td style="text-align:right">@EfectivoContado.ToString("N2")</td></tr>
-                        @foreach (var forma in _formas)
-                        {
-                            <tr><td>@forma.Nombre</td><td style="text-align:right">@_declarado.GetValueOrDefault(forma.Id).ToString("N2")</td></tr>
-                        }
-                        <tr><td><b>Total contado</b></td><td style="text-align:right"><b>@TotalContado.ToString("N2")</b></td></tr>
-                        @if (_mostrarEsperado)
-                        {
-                            <tr><td colspan="2"><hr style="margin:4px 0" /></td></tr>
-                            <tr><td>Efectivo esperado</td><td style="text-align:right">@c.EfectivoEsperado.ToString("N2")</td></tr>
-                            <tr>
-                                <td>Diferencia</td>
-                                <td style="text-align:right; @(EfectivoContado - c.EfectivoEsperado != 0 ? "color:#B91C1C" : "")">
-                                    @((EfectivoContado - c.EfectivoEsperado).ToString("N2"))
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
+                @if (_mostrarEsperado)
+                {
+                    @* Cierre con lo esperado: contado, esperado y diferencia por cada forma de pago. *@
+                    var totalEsperado = c.EfectivoEsperado + _formas.Sum(f => c.EsperadoDe(f.Id));
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <thead>
+                            <tr><th></th><th style="text-align:right">Contado</th><th style="text-align:right">Esperado</th><th style="text-align:right">Diferencia</th></tr>
+                        </thead>
+                        <tbody>
+                            @FilaEsperado("Efectivo", EfectivoContado, c.EfectivoEsperado, false)
+                            @foreach (var forma in _formas)
+                            {
+                                @FilaEsperado(forma.Nombre, _declarado.GetValueOrDefault(forma.Id), c.EsperadoDe(forma.Id), false)
+                            }
+                            @FilaEsperado("Total", TotalContado, totalEsperado, true)
+                        </tbody>
+                    </MudSimpleTable>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <tbody>
+                            <tr><td>Efectivo</td><td style="text-align:right">@EfectivoContado.ToString("N2")</td></tr>
+                            @foreach (var forma in _formas)
+                            {
+                                <tr><td>@forma.Nombre</td><td style="text-align:right">@_declarado.GetValueOrDefault(forma.Id).ToString("N2")</td></tr>
+                            }
+                            <tr><td><b>Total contado</b></td><td style="text-align:right"><b>@TotalContado.ToString("N2")</b></td></tr>
+                        </tbody>
+                    </MudSimpleTable>
+                }
 
                 @if (_error is not null)
                 {
@@ -132,6 +142,17 @@ else
 }
 
 @code {
+    private static RenderFragment FilaEsperado(string nombre, decimal contado, decimal esperado, bool total) => __builder =>
+    {
+        var diferencia = contado - esperado;
+        <tr style="@(total ? "font-weight:bold; border-top: 1px solid var(--mud-palette-lines-default);" : "")">
+            <td>@nombre</td>
+            <td style="text-align:right">@contado.ToString("N2")</td>
+            <td style="text-align:right">@esperado.ToString("N2")</td>
+            <td style="text-align:right; @(diferencia != 0 ? "color:#B91C1C" : "")">@diferencia.ToString("N2")</td>
+        </tr>
+    };
+
     private readonly Dictionary<decimal, int> _conteo = Denominaciones.PesoDominicano.ToDictionary(d => d, _ => 0);
     private ResumenTurnoDto? _resumen;
     private decimal _contadoSinDetalle;
