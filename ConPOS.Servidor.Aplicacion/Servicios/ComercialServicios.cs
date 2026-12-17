@@ -178,8 +178,8 @@ public sealed class DespachoService(
         return (await conduces.ListarAsync(soloPendientes, 500, cancellationToken)).Select(c => Mapear(c, cajas)).ToList();
     }
 
-    public Task<ConduceDto> DespacharAsync(Guid conduceId, CancellationToken cancellationToken) =>
-        CambiarAsync(conduceId, (c, usuario) => c.Despachar(reloj.GetUtcNow(), usuario), cancellationToken);
+    public Task<ConduceDto> DespacharAsync(Guid conduceId, IReadOnlyDictionary<Guid, decimal> cantidades, CancellationToken cancellationToken) =>
+        CambiarAsync(conduceId, (c, usuario) => c.Despachar(reloj.GetUtcNow(), usuario, cantidades), cancellationToken);
 
     public Task<ConduceDto> VolverAPendienteAsync(Guid conduceId, string motivo, CancellationToken cancellationToken) =>
         CambiarAsync(conduceId, (c, usuario) => c.VolverAPendiente(reloj.GetUtcNow(), usuario, motivo), cancellationToken);
@@ -215,12 +215,14 @@ public sealed class DespachoService(
                 return null;
             }
 
-            var aEntregar = conduce.Lineas.Where(l => l.Pendiente > 0).Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad)).ToList();
+            // Lleva exactamente lo despachado; lo que no salió en este viaje va como "queda pendiente".
+            var aEntregar = conduce.Lineas.Where(l => l.EnCamino > 0).Select(l => new LineaComprobanteEntrega(l.Descripcion, l.EnCamino, l.Unidad)).ToList();
+            var queda = conduce.Lineas.Where(l => l.Pendiente - l.EnCamino > 0).Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente - l.EnCamino, l.Unidad)).ToList();
             var despacho = conduce.Movimientos.Where(m => m.Tipo == TipoMovimientoConduce.Despachado).OrderBy(m => m.Fecha).LastOrDefault();
             var paraFirmar = new DatosComprobanteEntrega(
                 empresa?.Nombre ?? "ConPOS", empresa?.Rnc, empresa?.Direccion, empresa?.Telefono,
                 conduce.NumeroTexto, 0, despacho?.Fecha ?? reloj.GetUtcNow(), conduce.ClienteNombre, Destino(conduce.Destino), conduce.Direccion,
-                string.Empty, null, despacho?.Usuario ?? string.Empty, aEntregar, [], null, politica);
+                string.Empty, null, despacho?.Usuario ?? string.Empty, aEntregar, queda, null, politica);
             return new ArchivoDto($"entrega-{conduce.NumeroTexto}-para-firmar-{sufijo}.pdf", ComprobanteEntregaPdf.TipoContenido, ComprobanteEntregaPdf.Generar(paraFirmar, formato));
         }
 
@@ -283,7 +285,7 @@ public sealed class DespachoService(
 
     private static ConduceDto Mapear(Conduce c, IReadOnlyDictionary<Guid, UbicacionCaja> cajas) => new(
         c.Id, c.NumeroTexto, c.Fecha, c.ClienteNombre, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Estado,
-        c.Lineas.Select(l => new LineaConduceDto(l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.Entregada)).ToList(),
+        c.Lineas.Select(l => new LineaConduceDto(l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.Entregada, l.EnCamino)).ToList(),
         c.Entregas.OrderBy(e => e.Secuencia).Select(e => new EntregaConduceDto(e.Secuencia, e.Fecha, e.RecibidoPor, e.Cedula, e.Usuario, e.Detalle)).ToList(),
         c.NumeroVenta,
         c.Movimientos.OrderByDescending(m => m.Fecha).ThenByDescending(m => m.Tipo)

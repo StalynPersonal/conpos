@@ -179,6 +179,7 @@ internal sealed class ConduceCajaConfiguracion : IEntityTypeConfiguration<Conduc
         // La línea de tiempo vive en el servidor (los cambios de estado se hacen en el panel).
         builder.Ignore(e => e.Movimientos);
         builder.Ignore(e => e.IntentosFallidos);
+        builder.Ignore(e => e.DespachoCompleto);
     }
 }
 
@@ -193,6 +194,7 @@ internal sealed class LineaConduceCajaConfiguracion : IEntityTypeConfiguration<L
         builder.Property(e => e.Descripcion).HasMaxLength(200);
         builder.Property(e => e.Unidad).HasMaxLength(10);
         builder.Ignore(e => e.Pendiente);
+        builder.Ignore(e => e.EnCamino);   // el despacho se maneja en el panel
     }
 }
 

@@ -134,16 +134,36 @@ public sealed class Conduce : BaseEntity, INoAuditable
         return conduce;
     }
 
-    /// <summary>Sale para envío (o queda preparado para retirar). Solo desde Pendiente.</summary>
-    public void Despachar(DateTimeOffset fecha, string usuario)
+    /// <summary>True si lo despachado completa todo lo que faltaba (entonces el cierre puede dejarlo Cerrado).</summary>
+    public bool DespachoCompleto => Estado == EstadoConduce.Despachado && _lineas.All(l => l.EnCamino == l.Pendiente);
+
+    /// <summary>
+    /// Sale para envío (o queda preparado para retirar) con las cantidades indicadas por artículo, que no pasan de lo
+    /// pendiente. Solo desde Pendiente. El comprobante para firmar lleva exactamente lo despachado.
+    /// </summary>
+    public void Despachar(DateTimeOffset fecha, string usuario, IReadOnlyDictionary<Guid, decimal> cantidades)
     {
         if (Estado != EstadoConduce.Pendiente)
         {
             throw new DominioException(Estado == EstadoConduce.Cerrado ? "El conduce ya está cerrado." : "El conduce ya está despachado.");
         }
 
+        var despachadas = cantidades.Where(c => c.Value > 0).ToList();
+        if (despachadas.Count == 0)
+        {
+            throw new DominioException("Indique las cantidades que se despachan.");
+        }
+
+        var detalle = new List<string>();
+        foreach (var (lineaId, cantidad) in despachadas)
+        {
+            var linea = _lineas.FirstOrDefault(l => l.Id == lineaId) ?? throw new DominioException("El artículo no pertenece al conduce.");
+            linea.Despachar(cantidad);
+            detalle.Add($"{cantidad:0.####} {linea.Unidad} {linea.Descripcion}");
+        }
+
         Estado = EstadoConduce.Despachado;
-        Anotar(fecha, TipoMovimientoConduce.Despachado, usuario, null);
+        Anotar(fecha, TipoMovimientoConduce.Despachado, usuario, $"Despachó {string.Join("; ", detalle)}");
     }
 
     /// <summary>Se despachó pero no se entregó: vuelve a Pendiente con el motivo (queda en la línea de tiempo).</summary>
@@ -155,6 +175,11 @@ public sealed class Conduce : BaseEntity, INoAuditable
         }
 
         var texto = Guardia.Texto(motivo, "El motivo", 300);
+        foreach (var linea in _lineas)
+        {
+            linea.QuitarDelCamino();
+        }
+
         Estado = EstadoConduce.Pendiente;
         Anotar(fecha, TipoMovimientoConduce.VueltaAPendiente, usuario, texto);
     }
@@ -202,6 +227,11 @@ public sealed class Conduce : BaseEntity, INoAuditable
             Guardia.Texto(usuario, "El usuario", 100),
             string.Join("; ", detalle));
         _entregas.Add(entrega);
+        foreach (var linea in _lineas)
+        {
+            linea.QuitarDelCamino();   // lo despachado que no se recibió vuelve a quedar pendiente
+        }
+
         Estado = _lineas.All(l => l.Pendiente == 0) ? EstadoConduce.Cerrado : EstadoConduce.Pendiente;
         Anotar(fecha, TipoMovimientoConduce.Entrega, entrega.Usuario,
             $"Entregó {entrega.Detalle} · Recibió: {entrega.RecibidoPor} · Céd. {entrega.Cedula}", entrega.Secuencia);
@@ -266,13 +296,28 @@ public sealed class LineaConduce : BaseEntity, INoAuditable
     public decimal Cantidad { get; private set; }
     public decimal Entregada { get; private set; }
 
+    /// <summary>Lo despachado en el viaje actual, aún sin entregar (0 si el conduce no está despachado).</summary>
+    public decimal EnCamino { get; private set; }
+
     public decimal Pendiente => Cantidad - Entregada;
 
-    internal void Entregar(decimal cantidad)
+    internal void Despachar(decimal cantidad)
     {
         if (cantidad > Pendiente)
         {
             throw new DominioException($"De \"{Descripcion}\" quedan {Pendiente:0.####} por entregar.");
+        }
+
+        EnCamino = cantidad;
+    }
+
+    internal void QuitarDelCamino() => EnCamino = 0;
+
+    internal void Entregar(decimal cantidad)
+    {
+        if (cantidad > EnCamino)
+        {
+            throw new DominioException($"De \"{Descripcion}\" se despacharon {EnCamino:0.####}: no se puede recibir más.");
         }
 
         Entregada += cantidad;

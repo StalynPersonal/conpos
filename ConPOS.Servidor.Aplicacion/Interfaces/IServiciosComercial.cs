@@ -31,8 +31,8 @@ public interface IClienteService
 public interface IDespachoService
 {
     Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken);
-    /// <summary>Pendiente → Despachado (sale para envío o queda listo para retirar).</summary>
-    Task<ConduceDto> DespacharAsync(Guid conduceId, CancellationToken cancellationToken);
+    /// <summary>Pendiente → Despachado con las cantidades que salen por artículo (para envío o listas para retirar).</summary>
+    Task<ConduceDto> DespacharAsync(Guid conduceId, IReadOnlyDictionary<Guid, decimal> cantidades, CancellationToken cancellationToken);
 
     /// <summary>Despachado → Pendiente: no se entregó; el motivo queda en la línea de tiempo.</summary>
     Task<ConduceDto> VolverAPendienteAsync(Guid conduceId, string motivo, CancellationToken cancellationToken);

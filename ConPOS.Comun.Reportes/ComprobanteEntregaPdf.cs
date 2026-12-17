@@ -116,14 +116,15 @@ public static class ComprobanteEntregaPdf
             lienzo.Texto(margen, y, "Si recibe solo una parte, anote al lado de cada artículo la cantidad recibida.", false, 9, 0.35f);
             y += 15;
         }
-        else if (d.Pendiente.Count > 0)
+
+        if (d.Pendiente.Count > 0)
         {
             y += 12;
             lienzo.Texto(margen, y, "Queda pendiente de entregar", true, 10);
             y += 15;
             y = TablaCarta(lienzo, margen, util, y, d.Pendiente);
         }
-        else
+        else if (!d.ParaFirmar)
         {
             y += 12;
             lienzo.Texto(margen, y, "Con esta entrega el conduce queda completo.", false, 9, 0.35f);

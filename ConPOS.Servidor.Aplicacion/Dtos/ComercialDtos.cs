@@ -89,7 +89,8 @@ public sealed record DevolucionResumenDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string NumeroVenta, string ENcfOriginal, string? ENcf, string Cliente, decimal Total,
     FormaReembolso FormaReembolso, string Motivo, string AutorizadoPor, string Caja = "", Guid? SucursalId = null);
 
-public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Entregada)
+/// <param name="EnCamino">Lo despachado en el viaje actual, aún sin entregar.</param>
+public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Entregada, decimal EnCamino = 0)
 {
     public decimal Pendiente => Cantidad - Entregada;
 }

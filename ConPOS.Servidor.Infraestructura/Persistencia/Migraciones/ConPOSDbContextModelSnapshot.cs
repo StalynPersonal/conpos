@@ -2410,6 +2410,11 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasColumnName("descripcion");
 
+                    b.Property<decimal>("EnCamino")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("en_camino");
+
                     b.Property<decimal>("Entregada")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")

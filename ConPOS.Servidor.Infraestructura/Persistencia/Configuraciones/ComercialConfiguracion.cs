@@ -255,6 +255,7 @@ internal sealed class ConduceConfiguracion : IEntityTypeConfiguration<Conduce>
         builder.Navigation(e => e.Entregas).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(e => e.Movimientos).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Ignore(e => e.IntentosFallidos);
+        builder.Ignore(e => e.DespachoCompleto);
     }
 }
 
@@ -285,6 +286,7 @@ internal sealed class LineaConduceConfiguracion : IEntityTypeConfiguration<Linea
         builder.Property(e => e.Unidad).HasMaxLength(10).IsRequired();
         builder.Property(e => e.Cantidad).HasPrecision(18, 4);
         builder.Property(e => e.Entregada).HasPrecision(18, 4);
+        builder.Property(e => e.EnCamino).HasPrecision(18, 4);
         builder.Ignore(e => e.Pendiente);
     }
 }

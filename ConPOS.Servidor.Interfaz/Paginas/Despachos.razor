@@ -66,8 +66,8 @@
             </MudTooltip>
             @if (_entregar && context.Estado == EstadoConduce.Pendiente)
             {
-                <MudTooltip Text="Despachar (sale para envío o queda listo para retirar)">
-                    <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Primary" OnClick="() => DespacharAsync(context)" Disabled="_guardando" />
+                <MudTooltip Text="Despachar: indicar qué sale para envío o queda listo para retirar">
+                    <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Primary" OnClick="() => Abrir(context)" />
                 </MudTooltip>
             }
             else if (_entregar && context.Estado == EstadoConduce.Despachado)
@@ -75,7 +75,7 @@
                 <MudTooltip Text="Imprimir comprobante para firmar (abre el PDF)">
                     <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.Id, 0)" Target="_blank" />
                 </MudTooltip>
-                <MudTooltip Text="Cerrar: registrar quién recibió">
+                <MudTooltip Text="@(DespachoCompleto(context) ? "Cerrar: registrar quién recibió" : "Registrar la entrega de lo despachado")">
                     <MudIconButton Icon="@Icons.Material.Filled.TaskAlt" Size="Size.Small" Color="Color.Success" OnClick="() => Abrir(context)" />
                 </MudTooltip>
             }
@@ -112,6 +112,8 @@
         @if (_actual is { } c)
         {
             var cerrando = _entregar && c.Estado == EstadoConduce.Despachado;
+            var despachando = _entregar && c.Estado == EstadoConduce.Pendiente;
+            var enCamino = c.Estado == EstadoConduce.Despachado;
             @if (_errorDialogo is not null)
             {
                 <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorDialogo</MudAlert>
@@ -124,9 +126,17 @@
                 <thead>
                     <tr>
                         <th>Artículo</th><th style="text-align:right">Vendido</th><th style="text-align:right">Entregado</th><th style="text-align:right">Pendiente</th>
-                        @if (cerrando)
+                        @if (enCamino)
                         {
-                            <th style="width: 140px;">Recibió ahora</th>
+                            <th style="text-align:right">Despachado</th>
+                        }
+                        @if (despachando)
+                        {
+                            <th style="width: 140px;">Despachar ahora</th>
+                        }
+                        else if (cerrando)
+                        {
+                            <th style="width: 140px;">Recibió</th>
                         }
                     </tr>
                 </thead>
@@ -138,12 +148,17 @@
                             <td style="text-align:right">@l.Cantidad.ToString("0.####") @l.Unidad</td>
                             <td style="text-align:right">@l.Entregada.ToString("0.####")</td>
                             <td style="text-align:right"><b>@l.Pendiente.ToString("0.####")</b></td>
-                            @if (cerrando)
+                            @if (enCamino)
                             {
+                                <td style="text-align:right">@l.EnCamino.ToString("0.####")</td>
+                            }
+                            @if (despachando || cerrando)
+                            {
+                                var maximo = despachando ? l.Pendiente : l.EnCamino;
                                 <td>
-                                    @if (l.Pendiente > 0)
+                                    @if (maximo > 0)
                                     {
-                                        <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="l.Pendiente" Format="0.####"
+                                        <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="maximo" Format="0.####"
                                                          Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
                                     }
                                 </td>
@@ -152,15 +167,29 @@
                     }
                 </tbody>
             </MudSimpleTable>
+            @if (despachando)
+            {
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-2" Wrap="Wrap.Wrap">
+                    <MudText Typo="Typo.caption">Indique cuánto sale en este despacho. El comprobante para firmar lleva solo estas cantidades.</MudText>
+                    <MudSpacer />
+                    <MudButton Size="Size.Small" OnClick="() => TodoPendiente(c)">Todo lo pendiente</MudButton>
+                </MudStack>
+            }
             @if (cerrando)
             {
                 <MudText Typo="Typo.caption" Class="d-block mt-2">
-                    Para cerrar, anote lo que el cliente recibió y quién firmó el comprobante. Si recibió solo una parte, el conduce vuelve a <b>Pendiente</b> con el resto.
+                    @if (DespachoCompleto(c))
+                    {
+                        <span>Anote lo que el cliente recibió y quién firmó el comprobante. Si recibió todo, el conduce queda <b>Cerrado</b>.</span>
+                    }
+                    else
+                    {
+                        <span>Este despacho no lleva todo lo pendiente: al registrarlo, el conduce vuelve a <b>Pendiente</b> con el resto para el próximo despacho.</span>
+                    }
                 </MudText>
                 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-1" Wrap="Wrap.Wrap">
                     <MudTextField T="string" Value="@_recibe.GetValueOrDefault(c.Id)" ValueChanged="v => _recibe[c.Id] = v" Label="Quién recibió" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudTextField T="string" Value="@_cedula.GetValueOrDefault(c.Id)" ValueChanged="v => _cedula[c.Id] = v" Label="Cédula" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudButton Size="Size.Small" OnClick="() => TodoPendiente(c)">Todo lo pendiente</MudButton>
                 </MudStack>
             }
 
@@ -214,7 +243,14 @@
         <MudButton OnClick="() => _dialogoVisible = false">Salir</MudButton>
         @if (_actual is { } b && _entregar && b.Estado == EstadoConduce.Despachado)
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.TaskAlt" OnClick="() => CerrarAsync(b)" Disabled="_guardando">Cerrar (registrar entrega)</MudButton>
+            @if (DespachoCompleto(b))
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.TaskAlt" OnClick="() => CerrarAsync(b)" Disabled="_guardando">Cerrar</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Check" OnClick="() => CerrarAsync(b)" Disabled="_guardando">Registrar</MudButton>
+            }
         }
     </DialogActions>
 </MudDialog>
@@ -285,17 +321,37 @@
     {
         _actual = c;
         _errorDialogo = null;
+        Preparar(c);
         _dialogoVisible = true;
+    }
+
+    /// <summary>Despachado: "Recibió" viene lleno con lo despachado. Pendiente: "Despachar ahora" empieza vacío.</summary>
+    private void Preparar(ConduceDto c)
+    {
+        foreach (var l in c.Lineas)
+        {
+            _cantidades[(c.Id, l.Id)] = c.Estado == EstadoConduce.Despachado ? l.EnCamino : 0;
+        }
     }
 
     private async Task DespacharAsync(ConduceDto c)
     {
+        _errorDialogo = null;
+        var cantidades = c.Lineas.ToDictionary(l => l.Id, l => Cantidad(c.Id, l.Id));
+        if (cantidades.Values.All(v => v <= 0))
+        {
+            _errorDialogo = "Indique cuánto sale en este despacho (o pulse \"Todo lo pendiente\").";
+            return;
+        }
+
+        var detalle = string.Join(", ", c.Lineas.Where(l => Cantidad(c.Id, l.Id) > 0).Select(l => $"{Cantidad(c.Id, l.Id):0.####} {l.Unidad} {l.Descripcion}"));
+        var todo = c.Lineas.All(l => Cantidad(c.Id, l.Id) >= l.Pendiente);
         var confirma = await Dialogos.ShowMessageBoxAsync("Despachar conduce",
-            $"El conduce {c.Numero} de {c.Cliente} pasa a Despachado. Luego imprima el comprobante para que el cliente lo firme. ¿Está seguro?",
+            $"Sale: {detalle}.{(todo ? "" : " No es todo lo pendiente; el resto queda para otro despacho.")} El conduce {c.Numero} pasa a Despachado; luego imprima el comprobante para que el cliente lo firme. ¿Está seguro?",
             yesText: "Sí, despachar", cancelText: "Cancelar");
         if (confirma == true)
         {
-            await EjecutarAsync(() => Servicio.DespacharAsync(c.Id, CancellationToken.None), $"Conduce {c.Numero} despachado. Imprima el comprobante para firmar.");
+            await EjecutarAsync(() => Servicio.DespacharAsync(c.Id, cantidades, CancellationToken.None), $"Conduce {c.Numero} despachado. Imprima el comprobante para firmar.");
         }
     }
 
@@ -333,29 +389,24 @@
 
         if (cantidades.Values.All(v => v <= 0))
         {
-            _errorDialogo = "Indique las cantidades que recibió el cliente (o pulse \"Todo lo pendiente\").";
+            _errorDialogo = "Indique las cantidades que recibió el cliente.";
             return;
         }
 
         var completo = c.Lineas.All(l => Cantidad(c.Id, l.Id) >= l.Pendiente);
         var mensaje = completo
             ? $"Se registra la entrega completa a {recibe} (céd. {cedula}) y el conduce {c.Numero} queda CERRADO. Un conduce cerrado no se puede cambiar. ¿Está seguro?"
-            : $"Se registra una entrega parcial a {recibe} (céd. {cedula}). El conduce {c.Numero} vuelve a PENDIENTE con el resto. ¿Está seguro?";
-        var confirma = await Dialogos.ShowMessageBoxAsync("Registrar entrega", mensaje, yesText: "Sí, registrar", cancelText: "Cancelar");
+            : $"Se registra la entrega a {recibe} (céd. {cedula}). El conduce {c.Numero} vuelve a PENDIENTE con el resto para el próximo despacho. ¿Está seguro?";
+        var confirma = await Dialogos.ShowMessageBoxAsync(completo ? "Cerrar conduce" : "Registrar entrega", mensaje, yesText: completo ? "Sí, cerrar" : "Sí, registrar", cancelText: "Cancelar");
         if (confirma != true)
         {
             return;
         }
 
         var hecho = await EjecutarAsync(() => Servicio.RegistrarEntregaAsync(c.Id, new RegistrarEntregaDto(recibe, cedula, cantidades), CancellationToken.None),
-            completo ? $"Conduce {c.Numero} cerrado." : $"Entrega parcial registrada; el conduce {c.Numero} vuelve a pendiente.");
+            completo ? $"Conduce {c.Numero} cerrado." : $"Entrega registrada; el conduce {c.Numero} vuelve a pendiente con el resto.");
         if (hecho)
         {
-            foreach (var l in c.Lineas)
-            {
-                _cantidades.Remove((c.Id, l.Id));
-            }
-
             _recibe.Remove(c.Id);
             _cedula.Remove(c.Id);
         }
@@ -371,6 +422,7 @@
             if (_dialogoVisible)
             {
                 _actual = actualizado;
+                Preparar(actualizado);
             }
 
             Avisos.Add(aviso, Severity.Success);
@@ -410,6 +462,9 @@
 
     private static string Comprobante(Guid conduceId, int secuencia) =>
         $"/admin/despachos/comprobante/{conduceId}/{secuencia}?formato=termico";
+
+    private static bool DespachoCompleto(ConduceDto c) =>
+        c.Estado == EstadoConduce.Despachado && c.Lineas.All(l => l.EnCamino == l.Pendiente);
 
     private static string Intentos(int n) => n == 1 ? "1 intento" : $"{n} intentos";
 

@@ -185,21 +185,28 @@ public sealed class CreditoDevolucionesTests
         // Sin despachar no se cierra.
         Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "001-1234567-8", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 }));
 
+        var todo = new Dictionary<Guid, decimal> { [cemento.Id] = 20 };
+        Assert.Throws<DominioException>(() => conduce.Despachar(Ahora, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 21 }));   // más de lo pendiente
+
         // Se despacha, no se entrega (cliente ausente) y vuelve a pendiente con el motivo.
-        conduce.Despachar(Ahora, "almacen");
+        conduce.Despachar(Ahora, "almacen", todo);
+        Assert.True(conduce.DespachoCompleto);
         Assert.Equal(EstadoConduce.Despachado, conduce.Estado);
         Assert.Throws<DominioException>(() => conduce.VolverAPendiente(Ahora, "supervisor", " "));   // el motivo es obligatorio
         conduce.VolverAPendiente(Ahora, "supervisor", "Cliente ausente");
-        Assert.Equal((EstadoConduce.Pendiente, 1), (conduce.Estado, conduce.IntentosFallidos));
+        Assert.Equal((EstadoConduce.Pendiente, 1, 0m), (conduce.Estado, conduce.IntentosFallidos, cemento.EnCamino));
 
-        // Segundo viaje: entrega parcial (pide cédula) y vuelve a pendiente con el resto.
-        conduce.Despachar(Ahora, "almacen");
+        // Segundo viaje: solo salen 12 (no es despacho completo); se entregan y vuelve a pendiente con el resto.
+        conduce.Despachar(Ahora, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 });
+        Assert.False(conduce.DespachoCompleto);
+        Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "001-1234567-8", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 13 }));   // más de lo despachado
         Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", null, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 }));
         var primera = conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "001-1234567-8", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 12 });
         Assert.Equal((EstadoConduce.Pendiente, 8m), (conduce.Estado, cemento.Pendiente));
         Assert.Equal((1, "001-1234567-8"), (primera.Secuencia, primera.Cedula));
 
-        conduce.Despachar(Ahora, "almacen");
+        conduce.Despachar(Ahora, "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 8 });
+        Assert.True(conduce.DespachoCompleto);
         Assert.Throws<DominioException>(() => conduce.RegistrarEntrega(Ahora, "Ing. Pérez", "001", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 9 }));
         var segunda = conduce.RegistrarEntrega(Ahora, "Maestro Juan", "002-7654321-0", "almacen", new Dictionary<Guid, decimal> { [cemento.Id] = 8 });
         Assert.Equal(EstadoConduce.Cerrado, conduce.Estado);
@@ -207,7 +214,7 @@ public sealed class CreditoDevolucionesTests
         Assert.Equal(2, segunda.Secuencia);   // la secuencia es correlativa dentro del conduce
 
         // Cerrado es definitivo.
-        Assert.Throws<DominioException>(() => conduce.Despachar(Ahora, "almacen"));
+        Assert.Throws<DominioException>(() => conduce.Despachar(Ahora, "almacen", todo));
         Assert.Throws<DominioException>(() => conduce.VolverAPendiente(Ahora, "almacen", "Otro"));
 
         // La línea de tiempo guarda cada paso con quién lo hizo.

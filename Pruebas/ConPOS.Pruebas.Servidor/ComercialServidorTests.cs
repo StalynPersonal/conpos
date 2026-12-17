@@ -248,7 +248,7 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         Assert.Equal(TipoMovimientoConduce.Creado, pendiente.Movimientos!.Single().Tipo);   // la línea de tiempo empieza en la caja
 
         // Despachado: sale el comprobante para firmar (con espacios en blanco para nombre y cédula).
-        var despachado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
+        var despachado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, new Dictionary<Guid, decimal> { [linea.Id] = 20 }, CancellationToken.None));
         Assert.Equal(EstadoConduce.Despachado, despachado.Estado);
         var paraFirmar = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 0, FormatoComprobante.Carta, CancellationToken.None));
         Assert.Contains("(Para firmar) Tj", System.Text.Encoding.Latin1.GetString(paraFirmar!.Contenido));
@@ -258,7 +258,7 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         Assert.Equal((EstadoConduce.Pendiente, 1), (devuelto.Estado, devuelto.IntentosFallidos));
         Assert.Equal((TipoMovimientoConduce.VueltaAPendiente, "Cliente ausente"), (devuelto.Movimientos![0].Tipo, devuelto.Movimientos[0].Detalle));   // lo más reciente primero
 
-        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
+        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, new Dictionary<Guid, decimal> { [linea.Id] = 12 }, CancellationToken.None));
         var parcial = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 12 }), CancellationToken.None));
         Assert.Equal((EstadoConduce.Pendiente, 8m), (parcial.Estado, parcial.Lineas.Single().Pendiente));
@@ -281,7 +281,7 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         // Sin despachar de nuevo no se cierra.
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Pedro", "002-7654321-0", new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None)));
-        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
+        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, new Dictionary<Guid, decimal> { [linea.Id] = 8 }, CancellationToken.None));
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));
         var cerrado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,

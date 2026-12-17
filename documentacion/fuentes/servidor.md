@@ -261,18 +261,21 @@ Filtre por texto (número de conduce o de venta, cliente, artículo…), por **T
 **Estados del conduce:** **Pendiente → Despachado → Cerrado.**
 
 - **Pendiente:** lo crea la caja al cobrar.
-- **Despachado:** salió para envío o quedó listo para retirar. Aquí se imprime el **comprobante para firmar**, con espacios en blanco para el nombre, la cédula y la firma de quien recibe.
+- **Despachado:** salió para envío o quedó listo para retirar, con las **cantidades** que se indicaron al despachar. Aquí se imprime el **comprobante para firmar**: lleva solo lo despachado, lo que queda pendiente y espacios en blanco para el nombre, la cédula y la firma de quien recibe.
 - **Cerrado:** se registró quién recibió. Es **definitivo**: no se puede cambiar. Si el cliente reclama después, se hace una devolución en la caja.
 
-**Despachar:** en la fila pulse el ícono del camión (o **Despachar** dentro del conduce) y confirme.
+**Despachar:** en la fila pulse el ícono del camión. En la columna **Despachar ahora** escriba cuánto sale de cada artículo (o pulse **Todo lo pendiente**), pulse **Despachar** y confirme.
 
 **Si no se entregó** (cliente ausente, dirección errónea…): abra el conduce (ícono del ojo), pulse **Volver a pendiente**, elija el motivo y, si quiere, escriba una nota. Queda en la línea de tiempo.
 
-**Cerrar (registrar la entrega):**
+**Registrar la entrega (Registrar o Cerrar):**
 
-1. En la fila pulse el ícono de **Cerrar** (o abra el conduce con el ojo).
-2. Escriba lo que el cliente **recibió ahora** por artículo (o pulse **Todo lo pendiente**), **quién recibió** y su **cédula**. Los dos son obligatorios.
-3. Pulse **Cerrar (registrar entrega)** y confirme. Si recibió todo, el conduce queda **Cerrado**. Si recibió solo una parte, vuelve a **Pendiente** con el resto, para el próximo viaje.
+1. En la fila pulse el ícono de la entrega (o abra el conduce con el ojo).
+2. La columna **Recibió** viene llena con lo despachado; bájela si el cliente aceptó menos. Escriba **quién recibió** y su **cédula** (los dos son obligatorios).
+3. Si el despacho **no llevaba todo lo pendiente**, el botón dice **Registrar**: guarda esa entrega y el conduce vuelve a **Pendiente** con el resto, para el próximo despacho.
+4. Si el despacho **completaba todo lo pendiente**, el botón dice **Cerrar**: si el cliente recibió todo, el conduce queda **Cerrado**. Si recibió menos, vuelve a Pendiente con lo que faltó.
+
+Cada despacho entregado tiene **su propio comprobante** (#1, #2…), con su fecha, lo entregado en ese viaje y quién firmó.
 
 **Línea de tiempo:** dentro del conduce se ve cada paso, del más reciente al más antiguo, con fecha, estado, **quién lo hizo** y el detalle: creación en la caja (cajero, sucursal y caja), despachos, vueltas a pendiente con su motivo y entregas con quién recibió. En cada entrega hay un botón para reimprimir su **comprobante** ya lleno.
 

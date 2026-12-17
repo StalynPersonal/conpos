@@ -1,5 +1,6 @@
 using ConPOS.Caja.Aplicacion.Interfaces;
 using ConPOS.Comun.Dominio.Catalogo;
+using ConPOS.Comun.Dominio.Despachos;
 using ConPOS.Comun.Dominio.Fiscal;
 using ConPOS.Comun.Dominio.Inventario;
 using ConPOS.Comun.Dominio.Ventas;
@@ -145,6 +146,32 @@ public sealed class ComercialCajaServidorTests(ServidorPruebas servidor) : IClas
         // ---- Sin servidor, la caja B ya no puede devolver ventas de otra caja ----
         var otraVez = await devoluciones.BuscarVentaAsync("E319999999999", CancellationToken.None);
         Assert.False(otraVez.Exitoso);
+    }
+
+    [Fact]
+    public async Task El_conduce_llega_al_panel_con_las_tildes_que_se_escribieron_en_la_caja()
+    {
+        await ProductoAsync("INT-CD", 100m, 20);
+        await using var caja = await CajaConectadaAsync();
+        await RegistrarAsync(caja);
+        Assert.True((await caja.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+        Assert.True((await caja.Obtener<IAutenticacionLocalService>().IniciarSesionAsync(ServidorPruebas.AdminUsuario, ServidorPruebas.AdminContrasena, CancellationToken.None)).Exitoso);
+        Assert.True((await caja.Obtener<ITurnoService>().AbrirAsync(1000m, CancellationToken.None)).Exitoso);
+
+        var ventaEnCurso = caja.Obtener<IVentaEnCurso>();
+        var enCaja = (await caja.Obtener<ICatalogoLocal>().ObtenerParaVentaAsync("INT-CD", CancellationToken.None))!;
+        await ventaEnCurso.AgregarAsync(enCaja, 4, enCaja.UnidadSugeridaId, CancellationToken.None);
+        var linea = ventaEnCurso.Lineas.Single();
+        var conduce = new DatosConduceDto(DestinoConduce.Domicilio, "Calle José Martí #5, Peña Gómez", "Recepción", "809-555-3030",
+            [new LineaConduceEnCurso(linea.Id, 4)]);
+        var venta = await caja.Obtener<IPuntoVentaService>().CobrarAsync([new DatosPago(MetodoPago.Efectivo, ventaEnCurso.Totales.Total, null)],
+            FormatoImpresion.NoImprimir, new OpcionesCobro(null, conduce), CancellationToken.None);
+        Assert.True(venta.Exitoso, venta.Error);
+        Assert.True((await caja.Obtener<IMotorSincronizacion>().SincronizarAhoraAsync(CancellationToken.None)).Exitosa);
+
+        var enPanel = (await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(false, CancellationToken.None)))
+            .Single(c => c.NumeroVenta == venta.Valor!.Numero);
+        Assert.Equal(("Recepción", "Calle José Martí #5, Peña Gómez"), (enPanel.Contacto, enPanel.Direccion));
     }
 
     private EntornoIntegracion Entorno => new(servidor);

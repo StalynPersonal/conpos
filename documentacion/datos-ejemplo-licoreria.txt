@@ -473,11 +473,12 @@ VENTA 8 — El cliente no se lleva nada; se entrega completo (E31)
   -> Conduce CD-0101-000001 (numeración propia por caja, como DEV y COT; se imprime con la factura)
      En Panel > Despachos debajo del conduce se ve "Venta FAC-0101-000008".
   Panel > Despachos (Tipo: "Para envíos"; estado PENDIENTE):
-    1. Despachar (ícono del camión) -> DESPACHADO. Imprima el comprobante para firmar.
+    1. Despachar (ícono del camión), Despachar ahora: 2 (o Todo lo pendiente) -> DESPACHADO.
+       Imprima el comprobante para firmar.
     2. Simule que el cliente no estaba: abra el conduce (ojo) > Volver a pendiente,
        motivo "Cliente ausente" -> PENDIENTE, con el chip "1 intento".
-    3. Despachar otra vez -> DESPACHADO.
-    4. Cerrar: Todo lo pendiente, recibió "Encargado Colmado La Esquina",
+    3. Despachar otra vez las 2 cajas -> DESPACHADO.
+    4. Cerrar (Recibió ya viene en 2), recibió "Encargado Colmado La Esquina",
        céd. 031-0555555-5, confirmar -> CERRADO (ya no se puede cambiar).
     La línea de tiempo muestra los 5 pasos con quién hizo cada uno.
 
@@ -491,9 +492,10 @@ VENTA 9 — Se lleva una parte; la entrega queda a medias (E44)
     Se lleva: 2 -> pendiente: 4
   -> Conduce CD-0101-000002
   Panel > Despachos:
-    Despachar, y al cerrar anote solo 2 rones, recibió "Recepción Hotel Las Colinas",
-    céd. 001-0444444-4
-    -> Estado: PENDIENTE otra vez, quedan 2 (despache y cierre de nuevo para el resto)
+    Despacho 1: Despachar ahora 2 rones. Como no es todo, el botón dice "Registrar":
+      recibió "Recepción Hotel Las Colinas", céd. 001-0444444-4 -> PENDIENTE, quedan 2.
+    Despacho 2: Despachar los 2 restantes; ahora el botón dice "Cerrar" -> CERRADO.
+    Quedan dos comprobantes (#1 y #2), cada uno con su fecha y lo de ese viaje.
 
 Notas:
   - Cada venta genera un solo conduce con todos sus artículos pendientes.
