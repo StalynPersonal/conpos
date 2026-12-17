@@ -185,7 +185,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
                 x => ListaPrecio.Replicar(x.Id, x.Nombre, x.EsPredeterminada, x.Activa, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<ProductoSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ConPuntos(Producto.Replicar(x.Id, x.Codigo, x.CodigoBarras, x.Nombre, x.Descripcion, x.CategoriaId, x.MarcaId, x.UnidadBaseId,
-                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit), x.AcumulaPuntos), cancellationToken),
+                    (TasaItbis)x.TasaItbis, x.StockMinimo, x.Activo, x.ChangeVersion, x.Eliminado, x.EsKit, x.EsServicio), x.AcumulaPuntos), cancellationToken),
             IReadOnlyList<ComponenteKitSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
                 x => ComponenteKit.Replicar(x.Id, x.KitId, x.ComponenteId, x.Cantidad, x.ChangeVersion, x.Eliminado), cancellationToken),
             IReadOnlyList<CodigoBarrasSync> l => await UpsertAsync(db, l, x => x.Id, x => x.ChangeVersion,
@@ -322,7 +322,7 @@ internal sealed class AlmacenSincronizacion(IDbContextFactory<CajaDbContext> fab
         v.Lineas.OrderBy(l => l.Orden).Select(l => new LineaVentaSync(
             l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
             l.Importe, l.DescuentoPorcentaje, (int)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
-            l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
+            l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura, l.EsServicio)).ToList(),
         v.Pagos.Select(p => new PagoVentaSync((int)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
         v.Total,
         v.ENcf,

@@ -70,7 +70,7 @@
                     }
                 </MudSelect>
                 <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                    <SelectorProducto @bind-Valor="_producto" Etiqueta="Producto" />
+                    <SelectorProducto @bind-Valor="_producto" Etiqueta="Producto" SoloInventario="true" />
                     <MudNumericField T="decimal" @bind-Value="_cantidad" Label="Cant." Variant="Variant.Outlined" Min="0" Style="max-width:90px" />
                     <MudNumericField T="decimal" @bind-Value="_costo" Label="Costo c/u" Variant="Variant.Outlined" Min="0" Format="N2" Style="max-width:120px" />
                     <MudIconButton Icon="@Icons.Material.Filled.Add" title="Agregar" aria-label="Agregar" OnClick="AgregarLinea" Disabled="_producto is null || _cantidad <= 0" />

@@ -116,6 +116,11 @@ public sealed class Conduce : BaseEntity, INoAuditable
         foreach (var datos in lineas.Where(l => l.Cantidad > 0).GroupBy(l => l.LineaVentaId))
         {
             var linea = venta.Lineas.FirstOrDefault(l => l.Id == datos.Key) ?? throw new DominioException("Un artículo del conduce no pertenece a la venta.");
+            if (linea.EsServicio)
+            {
+                continue;   // Un servicio no se despacha: no hay mercancía que entregar.
+            }
+
             var cantidad = datos.Sum(d => d.Cantidad);
             if (cantidad > linea.Cantidad)
             {

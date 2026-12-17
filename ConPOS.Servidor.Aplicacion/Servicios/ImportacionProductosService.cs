@@ -26,14 +26,15 @@ public sealed class ImportacionProductosService(
     public const int MaximoProductos = 5000;
 
     private const string Codigo = "codigo", Nombre = "nombre", Categoria = "categoria", Unidad = "unidad", Barras = "codigo de barras",
-        Descripcion = "descripcion", Marca = "marca", Itbis = "itbis", Minimo = "stock minimo", Alternos = "codigos alternos";
+        Descripcion = "descripcion", Marca = "marca", Itbis = "itbis", Minimo = "stock minimo", Alternos = "codigos alternos",
+        Servicio = "servicio";
 
     public async Task<ArchivoDto> PlantillaAsync(CancellationToken cancellationToken)
     {
         var listas = await catalogo.ListarListasPrecioAsync(true, cancellationToken);
         var unidades = await catalogo.ListarUnidadesAsync(true, cancellationToken);
         var categorias = await catalogo.ListarCategoriasAsync(true, cancellationToken);
-        var columnas = new[] { "Código", "Nombre", "Categoría", "Unidad", "Código de barras", "Códigos alternos", "Descripción", "Marca", "ITBIS", "Stock mínimo" }
+        var columnas = new[] { "Código", "Nombre", "Categoría", "Unidad", "Código de barras", "Códigos alternos", "Descripción", "Marca", "ITBIS", "Stock mínimo", "Servicio" }
             .Concat(listas.OrderByDescending(l => l.EsPredeterminada).Select(l => $"Precio {l.Nombre}"))
             .Select(c => new ColumnaReporte(c))
             .ToList();
@@ -50,6 +51,7 @@ public sealed class ImportacionProductosService(
             new object?[] { instruccionPrecios },
             new object?[] { "ITBIS: 18, 16 o 0 (exento). Vacío = 18 en los nuevos." },
             new object?[] { "Códigos alternos: otros códigos de barras de la misma unidad, separados por coma (ej. 7460001, 7460002). Reemplazan a los que tenía; vacío = se conservan." },
+            new object?[] { "Servicio: Sí si no lleva inventario (instalación, flete, mano de obra); vacío = No en los nuevos. Solo cambia si el producto no tiene existencias." },
             new object?[] { "Una categoría o marca que no exista se crea al importar." },
             new object?[] { "Unidades: " + string.Join(", ", unidades.Select(u => u.Codigo)) },
             new object?[] { "Categorías: " + string.Join(", ", categorias.Select(c => c.Nombre)) },
@@ -196,7 +198,8 @@ public sealed class ImportacionProductosService(
                     actual is { EsKit: true } kit ? (kit.Componentes ?? []).Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : null,
                     Vacio(Celda(fila, Col(Alternos))) is { } alternos
                         ? alternos.Split([',', ';', '\n', '\r', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        : null);
+                        : null,
+                    EsServicio: Vacio(Celda(fila, Col(Servicio))) is { } textoServicio ? SiNo(textoServicio, "Servicio") : null);
 
                 if (!existe && listas.FirstOrDefault(l => l.EsPredeterminada) is { } detalle && precios.All(p => p.ListaPrecioId != detalle.Id))
                 {
@@ -264,6 +267,13 @@ public sealed class ImportacionProductosService(
             ? Montos.Redondear(valor)
             : throw new DominioException($"{campo} no es un número válido: \"{texto}\".");
     }
+
+    private static bool SiNo(string texto, string campo) => Normalizar(texto) switch
+    {
+        "si" or "s" or "x" or "1" or "true" => true,
+        "no" or "n" or "0" or "false" => false,
+        _ => throw new DominioException($"{campo}: use Sí o No (\"{texto}\")."),
+    };
 
     private static TasaItbis Tasa(string texto) => Normalizar(texto).Replace("%", string.Empty).Trim() switch
     {

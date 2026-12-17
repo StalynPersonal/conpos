@@ -64,7 +64,7 @@ public static partial class GeneradorEcf
                 Comprador(venta.ClienteNombre, venta.ClienteDocumento),
                 Totales(desglose, venta.Total)),
             new XElement("DetallesItems", venta.Lineas.OrderBy(l => l.Orden).Select(l =>
-                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis, SubDescuentos(l)))),
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis, SubDescuentos(l), l.EsServicio))),
             new XElement("FechaHoraFirma", FormatoFiscal.FechaHora(fechaFirma)));
 
         return raiz.ToString(SaveOptions.DisableFormatting);
@@ -125,7 +125,7 @@ public static partial class GeneradorEcf
                 comprador,
                 Totales(desglose, devolucion.Total)),
             new XElement("DetallesItems", devolucion.Lineas.OrderBy(l => l.Orden).Select(l =>
-                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis))),
+                Item(l.Orden, l.Codigo, l.Descripcion, l.TasaItbis, l.Cantidad, l.PrecioUnitario, l.Importe, l.Descuento, l.Total, precioIncluyeItbis, esServicio: l.EsServicio))),
             new XElement("InformacionReferencia",
                 new XElement("NCFModificado", devolucion.ENcfOriginal),
                 new XElement("FechaNCFModificado", FormatoFiscal.Fecha(HoraDominicana.Fecha(devolucion.FechaVenta))),
@@ -254,7 +254,7 @@ public static partial class GeneradorEcf
 
     private static XElement Item(
         int orden, string codigo, string descripcion, TasaItbis tasa, decimal cantidadOriginal, decimal precioUnitario, decimal importe,
-        decimal descuento, decimal total, bool incluyeItbis, IReadOnlyList<SubDescuento>? subdescuentos = null)
+        decimal descuento, decimal total, bool incluyeItbis, IReadOnlyList<SubDescuento>? subdescuentos = null, bool esServicio = false)
     {
         subdescuentos ??= [new SubDescuento("$", null, descuento)];
 
@@ -291,7 +291,7 @@ public static partial class GeneradorEcf
                 new XElement("CodigosItem", new XElement("TipoCodigo", "Interna"), new XElement("CodigoItem", FormatoFiscal.Recortar(codigo, 35)))),
             new XElement("IndicadorFacturacion", IndicadorFacturacion(tasa)),
             new XElement("NombreItem", FormatoFiscal.Recortar(descripcion, 80)),
-            new XElement("IndicadorBienoServicio", 1),
+            new XElement("IndicadorBienoServicio", esServicio ? 2 : 1),
             new XElement("CantidadItem", FormatoFiscal.Monto(cantidad)),
             new XElement("PrecioUnitarioItem", FormatoFiscal.Precio(precio)),
             descuento > 0 ? new XElement("DescuentoMonto", FormatoFiscal.Monto(descuentoItem)) : null,

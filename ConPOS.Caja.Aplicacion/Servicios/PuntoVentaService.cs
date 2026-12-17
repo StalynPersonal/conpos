@@ -419,7 +419,8 @@ public sealed class PuntoVentaService(
             l.Id, l.Producto.Id, l.Producto.Codigo, l.Producto.Nombre, l.Unidad.UnidadId, l.Unidad.Codigo,
             l.Cantidad, l.Precio.CantidadBase, l.Precio.PrecioUnidadVendida, l.Importe, l.DescuentoPorcentaje,
             l.Producto.TasaItbis, l.Precio.Etiqueta, l.AutorizadoPor, l.Precio.ListaPrecioId == Guid.Empty ? null : l.Precio.ListaPrecioId,
-            DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList();
+            DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura,
+            EsServicio: l.Producto.EsServicio)).ToList();
 
         Venta registrada;
         try

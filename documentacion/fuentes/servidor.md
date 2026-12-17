@@ -82,9 +82,22 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 3. En *Precios* agregue uno o varios **escalones** (botón **Agregar escalón**): lista de precios, desde qué cantidad aplica, el **precio** (con el ITBIS incluido o sin él, **según cómo esté configurada la empresa** en Configuración → Parámetros de las cajas), una etiqueta y verá una columna de referencia (el precio **sin ITBIS** si los precios lo incluyen, o **con ITBIS** si van por fuera) y el margen. El título del recuadro y la etiqueta del campo ITBIS indican el modo activo. El costo promedio se muestra como referencia.
 4. En *Presentaciones* agregue conversiones si el producto se vende en más de una unidad (por ejemplo "1 caja = 50 unidades"), con su código de barras.
 5. En *Códigos de barras* agregue o escanee los códigos; marque uno como **principal**.
-6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad.
-7. El switch **Acumula puntos de fidelidad** (encendido por defecto) decide si el producto da puntos al cliente. Apáguelo en productos que no deben dar puntos (ver §22, *Puntos de fidelidad*).
-8. Pulse **Guardar**.
+6. Si es un **kit (combo)**, active el switch **Es un kit** y agregue los componentes con su cantidad. Un kit puede llevar un servicio entre sus componentes (por ejemplo, la instalación), pero necesita al menos un componente con inventario.
+7. Si es un **servicio** (instalación, flete, mano de obra…), active el switch **Es un servicio (no lleva inventario)**. Ver *Productos tipo servicio* más abajo.
+8. El switch **Acumula puntos de fidelidad** (encendido por defecto) decide si el producto da puntos al cliente. Apáguelo en productos que no deben dar puntos (ver §22, *Puntos de fidelidad*).
+9. Pulse **Guardar**.
+
+**Productos tipo servicio (sin inventario):** un servicio se vende y se factura igual que cualquier producto (precios, descuentos, promociones, puntos, crédito y cotizaciones funcionan igual), pero **no lleva inventario**:
+
+- La venta y la devolución **no mueven existencias** (la nota de crédito se emite normal, sin reingreso) y la caja no lo frena aunque no se permita vender en negativo.
+- **No se compra** (órdenes y recepciones lo rechazan: lo que se paga por un servicio se registra como **gasto**), **no se ajusta**, **no se transfiere** y **no se cuenta**; tampoco aparece en existencias, stock mínimo ni inventario valorizado.
+- **No sale en el conduce** de despacho: no hay mercancía que entregar.
+- En el **e-CF** su línea va como servicio (*IndicadorBienoServicio* = 2).
+- No tiene costo de inventario: su margen es el 100 %. El stock mínimo no aplica.
+- Un servicio **no puede ser un kit** (ni al revés).
+- **Cambiar de bien a servicio (o al revés) solo se permite si el producto no tiene existencias.** Si tiene, ajústelas a cero primero en Inventario.
+
+En el listado, los servicios llevan la etiqueta **Servicio**.
 
 **Imagen del producto (para la pantalla táctil de la caja):** en la ficha, el recuadro **Imagen** permite ponerle una foto al producto. Guarde primero el producto, luego pulse **Subir imagen** y elija un archivo **JPG o PNG**. El sistema la **reduce a 400 px** y la guarda optimizada para que pese poco. Con **Reemplazar** cambia la imagen y con **Quitar** la elimina. Es **una sola imagen por producto** y baja a **todas las cajas** (la usa el modo táctil del POS; ver §16). En el listado de productos la imagen aparece como miniatura.
 
@@ -95,6 +108,7 @@ En la barra superior tiene: **Catálogos** (atajo a unidades/categorías/marcas�
 1. Pulse **Plantilla Excel** y llene la plantilla con sus productos.
 2. Pulse **Importar desde Excel** y elija el archivo (`.xlsx`, hasta 10 MB).
 3. Revise la **vista previa**: cuántos son nuevos, cuántos se actualizan y cuáles tienen error.
+   La columna **Servicio** acepta *Sí* o *No* (vacío = No en los nuevos; en los existentes, no cambia). Igual que en la ficha, un producto con existencias no cambia de tipo: esa fila sale con error.
 4. Pulse **Importar N producto(s)** para confirmar.
 
 ---

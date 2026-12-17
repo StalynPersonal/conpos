@@ -80,7 +80,14 @@
                         <MudSelectItem T="TasaItbis" Value="TasaItbis.Exento">Exento</MudSelectItem>
                     </MudSelect>
                 </MudItem>
-                <MudItem xs="12" sm="6"><MudNumericField @bind-Value="_stockMinimo" Label="Stock mínimo" Variant="Variant.Outlined" Min="0" /></MudItem>
+                <MudItem xs="12" sm="6"><MudNumericField @bind-Value="_stockMinimo" Label="Stock mínimo" Variant="Variant.Outlined" Min="0" Disabled="_esServicio" /></MudItem>
+                <MudItem xs="12">
+                    <MudSwitch T="bool" @bind-Value="_esServicio" Color="Color.Primary" Label="Es un servicio (no lleva inventario)" Disabled="_esKit" />
+                    <MudText Typo="Typo.caption" Class="d-block">
+                        Instalación, flete, mano de obra...: se vende y se factura, pero no se compra, no se cuenta ni sale en el conduce.
+                        Solo se puede cambiar si el producto no tiene existencias.
+                    </MudText>
+                </MudItem>
                 <MudItem xs="12">
                     <MudSwitch T="bool" @bind-Value="_acumulaPuntos" Color="Color.Primary" Label="Acumula puntos de fidelidad" />
                     <MudText Typo="Typo.caption" Class="d-block">Si se apaga, lo que se pague por este producto no da puntos al cliente (por ejemplo, cigarrillos).</MudText>
@@ -105,7 +112,11 @@
                 En cada lista se aplica el escalón con la mayor "desde cantidad" que no supere lo vendido (en unidad base).
                 La lista predeterminada necesita un precio desde 0.
             </MudText>
-            @if (_detalle?.CostoPromedio is { } costo)
+            @if (_esServicio)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">Servicio: no tiene costo de inventario (margen 100 %).</MudText>
+            }
+            else if (_detalle?.CostoPromedio is { } costo)
             {
                 <MudText Typo="Typo.body2" Class="mb-2">
                     Costo promedio: <b>RD$ @costo.ToString("N2")</b> por unidad base, sin ITBIS@(_detalle.EsKit ? " (suma de sus componentes)" : " (el mayor entre los almacenes)").
@@ -322,7 +333,7 @@
         <MudPaper Outlined="true" Class="pa-4 mt-4">
             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
                 <MudText Typo="Typo.h6">Kit (combo)</MudText>
-                <MudSwitch T="bool" @bind-Value="_esKit" Color="Color.Primary" Label="Es un kit" />
+                <MudSwitch T="bool" @bind-Value="_esKit" Color="Color.Primary" Label="Es un kit" Disabled="_esServicio" />
             </MudStack>
             <MudText Typo="Typo.body2" Class="mb-3">
                 Se vende como un producto con su propio precio, pero al venderlo bajan del inventario sus componentes. No se compra
@@ -404,6 +415,7 @@
 
     private bool EsNuevo => Id is null;
     private bool _esKit;
+    private bool _esServicio;
     private List<FilaComponente> _componentes = [];
     private ProductoResumenDto? _nuevoComponente;
     private IReadOnlyList<PromocionDto> _promociones = [];
@@ -531,6 +543,7 @@
         _precios = _detalle.Precios.Select(p => new FilaPrecio { ListaPrecioId = p.ListaPrecioId, CantidadMinima = p.CantidadMinima, Precio = p.Precio, Etiqueta = p.Etiqueta }).ToList();
         _conversiones = _detalle.Conversiones.Select(c => new FilaConversion { UnidadId = c.UnidadId, Factor = c.Factor, CodigoBarras = c.CodigoBarras }).ToList();
         _esKit = _detalle.EsKit;
+        _esServicio = _detalle.EsServicio;
         _promociones = await PromocionesServicio.ListarDeProductoAsync(_detalle.Id, CancellationToken.None);
         _componentes = (_detalle.Componentes ?? []).Select(c => new FilaComponente
         {
@@ -605,7 +618,8 @@
             _precios.Select(p => new PrecioDto(p.ListaPrecioId, p.CantidadMinima, p.Precio, p.Etiqueta)).ToList(),
             _esKit ? _componentes.Select(c => new ComponenteDto(c.ProductoId, c.Cantidad)).ToList() : [],
             _codigosBarras.Skip(1).ToList(),
-            _acumulaPuntos);
+            _acumulaPuntos,
+            _esServicio);
         if (_esKit && _componentes.Count == 0)
         {
             _error = "Agregue al menos un componente o desmarque \"Es un kit\".";

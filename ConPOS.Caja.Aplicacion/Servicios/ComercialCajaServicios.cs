@@ -792,7 +792,8 @@ public sealed class DevolucionService(
             new ClienteVenta(v.ClienteNombre, v.ClienteDocumento), (TipoComprobanteFiscal)v.TipoComprobante,
             v.Lineas.Select(l => new DatosLineaVenta(l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase,
                 l.PrecioUnitario, l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
-                DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura)).ToList(),
+                DescuentoPromocion: l.DescuentoPromocion, PromocionId: l.PromocionId, PromocionNombre: l.PromocionNombre, DescuentoFactura: l.DescuentoFactura,
+                EsServicio: l.EsServicio)).ToList(),
             v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
             v.ClienteId, v.DiasCredito, v.CotizacionId, v.PromocionFacturaId, v.PromocionFacturaNombre);
         venta.AsignarENcf(v.ENcf!, DateOnly.MaxValue);

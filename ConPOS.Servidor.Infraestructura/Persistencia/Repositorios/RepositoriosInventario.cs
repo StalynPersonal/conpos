@@ -94,7 +94,7 @@ internal sealed class InventarioRepository(ConPOSDbContext db, TimeProvider relo
         var consulta =
             from e in db.Existencias.AsNoTracking()
             join p in db.Productos.AsNoTracking() on e.ProductoId equals p.Id
-            where !p.Eliminado
+            where !p.Eliminado && !p.EsServicio
             select new { e, p };
 
         if (filtro.AlmacenId is { } almacenId)

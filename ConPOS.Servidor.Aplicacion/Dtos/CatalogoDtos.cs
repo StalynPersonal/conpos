@@ -37,7 +37,8 @@ public sealed record ProductoResumenDto(
     bool Activo,
     long ChangeVersion,
     bool EsKit = false,
-    bool TieneImagen = false);
+    bool TieneImagen = false,
+    bool EsServicio = false);
 
 public sealed record ConversionDto(Guid UnidadId, decimal Factor, string? CodigoBarras);
 
@@ -64,7 +65,8 @@ public sealed record GuardarProductoDto(
     IReadOnlyList<PrecioDto> Precios,
     IReadOnlyList<ComponenteDto>? Componentes = null,
     IReadOnlyList<string>? CodigosAlternos = null,
-    bool? AcumulaPuntos = null);   // null = no cambia (al crear: acumula)
+    bool? AcumulaPuntos = null,   // null = no cambia (al crear: acumula)
+    bool? EsServicio = null);     // null = no cambia (al crear: bien)
 
 public sealed record ProductoDetalleDto(
     Guid Id,
@@ -88,7 +90,8 @@ public sealed record ProductoDetalleDto(
     decimal? CostoPromedio = null,
     IReadOnlyList<string>? CodigosAlternos = null,
     bool TieneMovimientos = false,
-    bool AcumulaPuntos = true);
+    bool AcumulaPuntos = true,
+    bool EsServicio = false);
 
 public static class AccionImportacion
 {

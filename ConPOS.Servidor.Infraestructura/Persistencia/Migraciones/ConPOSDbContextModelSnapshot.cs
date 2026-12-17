@@ -616,6 +616,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("es_kit");
 
+                    b.Property<bool>("EsServicio")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_servicio");
+
                     b.Property<Guid?>("MarcaId")
                         .HasColumnType("uuid")
                         .HasColumnName("marca_id");
@@ -4840,6 +4844,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("devolucion_id");
 
+                    b.Property<bool>("EsServicio")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_servicio");
+
                     b.Property<decimal>("Importe")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -4955,6 +4963,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("descuento_promocion");
+
+                    b.Property<bool>("EsServicio")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_servicio");
 
                     b.Property<string>("Etiqueta")
                         .HasMaxLength(50)

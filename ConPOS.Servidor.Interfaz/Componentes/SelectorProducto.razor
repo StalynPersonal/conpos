@@ -33,6 +33,10 @@
     [Parameter]
     public bool ExcluirKits { get; set; }
 
+    /// <summary>Si es true, solo ofrece productos con inventario propio: ni kits ni servicios (compras, ajustes, transferencias).</summary>
+    [Parameter]
+    public bool SoloInventario { get; set; }
+
     private MudAutocomplete<ProductoResumenDto>? _auto;
 
     /// <summary>Devuelve el foco al campo de búsqueda (p. ej. para seguir agregando productos).</summary>
@@ -41,7 +45,7 @@
     private async Task<IEnumerable<ProductoResumenDto>> BuscarAsync(string? texto, CancellationToken cancellationToken)
     {
         var encontrados = (await ServicioProductos.BuscarAsync(new FiltroProductosDto(texto, SoloActivos: true, TamanoPagina: 15), cancellationToken)).Elementos;
-        return ExcluirKits ? encontrados.Where(p => !p.EsKit) : encontrados;
+        return encontrados.Where(p => !((ExcluirKits || SoloInventario) && p.EsKit) && !(SoloInventario && p.EsServicio));
     }
 
     private async Task AlCambiarAsync(ProductoResumenDto? producto)

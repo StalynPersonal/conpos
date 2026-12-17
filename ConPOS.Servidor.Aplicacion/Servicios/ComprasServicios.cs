@@ -154,6 +154,11 @@ public sealed class ComprasService(
             {
                 throw new DominioException($"\"{datos[productoId].Nombre}\" es un kit: se compran sus componentes, no el kit.");
             }
+
+            if (await productos.EsServicioAsync(productoId, cancellationToken))
+            {
+                throw new DominioException($"\"{datos[productoId].Nombre}\" es un servicio: no lleva inventario. Regístrelo como gasto.");
+            }
         }
 
         return lineas;

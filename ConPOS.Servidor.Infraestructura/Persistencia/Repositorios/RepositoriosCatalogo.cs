@@ -227,9 +227,13 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
         {
             consultados.UnionWith(pendientes);
             var componentes = await ObtenerComponentesAsync(pendientes, cancellationToken);
+
+            // Los servicios no llevan inventario: no se mueven ni limitan lo disponible del kit.
+            var ids = componentes.Values.SelectMany(l => l).Select(c => c.ComponenteId).Distinct().ToList();
+            var servicios = await db.Productos.Where(p => ids.Contains(p.Id) && p.EsServicio).Select(p => p.Id).ToListAsync(cancellationToken);
             foreach (var (kit, lista) in componentes)
             {
-                arbol[kit] = lista.Select(c => (c.ComponenteId, c.Cantidad)).ToList();
+                arbol[kit] = lista.Where(c => !servicios.Contains(c.ComponenteId)).Select(c => (c.ComponenteId, c.Cantidad)).ToList();
             }
 
             pendientes = componentes.Values.SelectMany(l => l).Select(c => c.ComponenteId).Where(id => !consultados.Contains(id)).Distinct().ToList();
@@ -240,6 +244,9 @@ internal sealed class ProductoRepository(ConPOSDbContext db) : IProductoReposito
 
     public Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken) =>
         db.Productos.AnyAsync(p => p.Id == productoId && p.EsKit, cancellationToken);
+
+    public Task<bool> EsServicioAsync(Guid productoId, CancellationToken cancellationToken) =>
+        db.Productos.AnyAsync(p => p.Id == productoId && p.EsServicio, cancellationToken);
 
     public async Task<bool> TieneMovimientosAsync(Guid productoId, CancellationToken cancellationToken) =>
         await db.MovimientosInventario.AnyAsync(m => m.ProductoId == productoId, cancellationToken)

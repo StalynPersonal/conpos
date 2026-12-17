@@ -84,7 +84,8 @@ public sealed record LineaVentaSync(
     decimal DescuentoPromocion = 0,
     Guid? PromocionId = null,
     string? PromocionNombre = null,
-    decimal DescuentoFactura = 0);
+    decimal DescuentoFactura = 0,
+    bool EsServicio = false);
 
 /// <param name="FormaPagoId">Forma del catálogo (cajas anteriores no la mandan: se toma la base del tipo).</param>
 public sealed record PagoVentaSync(int Metodo, decimal Monto, string? Referencia, Guid? FormaPagoId = null, string? FormaPagoNombre = null);
@@ -208,7 +209,8 @@ public sealed record ProductoSync(
     long ChangeVersion,
     bool Eliminado,
     bool EsKit = false,
-    bool AcumulaPuntos = true);
+    bool AcumulaPuntos = true,
+    bool EsServicio = false);
 
 /// <summary>Componente de un kit (fase 16): <paramref name="Cantidad"/> en unidad base del componente por unidad del kit.</summary>
 public sealed record ComponenteKitSync(Guid Id, Guid KitId, Guid ComponenteId, decimal Cantidad, long ChangeVersion, bool Eliminado);

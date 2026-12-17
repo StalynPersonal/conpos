@@ -78,8 +78,8 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
         return productos.Select(p => new ProductoEncontradoDto(
             p.Id, p.Codigo, p.CodigoBarras, p.Nombre, unidades.GetValueOrDefault(p.UnidadBaseId)?.Codigo ?? "—",
             p.Precios.FirstOrDefault()?.Precio,
-            existencias.TryGetValue(p.Id, out var existencia) ? existencia.CantidadEstimada : null, p.EsKit,
-            ArmarUnidadesVenta(p, conversiones.GetValueOrDefault(p.Id, []), unidades), p.UnidadBaseId)).ToList();
+            existencias.TryGetValue(p.Id, out var existencia) && !p.EsServicio ? existencia.CantidadEstimada : null, p.EsKit,
+            ArmarUnidadesVenta(p, conversiones.GetValueOrDefault(p.Id, []), unidades), p.UnidadBaseId, p.EsServicio)).ToList();
     }
 
     /// <summary>
@@ -145,7 +145,8 @@ internal sealed class CatalogoLocal(IDbContextFactory<CajaDbContext> fabrica) : 
 
         var unidades = await db.Unidades.AsNoTracking().ToDictionaryAsync(u => u.Id, cancellationToken);
         return new ProductoVentaDto(producto.Id, producto.Codigo, producto.Nombre, producto.TasaItbis,
-            ArmarUnidadesVenta(producto, producto.ConversionesVigentes(), unidades), unidadSugerida!.Value, producto.CategoriaId, producto.MarcaId);
+            ArmarUnidadesVenta(producto, producto.ConversionesVigentes(), unidades), unidadSugerida!.Value, producto.CategoriaId, producto.MarcaId,
+            producto.EsServicio);
     }
 
     /// <summary>Unidades vendibles de un producto: la base (factor 1) más sus conversiones (presentaciones).</summary>

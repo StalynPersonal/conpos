@@ -27,6 +27,16 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
 
         await using var db = await fabrica.CreateDbContextAsync(cancellationToken);
         var almacenId = await AlmacenDeLaCajaAsync(db, cancellationToken);
+
+        // Un servicio no lleva inventario: nunca falta.
+        var productoIds = lineas.Select(l => l.ProductoId).Distinct().ToList();
+        var servicios = await db.Productos.AsNoTracking().Where(p => productoIds.Contains(p.Id) && p.EsServicio).Select(p => p.Id).ToListAsync(cancellationToken);
+        lineas = lineas.Where(l => !servicios.Contains(l.ProductoId)).ToList();
+        if (lineas.Count == 0)
+        {
+            return [];
+        }
+
         var arbol = await ArbolKitsAsync(db, lineas.Select(l => l.ProductoId).ToList(), cancellationToken);
 
         var requerido = new Dictionary<Guid, decimal>();
@@ -119,7 +129,10 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
         return resultado;
     }
 
-    /// <summary>Componentes directos de los kits indicados y, bajando, de los kits que contengan (copia local).</summary>
+    /// <summary>
+    /// Componentes directos de los kits indicados y, bajando, de los kits que contengan (copia local). Los componentes que son
+    /// servicios se omiten: no llevan inventario, así que ni se mueven ni limitan lo disponible del kit.
+    /// </summary>
     internal static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<(Guid ComponenteId, decimal Cantidad)>>> ArbolKitsAsync(
         CajaDbContext db, IReadOnlyCollection<Guid> productoIds, CancellationToken cancellationToken)
     {
@@ -131,6 +144,9 @@ internal sealed class InventarioLocal(IDbContextFactory<CajaDbContext> fabrica) 
             consultados.UnionWith(pendientes);
             var kits = await db.Productos.AsNoTracking().Where(p => pendientes.Contains(p.Id) && p.EsKit).Select(p => p.Id).ToListAsync(cancellationToken);
             var componentes = await db.ComponentesKit.AsNoTracking().Where(c => kits.Contains(c.KitId) && !c.Eliminado).ToListAsync(cancellationToken);
+            var idsComponentes = componentes.Select(c => c.ComponenteId).Distinct().ToList();
+            var servicios = await db.Productos.AsNoTracking().Where(p => idsComponentes.Contains(p.Id) && p.EsServicio).Select(p => p.Id).ToListAsync(cancellationToken);
+            componentes = componentes.Where(c => !servicios.Contains(c.ComponenteId)).ToList();
             foreach (var grupo in componentes.GroupBy(c => c.KitId))
             {
                 arbol[grupo.Key] = grupo.Select(c => (c.ComponenteId, c.Cantidad)).ToList();

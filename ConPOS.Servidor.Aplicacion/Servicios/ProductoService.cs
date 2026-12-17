@@ -40,7 +40,7 @@ public sealed class ProductoService(
             p.MarcaId is { } marcaId ? nombresMarcas.GetValueOrDefault(marcaId) : null,
             codigosUnidades.GetValueOrDefault(p.UnidadBaseId, "—"),
             p.PreciosVigentes().FirstOrDefault(x => x.ListaPrecioId == predeterminada?.Id && x.CantidadMinima == 0)?.Precio,
-            p.TasaItbis, p.Activo, p.ChangeVersion, p.EsKit, conImagen.Contains(p.Id))).ToList();
+            p.TasaItbis, p.Activo, p.ChangeVersion, p.EsKit, conImagen.Contains(p.Id), p.EsServicio)).ToList();
 
         return new PaginaDto<ProductoResumenDto>(resumen, total, pagina, tamano);
     }
@@ -58,7 +58,8 @@ public sealed class ProductoService(
         decimal? costo = null;
         if (!p.EsKit)
         {
-            costo = (await inventario.ObtenerCostosPromedioAsync([p.Id], cancellationToken)).TryGetValue(p.Id, out var c) && c > 0 ? c : null;
+            // Un servicio no tiene costo de inventario (margen 100 %).
+            costo = p.EsServicio ? null : (await inventario.ObtenerCostosPromedioAsync([p.Id], cancellationToken)).TryGetValue(p.Id, out var c) && c > 0 ? c : null;
         }
         else
         {
@@ -67,16 +68,25 @@ public sealed class ProductoService(
             var existencias = await inventario.ObtenerCantidadesTotalesAsync(ids, cancellationToken);
             var codigosUnidades = (await unidades.ListarAsync(true, cancellationToken)).ToDictionary(u => u.Id, u => u.Codigo);
             var lista = new List<ComponenteDetalleDto>();
+            var servicios = new HashSet<Guid>();
             foreach (var c in p.ComponentesVigentes())
             {
-                var unidad = (await productos.ObtenerPorIdAsync(c.ComponenteId, cancellationToken))?.UnidadBaseId;
+                var componente = await productos.ObtenerPorIdAsync(c.ComponenteId, cancellationToken);
+                if (componente?.EsServicio == true)
+                {
+                    servicios.Add(c.ComponenteId);
+                }
+
+                var unidad = componente?.UnidadBaseId;
                 lista.Add(new ComponenteDetalleDto(c.ComponenteId, nombres.GetValueOrDefault(c.ComponenteId).Codigo ?? "—",
                     nombres.GetValueOrDefault(c.ComponenteId).Nombre ?? "—",
                     unidad is { } u ? codigosUnidades.GetValueOrDefault(u, "—") : "—", c.Cantidad, existencias.GetValueOrDefault(c.ComponenteId)));
             }
 
             componentes = lista;
-            disponible = InventarioKits.Disponible(p.ComponentesVigentes().Select(c => (existencias.GetValueOrDefault(c.ComponenteId), c.Cantidad)));
+            // Los servicios del kit no llevan inventario: no limitan lo disponible.
+            disponible = InventarioKits.Disponible(p.ComponentesVigentes().Where(c => !servicios.Contains(c.ComponenteId))
+                .Select(c => (existencias.GetValueOrDefault(c.ComponenteId), c.Cantidad)));
 
             // Costo del kit: el costo promedio de cada componente por su cantidad.
             var costos = await inventario.ObtenerCostosPromedioAsync(ids, cancellationToken);
@@ -92,7 +102,8 @@ public sealed class ProductoService(
                 .Select(x => new PrecioDto(x.ListaPrecioId, x.CantidadMinima, x.Precio, x.Etiqueta)).ToList(),
             p.EsKit, componentes, disponible, costo, p.CodigosAlternosVigentes().Select(c => c.Codigo).Order(StringComparer.Ordinal).ToList(),
             await productos.TieneMovimientosAsync(p.Id, cancellationToken),
-            p.AcumulaPuntos);
+            p.AcumulaPuntos,
+            p.EsServicio);
     }
 
     public async Task<Guid> CrearAsync(GuardarProductoDto dto, CancellationToken cancellationToken)
@@ -104,7 +115,7 @@ public sealed class ProductoService(
             dto.MarcaId, dto.UnidadBaseId, dto.TasaItbis, dto.StockMinimo);
         producto.CambiarAcumulaPuntos(dto.AcumulaPuntos ?? true);
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
-        await AplicarComponentesAsync(producto, dto, nuevo: true, cancellationToken);
+        await AplicarComponentesYServicioAsync(producto, dto, nuevo: true, cancellationToken);
 
         productos.Agregar(producto);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
@@ -135,7 +146,7 @@ public sealed class ProductoService(
         }
 
         await AplicarConversionesYPreciosAsync(producto, dto, cancellationToken);
-        await AplicarComponentesAsync(producto, dto, nuevo: false, cancellationToken);
+        await AplicarComponentesYServicioAsync(producto, dto, nuevo: false, cancellationToken);
 
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
     }
@@ -215,6 +226,7 @@ public sealed class ProductoService(
         var datos = (dto.Componentes ?? []).Select(c => new DatosComponente(c.ProductoId, c.Cantidad)).ToList();
         if (datos.Count > 0)
         {
+            var serviciosEnKit = 0;
             foreach (var dato in datos)
             {
                 var componente = await productos.ObtenerPorIdAsync(dato.ComponenteId, cancellationToken)
@@ -228,6 +240,13 @@ public sealed class ProductoService(
                 {
                     throw new DominioException($"El componente \"{componente.Nombre}\" es un kit: un kit no puede contener otros kits.");
                 }
+
+                serviciosEnKit += componente.EsServicio ? 1 : 0;
+            }
+
+            if (serviciosEnKit == datos.Count)
+            {
+                throw new DominioException("Un kit necesita al menos un componente que no sea servicio (si todo es servicio, cree un servicio).");
             }
 
             if (!nuevo && !producto.EsKit
@@ -238,6 +257,34 @@ public sealed class ProductoService(
         }
 
         producto.DefinirComponentes(datos);
+    }
+
+    /// <summary>
+    /// Servicio (sin inventario) y kit se excluyen. El orden importa: al volverse servicio se quitan antes los componentes;
+    /// al dejar de serlo, se desmarca antes de agregarlos. Pasar de bien a servicio (o al revés) solo se permite sin
+    /// existencias: si no, el inventario quedaría con unidades de algo que ya no se cuenta.
+    /// </summary>
+    private async Task AplicarComponentesYServicioAsync(Producto producto, GuardarProductoDto dto, bool nuevo, CancellationToken cancellationToken)
+    {
+        var esServicio = dto.EsServicio ?? producto.EsServicio;
+        if (!nuevo && esServicio != producto.EsServicio
+            && (await inventario.ObtenerCantidadesTotalesAsync([producto.Id], cancellationToken)).GetValueOrDefault(producto.Id) != 0)
+        {
+            throw new DominioException(esServicio
+                ? "El producto tiene existencias: ajústelas a cero antes de convertirlo en servicio (un servicio no lleva inventario)."
+                : "El servicio tiene existencias registradas: ajústelas a cero antes de convertirlo en producto con inventario.");
+        }
+
+        if (esServicio)
+        {
+            await AplicarComponentesAsync(producto, dto, nuevo, cancellationToken);
+            producto.CambiarEsServicio(true);
+        }
+        else
+        {
+            producto.CambiarEsServicio(false);
+            await AplicarComponentesAsync(producto, dto, nuevo, cancellationToken);
+        }
     }
 
     private async Task AplicarConversionesYPreciosAsync(Producto producto, GuardarProductoDto dto, CancellationToken cancellationToken)

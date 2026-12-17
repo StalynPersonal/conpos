@@ -97,7 +97,8 @@ public sealed record DatosLineaVenta(
     decimal DescuentoPromocion = 0,
     Guid? PromocionId = null,
     string? PromocionNombre = null,
-    decimal DescuentoFactura = 0);
+    decimal DescuentoFactura = 0,
+    bool EsServicio = false);
 
 /// <param name="FormaPagoId">Forma del catálogo; sin ella se atribuye a la forma base del tipo.</param>
 public sealed record DatosPago(MetodoPago Metodo, decimal Monto, string? Referencia, Guid? FormaPagoId = null, string? FormaPagoNombre = null);
@@ -490,6 +491,7 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
         Etiqueta = Guardia.TextoOpcional(datos.Etiqueta, "La etiqueta", 50);
         AutorizadoPor = datos.AutorizadoPor;
         ListaPrecioId = datos.ListaPrecioId;
+        EsServicio = datos.EsServicio;
     }
 
     public Guid VentaId { get; private set; }
@@ -539,6 +541,9 @@ public sealed class LineaVenta : BaseEntity, INoAuditable
     public Guid? ListaPrecioId { get; private set; }
 
     public string? AutorizadoPor { get; private set; }
+
+    /// <summary>Si el producto era un servicio al venderse: no movió inventario y va como servicio en el e-CF.</summary>
+    public bool EsServicio { get; private set; }
 }
 
 public sealed class PagoVenta : BaseEntity, INoAuditable

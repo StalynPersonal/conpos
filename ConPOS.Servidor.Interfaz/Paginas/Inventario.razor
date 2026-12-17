@@ -122,7 +122,7 @@
             Para mercancía encontrada, mermas o el inventario inicial. Cada ajuste queda en los movimientos del producto con su motivo y usuario.
         </MudText>
         <MudStack Spacing="3" Style="max-width: 640px;">
-            <SelectorProducto @bind-Valor="_ajusteProducto" />
+            <SelectorProducto @bind-Valor="_ajusteProducto" SoloInventario="true" />
             <MudSelect T="Guid" @bind-Value="_ajusteAlmacenId" Label="Almacén" Variant="Variant.Outlined">
                 @foreach (var al in _almacenes)
                 {

@@ -400,6 +400,11 @@ public sealed class SincronizacionService(
                 continue;
             }
 
+            if (linea.EsServicio)
+            {
+                continue;   // Un servicio no lleva inventario.
+            }
+
             await motor.AplicarAsync(new MovimientoInventario(
                 linea.Id, linea.ProductoId, almacenId, TipoMovimiento.Venta, linea.CantidadBase, null,
                 referencia, null, venta.Fecha, venta.Usuario, terminal.Id), cancellationToken);
@@ -660,6 +665,11 @@ public sealed class SincronizacionService(
                 }
 
                 continue;
+            }
+
+            if (linea.EsServicio)
+            {
+                continue;   // Un servicio no vuelve al inventario.
             }
 
             await motor.AplicarAsync(new MovimientoInventario(

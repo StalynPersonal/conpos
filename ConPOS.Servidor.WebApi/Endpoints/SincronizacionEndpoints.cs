@@ -52,7 +52,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
             l => new ListaPrecioSync(l.Id, l.Nombre, l.EsPredeterminada, l.Activa, l.ChangeVersion, l.Eliminado));
         MapCambios<Producto, ProductoSync>(grupo, EntidadesSincronizadas.Productos,
             p => new ProductoSync(p.Id, p.Codigo, p.CodigoBarras, p.Nombre, p.Descripcion, p.CategoriaId, p.MarcaId, p.UnidadBaseId,
-                (int)p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.Eliminado, p.EsKit, p.AcumulaPuntos));
+                (int)p.TasaItbis, p.StockMinimo, p.Activo, p.ChangeVersion, p.Eliminado, p.EsKit, p.AcumulaPuntos, p.EsServicio));
         MapCambios<ComponenteKit, ComponenteKitSync>(grupo, EntidadesSincronizadas.Componentes,
             c => new ComponenteKitSync(c.Id, c.KitId, c.ComponenteId, c.Cantidad, c.ChangeVersion, c.Eliminado));
         MapCambios<ConversionUnidad, ConversionSync>(grupo, EntidadesSincronizadas.Conversiones,
@@ -139,7 +139,7 @@ public sealed class SincronizacionEndpoints : IEndpointModule
                 v.Lineas.Select(l => new DatosLineaVenta(
                     l.Id, l.ProductoId, l.Codigo, l.Descripcion, l.UnidadId, l.Unidad, l.Cantidad, l.CantidadBase, l.PrecioUnitario,
                     l.Importe, l.DescuentoPorcentaje, (TasaItbis)l.TasaItbis, l.Etiqueta, l.AutorizadoPor, l.ListaPrecioId,
-                    l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura)).ToList(),
+                    l.DescuentoPromocion, l.PromocionId, l.PromocionNombre, l.DescuentoFactura, l.EsServicio)).ToList(),
                 v.Pagos.Select(p => new DatosPago((MetodoPago)p.Metodo, p.Monto, p.Referencia, p.FormaPagoId, p.FormaPagoNombre)).ToList(),
                 v.Total,
                 v.ENcf?.Trim(),

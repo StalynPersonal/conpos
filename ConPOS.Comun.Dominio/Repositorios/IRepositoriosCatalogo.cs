@@ -92,6 +92,9 @@ public interface IProductoRepository
 
     Task<bool> EsKitAsync(Guid productoId, CancellationToken cancellationToken);
 
+    /// <summary>Si el producto es un servicio (no lleva inventario).</summary>
+    Task<bool> EsServicioAsync(Guid productoId, CancellationToken cancellationToken);
+
     /// <summary>
     /// True si algo ya se registró en la unidad base del producto: movimientos o existencia, ventas, cotizaciones,
     /// órdenes de compra, conteos, transferencias o es componente de un kit. Con historia, la unidad base no cambia.

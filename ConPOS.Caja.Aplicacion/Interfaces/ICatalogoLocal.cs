@@ -13,7 +13,8 @@ public sealed record ProductoEncontradoDto(
     decimal? ExistenciaEstimada,
     bool EsKit = false,
     IReadOnlyList<UnidadVentaDto>? Unidades = null,
-    Guid UnidadSugeridaId = default);
+    Guid UnidadSugeridaId = default,
+    bool EsServicio = false);
 
 public sealed record UnidadVentaDto(Guid UnidadId, string Codigo, string Nombre, decimal Factor, bool PermiteDecimales, string? CodigoBarras);
 
@@ -37,7 +38,8 @@ public sealed record ProductoVentaDto(
     IReadOnlyList<UnidadVentaDto> Unidades,
     Guid UnidadSugeridaId,
     Guid CategoriaId = default,
-    Guid? MarcaId = null);
+    Guid? MarcaId = null,
+    bool EsServicio = false);
 
 /// <summary>Promociones activas replicadas en la caja y el contexto para evaluarlas (fase 15).</summary>
 /// <param name="PrecioIncluyeItbis">Si la empresa factura con el ITBIS incluido; si no, los precios de oferta van sin ITBIS.</param>

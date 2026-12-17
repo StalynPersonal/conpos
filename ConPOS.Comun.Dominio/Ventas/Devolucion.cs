@@ -218,6 +218,7 @@ public sealed class LineaDevolucion : BaseEntity, INoAuditable
         CantidadBase = decimal.Round(original.CantidadBase * cantidad / original.Cantidad, 4, MidpointRounding.AwayFromZero);
         PrecioUnitario = original.PrecioUnitario;
         TasaItbis = original.TasaItbis;
+        EsServicio = original.EsServicio;
 
         // Lo último que queda de la línea se devuelve por el saldo exacto (sin diferencias de centavos).
         Total = cantidad == disponible
@@ -246,4 +247,7 @@ public sealed class LineaDevolucion : BaseEntity, INoAuditable
     public decimal Descuento { get; private set; }
     public decimal Total { get; private set; }
     public TasaItbis TasaItbis { get; private set; }
+
+    /// <summary>Copiado de la línea de venta: un servicio no reingresa al inventario.</summary>
+    public bool EsServicio { get; private set; }
 }

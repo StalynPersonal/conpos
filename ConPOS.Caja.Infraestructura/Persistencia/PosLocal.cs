@@ -62,12 +62,13 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
     /// <summary>
     /// Un movimiento por línea; si la línea es un kit, uno por componente con el mismo Id determinístico que calcula el
     /// servidor (así su existencia estimada baja sin conexión y se da por sincronizada al confirmarse la venta).
+    /// Un servicio no lleva inventario: su línea no mueve nada.
     /// </summary>
     private static async Task AgregarMovimientosAsync(
-        CajaDbContext db, IEnumerable<(Guid Id, Guid ProductoId, decimal CantidadBase)> lineas, Guid almacenId, TipoMovimiento tipo,
+        CajaDbContext db, IEnumerable<(Guid Id, Guid ProductoId, decimal CantidadBase, bool EsServicio)> lineas, Guid almacenId, TipoMovimiento tipo,
         string referencia, string? usuario, DateTimeOffset fecha, CancellationToken cancellationToken)
     {
-        var lista = lineas.ToList();
+        var lista = lineas.Where(l => !l.EsServicio).ToList();
         var arbol = await InventarioLocal.ArbolKitsAsync(db, lista.Select(l => l.ProductoId).Distinct().ToList(), cancellationToken);
 
         foreach (var linea in lista)
@@ -130,7 +131,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
 
             // Salida de inventario por línea. El Id del movimiento es el de la línea: así el servidor
             // no lo duplica si la sincronización lo reenvía (ADR 0007). Un kit mueve sus componentes (ADR 0018).
-            await AgregarMovimientosAsync(db, venta.Lineas.Select(l => (l.Id, l.ProductoId, l.CantidadBase)), configuracion.AlmacenId,
+            await AgregarMovimientosAsync(db, venta.Lineas.Select(l => (l.Id, l.ProductoId, l.CantidadBase, l.EsServicio)), configuracion.AlmacenId,
                 TipoMovimiento.Venta, $"Venta {venta.NumeroTexto}", venta.Usuario, venta.Fecha, cancellationToken);
 
             await AgregarOperacionAsync(db, OperacionPendiente.Venta, venta.Id, venta.Fecha, cancellationToken);
@@ -222,7 +223,7 @@ internal sealed class PosLocal(IDbContextFactory<CajaDbContext> fabrica) : IPosL
             db.Devoluciones.Add(devolucion);
 
             // La mercancía vuelve al inventario: entrada por línea con el Id de la línea devuelta (un kit, sus componentes).
-            await AgregarMovimientosAsync(db, devolucion.Lineas.Select(l => (l.Id, l.ProductoId, l.CantidadBase)), configuracion.AlmacenId,
+            await AgregarMovimientosAsync(db, devolucion.Lineas.Select(l => (l.Id, l.ProductoId, l.CantidadBase, l.EsServicio)), configuracion.AlmacenId,
                 TipoMovimiento.DevolucionVenta, $"Devolución {devolucion.NumeroTexto}", devolucion.Usuario, devolucion.Fecha, cancellationToken);
 
             await AgregarOperacionAsync(db, OperacionPendiente.Devolucion, devolucion.Id, devolucion.Fecha, cancellationToken);

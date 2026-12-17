@@ -850,6 +850,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("EsKit")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("EsServicio")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("MarcaId")
                         .HasColumnType("TEXT");
 
@@ -2086,6 +2089,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                     b.Property<Guid>("DevolucionId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("EsServicio")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Importe")
                         .HasColumnType("INTEGER");
 
@@ -2165,6 +2171,9 @@ namespace ConPOS.Caja.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("DescuentoPromocion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EsServicio")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Etiqueta")

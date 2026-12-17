@@ -47,7 +47,7 @@
                             <tr id="@($"buscar-producto-{indice}")" class="@(indice == _marcado ? "pos-fila-seleccionada" : "")" style="cursor: pointer;"
                                 @onclick="() => _marcado = indice" @ondblclick="() => Elegir(indice)">
                                 <td>@p.Codigo</td>
-                                <td>@p.Nombre@(p.EsKit ? " · KIT" : "")</td>
+                                <td>@p.Nombre@(p.EsKit ? " · KIT" : p.EsServicio ? " · SERVICIO" : "")</td>
                                 <td @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
                                     @if (p.Unidades is { Count: > 1 } unidades)
                                     {

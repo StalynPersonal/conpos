@@ -71,6 +71,7 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
         await (from e in db.Existencias.AsNoTracking()
                where almacenId == null || e.AlmacenId == almacenId
                join p in db.Productos on e.ProductoId equals p.Id
+               where !p.EsServicio
                join c in db.Categorias on p.CategoriaId equals c.Id
                join a in db.Almacenes on e.AlmacenId equals a.Id
                select new ExistenciaFila(a.Nombre, p.Codigo, p.Nombre, c.Nombre, e.Cantidad, e.CostoPromedio, p.StockMinimo))
@@ -83,6 +84,7 @@ internal sealed class ConsultasReportes(ConPOSDbContext db) : IConsultasReportes
                                  where !c.Eliminado
                                  join k in db.Productos on c.KitId equals k.Id
                                  where k.EsKit && !k.Eliminado
+                                 where !db.Productos.Any(s => s.Id == c.ComponenteId && s.EsServicio)   // los servicios no llevan inventario
                                  select new { c.KitId, c.ComponenteId, c.Cantidad })
             .ToListAsync(cancellationToken);
         if (componentes.Count == 0)

@@ -19,6 +19,12 @@ public sealed class MotorInventario(IInventarioRepository inventario, IProductoR
             throw new DominioException("El producto es un kit: no lleva inventario propio. Se mueven sus componentes.");
         }
 
+        // Un servicio tampoco: la venta y la devolución lo saltan; compras, ajustes, conteos y transferencias lo rechazan.
+        if (await productos.EsServicioAsync(movimiento.ProductoId, cancellationToken))
+        {
+            throw new DominioException("El producto es un servicio: no lleva inventario.");
+        }
+
         // Primero el bloqueo: serializa los movimientos del mismo producto y almacén,
         // así la verificación de duplicado tampoco tiene carreras.
         var existencia = await inventario.ObtenerParaActualizarAsync(movimiento.ProductoId, movimiento.AlmacenId, cancellationToken);

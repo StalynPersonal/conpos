@@ -79,7 +79,10 @@
             <MudTextField @bind-Value="_pin" Label="PIN de supervisor" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1" Disabled="_confirmando" />
         }
 
-        <MudSwitch T="bool" @bind-Value="_conConduce" Color="Color.Primary" Label="El cliente no se lleva todo: generar conduce de despacho" Class="mt-3" Disabled="_confirmando" />
+        @if (Venta.Lineas.Any(l => !l.Producto.EsServicio))
+        {
+            <MudSwitch T="bool" @bind-Value="_conConduce" Color="Color.Primary" Label="El cliente no se lleva todo: generar conduce de despacho" Class="mt-3" Disabled="_confirmando" />
+        }
         @if (_conConduce)
         {
             <MudPaper Outlined="true" Class="pa-3">
@@ -96,7 +99,8 @@
                 <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
                     <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="width: 140px;">Pendiente de entregar</th></tr></thead>
                     <tbody>
-                        @foreach (var linea in Venta.Lineas)
+                        @* Los servicios no se despachan: no hay mercancía que entregar. *@
+                        @foreach (var linea in Venta.Lineas.Where(l => !l.Producto.EsServicio))
                         {
                             <tr>
                                 <td>@linea.Producto.Nombre</td>
@@ -277,7 +281,7 @@
 
         var conduce = _conConduce
             ? new DatosConduceDto(_destino, _direccion, _contacto, _telefono,
-                Venta.Lineas.Select(l => new LineaConduceEnCurso(l.Id, PorEntregar(l.Id))).Where(l => l.Cantidad > 0).ToList())
+                Venta.Lineas.Where(l => !l.Producto.EsServicio).Select(l => new LineaConduceEnCurso(l.Id, PorEntregar(l.Id))).Where(l => l.Cantidad > 0).ToList())
             : null;
         Resultado<VentaRegistradaDto> resultado;
         try

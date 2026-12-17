@@ -4,7 +4,7 @@
 @inject IProductoService Productos
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-    <SelectorProducto @ref="_selector" Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" />
+    <SelectorProducto @ref="_selector" Valor="_producto" ValorChanged="AgregarAsync" Etiqueta="Agregar producto" LimpiarAlSeleccionar="true" SoloInventario="true" />
 </MudStack>
 <MudSimpleTable Dense="true" Class="mt-2">
     <thead>

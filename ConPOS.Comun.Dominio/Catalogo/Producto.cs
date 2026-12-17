@@ -149,6 +149,26 @@ public sealed class Producto : EntidadSincronizable
     /// </summary>
     public bool EsKit { get; private set; }
 
+    /// <summary>
+    /// Servicio (instalación, flete, mano de obra...): se vende y se factura, pero no lleva inventario. No se compra, no se
+    /// cuenta ni se ajusta, no sale en el conduce y en el e-CF va como servicio (IndicadorBienoServicio = 2).
+    /// </summary>
+    public bool EsServicio { get; private set; }
+
+    /// <summary>
+    /// Marca o desmarca el producto como servicio. Que no tenga existencias lo verifica el servicio de aplicación
+    /// (necesita el inventario); aquí solo la regla propia: un kit no es un servicio.
+    /// </summary>
+    public void CambiarEsServicio(bool esServicio)
+    {
+        if (esServicio && EsKit)
+        {
+            throw new DominioException("Un kit no puede ser un servicio: quite los componentes primero.");
+        }
+
+        EsServicio = esServicio;
+    }
+
     /// <summary>Incluye las eliminadas solo si se cargaron; los repositorios cargan únicamente las vigentes.</summary>
     public IReadOnlyCollection<ConversionUnidad> Conversiones => _conversiones;
     public IReadOnlyCollection<PrecioProducto> Precios => _precios;
@@ -249,6 +269,11 @@ public sealed class Producto : EntidadSincronizable
             throw new DominioException("Un kit no puede contenerse a sí mismo.");
         }
 
+        if (nuevos.Count > 0 && EsServicio)
+        {
+            throw new DominioException("Un servicio no puede ser un kit: desmárquelo como servicio primero.");
+        }
+
         if (nuevos.GroupBy(c => c.ComponenteId).Any(g => g.Count() > 1))
         {
             throw new DominioException("Hay un componente repetido en el kit.");
@@ -347,12 +372,13 @@ public sealed class Producto : EntidadSincronizable
     /// <summary>Copia recibida del servidor (caja), sin presentaciones ni precios: llegan aparte.</summary>
     public static Producto Replicar(
         Guid id, string codigo, string? codigoBarras, string nombre, string? descripcion, Guid categoriaId, Guid? marcaId,
-        Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo, bool activo, long version, bool eliminado, bool esKit = false)
+        Guid unidadBaseId, TasaItbis tasaItbis, decimal stockMinimo, bool activo, long version, bool eliminado, bool esKit = false, bool esServicio = false)
     {
         var producto = new Producto(id)
         {
             Codigo = codigo, CodigoBarras = codigoBarras, Nombre = nombre, Descripcion = descripcion, CategoriaId = categoriaId,
             MarcaId = marcaId, UnidadBaseId = unidadBaseId, TasaItbis = tasaItbis, StockMinimo = stockMinimo, Activo = activo, EsKit = esKit,
+            EsServicio = esServicio,
         };
         producto.EstablecerVersionReplicada(version, eliminado);
         return producto;
