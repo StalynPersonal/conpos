@@ -15,7 +15,7 @@
 </MudText>
 
 <MudGrid>
-    <MudItem xs="12" md="5">
+    <MudItem xs="12" md="4">
         <MudPaper Class="pa-4" Elevation="1">
             <div class="d-flex align-center" style="gap: 8px;">
                 <MudTextField T="string" Value="_busqueda" ValueChanged="BuscarAsync" Label="Cliente (nombre o RNC/cédula)" Variant="Variant.Outlined"
@@ -71,12 +71,12 @@
         }
     </MudItem>
 
-    <MudItem xs="12" md="7">
+    <MudItem xs="12" md="8">
         @if (_cliente is not null)
         {
             <MudPaper Elevation="1">
                 <MudSimpleTable Dense="true">
-                    <thead><tr><th></th><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th style="width:130px">Aplicar</th></tr></thead>
+                    <thead><tr><th></th><th>Factura</th><th>e-NCF</th><th>Fecha</th><th>Vence</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th style="min-width:170px">Aplicar</th></tr></thead>
                     <tbody>
                         @if (_cuentas.Count == 0)
                         {
@@ -87,7 +87,7 @@
                             var vencida = ConPOS.Comun.Dominio.Comun.HoraDominicana.Fecha(DateTimeOffset.UtcNow) > c.Vencimiento;
                             <tr>
                                 <td><MudCheckBox T="bool" Value="_elegidas.ContainsKey(c.CuentaId)" ValueChanged="v => Marcar(c, v)" Dense="true" /></td>
-                                <td>@c.NumeroVenta @(c.PendienteDeSincronizar ? "(sin sincronizar)" : "")</td>
+                                <td style="white-space:nowrap">@c.NumeroVenta @(c.PendienteDeSincronizar ? "(sin sincronizar)" : "")</td>
                                 <td style="font-family: monospace;">@c.ENcf</td>
                                 <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                 <td style="color:@(vencida ? "#B91C1C" : "inherit")">@c.Vencimiento.ToString("dd/MM/yyyy")</td>
@@ -96,7 +96,7 @@
                                 <td>
                                     @if (_elegidas.ContainsKey(c.CuentaId))
                                     {
-                                        <MudNumericField T="decimal" Value="_elegidas[c.CuentaId]" ValueChanged="v => CambiarAplicado(c, v)" Format="N2" Min="0" Max="c.Saldo" Variant="Variant.Text" />
+                                        <MudNumericField T="decimal" Value="_elegidas[c.CuentaId]" ValueChanged="v => CambiarAplicado(c, v)" Format="N2" Min="0" Max="c.Saldo" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:160px" />
                                     }
                                 </td>
                             </tr>
