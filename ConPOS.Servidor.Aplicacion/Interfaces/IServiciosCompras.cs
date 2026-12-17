@@ -56,6 +56,9 @@ public interface IFinanzasService
     /// <summary>Se aplica a las facturas del suplidor de la más antigua a la más nueva.</summary>
     Task<PagoSuplidorDto> RegistrarPagoAsync(RegistrarPagoSuplidorDto dto, CancellationToken cancellationToken);
 
+    /// <summary>Comprobante de pago (no fiscal): facturas pagadas, saldo pendiente y firmas, en carta o térmico.</summary>
+    Task<ArchivoDto?> ComprobantePagoAsync(Guid pagoId, FormatoComprobante formato, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<CategoriaGastoDto>> ListarCategoriasGastoAsync(CancellationToken cancellationToken);
     Task<Guid> GuardarCategoriaGastoAsync(Guid? id, GuardarCategoriaGastoDto dto, CancellationToken cancellationToken);
 

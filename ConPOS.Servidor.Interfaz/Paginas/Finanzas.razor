@@ -18,7 +18,16 @@
 
 @if (_mensaje is not null)
 {
-    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _mensaje = null">@_mensaje</MudAlert>
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => { _mensaje = null; _ultimoPago = null; }">
+        <div class="d-flex align-center" style="gap: 12px;">
+            <span>@_mensaje</span>
+            @if (_ultimoPago is { } up)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Print"
+                           Href="@PagoPdf(up, "carta")" Target="_blank">Imprimir comprobante</MudButton>
+            }
+        </div>
+    </MudAlert>
 }
 @if (_error is not null)
 {
@@ -145,7 +154,7 @@
                           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width: 360px;" />
             <MudTable T="PagoSuplidorDto" Items="p.Pagos" Filter="g => Coincide(_busquedaPago, g.Numero, g.Suplidor, g.Metodo.ToString(), g.Referencia)"
                       Dense="true" Hover="true" Outlined="true" RowsPerPage="10">
-                <HeaderContent><MudTh>Pago</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Método</MudTh><MudTh>Referencia</MudTh><MudTh Style="text-align:right">Monto</MudTh></HeaderContent>
+                <HeaderContent><MudTh>Pago</MudTh><MudTh>Fecha</MudTh><MudTh>Suplidor</MudTh><MudTh>Método</MudTh><MudTh>Referencia</MudTh><MudTh Style="text-align:right">Monto</MudTh><MudTh></MudTh></HeaderContent>
                 <RowTemplate>
                     <MudTd>@context.Numero</MudTd>
                     <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy")</MudTd>
@@ -153,6 +162,14 @@
                     <MudTd>@context.Metodo</MudTd>
                     <MudTd>@(context.Referencia ?? "—")</MudTd>
                     <MudTd Style="text-align:right">@context.Monto.ToString("N2")</MudTd>
+                    <MudTd Style="text-align:right; white-space:nowrap">
+                        <MudTooltip Text="Imprimir comprobante en carta (abre el PDF)">
+                            <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@PagoPdf(context.Id, "carta")" Target="_blank" />
+                        </MudTooltip>
+                        <MudTooltip Text="Imprimir en térmica 80 mm (abre el PDF)">
+                            <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Href="@PagoPdf(context.Id, "termico")" Target="_blank" />
+                        </MudTooltip>
+                    </MudTd>
                 </RowTemplate>
                 <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaPago, "No hay pagos recientes.")</MudText></NoRecordsContent>
                 <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
@@ -395,6 +412,9 @@
     private GastoDto? _clasificando;
     private DateTime? _desde = new DateTime(FechasPanel.Hoy.Year, FechasPanel.Hoy.Month, 1), _hasta = FechasPanel.Hoy;
     private string? _nuevaCategoria, _mensaje, _error;
+    private Guid? _ultimoPago;
+
+    private static string PagoPdf(Guid id, string formato) => $"/admin/finanzas/pago-suplidor/{id}?formato={formato}";
     private int _tipoCategoria = 2;
 
     // Buscadores de cada lista y estado de los modales.
@@ -470,10 +490,12 @@
         try
         {
             _errorDialogo = _mensaje = null;
+            _ultimoPago = null;
             try
             {
                 var pago = await Servicio.RegistrarPagoAsync(new RegistrarPagoSuplidorDto(_pago.SuplidorId!.Value, _pago.Monto, _pago.Metodo, _pago.Referencia), CancellationToken.None);
                 _mensaje = $"Pago {pago.Numero} por RD$ {pago.Monto:N2} registrado a {pago.Suplidor}.";
+                _ultimoPago = pago.Id;
                 _dialogoPago = false;
                 await CargarCxpAsync();
             }
@@ -541,6 +563,7 @@
         try
         {
             _errorDialogo = _mensaje = null;
+            _ultimoPago = null;
             var itbis = _g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis;
             try
             {

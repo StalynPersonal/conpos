@@ -237,6 +237,8 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 1. Para pagar una factura, pulse **Registrar pago**.
 2. Elija el **suplidor** (escriba para buscarlo), el **monto**, el **método** y la **referencia**.
 3. Pulse guardar; el pago se aplica a las facturas de la más antigua a la más nueva.
+4. En el aviso verde pulse **Imprimir comprobante**: abre el **comprobante de pago a suplidor** (PDF carta) con el suplidor y su RNC, la forma de pago y la referencia, las **facturas pagadas** (con su monto y lo pagado a cada una), el **total pagado**, el **saldo pendiente** con el suplidor y las firmas de **Entregado por** y **Recibido por** (nombre, firma y cédula). Entrégueselo al suplidor para que lo firme y archívelo.
+5. Para reimprimirlo después, en **Pagos recientes** use el ícono de **imprimir** (carta) o el de **recibo** (térmica de 80 mm). El saldo pendiente que sale es el de ese momento. No es un comprobante fiscal.
 
 **Notas de suplidores:**
 

@@ -273,6 +273,16 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
         Assert.Equal(r2.Ncf, restante.Documento);
         Assert.Contains(resumen.Pagos, p => p.Numero == pago.Numero);
         Assert.NotEqual(r1.Id, r2.Id);
+
+        // El comprobante del pago sale en carta y en térmico; un id inexistente no da PDF.
+        foreach (var formato in new[] { FormatoComprobante.Carta, FormatoComprobante.Termico })
+        {
+            var pdf = Assert.IsType<ArchivoDto>(await Finanzas(s => s.ComprobantePagoAsync(pago.Id, formato, CancellationToken.None)));
+            Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf.Contenido, 0, 4));
+            Assert.Contains(pago.Numero, pdf.Nombre);
+        }
+
+        Assert.Null(await Finanzas(s => s.ComprobantePagoAsync(Guid.NewGuid(), FormatoComprobante.Carta, CancellationToken.None)));
     }
 
     [Fact]

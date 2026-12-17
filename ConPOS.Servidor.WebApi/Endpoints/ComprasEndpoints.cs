@@ -9,6 +9,7 @@ public sealed class ComprasEndpoints : IEndpointModule
 {
     public const string RutaOrden = "/admin/compras/orden";
     public const string RutaRecepcion = "/admin/compras/recepcion";
+    public const string RutaPagoSuplidor = "/admin/finanzas/pago-suplidor";
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
@@ -28,6 +29,15 @@ public sealed class ComprasEndpoints : IEndpointModule
                 return archivo is null ? Results.NotFound() : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
             })
             .RequireAuthorization(Permisos.ComprasRecepcionesVer)
+            .ExcludeFromDescription();
+
+        app.MapGet($"{RutaPagoSuplidor}/{{pagoId:guid}}",
+            async (Guid pagoId, string? formato, IFinanzasService finanzas, CancellationToken cancellationToken) =>
+            {
+                var archivo = await finanzas.ComprobantePagoAsync(pagoId, Formato(formato), cancellationToken);
+                return archivo is null ? Results.NotFound() : Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+            })
+            .RequireAuthorization(Permisos.FinanzasCxpVer)
             .ExcludeFromDescription();
     }
 

@@ -300,7 +300,7 @@ public static class DocumentoCompraPdf
         return y + 8;
     }
 
-    private static List<string> Envolver(string texto, float ancho, float tamano)
+    internal static List<string> Envolver(string texto, float ancho, float tamano)
     {
         var lineas = new List<string>();
         var palabras = texto.Split(' ', StringSplitOptions.RemoveEmptyEntries);

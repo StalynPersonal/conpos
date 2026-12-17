@@ -91,6 +91,12 @@ internal sealed class ComprasRepository(ConPOSDbContext db) : IComprasRepository
     public async Task<long> SiguienteNumeroPagoAsync(CancellationToken cancellationToken) =>
         Math.Max(await db.PagosSuplidor.MaxAsync(p => (long?)p.Numero, cancellationToken) ?? 0, db.PagosSuplidor.Local.Select(p => p.Numero).DefaultIfEmpty().Max()) + 1;
 
+    public Task<PagoSuplidor?> ObtenerPagoAsync(Guid id, CancellationToken cancellationToken) =>
+        db.PagosSuplidor.AsNoTracking().Include(p => p.Aplicaciones).FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<CuentaPorPagar>> ObtenerCuentasAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await db.CuentasPagar.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<PagoSuplidor>> ListarPagosAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken)
     {
         var consulta = db.PagosSuplidor.AsNoTracking();

@@ -28,6 +28,12 @@ public interface IComprasRepository
 
     Task<long> SiguienteNumeroPagoAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<PagoSuplidor>> ListarPagosAsync(Guid? suplidorId, int maximo, CancellationToken cancellationToken);
+
+    /// <summary>El pago con sus aplicaciones (para imprimir su comprobante). Null si no existe.</summary>
+    Task<PagoSuplidor?> ObtenerPagoAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Cuentas por pagar por id (pagadas o no).</summary>
+    Task<IReadOnlyList<CuentaPorPagar>> ObtenerCuentasAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
     void AgregarPago(PagoSuplidor pago);
 
     Task<long> SiguienteNumeroNotaAsync(CancellationToken cancellationToken);

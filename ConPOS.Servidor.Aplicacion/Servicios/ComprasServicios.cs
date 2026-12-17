@@ -406,6 +406,7 @@ public sealed class ComprasService(
 
 public sealed class FinanzasService(
     IComprasRepository compras,
+    IEmpresaRepository empresas,
     ITerminalRepository terminales,
     MotorInventario motor,
     EmisionServidor emision,
@@ -490,6 +491,45 @@ public sealed class FinanzasService(
             compras.AgregarPago(pago);
             return new PagoSuplidorDto(pago.Id, pago.NumeroTexto, pago.Fecha, suplidor.Nombre, pago.Monto, pago.Metodo, pago.Referencia, pago.Usuario);
         }, cancellationToken);
+
+    public async Task<ArchivoDto?> ComprobantePagoAsync(Guid pagoId, FormatoComprobante formato, CancellationToken cancellationToken)
+    {
+        if (await compras.ObtenerPagoAsync(pagoId, cancellationToken) is not { } pago)
+        {
+            return null;
+        }
+
+        var suplidor = await compras.ObtenerSuplidorAsync(pago.SuplidorId, cancellationToken);
+        var cuentas = (await compras.ObtenerCuentasAsync(pago.Aplicaciones.Select(a => a.CuentaId).Distinct().ToList(), cancellationToken))
+            .ToDictionary(c => c.Id);
+        var lineas = pago.Aplicaciones
+            .Select(a => cuentas.GetValueOrDefault(a.CuentaId) is { } c
+                ? new LineaPagoSuplidor(c.Documento, NombreOrigen(c.Origen), c.Vencimiento, c.Monto, a.Monto)
+                : new LineaPagoSuplidor("—", "—", DateOnly.MinValue, 0m, a.Monto))
+            .ToList();
+        var saldo = (await compras.ListarCuentasPendientesAsync(pago.SuplidorId, cancellationToken)).Sum(c => c.Saldo);
+        var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var datos = new DatosComprobantePagoSuplidor(
+            empresa?.Nombre ?? "ConPOS", empresa?.Rnc, empresa?.Direccion, empresa?.Telefono, pago.NumeroTexto, pago.Fecha,
+            suplidor?.Nombre ?? "—", suplidor?.Documento, NombreMetodo(pago.Metodo), pago.Referencia, pago.Usuario, lineas, pago.Monto, saldo);
+        var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
+        return new ArchivoDto($"pago-{pago.NumeroTexto}-{sufijo}.pdf", ComprobantePagoSuplidorPdf.TipoContenido, ComprobantePagoSuplidorPdf.Generar(datos, formato));
+    }
+
+    private static string NombreOrigen(OrigenCuentaPorPagar origen) => origen switch
+    {
+        OrigenCuentaPorPagar.Gasto => "Gasto",
+        OrigenCuentaPorPagar.NotaDebito => "Nota de débito",
+        _ => "Compra",
+    };
+
+    private static string NombreMetodo(MetodoPagoSuplidor metodo) => metodo switch
+    {
+        MetodoPagoSuplidor.Transferencia => "Transferencia",
+        MetodoPagoSuplidor.Cheque => "Cheque",
+        MetodoPagoSuplidor.Tarjeta => "Tarjeta",
+        _ => "Efectivo",
+    };
 
     public async Task<IReadOnlyList<CategoriaGastoDto>> ListarCategoriasGastoAsync(CancellationToken cancellationToken) =>
         (await compras.ListarCategoriasAsync(cancellationToken)).OrderBy(c => c.Nombre).Select(c => new CategoriaGastoDto(c.Id, c.Nombre, c.TipoBienServicio, c.Activa)).ToList();
