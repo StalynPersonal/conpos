@@ -42,17 +42,23 @@ Nombre comercial:   Licorería El Brindis
 Dirección:          Av. 27 de Febrero #145, Santiago de los Caballeros
 Teléfono:           809-581-1234
 Correo:             ventas@elbrindis.com.do
+(Panel > Configuración > Datos de la empresa: Razón social, RNC, Nombre comercial,
+Dirección, Teléfono, Correo.)
 
 Sucursales:
   Código | Nombre                 | Dirección                                 | Teléfono
   01     | El Brindis - Centro    | Av. 27 de Febrero #145, Santiago          | 809-581-1234
   02     | El Brindis - Las Colinas | Calle Principal #22, Las Colinas, Santiago | 809-581-5678
+  - La 01 se crea en la configuración inicial (primer arranque), que solo pide el
+    nombre: escriba "El Brindis - Centro". El código 01 lo pone el sistema; luego
+    edítela en Configuración > Sucursales para poner dirección y teléfono.
+  - La 02 se crea en Configuración > Sucursales > "Nueva sucursal".
 
 Almacenes:
-  Sucursal | Almacén
-  Centro   | Principal (tienda)
-  Centro   | Depósito (bodega trasera)
-  Las Colinas | Principal (tienda)
+  Sucursal    | Almacén     | Cómo
+  Centro      | Principal   | ya viene creado con la sucursal (no se crea)
+  Centro      | Depósito    | Inventario > pestaña Almacenes > "Nuevo almacén"
+  Las Colinas | Principal   | ya viene creado con la sucursal (no se crea)
 
 
 ================================================================================
@@ -82,12 +88,13 @@ Tope de crédito sin conexión: RD$ 20,000 por caja (sobre eso, estando sin
                             es un valor fijo: no hay pantalla para cambiarlo.
 
 -- Configurable en el panel > Configuración > Parámetros de las cajas --
-Precios incluyen ITBIS:     NO (por fuera; se suma al vender).  [interruptor]
-Tolerancia de cuadre caja:  RD$ 50.00.                           [campo]
-Vender con existencia negativa / mostrar efectivo esperado al cerrar: según
-                            prefiera el negocio.                   [interruptores]
+"Los precios de los productos ya incluyen el ITBIS": APAGADO (por fuera; se
+                            suma al vender).                       [interruptor]
+"Tolerancia del cierre":    RD$ 50.00.                             [campo]
+"Permitir vender con existencia negativa" y "Mostrar lo esperado al cajero en
+                            el cierre": según prefiera el negocio. [interruptores]
 
--- Configurable por caja en el panel > Cajas --
+-- Configurable por caja en el panel > Cajas y sincronización --
 Modo del POS:               Clásico (buscador) o Táctil (cuadrícula con las
                             imágenes de los productos). Se fija en cada caja y
                             baja a esa caja al sincronizar.  [selección por caja]
@@ -97,15 +104,18 @@ Modo del POS:               Clásico (buscador) o Táctil (cuadrícula con las
  3. CATÁLOGOS
 ================================================================================
 
-3.1 UNIDADES (se usan en los productos; deben existir antes de importar)
-  Código | Nombre
-  UND    | Unidad / botella
-  PAQ    | Paquete / six-pack
-  CAJA   | Caja
-  FUNDA  | Funda
-  GAL    | Galón
+3.1 UNIDADES (ya vienen creadas: solo verifíquelas en Catálogos > Unidades.
+    NO las cree: el sistema respondería "Ya existe la unidad".)
+  Código | Nombre en el sistema | Uso en este ejemplo
+  UND    | Unidad               | botella / unidad
+  PAQ    | Paquete              | six-pack
+  CAJA   | Caja                 | caja de 24 / 12
+  FUNDA  | Funda                | hielo
+  GAL    | Galón                | agua
 
-3.2 CATEGORÍAS
+3.2 CATEGORÍAS (Catálogos > Categorías. Opcional: si importa los productos de la
+    sección 4, las categorías y marcas que falten se crean solas. La categoría
+    "General" ya existe y no hace falta.)
   Ron
   Whisky
   Vodka
@@ -130,7 +140,8 @@ Modo del POS:               Clásico (buscador) o Táctil (cuadrícula con las
   Corona, Heineken, Modelo, Coca-Cola, Sprite, Red Bull, Planeta Azul, Pringles,
   Marlboro, Nacional, Genérica
 
-3.4 LISTAS DE PRECIOS
+3.4 LISTAS DE PRECIOS (ya vienen creadas: solo verifíquelas en Catálogos >
+    Listas de precios; no las cree.)
   Detalle    (predeterminada)  -> venta al público
   Mayorista                    -> colmados y clientes de volumen
 
@@ -139,9 +150,10 @@ Modo del POS:               Clásico (buscador) o Táctil (cuadrícula con las
  4. PRODUCTOS
 ================================================================================
 Tabla con las MISMAS columnas de la plantilla de importación de productos
-(Catálogos/Productos > Importar). Separador: " | ". Precios SIN ITBIS (base).
+(menú Productos y precios > "Plantilla Excel" para descargarla y luego
+"Importar desde Excel"). Separador: " | ". Precios SIN ITBIS (base).
 Nota: la IMAGEN del producto no se importa por la plantilla; se sube después en
-la ficha del producto (Productos > abrir producto > Imagen; se redimensiona a
+la ficha del producto (Productos y precios > abrir producto > Imagen; se redimensiona a
 máx. 400 px y se replica a todas las cajas). La miniatura sale en el listado.
 Columnas:
 Código | Nombre | Categoría | Unidad | Código de barras | Códigos alternos | Descripción | Marca | ITBIS | Stock mínimo | Precio Detalle | Precio Mayorista
@@ -227,12 +239,14 @@ DES001 | Vasos plásticos 16oz paquete 50 | Desechables | PAQ | 7460090010010 | 
 ================================================================================
  5. CONVERSIONES DE UNIDAD
 ================================================================================
-Para vender también por caja o combo (la unidad base es la botella/lata):
-  CER001 Presidente 650ml:   1 CAJA = 24 UND
-  CER004 Corona 355ml:       1 CAJA = 24 UND
-  CER005 Heineken 350ml:     1 CAJA = 24 UND
-  CER003 Presidente six-pack: 1 PAQ = 6 latas (el six-pack ya es la unidad)
-  AGU001 Agua galón:         se vende por GAL (sin conversión)
+Para vender también por caja (la unidad base es la botella/lata).
+Dónde: Productos y precios > abrir el producto > sección "Presentaciones
+(conversiones)" > "Agregar presentación": Unidad y "Contiene (unidades base)".
+  CER001 Presidente 650ml:   Unidad CAJA, Contiene 24
+  CER004 Corona 355ml:       Unidad CAJA, Contiene 24
+  CER005 Heineken 350ml:     Unidad CAJA, Contiene 24
+  CER003 Presidente six-pack: sin presentación (su unidad base ya es PAQ)
+  AGU001 Agua galón:         sin presentación (se vende por GAL)
 
 
 ================================================================================
@@ -240,19 +254,23 @@ Para vender también por caja o combo (la unidad base es la botella/lata):
 ================================================================================
 Formato cédula: 000-0000000-0 | RNC empresa: 0-00-00000-0 (9) o 11 dígitos.
 
-  Nombre / Razón social         | Tipo doc | Documento        | Comprobante | Crédito | Tope crédito | Lista precio
-  Consumidor Final              | —        | —                | E32         | No      | —            | Detalle
-  Juan Pérez Rosario            | Cédula   | 031-0123456-7    | E32         | No      | —            | Detalle
-  María Altagracia Gómez        | Cédula   | 031-0987654-3    | E32         | Sí      | 5,000.00     | Detalle
-  Colmado La Esquina SRL        | RNC      | 1-30-11111-1     | E31         | Sí      | 50,000.00    | Mayorista
-  Bar La Terraza EIRL           | RNC      | 1-30-22222-2     | E31         | Sí      | 30,000.00    | Mayorista
-  Restaurante El Fogón SRL      | RNC      | 1-30-33333-3     | E31         | No      | —            | Mayorista
-  Distribuidora del Cibao SRL   | RNC      | 1-30-44444-4     | E31         | Sí      | 80,000.00    | Mayorista
-  Ayuntamiento de Santiago      | RNC      | 4-01-00001-1     | E45 (gobierno) | No   | —            | Detalle
-  Hotel Las Colinas (Régimen esp.) | RNC   | 1-30-55555-5     | E44         | No      | —            | Detalle
+Panel > Clientes > "Nuevo cliente". Campos: Nombre, RNC o cédula, "Comprobante
+que se le emite", Lista de precios, "Crédito habilitado", "Límite de crédito" y
+"Plazo (días)".
+
+  Nombre / Razón social         | RNC o cédula     | Comprobante    | Crédito | Límite     | Plazo | Lista precio
+  Juan Pérez Rosario            | 031-0123456-7    | E32            | No      | —          | —     | Detalle
+  María Altagracia Gómez        | 031-0987654-3    | E32            | Sí      | 5,000.00   | 30    | Detalle
+  Colmado La Esquina SRL        | 1-30-11111-1     | E31            | Sí      | 50,000.00  | 30    | Mayorista
+  Bar La Terraza EIRL           | 1-30-22222-2     | E31            | Sí      | 30,000.00  | 15    | Mayorista
+  Restaurante El Fogón SRL      | 1-30-33333-3     | E31            | No      | —          | —     | Mayorista
+  Distribuidora del Cibao SRL   | 1-30-44444-4     | E31            | Sí      | 80,000.00  | 30    | Mayorista
+  Ayuntamiento de Santiago      | 4-01-00001-1     | E45 (gobierno) | No      | —          | —     | Detalle
+  Hotel Las Colinas (Régimen esp.) | 1-30-55555-5  | E44            | No      | —          | —     | Detalle
 
 Notas:
-- Consumidor Final: sin datos, emite E32 (consumidor).
+- Consumidor Final NO se crea como cliente: una venta sin cliente sale sola como
+  "Consumidor final" y emite E32.
 - Con RNC válido: E31 (crédito fiscal). Gobierno: E45. Régimen especial: E44.
 - "Crédito = Sí" habilita vender a crédito hasta el tope del cliente.
 
@@ -260,6 +278,10 @@ Notas:
 ================================================================================
  7. SUPLIDORES
 ================================================================================
+Panel > Suplidores > "Nuevo suplidor". Para todos: "Plazo de crédito" 30 días
+(ponga 0 al que se le paga al contado) e "Informal" APAGADO. La columna
+"Productos que surte" es solo de referencia: no se captura.
+
   Razón social                        | RNC            | Teléfono      | Productos que surte
   Brugal & Co., S.A.                   | 1-01-00001-1   | 809-200-1000  | Rones Brugal
   Ron Barceló, S.R.L.                  | 1-01-00002-2   | 809-200-2000  | Rones Barceló
@@ -274,13 +296,16 @@ Notas:
 ================================================================================
 Promociones (precios de referencia, SIN ITBIS):
 
-  Tipo              | Nombre                      | Regla                                   | Vigencia
-  Precio especial   | Martes de Presidente        | Presidente 650ml a 95.00 (de 110.00)    | Todos los martes
-  2x1               | 2x1 Corona (happy hour)     | 2 Corona 355ml por 135.00               | Lun-Vie 5-7 pm
-  % descuento       | -10% en vinos               | 10% en categoría Vino                   | Dic 1 - Dic 31
-  Combo (kit)       | Combo Fiesta                | Ver kit abajo                           | Permanente
-  Combo (kit)       | Combo Ron & Cola            | Ver kit abajo                           | Permanente
-  Combo (kit)       | Six & Snack                 | Ver kit abajo                           | Permanente
+Panel > Promociones > "Nueva promoción". En "Listas de precios" déjelo vacío
+(aplica solo a la lista Detalle) salvo que quiera que también la tengan los
+clientes Mayoristas.
+
+  Tipo (en la pantalla)       | Nombre                  | Regla                                  | Vigencia (campos de la pantalla)
+  Precio especial             | Martes de Presidente    | Presidente 650ml (CER001) a 95.00      | Días: solo Mar.
+  Lleve N, pague M            | 2x1 Corona (happy hour) | Corona 355ml (CER004): Lleve 2, Pague 1 | Días: Lun a Vie; Desde 17:00 Hasta 19:00
+  Porcentaje de descuento     | -10% en vinos           | 10% en la categoría Vino               | Desde 01/12/2026 Hasta 31/12/2026
+
+Los combos NO son promociones: son productos tipo kit (ver "Kits" abajo).
 
 Nota: el "precio por volumen" (ej.: Presidente 650ml a 95.00 c/u desde 24 UND)
 NO es una promoción. Es un escalón de la lista de precios: se configura en la
@@ -289,20 +314,24 @@ no en el módulo Promociones. Los tipos de promoción del sistema son: Precio
 especial, % descuento, Lleve N pague M (2x1/3x2), Segunda unidad, Paquete y
 Descuento por monto de factura.
 
-Kits (descuentan sus componentes del inventario):
+Kits (descuentan sus componentes del inventario). Se crean como productos:
+Productos y precios > "Nuevo producto", interruptor "Es un kit", y se agregan
+los componentes. Para los tres: Categoría "Combos" (créela en Catálogos >
+Categorías), Unidad UND, ITBIS 18.
 
-  KIT: "Combo Fiesta" — Precio paquete 1,150.00 (sin ITBIS)
+  KIT001 "Combo Fiesta" — Precio Detalle 820.00 (sin ITBIS)
+    (sueltos suman 381 + 2×95 + 2×55 + 190 = 871.00; el combo ahorra 51.00)
     - 1  Ron Brugal Añejo 750ml (RON001)
     - 2  Refresco Coca-Cola 2L (REF001)
     - 2  Hielo en funda 5 lb (HIE001)
     - 1  Vasos plásticos 16oz paq 50 (DES001)
 
-  KIT: "Combo Ron & Cola" — Precio paquete 520.00 (sin ITBIS)
+  KIT002 "Combo Ron & Cola" — Precio Detalle 520.00 (sin ITBIS; sueltos 615.00)
     - 1  Ron Barceló Añejo 1L (RON005)
     - 1  Refresco Coca-Cola 2L (REF001)
     - 1  Hielo en funda 5 lb (HIE001)
 
-  KIT: "Six & Snack" — Precio paquete 500.00 (sin ITBIS)
+  KIT003 "Six & Snack" — Precio Detalle 500.00 (sin ITBIS; sueltos 510.00)
     - 1  Presidente six-pack (CER003)
     - 1  Papas Pringles (SNK001)
 
@@ -310,16 +339,22 @@ Kits (descuentan sus componentes del inventario):
 ================================================================================
  9. USUARIOS Y ROLES
 ================================================================================
-  Usuario   | Nombre completo        | Rol           | PIN  | Notas
-  admin     | Stalyn Contreras       | Administrador | —    | Acceso total
-  soporte1  | Técnico de Soporte     | Soporte       | —    | Configura cajas y ve reportes de caja
-  carlos    | Carlos Núñez           | Supervisor    | 1234 | Autoriza descuentos y devoluciones
-  ana       | Ana Jiménez            | Cajero        | —    | Caja 1, sucursal Centro
-  pedro     | Pedro Santos           | Cajero        | —    | Caja 2, sucursal Las Colinas
-  luisa     | Luisa Reyes            | Almacén       | —    | Inventario y despachos
+Panel > Usuarios y permisos > pestaña Usuarios > "Nuevo usuario". Campos:
+Nombre, Usuario, Contraseña (mínimo 6), Rol, "PIN de supervisor" (opcional,
+4 a 6 dígitos) y "Descuento máximo %" (0 = sin límite).
 
-(Roles del sistema: Administrador, Supervisor, Cajero, Almacén, Soporte.
- El rol Supervisor trae PIN y autoriza; el Cajero no.)
+  Usuario   | Nombre completo        | Rol           | Contraseña | PIN  | Desc. máx. | Notas
+  admin     | Stalyn Contreras       | Administrador | (la del primer arranque, mín. 8) | — | 0 | Se crea en la configuración inicial
+  soporte1  | Técnico de Soporte     | Soporte       | Soporte123 | —    | 0          | Configura cajas y ve reportes de caja
+  carlos    | Carlos Núñez           | Supervisor    | Carlos123  | 1234 | 15         | Autoriza descuentos y devoluciones
+  ana       | Ana Jiménez            | Cajero        | Ana12345   | —    | 0          | Trabaja en la caja 0101 (Centro) *
+  pedro     | Pedro Santos           | Cajero        | Pedro123   | —    | 0          | Trabaja en la caja 0201 (Las Colinas) *
+  luisa     | Luisa Reyes            | Almacén       | Luisa123   | —    | 0          | Inventario y despachos
+
+* Solo referencia: el usuario no se asigna a una caja; entra en la que esté.
+(Roles del sistema: Administrador, Supervisor, Cajero, Almacén, Soporte. El PIN
+ no viene con el rol: se escribe en cada usuario. El rol Supervisor da el
+ permiso de autorizar; el Cajero no lo tiene.)
 
 
 ================================================================================
@@ -350,17 +385,28 @@ Gastos).
 ================================================================================
  11. COMPRAS Y RECEPCIÓN
 ================================================================================
+Panel > Compras > "Nueva orden". En la orden: Almacén "Centro – Principal" y
+"Condición esperada: Crédito (cuenta por pagar)" (la recepción la hereda; si
+"Vence" se deja vacío usa el plazo del suplidor, 30 días según la sección 7).
+
 Orden de compra OC-000001 — Suplidor: Cervecería Nacional Dominicana
   Producto                         | Cant | Costo unit. (sin ITBIS)
   Cerveza Presidente 650ml (CER001)| 240  | 72.00
   Cerveza Presidente Light (CER002)| 120  | 72.00
   Agua Planeta Azul galón (AGU001) | 60   | 42.00
-  Estado: PENDIENTE -> Recepción parcial (llegaron 240 + 120, faltan 30 galones)
+  Estado: PENDIENTE -> Recepción parcial (llegaron 240 + 120; el agua no llegó)
 
-Recepción RC-000001 contra OC-000001
-  Referencia: conduce suplidor CND-88213
-  Factura del suplidor: B0100001234 (NCF del suplidor, entra al 606)
-  A crédito: Sí, vence en 30 días -> genera cuenta por pagar
+Recepción RC-000001 contra OC-000001 (abrir la orden > "Recibir mercancía")
+  La recepción trae todo lo pendiente: QUITE la línea AGU001 con el icono de
+  borrar (no acepta cantidad 0).
+  Almacén:                       Centro – Principal
+  Comprobante:                   NCF / e-NCF del suplidor
+  NCF o e-NCF de la factura:     B0100001234 (entra al 606)
+  Fecha del comprobante:         (hoy)
+  Tipo de bien o servicio (606): Compras de bienes (mercancía)
+  Referencia (opcional):         CND-88213 (conduce del suplidor)
+  Condición: crédito (viene de la orden) -> genera cuenta por pagar
+  Subtotal 25,920.00 + ITBIS 4,665.60 = 30,585.60 (la cuenta por pagar va con ITBIS)
   (El servidor recalcula el costo promedio ponderado de cada producto)
 
 Orden de compra OC-000002 — Suplidor: Distribuidora Importadora Premium
@@ -374,6 +420,9 @@ Orden de compra OC-000002 — Suplidor: Distribuidora Importadora Premium
  12. VENTAS DE EJEMPLO
 ================================================================================
 Todos los montos de línea son con la BASE sin ITBIS; el ITBIS (18%) se suma.
+Antes de vender, abra el turno de la sección 15 (fondo 2,000.00).
+Tarjeta pide "Aprobación" y Transferencia pide "Referencia": sin ese dato no deja
+cobrar (abajo se da un número de ejemplo).
 
 VENTA 1 — Consumidor final, efectivo (E32)
   Caja: 0101 (Centro, caja 1) | Cajero: ana | Número: FAC-0101-000001
@@ -388,47 +437,53 @@ VENTA 2 — Cliente con RNC, tarjeta (E31)
   1  CAJA Presidente 650ml (24 und) @ 98.00 c/u = 2,352.00
   6  Ron Barceló Añejo 1L            @ 440.00    = 2,640.00
   Subtotal: 4,992.00 | ITBIS: 898.56 | TOTAL: 5,890.56
-  Pago: tarjeta 5,890.56
+  Pago: tarjeta 5,890.56 (Aprobación 458812)
 
-VENTA 3 — A crédito (E31) con aprobación de supervisor
+VENTA 3 — A crédito (E31)
   Cliente: Bar La Terraza EIRL (1-30-22222-2) | Lista: Mayorista
   12 Cerveza Corona 355ml  @ 120.00 = 1,440.00
   2  Whisky J.W. Red 750ml @ 840.00 = 1,680.00
   Subtotal: 3,120.00 | ITBIS: 561.60 | TOTAL: 3,681.60
-  Forma de pago: CRÉDITO (vence en 15 días) -> crea cuenta por cobrar
-  (Si la caja estuviera sin conexión y superara el tope de 20,000, pediría PIN del supervisor.)
+  Forma de pago: CRÉDITO -> crea cuenta por cobrar. Vence a los 15 días: sale del
+  "Plazo (días)" del cliente (sección 6), no se escribe al cobrar.
+  No pide PIN: el cajero puede vender a crédito. Solo pediría el PIN del supervisor
+  si el cliente no tuviera crédito, si pasara del límite (30,000.00) o si la caja
+  estuviera sin conexión y la venta superara 20,000.
 
 VENTA 4 — Mixta (efectivo + transferencia), con descuento (E32)
-  1  Whisky Buchanan's 12   @ 1,890.00
-  Descuento 10% (PIN supervisor 1234) = -189.00 -> 1,701.00
-  ITBIS: 306.18 | TOTAL: 2,007.18
-  Pago: efectivo 1,000.00 + transferencia 1,007.18
+  Consumidor final (lista Detalle)
+  1  Whisky Buchanan's 12   @ 1,990.00
+  Descuento 10% (PIN supervisor 1234) = -199.00 -> 1,791.00
+  ITBIS: 322.38 | TOTAL: 2,113.38
+  Pago: efectivo 1,000.00 + transferencia 1,113.38 (Referencia TRF-20451)
   (Si después se sube la cantidad de esa línea a 2, la caja vuelve a pedir el
    PIN; sin PIN, el descuento se quita.)
 
 VENTA 5 — Régimen especial (E44)
-  Cliente: Hotel Las Colinas (1-30-55555-5)
-  6  Vino Casillero del Diablo @ 490.00 = 2,940.00
-  Subtotal: 2,940.00 | ITBIS 18%: 529.20 | TOTAL: 3,469.20 | Pago: transferencia
-  (E44 identifica el comprobante de régimen especial; el ITBIS lo determina
-   cada producto por su tasa, no el tipo de comprobante. Solo va exento si el
-   producto tiene ITBIS 0.)
+  Cliente: Hotel Las Colinas (1-30-55555-5) | Lista: Detalle
+  6  Vino Casillero del Diablo @ 520.00 = 3,120.00
+  Promoción "-10% en vinos" (vigente en diciembre) = -312.00 -> 2,808.00
+  Subtotal: 2,808.00 | ITBIS: 0.00 | TOTAL: 2,808.00
+  Pago: transferencia 2,808.00 (Referencia TRF-20452)
+  (E44 es EXENTO: el sistema no le cobra ITBIS a ninguna línea y la reporta
+   exenta. Fuera de diciembre, sin la promoción, el total sería 3,120.00.)
 
 VENTA 6 — Gubernamental (E45)
-  Cliente: Ayuntamiento de Santiago (4-01-00001-1)
-  24 Agua Planeta Azul galón @ 58.00 = 1,392.00
-  ITBIS: 250.56 | TOTAL: 1,642.56 | Pago: transferencia
+  Cliente: Ayuntamiento de Santiago (4-01-00001-1) | Lista: Detalle
+  24 Agua Planeta Azul galón @ 65.00 = 1,560.00
+  ITBIS: 280.80 | TOTAL: 1,840.80 | Pago: transferencia (Referencia TRF-20453)
 
 VENTA 7 — Combo / kit
-  1  Combo Fiesta (kit) @ 1,150.00  (descuenta RON001, 2 REF001, 2 HIE001, 1 DES001)
-  ITBIS: 207.00 | TOTAL: 1,357.00 | Pago: efectivo
+  1  Combo Fiesta (KIT001) @ 820.00  (descuenta RON001, 2 REF001, 2 HIE001, 1 DES001)
+  ITBIS: 147.60 | TOTAL: 967.60 | Pago: efectivo
 
 
 ================================================================================
  13. DEVOLUCIÓN (NOTA DE CRÉDITO E34)
 ================================================================================
-Devolución de la VENTA 2 (ref. e-NCF original E31 0101-...)
-  Motivo: producto en mal estado (se elige del catálogo de Motivos de
+Devolución de la VENTA 2: buscar por "FAC-0101-000002" o por su e-NCF
+(E310000000001, el primer E31 de la caja 0101)
+  Motivo: "Mercancía en mal estado" (se elige del catálogo de Motivos de
           devolución, administrado en el panel y replicado a las cajas)
   Autoriza: carlos (PIN 1234)
   2  Ron Barceló Añejo 1L @ 440.00 = 880.00
@@ -464,21 +519,22 @@ VENTA 8 — El cliente no se lleva nada; se entrega completo (E31)
   Número: FAC-0101-000008
   Cliente: Colmado La Esquina SRL (1-30-11111-1) | Lista: Mayorista
   2  CAJA Presidente 650ml (24 und) @ 98.00 c/u = 4,704.00
-  Subtotal: 4,704.00 | ITBIS: 846.72 | TOTAL: 5,550.72 | Pago: transferencia
-  (Si la hace un martes, la promoción "Martes de Presidente" puede cambiar el precio.)
+  Subtotal: 4,704.00 | ITBIS: 846.72 | TOTAL: 5,550.72
+  Pago: transferencia (Referencia TRF-20454)
+  (La promoción "Martes de Presidente" no le aplica: es solo para la lista Detalle.)
   Al cobrar: activar el switch de conduce
-    Destino: enviar | Dirección: local del Colmado La Esquina | Contacto: Encargado
+    Destino: "Enviar mercancía" | Dirección: local del Colmado La Esquina | Contacto: Encargado
     Teléfono: 809-555-2020 (obligatorio al enviar; pruebe primero sin él: no deja cobrar)
-    Se lleva: 0 -> pendiente: 2 cajas
+    Pendiente de entregar: 2 (como viene: no se lleva nada)
   -> Conduce CD-0101-000001 (numeración propia por caja, como DEV y COT; se imprime con la factura)
      En Panel > Despachos debajo del conduce se ve "Venta FAC-0101-000008".
   Panel > Despachos (Tipo: "Para envíos"; estado PENDIENTE):
     1. Abrir el conduce (ojo) > Despachar ahora: 2 (o Todo lo pendiente) -> DESPACHADO.
        Imprima el comprobante para firmar.
     2. Simule que el cliente no estaba: abra el conduce (ojo) > Volver a pendiente,
-       motivo "Cliente ausente" -> PENDIENTE, con el chip "1 intento".
+       motivo "Cliente ausente" -> PENDIENTE (el motivo queda en la línea de tiempo).
     3. Despachar otra vez las 2 cajas -> DESPACHADO.
-    4. Cerrar (Recibió ya viene en 2), recibió "Encargado Colmado La Esquina",
+    4. Abrir (ojo): "Recibió" ya viene en 2 -> Cerrar, quién recibió "Encargado Colmado La Esquina",
        céd. 031-0555555-5, confirmar -> CERRADO (ya no se puede cambiar).
     La línea de tiempo muestra los 5 pasos con quién hizo cada uno.
 
@@ -486,15 +542,18 @@ VENTA 9 — Se lleva una parte; la entrega queda a medias (E44)
   Número: FAC-0101-000009
   Cliente: Hotel Las Colinas (1-30-55555-5) | Lista: Detalle
   6  Ron Barceló Añejo 1L @ 465.00 = 2,790.00
-  Subtotal: 2,790.00 | ITBIS: 502.20 | TOTAL: 3,292.20 | Pago: transferencia
+  Subtotal: 2,790.00 | ITBIS: 0.00 (E44 exento) | TOTAL: 2,790.00
+  Pago: transferencia (Referencia TRF-20455)
   Al cobrar: activar el switch de conduce
-    Destino: enviar | Dirección: Hotel Las Colinas | Contacto: Recepción | Teléfono: 809-555-3030
-    Se lleva: 2 -> pendiente: 4
+    Destino: "Enviar mercancía" | Dirección: Hotel Las Colinas | Contacto: Recepción | Teléfono: 809-555-3030
+    Pendiente de entregar: 4 (cámbielo de 6 a 4: se lleva 2)
   -> Conduce CD-0101-000002
-  Panel > Despachos:
-    Despacho 1: Despachar ahora 2 rones. Como no es todo, el botón dice "Registrar":
-      recibió "Recepción Hotel Las Colinas", céd. 001-0444444-4 -> PENDIENTE, quedan 2.
-    Despacho 2: Despachar los 2 restantes; ahora el botón dice "Cerrar" -> CERRADO.
+  Panel > Despachos, abrir el conduce (ojo):
+    Despacho 1: "Despachar ahora" 2 -> Despachar -> DESPACHADO.
+      Luego "Recibió" 2, quién recibió "Recepción Hotel Las Colinas",
+      céd. 001-0444444-4. Como no es todo, el botón dice "Registrar" -> PENDIENTE, quedan 2.
+    Despacho 2: "Despachar ahora" 2 -> Despachar -> DESPACHADO; ahora el botón
+      dice "Cerrar" -> CERRADO.
     Quedan dos comprobantes (#1 y #2), cada uno con su fecha y lo de ese viaje.
 
 Notas:
@@ -506,33 +565,103 @@ Notas:
 ================================================================================
  15. MOVIMIENTOS DE CAJA, APERTURA Y CIERRE
 ================================================================================
-Apertura turno (caja 0101, ana):
+Apertura turno (caja 0101, ana) — ANTES de las ventas de la sección 12:
   Fondo inicial: 2,000.00
 
-Movimientos durante el turno:
-  Entrada  | Cambio de billete grande        | +500.00
-  Salida   | Compra de fundas plásticas      | -150.00  (motivo + PIN)
-  Retiro   | Depósito parcial a bóveda       | -5,000.00 (PIN supervisor)
+Movimientos, DESPUÉS de las ventas 1 a 11 (el retiro solo se acepta si en ese
+momento hay ese efectivo en la gaveta). El Cajero no tiene el permiso de
+movimientos: TODOS piden el PIN del supervisor (carlos, 1234).
+  Entrada de efectivo | Cambio de billete grande   | +500.00
+  Salida (gasto)      | Compra de fundas plásticas | -150.00
+  Retiro a bóveda     | Depósito parcial a bóveda  | -5,000.00
+  (También existe "Pago a suplidor", que resta igual que una salida.)
 
 Cierre (cuadre ciego — el cajero cuenta sin ver lo esperado):
-  Fondo 2,000 + ventas efectivo + abonos + entradas - salidas - retiros - reembolsos
-  Efectivo contado: 3,850.00
+  Esperado = fondo + ventas en efectivo + abonos en efectivo + entradas
+             - salidas - pagos a suplidores - retiros
+  Ventas en efectivo del turno (ventas 1, 4, 7, 10 y 11):
+    536.90 + 1,000.00 + 967.60 + 7,174.40 + 553.60 = 10,232.50
+  Esperado: 2,000.00 + 10,232.50 + 500.00 - 150.00 - 5,000.00 = 7,582.50
+  Efectivo contado: 7,602.50
   Diferencia: +20.00 (dentro de la tolerancia de 50.00)
+  (Si además hace los casos "para probar" de las secciones 13 y 18 en efectivo,
+   súmelos al esperado.)
   El cajero también declara lo cobrado con tarjeta y transferencia, sin ver
   lo esperado. El cuadre por forma de pago lo hace el panel (menú Cuadres):
   ahí lo esperado de tarjeta = ventas con tarjeta + abonos de clientes con
-  tarjeta (igual con transferencia y cheque). El efectivo usa la tolerancia;
-  las demás formas de pago deben cuadrar exactas.
+  tarjeta (igual con transferencia y cheque). Si una forma de pago tiene una
+  diferencia mayor que la tolerancia, el panel pide un motivo al cuadrar.
 
 
 ================================================================================
  16. GASTOS
 ================================================================================
-  Fecha       | Categoría   | Descripción              | Monto     | Comprobante
-  2026-12-01  | Alquiler    | Local Centro, diciembre  | 35,000.00 | NCF suplidor B1500000012
-  2026-12-02  | Luz         | Factura EDENORTE         | 8,450.00  | NCF suplidor B1500000098
-  2026-12-03  | Transporte  | Flete de mercancía       | 1,200.00  | Sin comprobante -> E43 (gasto menor)
-  2026-12-05  | Compras menores | Artículos de limpieza | 650.00   | Sin comprobante -> E43
+Panel > Finanzas > pestaña Gastos > "Registrar gasto". La fecha es la del día en
+que lo registra (el formulario no la pide). Los nombres de categoría son los que
+trae el sistema (Panel > Finanzas > Gastos > Categorías).
+
+GASTO 1 — Alquiler con NCF del proveedor (lleva ITBIS)
+  Categoría:      Alquiler
+  Descripción:    Local Centro, diciembre
+  Proveedor:      Inmobiliaria del Cibao SRL
+  RNC o cédula:   1-31-12345-6
+  Comprobante:    NCF / e-NCF del proveedor
+  NCF o e-NCF:    B1500000012
+  Subtotal:       29,661.02
+  ITBIS:           5,338.98   (18% del subtotal)
+  Forma de pago:  Transferencia
+  -> Total: 35,000.00
+  (Si deja el ITBIS en 0.00 el total sale 29,661.02: revise el ITBIS.)
+
+GASTO 2 — Energía eléctrica con NCF del proveedor (sin ITBIS)
+  Categoría:      Energía eléctrica
+  Descripción:    Factura EDENORTE, diciembre
+  Proveedor:      EDENORTE Dominicana, S.A.
+  RNC o cédula:   1-01-82125-6
+  Comprobante:    NCF / e-NCF del proveedor
+  NCF o e-NCF:    B1500000098
+  Subtotal:       8,450.00
+  ITBIS:          0.00   (la factura de luz no lleva ITBIS)
+  Forma de pago:  Transferencia
+  -> Total: 8,450.00
+
+GASTO 3 — Flete sin comprobante: la empresa emite un E43 (gasto menor)
+  Categoría:      Transporte y combustible
+  Descripción:    Flete de mercancía
+  Proveedor:      Juan Pérez (transportista)   (opcional)
+  RNC o cédula:   001-1234567-8                 (opcional)
+  Comprobante:    Emitir E43 (gasto menor, sin ITBIS)   -> el campo ITBIS desaparece
+  Subtotal:       1,200.00
+  Forma de pago:  Efectivo
+  -> Total: 1,200.00. Se emite un e-NCF E43 (necesita el rango E43 de la sección 10).
+
+GASTO 4 — Artículos de limpieza sin comprobante (E43)
+  Categoría:      Compras menores
+  Descripción:    Artículos de limpieza
+  Proveedor / RNC: (en blanco)
+  Comprobante:    Emitir E43 (gasto menor, sin ITBIS)
+  Subtotal:       650.00
+  Forma de pago:  Efectivo
+  -> Total: 650.00 (E43)
+
+GASTO 5 — A crédito (queda como cuenta por pagar)
+  Categoría:      Compras menores
+  Descripción:    Fundas y vasos desechables para el local (no son para vender)
+  Proveedor:      Mercasid (snacks y varios)
+  RNC o cédula:   1-01-00005-5
+  Comprobante:    NCF / e-NCF del proveedor
+  NCF o e-NCF:    B1500000210
+  Subtotal:       4,000.00
+  ITBIS:            720.00
+  Forma de pago:  Crédito (cuenta por pagar)
+  Suplidor al que se le debe: Mercasid (snacks y varios)   (sección 7)
+  -> Total: 4,720.00; aparece en Cuentas por pagar de ese suplidor.
+
+Errores que el sistema le marca (para probar):
+  - "NCF / e-NCF del proveedor" sin NCF -> "Indique el NCF o e-NCF del proveedor."
+  - Crédito sin suplidor -> "Un gasto a crédito necesita el suplidor al que se le debe."
+
+Resumen del período: 35,000.00 + 8,450.00 + 1,200.00 + 650.00 + 4,720.00 = 50,020.00
 
 
 ================================================================================
@@ -540,7 +669,10 @@ Cierre (cuadre ciego — el cajero cuenta sin ver lo esperado):
 ================================================================================
 Cuentas por cobrar (CxC):
   Cliente                 | Documento      | Monto     | Vence      | Estado
-  Bar La Terraza EIRL     | Venta 3 (E31)  | 3,681.60  | 2026-12-30 | Parcial (abonó 1,500.00 con tarjeta)
+  Bar La Terraza EIRL     | Venta 3 (E31)  | 3,681.60  | +15 días   | Parcial (abonó 1,500.00 con tarjeta)
+  El abono se registra en la CAJA > Cobros: buscar el cliente, "Monto del abono"
+  1,500.00, "Forma de pago" Tarjeta, "Aprobación" 458930. Saldo: 2,181.60.
+  (En el panel no se registran abonos; ahí solo se consultan.)
   (La VENTA 2 del Colmado La Esquina se pagó con tarjeta: no genera CxC.)
   (Abono: recibo de ingreso, NO es e-CF. El saldo se consolida en el panel.
    Un abono con tarjeta o transferencia suma al esperado de esa forma de pago
@@ -549,11 +681,12 @@ Cuentas por cobrar (CxC):
   factura (ej.: cargo por mora), se emite desde el panel > Ventas.
 
 Cuentas por pagar (CxP):
-  Suplidor                        | Factura        | Monto      | Vence      | Estado
-  Cervecería Nacional Dominicana  | B0100001234    | 25,920.00  | 2027-01-04 | Pendiente
-  Distribuidora Importadora Premium | (al recibir OC-000002) | —   | +30 días   | Por registrar
+  Suplidor                        | Factura        | Monto      | Saldo      | Vence
+  Cervecería Nacional Dominicana  | B0100001234    | 30,585.60  | 30,585.60  | +30 días (recepción)
+  Mercasid (snacks y varios)      | B1500000210    |  4,720.00  |  4,720.00  | +30 días (gasto 5)
+  Distribuidora Importadora Premium: se crea al recibir la OC-000002.
 
-Antigüedad de saldos (CxC): 0-30, 31-60, 61-90, +90 días.
+Antigüedad de saldos (CxC): Por vencer, 1-30, 31-60, 61-90, +90 días.
 
 
 ================================================================================
@@ -566,7 +699,7 @@ Configuración (panel > Configuración > Puntos de fidelidad):
   Mínimo para canjear:          50 puntos
   Vencen a los:                 12 meses (aviso en la caja 30 días antes)
 
-Productos que NO dan puntos (ficha del producto > switch "Acumula puntos" apagado):
+Productos que NO dan puntos (ficha del producto > switch "Acumula puntos de fidelidad" apagado):
   HIE001 Hielo en funda 5 lb   (también se puede apagar en la categoría)
 Forma de pago: en Catálogos > Formas de pago, la forma "Puntos" debe estar activa.
 
@@ -580,8 +713,8 @@ VENTA 10 — Cliente registrado gana puntos (E32)
   3  Whisky Buchanan's Deluxe 12 750ml @ 1,990.00 = 5,970.00
   2  Hielo en funda 5 lb               @    55.00 =   110.00  (no acumula)
   Subtotal: 6,080.00 | ITBIS: 1,094.40 | TOTAL: 7,174.40 | Pago: efectivo 7,200.00 -> cambio 25.60
-  Puntos: lo que acumula (whisky con ITBIS) = 7,044.60 de 7,174.40 (98.19 %)
-          7,174.40 x 98.19 % = 7,044.54 -> 70 puntos (se ganan por cada 100 completos)
+  Puntos: lo que acumula (whisky con ITBIS) = 7,044.60 de 7,174.40
+          -> 7,044.60 / 100 = 70 puntos (se ganan por cada 100 completos)
   En la caja: al elegir al cliente se ve "⭐ 0 puntos"; en el cobro, "Esta venta gana: 70 puntos";
   el ticket imprime puntos ganados y saldo. Saldo: 70 puntos (RD$ 70.00).
 
@@ -593,7 +726,7 @@ VENTA 11 — Canje de puntos como forma de pago (E32)
   Subtotal: 520.00 | ITBIS: 93.60 | TOTAL: 613.60
   Pago: "+ Puntos" -> 60 puntos = RD$ 60.00  +  efectivo 553.60
         (la caja muestra cuántos tiene y cuánto vale cada punto; menos de 50 no se permite)
-  Puntos ganados: solo sobre lo pagado en efectivo: 553.60 x 89.42 % = 495.03 -> 4 puntos
+  Puntos ganados: solo sobre lo pagado en efectivo: 553.60 x (465 / 520) = 495.05 -> 4 puntos
   Saldo final de Juan: 70 - 60 + 4 = 14 puntos (RD$ 14.00)
   El ticket muestra el pago como "Puntos (60 puntos)".
 
