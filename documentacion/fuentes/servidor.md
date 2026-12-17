@@ -214,14 +214,15 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 11. Suplidores
 
-**Menú: Suplidores** (`/admin/suplidores`), permiso *Ver suplidores* (crear/editar necesita *Crear y editar suplidores*). Lista con RNC/cédula, tipo, plazo y saldo por pagar.
+**Menú: Suplidores** (`/admin/suplidores`), permiso *Ver suplidores* (crear/editar necesita *Crear y editar suplidores*). Lista con RNC/cédula, tipo (mercancía, gastos o ambos), comprobante (formal o informal), plazo y saldo por pagar.
 
 **Crear un suplidor:**
 
 1. Pulse **Nuevo suplidor**.
-2. Escriba el **nombre o razón social**, el **RNC o cédula**, **teléfono**, **correo**, **dirección** y el **plazo de crédito** en días (0 = contado).
-3. Si es informal, active **Informal: se le emite E41** (la empresa le emitirá el comprobante de compra) y elija su **retención de ISR por defecto**: el **tipo** (tabla del 606) y el **%**. Al elegir el tipo se propone el porcentaje: 15 % en alquileres, honorarios por servicios y otras rentas; 3 % en servicios técnicos y rentas presuntas (confírmelos con su contador). Elija **Sin retención de ISR** si no se le retiene. La lista muestra el porcentaje en la columna Tipo.
-4. Pulse **Crear**.
+2. Escriba el **nombre o razón social** y el **RNC o cédula**, y elija el **tipo**: **Mercancía (compras)** si se le compra lo que se vende, **Gastos** si es un proveedor de servicios (luz, alquiler, internet...) o **Ambos**. Los de mercancía salen en Compras; los de gastos, en el campo Proveedor de Finanzas > Gastos y como "suplidor al que se le debe" en un gasto a crédito; los de ambos, en los dos. Los suplidores que ya existían quedan como Mercancía.
+3. Complete **teléfono**, **correo**, **dirección** y el **plazo de crédito** en días (0 = contado).
+4. Si es informal (solo mercancía o ambos), active **Informal: se le emite E41** (la empresa le emitirá el comprobante de compra) y elija su **retención de ISR por defecto**: el **tipo** (tabla del 606) y el **%**. Al elegir el tipo se propone el porcentaje: 15 % en alquileres, honorarios por servicios y otras rentas; 3 % en servicios técnicos y rentas presuntas (confírmelos con su contador). Elija **Sin retención de ISR** si no se le retiene. La lista muestra el porcentaje en la columna Comprobante.
+5. Pulse **Crear**.
 
 ---
 
@@ -246,7 +247,7 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 **Gastos:**
 
 1. Elija el rango **Desde/Hasta** y pulse **Consultar** para ver el resumen por categoría.
-2. Pulse **Registrar gasto**: elija la **categoría**, escriba la **descripción**, el **proveedor** y su RNC/cédula, el **comprobante** (NCF del proveedor, **Emitir E43** de gasto menor, o sin comprobante), el **NCF**, el **subtotal**, el **ITBIS** y la **forma de pago**.
+2. Pulse **Registrar gasto**: elija la **categoría**, escriba la **descripción**, el **proveedor** (escriba para elegir uno de los suplidores de tipo gastos o ambos y se llena su RNC; si no está registrado, escriba el nombre y el RNC a mano: el proveedor de una sola vez no hace falta registrarlo) y su RNC/cédula, el **comprobante** (NCF del proveedor, **Emitir E43** de gasto menor, o sin comprobante), el **NCF**, el **subtotal**, el **ITBIS** y la **forma de pago**.
 3. Los gastos que vienen de una salida de efectivo de la caja aparecen como **Por clasificar**: pulse **Clasificar** para completarlos.
 4. El botón **Categorías** abre la lista de categorías de gasto para crear nuevas (con su tipo 606).
 

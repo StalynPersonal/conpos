@@ -6,11 +6,11 @@ namespace ConPOS.Servidor.Aplicacion.Dtos;
 /// <param name="TipoRetencionIsr">Retención de ISR que se propone al recibirle con E41 (código del 606); null si no tiene.</param>
 public sealed record SuplidorDto(
     Guid Id, string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo,
-    decimal Saldo, int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m);
+    decimal Saldo, int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m, TipoSuplidor Tipo = TipoSuplidor.Mercancia);
 
 public sealed record GuardarSuplidorDto(
     string Nombre, string? Documento, string? Telefono, string? Correo, string? Direccion, int DiasCredito, bool Informal, bool Activo,
-    int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m);
+    int? TipoRetencionIsr = null, decimal PorcentajeIsr = 0m, TipoSuplidor Tipo = TipoSuplidor.Mercancia);
 
 public sealed record LineaOrdenDto(Guid ProductoId, decimal Cantidad, decimal CostoEsperado);
 

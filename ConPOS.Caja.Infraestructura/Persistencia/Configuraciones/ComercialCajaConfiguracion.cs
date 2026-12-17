@@ -35,6 +35,9 @@ internal sealed class SuplidorCajaConfiguracion : IEntityTypeConfiguration<ConPO
         // La retención de ISR solo se usa en el servidor (recepciones con E41).
         builder.Ignore(e => e.TipoRetencionIsr);
         builder.Ignore(e => e.PorcentajeIsr);
+
+        // El tipo (mercancía/gastos) solo filtra listas del panel; a la caja le llegan todos para "Pago a suplidor".
+        builder.Ignore(e => e.Tipo);
     }
 }
 

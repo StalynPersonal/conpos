@@ -271,7 +271,9 @@
             </MudSelect>
             <MudTextField @bind-Value="_g.Descripcion" Label="Descripción" Variant="Variant.Outlined" />
             <MudStack Row="true" Spacing="2">
-                <MudTextField @bind-Value="_g.Proveedor" Label="Proveedor" Variant="Variant.Outlined" />
+                <MudAutocomplete T="string" Value="_g.Proveedor" ValueChanged="ElegirProveedor" SearchFunc="BuscarProveedorAsync"
+                                 Label="Proveedor" Variant="Variant.Outlined" CoerceValue="true" CoerceText="false" ResetValueOnEmptyText="true"
+                                 HelperText="Elija uno de Suplidores (tipo gastos) o escriba el nombre" />
                 <MudTextField @bind-Value="_g.Documento" Label="RNC o cédula del proveedor" Variant="Variant.Outlined" />
             </MudStack>
             <MudSelect T="ComprobanteCompra" @bind-Value="_g.Comprobante" Label="Comprobante" Variant="Variant.Outlined">
@@ -301,7 +303,7 @@
                 </MudSelect>
                 @if (_g.Metodo == MetodoPagoGasto.Credito)
                 {
-                    <SelectorSuplidor Suplidores="SuplidoresActivos" Valor="_g.SuplidorId" ValorChanged="@(id => _g.SuplidorId = id)" Etiqueta="Suplidor al que se le debe" />
+                    <SelectorSuplidor Suplidores="SuplidoresDeGastos" Valor="_g.SuplidorId" ValorChanged="@(id => _g.SuplidorId = id)" Etiqueta="Suplidor al que se le debe" />
                 }
             }
             <MudText>Total: <b>@((_g.Subtotal + (_g.Comprobante == ComprobanteCompra.GastoMenorE43 ? 0 : _g.Itbis)).ToString("N2"))</b></MudText>
@@ -383,7 +385,8 @@
     private ResumenCuentasPagarDto? _cxp;
     private ResumenGastosDto? _gastos;
     private IReadOnlyList<SuplidorDto> _suplidores = [];
-    private IReadOnlyList<SuplidorDto> SuplidoresActivos => _suplidores.Where(s => s.Activo).ToList();
+    // Los proveedores de gastos se registran solo en Suplidores (tipo Gastos o Ambos).
+    private IReadOnlyList<SuplidorDto> SuplidoresDeGastos => _suplidores.Where(s => s.Activo && s.Tipo != TipoSuplidor.Mercancia).ToList();
     private IReadOnlyList<SuplidorDto> SuplidoresConSaldo => _suplidores.Where(s => s.Saldo > 0).ToList();
     private IReadOnlyList<CategoriaGastoDto> _categorias = [];
     private Guid? _suplidorCxp;
@@ -491,6 +494,32 @@
         _g = new FormularioGasto { Descripcion = g.Descripcion, Subtotal = g.Total, Comprobante = ComprobanteCompra.Ninguno };
         _errorDialogo = null;
         _dialogoGasto = true;
+    }
+
+    /// <summary>Sugiere los suplidores de gastos; si no está, se deja lo escrito (proveedor de una sola vez).</summary>
+    private Task<IEnumerable<string>> BuscarProveedorAsync(string? texto, CancellationToken cancellationToken)
+    {
+        var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions opciones =
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        var nombres = SuplidoresDeGastos
+            .Where(s => string.IsNullOrWhiteSpace(texto) || comparador.IndexOf(s.Nombre, texto, opciones) >= 0
+                        || (s.Documento is { } d && d.Contains(texto!.Trim())))
+            .Select(s => s.Nombre)
+            .ToList();
+        return Task.FromResult<IEnumerable<string>>(nombres);
+    }
+
+    /// <summary>Si el proveedor es un suplidor registrado se llena su RNC y queda como "al que se le debe" si es a crédito.</summary>
+    private void ElegirProveedor(string? nombre)
+    {
+        _g.Proveedor = nombre;
+        var suplidor = SuplidoresDeGastos.FirstOrDefault(s => string.Equals(s.Nombre, nombre?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (suplidor is not null)
+        {
+            _g.Documento = suplidor.Documento;
+            _g.SuplidorId = suplidor.Id;
+        }
     }
 
     private void NuevoGasto()

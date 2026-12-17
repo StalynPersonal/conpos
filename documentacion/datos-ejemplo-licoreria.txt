@@ -279,16 +279,23 @@ Notas:
  7. SUPLIDORES
 ================================================================================
 Panel > Suplidores > "Nuevo suplidor". Para todos: "Plazo de crédito" 30 días
-(ponga 0 al que se le paga al contado) e "Informal" APAGADO. La columna
-"Productos que surte" es solo de referencia: no se captura.
+(ponga 0 al que se le paga al contado) e "Informal" APAGADO. El "Tipo" decide
+dónde aparece: Mercancía (en Compras), Gastos (en Finanzas > Gastos) o Ambos.
+La columna "Productos que surte" es solo de referencia: no se captura.
 
-  Razón social                        | RNC            | Teléfono      | Productos que surte
-  Brugal & Co., S.A.                   | 1-01-00001-1   | 809-200-1000  | Rones Brugal
-  Ron Barceló, S.R.L.                  | 1-01-00002-2   | 809-200-2000  | Rones Barceló
-  Cervecería Nacional Dominicana       | 1-01-00003-3   | 809-200-3000  | Presidente, Heineken, agua
-  Distribuidora Importadora Premium    | 1-30-77777-7   | 809-200-4000  | Whisky, vodka, tequila, vinos
-  Mercasid (snacks y varios)           | 1-01-00005-5   | 809-200-5000  | Snacks, desechables
-  Coca-Cola FEMSA RD                   | 1-01-00006-6   | 809-200-6000  | Refrescos, Red Bull
+  Razón social                        | RNC            | Teléfono      | Tipo       | Productos que surte
+  Brugal & Co., S.A.                   | 1-01-00001-1   | 809-200-1000  | Mercancía  | Rones Brugal
+  Ron Barceló, S.R.L.                  | 1-01-00002-2   | 809-200-2000  | Mercancía  | Rones Barceló
+  Cervecería Nacional Dominicana       | 1-01-00003-3   | 809-200-3000  | Mercancía  | Presidente, Heineken, agua
+  Distribuidora Importadora Premium    | 1-30-77777-7   | 809-200-4000  | Mercancía  | Whisky, vodka, tequila, vinos
+  Mercasid (snacks y varios)           | 1-01-00005-5   | 809-200-5000  | Ambos      | Snacks; también fundas para el local (gasto 5)
+  Coca-Cola FEMSA RD                   | 1-01-00006-6   | 809-200-6000  | Mercancía  | Refrescos, Red Bull
+
+Proveedores de gastos que se usan cada mes (Tipo: Gastos):
+  Inmobiliaria del Cibao SRL           | 1-31-12345-6   | 809-580-1111  | Gastos     | Alquiler del local
+  EDENORTE Dominicana, S.A.            | 1-01-82125-6   | 809-241-1111  | Gastos     | Energía eléctrica
+(El que se usa una sola vez, como el chofer del flete, no se registra: en el
+ gasto se escribe su nombre a mano.)
 
 
 ================================================================================
@@ -597,7 +604,9 @@ Cierre (cuadre ciego — el cajero cuenta sin ver lo esperado):
  16. GASTOS
 ================================================================================
 Panel > Finanzas > pestaña Gastos > "Registrar gasto". La fecha es la del día en
-que lo registra (el formulario no la pide). Los nombres de categoría son los que
+que lo registra (el formulario no la pide). En "Proveedor" escriba y elija uno de
+los suplidores de tipo Gastos o Ambos (se llena su RNC solo), o escriba un nombre
+que no esté registrado. Los proveedores se registran SOLO en Suplidores. Los nombres de categoría son los que
 trae el sistema (Panel > Finanzas > Gastos > Categorías).
 
 GASTO 1 — Alquiler con NCF del proveedor (lleva ITBIS)

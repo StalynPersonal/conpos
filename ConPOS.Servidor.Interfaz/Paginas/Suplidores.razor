@@ -10,7 +10,8 @@
 
 <MudText Typo="Typo.h4" Class="mb-2">Suplidores</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    A quién se le compra. El plazo de crédito da el vencimiento de las facturas a crédito. A un suplidor <b>informal</b> (persona
+    A quién se le compra mercancía y a quién se le pagan gastos (luz, alquiler...). El <b>tipo</b> decide dónde aparece: los de
+    mercancía en Compras, los de gastos en Finanzas &gt; Gastos, y los de ambos en los dos. El plazo de crédito da el vencimiento de las facturas a crédito. A un suplidor <b>informal</b> (persona
     física sin comprobantes) la empresa le emite el comprobante de compras E41 y le retiene el ITBIS y el ISR.
 </MudText>
 
@@ -25,12 +26,13 @@
 
 <MudTable T="SuplidorDto" Items="_suplidores" Filter="s => Coincide(_busqueda, s.Nombre, s.Documento ?? string.Empty)" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
-        <MudTh>Suplidor</MudTh><MudTh>RNC/Cédula</MudTh><MudTh>Tipo</MudTh><MudTh>Plazo</MudTh><MudTh Style="text-align:right">Saldo por pagar</MudTh>
+        <MudTh>Suplidor</MudTh><MudTh>RNC/Cédula</MudTh><MudTh>Tipo</MudTh><MudTh>Comprobante</MudTh><MudTh>Plazo</MudTh><MudTh Style="text-align:right">Saldo por pagar</MudTh>
         <MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd><b>@context.Nombre</b></MudTd>
         <MudTd>@(context.Documento ?? "—")</MudTd>
+        <MudTd>@NombreTipo(context.Tipo)</MudTd>
         <MudTd>@(context.Informal ? $"Informal (E41){(context.PorcentajeIsr > 0 ? $" · ISR {context.PorcentajeIsr:0.##} %" : " · sin ISR")}" : "Formal")</MudTd>
         <MudTd>@(context.DiasCredito > 0 ? $"{context.DiasCredito} días" : "Contado")</MudTd>
         <MudTd Style="text-align:right">@context.Saldo.ToString("N2")</MudTd>
@@ -65,11 +67,19 @@
         <MudStack Spacing="2" Class="pb-2">
             <MudTextField @bind-Value="_f.Nombre" Label="Nombre o razón social" Variant="Variant.Outlined" AutoFocus="true" />
             <MudTextField @bind-Value="_f.Documento" Label="RNC o cédula" Variant="Variant.Outlined" />
+            <MudSelect T="TipoSuplidor" Value="_f.Tipo" ValueChanged="ElegirTipo" Label="Tipo" Variant="Variant.Outlined">
+                <MudSelectItem T="TipoSuplidor" Value="TipoSuplidor.Mercancia">Mercancía (compras)</MudSelectItem>
+                <MudSelectItem T="TipoSuplidor" Value="TipoSuplidor.Gastos">Gastos (luz, alquiler, servicios...)</MudSelectItem>
+                <MudSelectItem T="TipoSuplidor" Value="TipoSuplidor.Ambos">Ambos</MudSelectItem>
+            </MudSelect>
             <MudTextField @bind-Value="_f.Telefono" Label="Teléfono" Variant="Variant.Outlined" />
             <MudTextField @bind-Value="_f.Correo" Label="Correo" Variant="Variant.Outlined" />
             <MudTextField @bind-Value="_f.Direccion" Label="Dirección" Variant="Variant.Outlined" />
             <MudNumericField T="int" @bind-Value="_f.Dias" Label="Plazo de crédito (días, 0 = contado)" Variant="Variant.Outlined" Min="0" Max="365" />
-            <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
+            @if (_f.Tipo != TipoSuplidor.Gastos)
+            {
+                <MudSwitch T="bool" @bind-Value="_f.Informal" Color="Color.Warning" Label="Informal: se le emite E41 (requiere cédula o RNC)" />
+            }
             @if (_f.Informal)
             {
                 <MudText Typo="Typo.subtitle2" Class="mt-1">Retención de ISR por defecto</MudText>
@@ -129,9 +139,27 @@
         public string? Direccion { get; set; }
         public int Dias { get; set; } = 30;
         public bool Informal { get; set; }
+        public TipoSuplidor Tipo { get; set; } = TipoSuplidor.Mercancia;
         public bool Activo { get; set; } = true;
         public OpcionRetencionIsr Retencion { get; set; } = TiposRetencionIsr.Predeterminada;
         public decimal PorcentajeIsr { get; set; } = TiposRetencionIsr.Predeterminada.Porcentaje;
+    }
+
+    private static string NombreTipo(TipoSuplidor tipo) => tipo switch
+    {
+        TipoSuplidor.Gastos => "Gastos",
+        TipoSuplidor.Ambos => "Mercancía y gastos",
+        _ => "Mercancía",
+    };
+
+    /// <summary>Uno solo de gastos no puede ser informal (el E41 es de compras): se apaga el switch.</summary>
+    private void ElegirTipo(TipoSuplidor tipo)
+    {
+        _f.Tipo = tipo;
+        if (tipo == TipoSuplidor.Gastos)
+        {
+            _f.Informal = false;
+        }
     }
 
     /// <summary>Al elegir el tipo se propone su porcentaje (se puede cambiar).</summary>
@@ -189,7 +217,7 @@
         _f = new Formulario
         {
             Nombre = s.Nombre, Documento = s.Documento, Telefono = s.Telefono, Correo = s.Correo, Direccion = s.Direccion, Dias = s.DiasCredito,
-            Informal = s.Informal, Activo = s.Activo,
+            Informal = s.Informal, Activo = s.Activo, Tipo = s.Tipo,
         };
         if (s.Informal)
         {
@@ -203,7 +231,7 @@
     {
         _error = null;
         var dto = new GuardarSuplidorDto(_f.Nombre ?? string.Empty, _f.Documento, _f.Telefono, _f.Correo, _f.Direccion, _f.Dias, _f.Informal, _f.Activo,
-            _f.Retencion.Codigo, _f.Retencion.Codigo is null ? 0m : _f.PorcentajeIsr);
+            _f.Retencion.Codigo, _f.Retencion.Codigo is null ? 0m : _f.PorcentajeIsr, _f.Tipo);
         try
         {
             if (_editandoId is { } id)
@@ -236,7 +264,7 @@
         try
         {
             await Servicio.ActualizarSuplidorAsync(s.Id, new GuardarSuplidorDto(s.Nombre, s.Documento, s.Telefono, s.Correo, s.Direccion, s.DiasCredito,
-                s.Informal, activar, s.TipoRetencionIsr, s.PorcentajeIsr), CancellationToken.None);
+                s.Informal, activar, s.TipoRetencionIsr, s.PorcentajeIsr, s.Tipo), CancellationToken.None);
             Avisos.Add($"{s.Nombre} quedó {(activar ? "activo" : "inactivo")}. Las cajas lo reciben al sincronizar.", activar ? Severity.Success : Severity.Warning);
         }
         catch (Exception ex) when (ex is DominioException or FluentValidation.ValidationException)

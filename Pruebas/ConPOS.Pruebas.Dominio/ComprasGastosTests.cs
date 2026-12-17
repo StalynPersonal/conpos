@@ -167,6 +167,25 @@ public sealed class ComprasGastosTests
     }
 
     [Fact]
+    public void El_gasto_a_credito_solo_se_le_debe_a_un_suplidor_de_gastos_o_ambos()
+    {
+        var luz = new CategoriaGasto("Energía eléctrica", 2);
+        var suplidor = Formal();
+        Assert.Equal(TipoSuplidor.Mercancia, suplidor.Tipo);
+        Assert.Throws<DominioException>(() => Gasto.Registrar(7, Ahora, luz, "Luz", "Edenorte", null, ComprobanteCompra.DelSuplidor, "B1500000098", 100m, 0,
+            MetodoPagoGasto.Credito, suplidor, null, "admin"));
+
+        suplidor.DefinirTipo(TipoSuplidor.Ambos);
+        var gasto = Gasto.Registrar(8, Ahora, luz, "Luz", "Edenorte", null, ComprobanteCompra.DelSuplidor, "B1500000098", 100m, 0,
+            MetodoPagoGasto.Credito, suplidor, null, "admin");
+        Assert.Equal(suplidor.Id, gasto.SuplidorId);
+        Assert.True(suplidor.EsDeMercancia && suplidor.EsDeGastos);
+
+        // El informal (E41) es de compras: no puede quedar solo de gastos.
+        Assert.Throws<DominioException>(() => Informal().DefinirTipo(TipoSuplidor.Gastos));
+    }
+
+    [Fact]
     public void El_pago_a_suplidor_se_aplica_de_la_factura_mas_vieja_y_no_puede_sobrar()
     {
         var suplidor = Guid.CreateVersion7();

@@ -517,7 +517,8 @@
     }
 
     private IReadOnlyList<SuplidorDto> _suplidores = [];
-    private IReadOnlyList<SuplidorDto> SuplidoresActivos => _suplidores.Where(s => s.Activo).ToList();
+    // En compras solo los de mercancía (o ambos); los de gastos se usan en Finanzas.
+    private IReadOnlyList<SuplidorDto> SuplidoresActivos => _suplidores.Where(s => s.Activo && s.Tipo != TipoSuplidor.Gastos).ToList();
     private IReadOnlyList<OrdenCompraDto> _ordenes = [];
     private IReadOnlyList<RecepcionDto> _recepciones = [];
     private IReadOnlyList<AlmacenDto> _almacenes = [];

@@ -132,6 +132,14 @@ public static partial class FormatoNcf
 
 /// <summary>Suplidor (proveedor de mercancía o servicios).</summary>
 /// <summary>Suplidor. Se replica a las cajas (nombre y documento) para el pago en efectivo desde la caja.</summary>
+/// <summary>Para qué se usa el suplidor: a quién se le compra mercancía, a quién se le pagan gastos, o las dos cosas.</summary>
+public enum TipoSuplidor
+{
+    Mercancia = 1,
+    Gastos = 2,
+    Ambos = 3,
+}
+
 public sealed class Suplidor : EntidadSincronizable
 {
     private Suplidor() { }
@@ -164,6 +172,31 @@ public sealed class Suplidor : EntidadSincronizable
     public bool Informal { get; private set; }
 
     public bool Activo { get; private set; }
+
+    /// <summary>Mercancía (compras), Gastos o Ambos. Los que ya existían quedan como Mercancía.</summary>
+    public TipoSuplidor Tipo { get; private set; } = TipoSuplidor.Mercancia;
+
+    /// <summary>Se le puede comprar mercancía (órdenes de compra y recepciones).</summary>
+    public bool EsDeMercancia => Tipo != TipoSuplidor.Gastos;
+
+    /// <summary>Se le pueden registrar gastos (y deberle un gasto a crédito).</summary>
+    public bool EsDeGastos => Tipo != TipoSuplidor.Mercancia;
+
+    /// <summary>Define el tipo. El suplidor informal (E41) es de compras: uno solo de gastos no puede serlo.</summary>
+    public void DefinirTipo(TipoSuplidor tipo)
+    {
+        if (!Enum.IsDefined(tipo))
+        {
+            throw new DominioException("Elija si el suplidor es de mercancía, de gastos o de ambos.");
+        }
+
+        if (tipo == TipoSuplidor.Gastos && Informal)
+        {
+            throw new DominioException("Un suplidor solo de gastos no puede ser informal: el E41 es para compras de mercancía.");
+        }
+
+        Tipo = tipo;
+    }
 
     /// <summary>Retención de ISR que se propone al recibirle con E41 (código del 606); null si no se define o no es informal.</summary>
     public int? TipoRetencionIsr { get; private set; }
@@ -766,6 +799,11 @@ public sealed class Gasto : EntidadAuditable
         if (metodo == MetodoPagoGasto.Credito)
         {
             gasto.SuplidorId = suplidor?.Id ?? throw new DominioException("Un gasto a crédito necesita el suplidor al que se le debe.");
+            if (!suplidor.EsDeGastos)
+            {
+                throw new DominioException($"{suplidor.Nombre} es un suplidor de mercancía. Márquelo como de gastos o de ambos en Suplidores.");
+            }
+
             gasto.Vencimiento = vencimiento ?? HoraDominicana.Fecha(fecha).AddDays(suplidor.DiasCredito);
         }
 

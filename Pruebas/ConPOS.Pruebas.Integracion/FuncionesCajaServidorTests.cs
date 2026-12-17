@@ -188,7 +188,7 @@ public sealed class FuncionesCajaServidorTests(ServidorPruebas servidor) : IClas
     public async Task El_pago_a_suplidor_desde_la_caja_se_aplica_a_sus_cuentas_por_pagar()
     {
         var suplidor = await servidor.EjecutarAsync<IComprasService, Guid>(s => s.CrearSuplidorAsync(
-            new GuardarSuplidorDto("Agua Cristal SRL", "101999888", null, null, null, 30, false, true), CancellationToken.None));
+            new GuardarSuplidorDto("Agua Cristal SRL", "101999888", null, null, null, 30, false, true, Tipo: TipoSuplidor.Gastos), CancellationToken.None));
         var categoria = (await servidor.EjecutarAsync<IFinanzasService, IReadOnlyList<CategoriaGastoDto>>(s => s.ListarCategoriasGastoAsync(CancellationToken.None))).First();
         await servidor.EjecutarAsync<IFinanzasService, GastoDto>(s => s.RegistrarGastoAsync(new RegistrarGastoDto(
             categoria.Id, "Botellones de noviembre", null, null, ComprobanteCompra.DelSuplidor, "E310000000789", 1000m, 0m, MetodoPagoGasto.Credito,

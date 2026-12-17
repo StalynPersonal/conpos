@@ -2169,6 +2169,10 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(30)")
                         .HasColumnName("telefono");
 
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
                     b.Property<int?>("TipoRetencionIsr")
                         .HasColumnType("integer")
                         .HasColumnName("tipo_retencion_isr");

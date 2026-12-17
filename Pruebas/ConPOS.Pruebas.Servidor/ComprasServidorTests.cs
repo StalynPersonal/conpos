@@ -48,8 +48,8 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
 
     private Task<T> Finanzas<T>(Func<IFinanzasService, Task<T>> accion) => servidor.EjecutarAsync(accion);
 
-    private Task<Guid> SuplidorAsync(string nombre, bool informal = false, int diasCredito = 30) =>
-        Compras(s => s.CrearSuplidorAsync(new GuardarSuplidorDto(nombre, Documento(), null, null, null, diasCredito, informal, true), CancellationToken.None));
+    private Task<Guid> SuplidorAsync(string nombre, bool informal = false, int diasCredito = 30, TipoSuplidor tipo = TipoSuplidor.Mercancia) =>
+        Compras(s => s.CrearSuplidorAsync(new GuardarSuplidorDto(nombre, Documento(), null, null, null, diasCredito, informal, true, Tipo: tipo), CancellationToken.None));
 
     private async Task<Guid> ProductoAsync(string codigo, decimal existencia = 0, decimal costo = 0)
     {
@@ -324,7 +324,7 @@ public sealed class ComprasServidorTests(ServidorPruebas servidor) : IClassFixtu
         await Assert.ThrowsAsync<DominioException>(() => Finanzas(s => s.RegistrarGastoAsync(new RegistrarGastoDto(
             transporte.Id, "Con ITBIS", null, null, ComprobanteCompra.GastoMenorE43, null, 100m, 18m, MetodoPagoGasto.Efectivo, null, null), CancellationToken.None)));
 
-        var suplidor = await SuplidorAsync("Edeeste");
+        var suplidor = await SuplidorAsync("Edeeste", tipo: TipoSuplidor.Gastos);
         var luz = categorias.First(c => c.Nombre.Contains("Energía"));
         var credito = await Finanzas(s => s.RegistrarGastoAsync(new RegistrarGastoDto(
             luz.Id, "Factura de luz de octubre", null, null, ComprobanteCompra.DelSuplidor, "E310000000456", 5000m, 900m, MetodoPagoGasto.Credito,
