@@ -161,7 +161,6 @@ public sealed class Venta : BaseEntity, INoAuditable
     /// <summary>Vencimiento de la secuencia del e-NCF (va en el XML y en la representación impresa).</summary>
     public DateOnly? ENcfVence { get; private set; }
 
-    /// <summary>Suma de las bases imponibles (sin ITBIS, después del descuento).</summary>
     /// <summary>Promoción por monto de factura aplicada (su descuento va repartido en las líneas).</summary>
     public Guid? PromocionFacturaId { get; private set; }
 
@@ -170,6 +169,7 @@ public sealed class Venta : BaseEntity, INoAuditable
     /// <summary>Lo que el cliente se ahorró por promociones (de línea y de factura).</summary>
     public decimal AhorroPromociones => _lineas.Sum(l => l.DescuentoPromocion + l.DescuentoFactura);
 
+    /// <summary>Suma de las bases imponibles (sin ITBIS, después del descuento).</summary>
     public decimal Subtotal { get; private set; }
 
     public decimal Descuento { get; private set; }
