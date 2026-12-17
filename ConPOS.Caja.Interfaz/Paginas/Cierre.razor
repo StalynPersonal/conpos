@@ -79,7 +79,8 @@ else
             </MudPaper>
         </MudItem>
 
-        <MudItem xs="12" md="4">
+        @* Otras formas de pago y, debajo, el resumen con el botón de cierre. *@
+        <MudItem xs="12" md="7">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudText Typo="Typo.subtitle1" Class="mb-2"><b>Otras formas de pago</b></MudText>
                 <MudText Typo="Typo.caption" Class="mb-3" Style="display:block;">Lo recibido por cada una (ej. tarjeta: total del cierre de lote de ese datáfono).</MudText>
@@ -91,10 +92,8 @@ else
                                      Adornment="Adornment.Start" AdornmentText="RD$" Immediate="true" Class="mb-2" />
                 }
             </MudPaper>
-        </MudItem>
 
-        <MudItem xs="12" md="3">
-            <MudPaper Class="pa-4" Elevation="1">
+            <MudPaper Class="pa-4 mt-4" Elevation="1">
                 <MudSimpleTable Dense="true" Elevation="0">
                     <tbody>
                         <tr><td>Efectivo</td><td style="text-align:right">@EfectivoContado.ToString("N2")</td></tr>
