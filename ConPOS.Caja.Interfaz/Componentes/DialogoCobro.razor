@@ -88,9 +88,10 @@
                         <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Almacen">Retirar en almacén</MudSelectItem>
                         <MudSelectItem T="DestinoConduce" Value="DestinoConduce.Domicilio">Enviar mercancía</MudSelectItem>
                     </MudSelect>
-                    <MudTextField @bind-Value="_direccion" Label="Dirección" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" Disabled="_confirmando" />
+                    <MudTextField @bind-Value="_direccion" Label="Dirección" Required="@(_destino != DestinoConduce.Almacen)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px;" Disabled="_confirmando" />
                     <MudTextField @bind-Value="_contacto" Label="Contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
-                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
+                    <MudTextField @bind-Value="_telefono" Label="Teléfono" Required="@(_destino != DestinoConduce.Almacen)" RequiredError="El teléfono es obligatorio para envíos"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_confirmando" />
                 </MudStack>
                 <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
                     <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="width: 140px;">Pendiente de entregar</th></tr></thead>

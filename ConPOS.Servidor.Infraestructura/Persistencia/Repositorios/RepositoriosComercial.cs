@@ -170,7 +170,7 @@ internal sealed class ConduceRepository(ConPOSDbContext db) : IConduceRepository
     public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken) => db.Conduces.AnyAsync(c => c.Id == id, cancellationToken);
 
     public Task<Conduce?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Conduces.Include(c => c.Lineas).Include(c => c.Entregas).AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        db.Conduces.Include(c => c.Lineas).Include(c => c.Entregas).Include(c => c.Movimientos).AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public void Agregar(Conduce conduce) => db.Conduces.Add(conduce);
 
@@ -178,7 +178,7 @@ internal sealed class ConduceRepository(ConPOSDbContext db) : IConduceRepository
         (await db.Conduces.Where(c => c.CodigoCaja == codigoCaja).MaxAsync(c => (long?)c.Numero, cancellationToken) ?? 0) + 1;
 
     public async Task<IReadOnlyList<Conduce>> ListarAsync(bool soloPendientes, int maximo, CancellationToken cancellationToken) =>
-        await db.Conduces.AsNoTracking().Include(c => c.Lineas).Include(c => c.Entregas).AsSplitQuery()
+        await db.Conduces.AsNoTracking().Include(c => c.Lineas).Include(c => c.Entregas).Include(c => c.Movimientos).AsSplitQuery()
             .Where(c => !soloPendientes || c.Estado != EstadoConduce.Cerrado)
             .OrderBy(c => c.Fecha)
             .Take(maximo)

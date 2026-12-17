@@ -175,7 +175,7 @@ public static class Permisos
         new(FinanzasGastosVer, "Finanzas", "Ver gastos"),
         new(FinanzasGastosGestionar, "Finanzas", "Registrar gastos"),
         new(DespachosVer, "Despachos", "Ver conduces"),
-        new(DespachosEntregar, "Despachos", "Registrar entregas y su comprobante firmado"),
+        new(DespachosEntregar, "Despachos", "Despachar, volver a pendiente y cerrar conduces (entrega firmada)"),
 
         // Fiscal
         new(SecuenciasVer, "Secuencias e-NCF", "Ver secuencias e-NCF"),

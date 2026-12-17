@@ -34,7 +34,13 @@ public sealed record DatosComprobanteEntrega(
     IReadOnlyList<LineaComprobanteEntrega> Entregado,
     IReadOnlyList<LineaComprobanteEntrega> Pendiente,
     string? Observaciones = null,
-    string? Politica = null);
+    string? Politica = null)
+{
+    /// <summary>Secuencia 0: comprobante del despacho, aún sin entregar; quien recibe escribe a mano nombre y cédula.</summary>
+    public bool ParaFirmar => SecuenciaEntrega <= 0;
+
+    public string Etiqueta => ParaFirmar ? "Para firmar" : $"Entrega #{SecuenciaEntrega}";
+}
 
 /// <summary>
 /// Comprobante de entrega en PDF (sin librerías de terceros), en dos formatos: carta para firmar y archivar, o
@@ -75,7 +81,7 @@ public static class ComprobanteEntregaPdf
         // Título y número.
         y += 10;
         lienzo.Texto(margen, y, "COMPROBANTE DE ENTREGA", true, 14);
-        lienzo.TextoDerecha(ancho - margen, y, $"Entrega #{d.SecuenciaEntrega}", true, 12);
+        lienzo.TextoDerecha(ancho - margen, y, d.Etiqueta, true, 12);
         y += 16;
         lienzo.Texto(margen, y, $"Conduce {d.NumeroConduce}", false, 10, 0.25f);
         lienzo.TextoDerecha(ancho - margen, y, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 10, 0.25f);
@@ -99,12 +105,18 @@ public static class ComprobanteEntregaPdf
         y += 20;
 
         // Lo entregado en esta entrega.
-        lienzo.Texto(margen, y, "Mercancía entregada en esta entrega", true, 10);
+        lienzo.Texto(margen, y, d.ParaFirmar ? "Mercancía a entregar" : "Mercancía entregada en esta entrega", true, 10);
         y += 15;
         y = TablaCarta(lienzo, margen, util, y, d.Entregado);
 
         // Lo que queda pendiente (si lo hay).
-        if (d.Pendiente.Count > 0)
+        if (d.ParaFirmar)
+        {
+            y += 12;
+            lienzo.Texto(margen, y, "Si recibe solo una parte, anote al lado de cada artículo la cantidad recibida.", false, 9, 0.35f);
+            y += 15;
+        }
+        else if (d.Pendiente.Count > 0)
         {
             y += 12;
             lienzo.Texto(margen, y, "Queda pendiente de entregar", true, 10);
@@ -146,10 +158,17 @@ public static class ComprobanteEntregaPdf
         var yFirmas = Math.Max(y + 40, alto - margen - 90);
         var mitad = (util - 30) / 2;
         FirmaCarta(lienzo, margen, yFirmas, mitad, "Entregó", d.Entrego, null);
-        FirmaCarta(lienzo, margen + mitad + 30, yFirmas, mitad, "Recibí conforme", d.RecibidoPor, string.IsNullOrWhiteSpace(d.Cedula) ? null : $"Cédula: {d.Cedula}");
+        if (d.ParaFirmar)
+        {
+            FirmaCarta(lienzo, margen + mitad + 30, yFirmas, mitad, "Recibí conforme", "Nombre: ______________________________", "Cédula: ______________________________");
+        }
+        else
+        {
+            FirmaCarta(lienzo, margen + mitad + 30, yFirmas, mitad, "Recibí conforme", d.RecibidoPor, string.IsNullOrWhiteSpace(d.Cedula) ? null : $"Cédula: {d.Cedula}");
+        }
 
         lienzo.Texto(margen, alto - margen + 14, $"ConPOS · {d.EmpresaNombre}", false, 8, 0.5f);
-        return lienzo.Serializar($"Comprobante de entrega {d.NumeroConduce} #{d.SecuenciaEntrega}");
+        return lienzo.Serializar($"Comprobante de entrega {d.NumeroConduce} · {d.Etiqueta}");
     }
 
     private static float TablaCarta(LienzoPdf lienzo, float margen, float util, float y, IReadOnlyList<LineaComprobanteEntrega> lineas)
@@ -205,7 +224,7 @@ public static class ComprobanteEntregaPdf
         y += 4;
         lienzo.TextoCentrado(y, "COMPROBANTE DE ENTREGA", true, 9);
         y += 12;
-        lienzo.TextoCentrado(y, $"Conduce {d.NumeroConduce} · Entrega #{d.SecuenciaEntrega}", false, 8);
+        lienzo.TextoCentrado(y, $"Conduce {d.NumeroConduce} · {d.Etiqueta}", false, 8);
         y += 11;
         lienzo.TextoCentrado(y, d.Fecha.ToOffset(HoraDominicana.Desfase).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false, 8);
         y += 12;
@@ -233,7 +252,7 @@ public static class ComprobanteEntregaPdf
         }
 
         y += 4;
-        lienzo.Texto(margen, y, "ENTREGADO", true, 8);
+        lienzo.Texto(margen, y, d.ParaFirmar ? "A ENTREGAR" : "ENTREGADO", true, 8);
         y += 11;
         y = TablaTermico(lienzo, margen, util, y, d.Entregado);
 
@@ -276,14 +295,21 @@ public static class ComprobanteEntregaPdf
         y += 26;
         lienzo.Linea(margen, y, margen + util, y, 0.6f);
         y += 10;
-        lienzo.Texto(margen, y, $"Recibí conforme: {d.RecibidoPor}", false, 8);
+        lienzo.Texto(margen, y, d.ParaFirmar ? "Recibí conforme" : $"Recibí conforme: {d.RecibidoPor}", false, 8);
         y += 10;
-        if (!string.IsNullOrWhiteSpace(d.Cedula))
+        if (d.ParaFirmar)
+        {
+            y += 8;
+            lienzo.Texto(margen, y, "Nombre: ________________________", false, 8);
+            y += 16;
+            lienzo.Texto(margen, y, "Cédula: ________________________", false, 8);
+        }
+        else if (!string.IsNullOrWhiteSpace(d.Cedula))
         {
             lienzo.Texto(margen, y, $"Cédula: {d.Cedula}", false, 8);
         }
 
-        return lienzo.Serializar($"Comprobante de entrega {d.NumeroConduce} #{d.SecuenciaEntrega}");
+        return lienzo.Serializar($"Comprobante de entrega {d.NumeroConduce} · {d.Etiqueta}");
     }
 
     private static float TablaTermico(LienzoPdf lienzo, float margen, float util, float y, IReadOnlyList<LineaComprobanteEntrega> lineas)
@@ -331,7 +357,8 @@ public static class ComprobanteEntregaPdf
         }
 
         alto += 6 + 6 + 22 + 10 + 26 + 10 + 10; // punteada + bloque de firmas
-        if (!string.IsNullOrWhiteSpace(d.Cedula)) alto += 10;
+        if (d.ParaFirmar) alto += 8 + 16 + 10;
+        else if (!string.IsNullOrWhiteSpace(d.Cedula)) alto += 10;
         alto += 14; // margen inferior
         return alto;
     }

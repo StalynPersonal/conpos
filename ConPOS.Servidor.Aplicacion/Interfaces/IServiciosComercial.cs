@@ -31,9 +31,19 @@ public interface IClienteService
 public interface IDespachoService
 {
     Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken);
+    /// <summary>Pendiente → Despachado (sale para envío o queda listo para retirar).</summary>
+    Task<ConduceDto> DespacharAsync(Guid conduceId, CancellationToken cancellationToken);
+
+    /// <summary>Despachado → Pendiente: no se entregó; el motivo queda en la línea de tiempo.</summary>
+    Task<ConduceDto> VolverAPendienteAsync(Guid conduceId, string motivo, CancellationToken cancellationToken);
+
+    /// <summary>Cierra el conduce despachado con la entrega (quién recibe y cédula); si es parcial vuelve a Pendiente.</summary>
     Task<ConduceDto> RegistrarEntregaAsync(Guid conduceId, RegistrarEntregaDto dto, CancellationToken cancellationToken);
 
-    /// <summary>Comprobante de entrega (carta o térmico) que firma el cliente; null si no existe esa entrega.</summary>
+    /// <summary>
+    /// Comprobante de entrega (carta o térmico) que firma el cliente; null si no existe esa entrega. Con secuencia 0
+    /// sale el comprobante "para firmar" del conduce despachado: lo pendiente y los espacios en blanco de quien recibe.
+    /// </summary>
     Task<ArchivoDto?> ComprobanteEntregaAsync(Guid conduceId, int secuencia, FormatoComprobante formato, CancellationToken cancellationToken);
 }
 

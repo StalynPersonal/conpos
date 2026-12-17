@@ -17,8 +17,8 @@ public enum TipoDocumento
 }
 
 /// <summary>
-/// Comentario / observación editable de un documento (flujo nuevo): texto libre que se escribe en el panel y sale
-/// impreso en el documento (si está vacío, no se muestra nada). Es una nota interna: NO forma parte del XML del e-CF.
+/// Comentario / observación editable de un documento: nota interna que se escribe y se lee en el panel.
+/// NO se imprime en el documento ni forma parte del XML del e-CF.
 /// Se identifica por el tipo de documento, su Id y una secuencia (para las entregas de un conduce; 0 en el resto).
 /// Se replica a las cajas para que impriman el comentario en los documentos que ellas imprimen.
 /// </summary>

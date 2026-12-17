@@ -176,6 +176,9 @@ internal sealed class ConduceCajaConfiguracion : IEntityTypeConfiguration<Conduc
         builder.HasMany(e => e.Entregas).WithOne().HasForeignKey(l => l.ConduceId);
         builder.Navigation(e => e.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(e => e.Entregas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        // La línea de tiempo vive en el servidor (los cambios de estado se hacen en el panel).
+        builder.Ignore(e => e.Movimientos);
+        builder.Ignore(e => e.IntentosFallidos);
     }
 }
 

@@ -96,9 +96,14 @@ public sealed record LineaConduceDto(Guid Id, string Codigo, string Descripcion,
 
 public sealed record EntregaConduceDto(int Secuencia, DateTimeOffset Fecha, string RecibidoPor, string? Cedula, string Usuario, string Detalle);
 
+/// <summary>Un punto de la línea de tiempo del conduce (estado en que quedó, quién y cuándo).</summary>
+public sealed record MovimientoConduceDto(
+    DateTimeOffset Fecha, TipoMovimientoConduce Tipo, EstadoConduce Estado, string Usuario, string? Detalle, int? SecuenciaEntrega);
+
 public sealed record ConduceDto(
     Guid Id, string Numero, DateTimeOffset Fecha, string Cliente, DestinoConduce Destino, string? Direccion, string? Contacto, string? Telefono,
-    EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas, string NumeroVenta = "");
+    EstadoConduce Estado, IReadOnlyList<LineaConduceDto> Lineas, IReadOnlyList<EntregaConduceDto> Entregas, string NumeroVenta = "",
+    IReadOnlyList<MovimientoConduceDto>? Movimientos = null, int IntentosFallidos = 0, string? Caja = null);
 
 public sealed record RegistrarEntregaDto(string RecibidoPor, string? Cedula, IReadOnlyDictionary<Guid, decimal> Cantidades);
 

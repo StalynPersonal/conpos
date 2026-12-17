@@ -399,6 +399,11 @@ public sealed class PuntoVentaService(
 
         var cliente = venta.ClienteRegistrado;
         var datosConduce = opciones.Conduce;
+        if (datosConduce is { } envio && envio.Destino != DestinoConduce.Almacen && string.IsNullOrWhiteSpace(envio.Telefono))
+        {
+            return Resultado<VentaRegistradaDto>.Falla("Indique el teléfono de contacto: es obligatorio cuando la mercancía se envía.");
+        }
+
         var programa = (await parametros.ObtenerAsync(cancellationToken)).Programa;
         var canje = await ValidarCanjeAsync(pagos, programa, cancellationToken);
         if (!canje.Exitoso)

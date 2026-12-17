@@ -12,11 +12,28 @@ public enum DestinoConduce
     Obra = 3,
 }
 
+/// <summary>Pendiente → Despachado → Cerrado. Despachado puede volver a Pendiente (no se entregó); Cerrado es definitivo.</summary>
 public enum EstadoConduce
 {
-    Abierto = 1,
-    Parcial = 2,
+    Pendiente = 1,
+
+    /// <summary>Salió para envío o está preparado para retirar; se imprime el comprobante para que el cliente firme.</summary>
+    Despachado = 2,
+
     Cerrado = 3,
+}
+
+/// <summary>Qué pasó en cada punto de la línea de tiempo del conduce.</summary>
+public enum TipoMovimientoConduce
+{
+    Creado = 1,
+    Despachado = 2,
+
+    /// <summary>Se despachó pero no se entregó (cliente ausente, dirección errónea…): vuelve a pendiente con un motivo.</summary>
+    VueltaAPendiente = 3,
+
+    /// <summary>Entrega registrada al cerrar: deja el conduce Cerrado, o Pendiente si fue parcial.</summary>
+    Entrega = 4,
 }
 
 public sealed record DatosLineaConduce(Guid LineaVentaId, decimal Cantidad);
@@ -30,6 +47,7 @@ public sealed class Conduce : BaseEntity, INoAuditable
 {
     private readonly List<LineaConduce> _lineas = [];
     private readonly List<EntregaConduce> _entregas = [];
+    private readonly List<MovimientoConduce> _movimientos = [];
 
     private Conduce() { }
 
@@ -55,6 +73,12 @@ public sealed class Conduce : BaseEntity, INoAuditable
 
     public IReadOnlyCollection<LineaConduce> Lineas => _lineas;
     public IReadOnlyCollection<EntregaConduce> Entregas => _entregas;
+
+    /// <summary>Línea de tiempo: cada cambio de estado con fecha, usuario y detalle.</summary>
+    public IReadOnlyCollection<MovimientoConduce> Movimientos => _movimientos;
+
+    /// <summary>Veces que se despachó y volvió a pendiente sin entregarse.</summary>
+    public int IntentosFallidos => _movimientos.Count(m => m.Tipo == TipoMovimientoConduce.VueltaAPendiente);
 
     /// <summary>CD-0101-000001: su propio consecutivo por caja, como DEV y COT. Los antiguos, sin número, llevan el de la venta.</summary>
     public string NumeroTexto => Numero <= 0 ? $"CD-{NumeroVenta}"
@@ -86,7 +110,7 @@ public sealed class Conduce : BaseEntity, INoAuditable
             Direccion = Guardia.TextoOpcional(direccion, "La dirección", 200),
             Contacto = Guardia.TextoOpcional(contacto, "El contacto", 100),
             Telefono = Guardia.TextoOpcional(telefono, "El teléfono", 30),
-            Estado = EstadoConduce.Abierto,
+            Estado = EstadoConduce.Pendiente,
         };
 
         foreach (var datos in lineas.Where(l => l.Cantidad > 0).GroupBy(l => l.LineaVentaId))
@@ -101,15 +125,59 @@ public sealed class Conduce : BaseEntity, INoAuditable
             conduce._lineas.Add(new LineaConduce(conduce.Id, linea, cantidad));
         }
 
-        return conduce._lineas.Count > 0 ? conduce : throw new DominioException("El conduce no tiene artículos pendientes de entregar.");
+        if (conduce._lineas.Count == 0)
+        {
+            throw new DominioException("El conduce no tiene artículos pendientes de entregar.");
+        }
+
+        conduce.Anotar(venta.Fecha, TipoMovimientoConduce.Creado, string.IsNullOrWhiteSpace(venta.Usuario) ? "caja" : venta.Usuario, null);
+        return conduce;
     }
 
-    /// <summary>Entrega total o parcial: no se entrega más de lo pendiente.</summary>
+    /// <summary>Sale para envío (o queda preparado para retirar). Solo desde Pendiente.</summary>
+    public void Despachar(DateTimeOffset fecha, string usuario)
+    {
+        if (Estado != EstadoConduce.Pendiente)
+        {
+            throw new DominioException(Estado == EstadoConduce.Cerrado ? "El conduce ya está cerrado." : "El conduce ya está despachado.");
+        }
+
+        Estado = EstadoConduce.Despachado;
+        Anotar(fecha, TipoMovimientoConduce.Despachado, usuario, null);
+    }
+
+    /// <summary>Se despachó pero no se entregó: vuelve a Pendiente con el motivo (queda en la línea de tiempo).</summary>
+    public void VolverAPendiente(DateTimeOffset fecha, string usuario, string motivo)
+    {
+        if (Estado != EstadoConduce.Despachado)
+        {
+            throw new DominioException(Estado == EstadoConduce.Cerrado ? "El conduce ya está cerrado: no se puede cambiar." : "El conduce ya está pendiente.");
+        }
+
+        var texto = Guardia.Texto(motivo, "El motivo", 300);
+        Estado = EstadoConduce.Pendiente;
+        Anotar(fecha, TipoMovimientoConduce.VueltaAPendiente, usuario, texto);
+    }
+
+    /// <summary>
+    /// Cierre con la entrega (quién recibió y su cédula). Solo un conduce despachado se cierra. Si se entregó todo
+    /// queda Cerrado (definitivo); si fue parcial, vuelve a Pendiente con el resto para el próximo viaje.
+    /// </summary>
     public EntregaConduce RegistrarEntrega(DateTimeOffset fecha, string recibidoPor, string? cedula, string usuario, IReadOnlyDictionary<Guid, decimal> cantidades)
     {
         if (Estado == EstadoConduce.Cerrado)
         {
             throw new DominioException("El conduce ya se entregó completo.");
+        }
+
+        if (Estado != EstadoConduce.Despachado)
+        {
+            throw new DominioException("Despache el conduce antes de cerrarlo.");
+        }
+
+        if (string.IsNullOrWhiteSpace(cedula))
+        {
+            throw new DominioException("Indique la cédula de quien recibe.");
         }
 
         var entregadas = cantidades.Where(c => c.Value > 0).ToList();
@@ -134,9 +202,44 @@ public sealed class Conduce : BaseEntity, INoAuditable
             Guardia.Texto(usuario, "El usuario", 100),
             string.Join("; ", detalle));
         _entregas.Add(entrega);
-        Estado = _lineas.All(l => l.Pendiente == 0) ? EstadoConduce.Cerrado : EstadoConduce.Parcial;
+        Estado = _lineas.All(l => l.Pendiente == 0) ? EstadoConduce.Cerrado : EstadoConduce.Pendiente;
+        Anotar(fecha, TipoMovimientoConduce.Entrega, entrega.Usuario,
+            $"Entregó {entrega.Detalle} · Recibió: {entrega.RecibidoPor} · Céd. {entrega.Cedula}", entrega.Secuencia);
         return entrega;
     }
+
+    private void Anotar(DateTimeOffset fecha, TipoMovimientoConduce tipo, string usuario, string? detalle, int? secuenciaEntrega = null) =>
+        _movimientos.Add(new MovimientoConduce(Id, fecha, tipo, Estado, Guardia.Texto(usuario, "El usuario", 100), detalle, secuenciaEntrega));
+}
+
+/// <summary>Un punto de la línea de tiempo del conduce: qué pasó, en qué estado quedó, quién y cuándo.</summary>
+public sealed class MovimientoConduce : BaseEntity, INoAuditable
+{
+    private MovimientoConduce() { }
+
+    internal MovimientoConduce(Guid conduceId, DateTimeOffset fecha, TipoMovimientoConduce tipo, EstadoConduce estado, string usuario, string? detalle, int? secuenciaEntrega)
+    {
+        ConduceId = conduceId;
+        Fecha = fecha;
+        Tipo = tipo;
+        Estado = estado;
+        Usuario = usuario;
+        Detalle = detalle is { Length: > 1000 } ? detalle[..1000] : detalle;
+        SecuenciaEntrega = secuenciaEntrega;
+    }
+
+    public Guid ConduceId { get; private set; }
+    public DateTimeOffset Fecha { get; private set; }
+    public TipoMovimientoConduce Tipo { get; private set; }
+
+    /// <summary>Estado en que quedó el conduce después de este movimiento.</summary>
+    public EstadoConduce Estado { get; private set; }
+
+    public string Usuario { get; private set; } = string.Empty;
+    public string? Detalle { get; private set; }
+
+    /// <summary>Entrega a la que corresponde (para reimprimir su comprobante firmado).</summary>
+    public int? SecuenciaEntrega { get; private set; }
 }
 
 public sealed class LineaConduce : BaseEntity, INoAuditable

@@ -27,7 +27,7 @@ Casi todos los módulos siguen las mismas reglas. Apréndalas una vez y le sirve
 - **Editar:** el icono de **lápiz** en la fila abre la misma ventana con los datos cargados. Los botones de la ventana son **Cancelar** y **Crear** / **Guardar cambios**.
 - **Activar / desactivar:** el **interruptor** de la fila en **verde** = activo, en **rojo** = inactivo. Al cambiarlo sale un aviso; los cambios de catálogo llegan a las cajas cuando sincronizan.
 - **Errores y avisos:** los errores de un formulario salen en **rojo dentro de la ventana**; los éxitos, en una **franja verde** o un aviso emergente.
-- **Nota por documento:** en las filas de documentos (ventas, devoluciones, cotizaciones, abonos, conduces) hay un icono para escribir una **observación** que se imprime en ese documento.
+- **Nota por documento:** en las filas de documentos (ventas, devoluciones, cotizaciones, abonos, conduces) hay un icono para escribir una **nota interna**. Solo se ve en el panel: **no se imprime** en el documento ni va en el e-CF.
 - **Imprimir (PDF):** donde hay impresión, el icono rojo de PDF abre el PDF **Térmico (80 mm)**.
 
 ---
@@ -54,7 +54,7 @@ Use las alertas como punto de partida del día: cada una lo lleva al módulo don
 
 **Menú: Ventas** (`/admin/ventas`). Es una **consulta** de lo que las cajas enviaron (los últimos 200 de cada tipo). Pestañas: **Ventas**, **Devoluciones**, **Cotizaciones** y **Notas de débito**.
 
-- Cada pestaña tiene su buscador, un filtro **Sucursal** (la sucursal elegida se mantiene al cambiar de pestaña) y una columna **Nota** para agregar una observación al documento.
+- Cada pestaña tiene su buscador, un filtro **Sucursal** (la sucursal elegida se mantiene al cambiar de pestaña) y una columna **Nota** para agregar una nota interna al documento (no se imprime).
 - La columna **Caja** dice de qué sucursal y caja salió el documento (por ejemplo, *Principal · Caja 1*), porque cada sucursal tiene su propia Caja 1. En las notas de débito es la caja de la venta (la nota la emite el servidor).
 - El **ojo** (columna **Ver**) abre el detalle del documento: datos (fecha, caja, cajero, cliente, comprobante, e-NCF), los artículos con cantidad, precio, descuento y total, las formas de pago (en ventas) y los totales con ITBIS.
 - **Ventas:** Venta · Fecha · Caja · Cajero · Cliente · e-NCF · Forma de pago · Total.
@@ -254,14 +254,27 @@ En cada pestaña: busque, pulse **Nueva/Nuevo…** para crear, use el **lápiz**
 
 ## 13. Despachos
 
-**Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (registrar entregas necesita *Registrar entregas*). Son los **conduces**: mercancía vendida pendiente de entregar. Cada conduce tiene su **propio número por caja** (por ejemplo `CD-0101-000001`) y debajo se ve la venta de la que sale (`Venta FAC-0101-000008`). Filtre por texto (número de conduce o de venta, cliente, artículo…) o por **Solo pendientes de entregar**. Cada fila muestra el cliente, el destino (retirar en almacén o enviar, con dirección y contacto), los artículos y el estado.
+**Menú: Despachos** (`/admin/despachos`), permiso *Ver conduces* (despachar, volver a pendiente y cerrar necesita *Despachar, volver a pendiente y cerrar conduces*). Son los **conduces**: mercancía vendida que el cliente no se llevó. Cada conduce tiene su **propio número por caja** (por ejemplo `CD-0101-000001`) y debajo se ve la venta de la que sale (`Venta FAC-0101-000008`).
 
-**Registrar una entrega:**
+Filtre por texto (número de conduce o de venta, cliente, artículo…), por **Tipo** (*Todos*, *Para envíos* o *Para entregar en almacén*) o por **Solo los que faltan por entregar**. Cada fila muestra el cliente, el tipo (**Envío** o **Entregar en almacén**), la dirección y el contacto, y el estado. Si un conduce se despachó y volvió sin entregarse, al lado del estado aparece **N intentos**.
 
-1. En la fila pulse **Entregar** (o **Ver** si ya está cerrado).
-2. En la ventana vea, por artículo, lo vendido, lo entregado y lo pendiente. Escriba lo que **entrega ahora** (o pulse **Todo lo pendiente**).
-3. Escriba **quién recibe** y su **cédula** y pulse **Registrar entrega**.
-4. Puede imprimir el **comprobante de entrega** (PDF térmico 80 mm) y agregar una **observación** por entrega.
+**Estados del conduce:** **Pendiente → Despachado → Cerrado.**
+
+- **Pendiente:** lo crea la caja al cobrar.
+- **Despachado:** salió para envío o quedó listo para retirar. Aquí se imprime el **comprobante para firmar**, con espacios en blanco para el nombre, la cédula y la firma de quien recibe.
+- **Cerrado:** se registró quién recibió. Es **definitivo**: no se puede cambiar. Si el cliente reclama después, se hace una devolución en la caja.
+
+**Despachar:** en la fila pulse el ícono del camión (o **Despachar** dentro del conduce) y confirme.
+
+**Si no se entregó** (cliente ausente, dirección errónea…): abra el conduce (ícono del ojo), pulse **Volver a pendiente**, elija el motivo y, si quiere, escriba una nota. Queda en la línea de tiempo.
+
+**Cerrar (registrar la entrega):**
+
+1. En la fila pulse el ícono de **Cerrar** (o abra el conduce con el ojo).
+2. Escriba lo que el cliente **recibió ahora** por artículo (o pulse **Todo lo pendiente**), **quién recibió** y su **cédula**. Los dos son obligatorios.
+3. Pulse **Cerrar (registrar entrega)** y confirme. Si recibió todo, el conduce queda **Cerrado**. Si recibió solo una parte, vuelve a **Pendiente** con el resto, para el próximo viaje.
+
+**Línea de tiempo:** dentro del conduce se ve cada paso, del más reciente al más antiguo, con fecha, estado, **quién lo hizo** y el detalle: creación en la caja (cajero, sucursal y caja), despachos, vueltas a pendiente con su motivo y entregas con quién recibió. En cada entrega hay un botón para reimprimir su **comprobante** ya lleno.
 
 ---
 

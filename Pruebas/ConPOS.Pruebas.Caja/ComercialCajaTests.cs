@@ -463,6 +463,22 @@ public sealed class ComercialCajaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_envio_exige_telefono_de_contacto()
+    {
+        await ElegirAsync(_constructora);
+        await AgregarAsync("CEM-425", 20);
+        var cemento = Venta.Lineas.Single();
+        var sinTelefono = new DatosConduceDto(DestinoConduce.Domicilio, "Calle 5 #12", "Ana", " ", [new LineaConduceEnCurso(cemento.Id, 20)]);
+
+        var venta = await CobrarAsync(new OpcionesCobro(Pin, sinTelefono), new DatosPago(MetodoPago.Efectivo, 20000m, null));
+
+        Assert.False(venta.Exitoso);
+        Assert.Contains("teléfono", venta.Error);
+        await using var db = await DbAsync();
+        Assert.Equal(0, await db.Ventas.CountAsync());   // no se guardó nada
+    }
+
+    [Fact]
     public async Task El_conduce_se_guarda_con_la_venta_y_se_imprime()
     {
         await ElegirAsync(_constructora);

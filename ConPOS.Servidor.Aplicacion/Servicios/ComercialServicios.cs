@@ -166,34 +166,70 @@ public sealed class ClienteService(
 public sealed class DespachoService(
     IConduceRepository conduces,
     IEmpresaRepository empresas,
-    IComentarioDocumentoService comentarios,
     IPoliticaDocumentoService politicas,
+    CajasPorSucursal cajasPorSucursal,
     IUsuarioActual usuarioActual,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj) : IDespachoService
 {
-    public async Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken) =>
-        (await conduces.ListarAsync(soloPendientes, 500, cancellationToken)).Select(Mapear).ToList();
+    public async Task<IReadOnlyList<ConduceDto>> ListarAsync(bool soloPendientes, CancellationToken cancellationToken)
+    {
+        var cajas = await cajasPorSucursal.ObtenerAsync(cancellationToken);
+        return (await conduces.ListarAsync(soloPendientes, 500, cancellationToken)).Select(c => Mapear(c, cajas)).ToList();
+    }
 
-    public async Task<ConduceDto> RegistrarEntregaAsync(Guid conduceId, RegistrarEntregaDto dto, CancellationToken cancellationToken)
+    public Task<ConduceDto> DespacharAsync(Guid conduceId, CancellationToken cancellationToken) =>
+        CambiarAsync(conduceId, (c, usuario) => c.Despachar(reloj.GetUtcNow(), usuario), cancellationToken);
+
+    public Task<ConduceDto> VolverAPendienteAsync(Guid conduceId, string motivo, CancellationToken cancellationToken) =>
+        CambiarAsync(conduceId, (c, usuario) => c.VolverAPendiente(reloj.GetUtcNow(), usuario, motivo), cancellationToken);
+
+    public Task<ConduceDto> RegistrarEntregaAsync(Guid conduceId, RegistrarEntregaDto dto, CancellationToken cancellationToken) =>
+        CambiarAsync(conduceId, (c, usuario) => c.RegistrarEntrega(reloj.GetUtcNow(), dto.RecibidoPor, dto.Cedula, usuario, dto.Cantidades), cancellationToken);
+
+    private async Task<ConduceDto> CambiarAsync(Guid conduceId, Action<Conduce, string> cambio, CancellationToken cancellationToken)
     {
         var conduce = await conduces.ObtenerAsync(conduceId, cancellationToken) ?? throw new DominioException("El conduce no existe.");
         var usuario = (await usuarioActual.ObtenerAsync(cancellationToken)).Usuario ?? "sistema";
-        conduce.RegistrarEntrega(reloj.GetUtcNow(), dto.RecibidoPor, dto.Cedula, usuario, dto.Cantidades);
+        cambio(conduce, usuario);
         await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        return Mapear(conduce);
+        return Mapear(conduce, await cajasPorSucursal.ObtenerAsync(cancellationToken));
     }
 
     public async Task<ArchivoDto?> ComprobanteEntregaAsync(Guid conduceId, int secuencia, FormatoComprobante formato, CancellationToken cancellationToken)
     {
         var conduce = await conduces.ObtenerAsync(conduceId, cancellationToken);
-        var entrega = conduce?.Entregas.FirstOrDefault(e => e.Secuencia == secuencia);
-        if (conduce is null || entrega is null)
+        if (conduce is null)
         {
             return null;
         }
 
         var empresa = await empresas.ObtenerAsync(cancellationToken);
+        var politica = await politicas.ObtenerAsync(TipoDocumento.EntregaConduce, cancellationToken);
+        var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
+        if (secuencia == 0)
+        {
+            // Para firmar: lo que sale con el despacho y los espacios en blanco de quien recibe.
+            if (conduce.Estado == EstadoConduce.Cerrado)
+            {
+                return null;
+            }
+
+            var aEntregar = conduce.Lineas.Where(l => l.Pendiente > 0).Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad)).ToList();
+            var despacho = conduce.Movimientos.Where(m => m.Tipo == TipoMovimientoConduce.Despachado).OrderBy(m => m.Fecha).LastOrDefault();
+            var paraFirmar = new DatosComprobanteEntrega(
+                empresa?.Nombre ?? "ConPOS", empresa?.Rnc, empresa?.Direccion, empresa?.Telefono,
+                conduce.NumeroTexto, 0, despacho?.Fecha ?? reloj.GetUtcNow(), conduce.ClienteNombre, Destino(conduce.Destino), conduce.Direccion,
+                string.Empty, null, despacho?.Usuario ?? string.Empty, aEntregar, [], null, politica);
+            return new ArchivoDto($"entrega-{conduce.NumeroTexto}-para-firmar-{sufijo}.pdf", ComprobanteEntregaPdf.TipoContenido, ComprobanteEntregaPdf.Generar(paraFirmar, formato));
+        }
+
+        var entrega = conduce.Entregas.FirstOrDefault(e => e.Secuencia == secuencia);
+        if (entrega is null)
+        {
+            return null;
+        }
+
         var entregado = entrega.Detalle
             .Split("; ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(LeerLinea)
@@ -202,8 +238,6 @@ public sealed class DespachoService(
             .Where(l => l.Pendiente > 0)
             .Select(l => new LineaComprobanteEntrega(l.Descripcion, l.Pendiente, l.Unidad))
             .ToList();
-        var observaciones = await comentarios.ObtenerAsync(TipoDocumento.EntregaConduce, conduce.Id, entrega.Secuencia, cancellationToken);
-        var politica = await politicas.ObtenerAsync(TipoDocumento.EntregaConduce, cancellationToken);
 
         var datos = new DatosComprobanteEntrega(
             empresa?.Nombre ?? "ConPOS",
@@ -221,10 +255,9 @@ public sealed class DespachoService(
             entrega.Usuario,
             entregado,
             pendiente,
-            observaciones,
+            null,   // las observaciones son notas internas: no se imprimen
             politica);
 
-        var sufijo = formato == FormatoComprobante.Termico ? "termico" : "carta";
         var nombre = $"entrega-{conduce.NumeroTexto}-{entrega.Secuencia}-{sufijo}.pdf";
         return new ArchivoDto(nombre, ComprobanteEntregaPdf.TipoContenido, ComprobanteEntregaPdf.Generar(datos, formato));
     }
@@ -248,11 +281,15 @@ public sealed class DespachoService(
         _ => "Enviar a domicilio",
     };
 
-    private static ConduceDto Mapear(Conduce c) => new(
+    private static ConduceDto Mapear(Conduce c, IReadOnlyDictionary<Guid, UbicacionCaja> cajas) => new(
         c.Id, c.NumeroTexto, c.Fecha, c.ClienteNombre, c.Destino, c.Direccion, c.Contacto, c.Telefono, c.Estado,
         c.Lineas.Select(l => new LineaConduceDto(l.Id, l.Codigo, l.Descripcion, l.Unidad, l.Cantidad, l.Entregada)).ToList(),
         c.Entregas.OrderBy(e => e.Secuencia).Select(e => new EntregaConduceDto(e.Secuencia, e.Fecha, e.RecibidoPor, e.Cedula, e.Usuario, e.Detalle)).ToList(),
-        c.NumeroVenta);
+        c.NumeroVenta,
+        c.Movimientos.OrderByDescending(m => m.Fecha).ThenByDescending(m => m.Tipo)
+            .Select(m => new MovimientoConduceDto(m.Fecha, m.Tipo, m.Estado, m.Usuario, m.Detalle, m.SecuenciaEntrega)).ToList(),
+        c.IntentosFallidos,
+        cajas.GetValueOrDefault(c.TerminalId)?.Texto);
 }
 
 public sealed partial class ConsultasCajaService(

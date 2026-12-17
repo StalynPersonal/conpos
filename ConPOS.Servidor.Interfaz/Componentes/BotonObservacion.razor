@@ -2,8 +2,8 @@
 @inject IComentarioDocumentoService Comentarios
 @inject ISnackbar Avisos
 
-@* Lápiz que abre un diálogo para escribir la observación (nota interna) de un documento. Sale impresa en el documento; vacía no se muestra. *@
-<MudTooltip Text="Observación (sale impresa en el documento)">
+@* Lápiz que abre un diálogo para escribir la observación (nota interna) de un documento. Solo se ve en el panel: no se imprime. *@
+<MudTooltip Text="Nota interna (no se imprime)">
     <MudIconButton Icon="@Icons.Material.Filled.EditNote" Size="Size.Small" Color="Color.Primary" OnClick="AbrirAsync" />
 </MudTooltip>
 
@@ -13,7 +13,7 @@
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.body2" Class="mb-2">
-            Nota interna que sale <b>impresa</b> en el documento. Si la deja vacía, no se imprime nada. No forma parte del e-CF.
+            Nota <b>interna</b>: solo se ve aquí en el panel. <b>No se imprime</b> en el documento ni forma parte del e-CF.
         </MudText>
         <MudTextField @bind-Value="_texto" Label="Observaciones" Placeholder="@Ejemplo" Variant="Variant.Outlined"
                       Lines="3" MaxLength="500" Immediate="true" Disabled="_cargando" AutoFocus="true" />
@@ -29,7 +29,7 @@
     [Parameter, EditorRequired] public Guid DocumentoId { get; set; }
     [Parameter] public int Secuencia { get; set; }
     [Parameter] public string? Titulo { get; set; }
-    [Parameter] public string? Ejemplo { get; set; } = "Ej.: entregar en obra; cliente revisó y conforme; falta coordinar el resto";
+    [Parameter] public string? Ejemplo { get; set; } = "Ej.: cliente llamó para reclamar; coordinar con el vendedor; revisar el precio";
 
     private readonly DialogOptions _opciones = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
     private bool _visible, _cargando, _guardando;
@@ -57,7 +57,7 @@
         try
         {
             await Comentarios.GuardarAsync(Tipo, DocumentoId, Secuencia, _texto, CancellationToken.None);
-            Avisos.Add("Observación guardada. Reimprima el documento para que salga.", Severity.Success);
+            Avisos.Add("Nota interna guardada.", Severity.Success);
             _visible = false;
         }
         finally

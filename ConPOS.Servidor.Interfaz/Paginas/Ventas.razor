@@ -124,7 +124,7 @@
         <MudTable T="NotaDebitoDto" Items="_notas" Filter="n => EnSucursal(n.SucursalId) && Coincide(_busquedaNota, n.Numero, n.NumeroVenta, n.ENcfOriginal, n.ENcf, n.Cliente, n.Concepto, n.Usuario, n.Caja)"
                   Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
             <HeaderContent>
-                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Caja de la venta</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh>
+                <MudTh>Nota</MudTh><MudTh>Fecha</MudTh><MudTh>Caja de la venta</MudTh><MudTh>Venta</MudTh><MudTh>e-NCF</MudTh><MudTh>Cliente</MudTh><MudTh>Concepto</MudTh><MudTh>Emitió</MudTh><MudTh Style="text-align:right">Total</MudTh><MudTh Style="text-align:center">Ver</MudTh><MudTh Style="text-align:center">Nota</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd Style="white-space: nowrap"><b>@context.Numero</b></MudTd>
@@ -137,6 +137,7 @@
                 <MudTd>@context.Usuario</MudTd>
                 <MudTd Style="text-align:right">@context.Total.ToString("N2")</MudTd>
                 <MudTd Style="text-align:center"><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" Title="Ver detalle" OnClick="() => VerAsync(TipoDocumento.NotaDebito, context.Id)" /></MudTd>
+                <MudTd Style="text-align:center"><BotonObservacion Tipo="TipoDocumento.NotaDebito" DocumentoId="context.Id" Titulo="@($"Nota de débito {context.Numero}")" /></MudTd>
             </RowTemplate>
             <NoRecordsContent><MudText Typo="Typo.body2">@SinResultados(_busquedaNota, "No hay notas de débito.")</MudText></NoRecordsContent>
             <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>

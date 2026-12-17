@@ -250,8 +250,26 @@ internal sealed class ConduceConfiguracion : IEntityTypeConfiguration<Conduce>
         builder.HasOne<Venta>().WithMany().HasForeignKey(e => e.VentaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(e => e.Lineas).WithOne().HasForeignKey(l => l.ConduceId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(e => e.Entregas).WithOne().HasForeignKey(l => l.ConduceId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(e => e.Movimientos).WithOne().HasForeignKey(m => m.ConduceId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(e => e.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(e => e.Entregas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(e => e.Movimientos).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(e => e.IntentosFallidos);
+    }
+}
+
+internal sealed class MovimientoConduceConfiguracion : IEntityTypeConfiguration<MovimientoConduce>
+{
+    public void Configure(EntityTypeBuilder<MovimientoConduce> builder)
+    {
+        builder.ToTable("conduce_movimientos");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Estado).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Usuario).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.Detalle).HasMaxLength(1000);
+        builder.HasIndex(e => new { e.ConduceId, e.Fecha });
     }
 }
 

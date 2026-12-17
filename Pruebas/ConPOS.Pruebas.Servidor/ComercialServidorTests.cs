@@ -242,12 +242,26 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
 
         var pendiente = (await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(true, CancellationToken.None))).Single(c => c.Id == conduce.Id);
         // Una caja que aún no manda el número del conduce recibe el siguiente de su caja; la venta queda a la vista.
-        Assert.Matches(@"^CD-.+-000001$", pendiente.Numero);
+        Assert.Matches(@"^CD-(\d+-)?000001$", pendiente.Numero);
         Assert.StartsWith("FAC-", pendiente.NumeroVenta);
         var linea = pendiente.Lineas.Single();
+        Assert.Equal(TipoMovimientoConduce.Creado, pendiente.Movimientos!.Single().Tipo);   // la línea de tiempo empieza en la caja
+
+        // Despachado: sale el comprobante para firmar (con espacios en blanco para nombre y cédula).
+        var despachado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
+        Assert.Equal(EstadoConduce.Despachado, despachado.Estado);
+        var paraFirmar = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 0, FormatoComprobante.Carta, CancellationToken.None));
+        Assert.Contains("(Para firmar) Tj", System.Text.Encoding.Latin1.GetString(paraFirmar!.Contenido));
+
+        // No se entregó: vuelve a pendiente con el motivo y se cuenta el intento.
+        var devuelto = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.VolverAPendienteAsync(conduce.Id, "Cliente ausente", CancellationToken.None));
+        Assert.Equal((EstadoConduce.Pendiente, 1), (devuelto.Estado, devuelto.IntentosFallidos));
+        Assert.Equal((TipoMovimientoConduce.VueltaAPendiente, "Cliente ausente"), (devuelto.Movimientos![0].Tipo, devuelto.Movimientos[0].Detalle));   // lo más reciente primero
+
+        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
         var parcial = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
             new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 12 }), CancellationToken.None));
-        Assert.Equal((EstadoConduce.Parcial, 8m), (parcial.Estado, parcial.Lineas.Single().Pendiente));
+        Assert.Equal((EstadoConduce.Pendiente, 8m), (parcial.Estado, parcial.Lineas.Single().Pendiente));
         Assert.Equal((1, "001-1234567-8"), (parcial.Entregas.Single().Secuencia, parcial.Entregas.Single().Cedula));
 
         // El comprobante de entrega se genera en ambos formatos (lo firma el cliente).
@@ -259,18 +273,19 @@ public sealed class ComercialServidorTests(ServidorPruebas servidor) : IClassFix
         Assert.StartsWith("%PDF", System.Text.Encoding.Latin1.GetString(termico!.Contenido, 0, 4));
         Assert.Null(await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 99, FormatoComprobante.Carta, CancellationToken.None)));
 
-        // La observación editada en el panel sale impresa en el comprobante (y vacía no muestra nada).
-        Assert.DoesNotContain("Observaciones", System.Text.Encoding.Latin1.GetString(carta.Contenido));
+        // La observación es una nota interna: no sale impresa.
         await servidor.EjecutarAsync<IComentarioDocumentoService>(s => s.GuardarAsync(TipoDocumento.EntregaConduce, conduce.Id, 1, "Entregado en obra", CancellationToken.None));
         var conNota = await servidor.EjecutarAsync<IDespachoService, ArchivoDto?>(s => s.ComprobanteEntregaAsync(conduce.Id, 1, FormatoComprobante.Carta, CancellationToken.None));
-        var textoConNota = System.Text.Encoding.Latin1.GetString(conNota!.Contenido);
-        Assert.Contains("Observaciones", textoConNota);
-        Assert.Contains("(Entregado en obra) Tj", textoConNota);
+        Assert.DoesNotContain("Entregado en obra", System.Text.Encoding.Latin1.GetString(conNota!.Contenido));
 
+        // Sin despachar de nuevo no se cierra.
         await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
-            new RegistrarEntregaDto("Ana", null, new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));
+            new RegistrarEntregaDto("Pedro", "002-7654321-0", new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None)));
+        await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.DespacharAsync(conduce.Id, CancellationToken.None));
+        await Assert.ThrowsAsync<DominioException>(() => servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
+            new RegistrarEntregaDto("Ana", "001-1234567-8", new Dictionary<Guid, decimal> { [linea.Id] = 9 }), CancellationToken.None)));
         var cerrado = await servidor.EjecutarAsync<IDespachoService, ConduceDto>(s => s.RegistrarEntregaAsync(conduce.Id,
-            new RegistrarEntregaDto("Pedro", null, new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None));
+            new RegistrarEntregaDto("Pedro", "002-7654321-0", new Dictionary<Guid, decimal> { [linea.Id] = 8 }), CancellationToken.None));
         Assert.Equal((EstadoConduce.Cerrado, 2), (cerrado.Estado, cerrado.Entregas.Count));
         Assert.Equal([1, 2], cerrado.Entregas.Select(e => e.Secuencia));
         Assert.DoesNotContain(await servidor.EjecutarAsync<IDespachoService, IReadOnlyList<ConduceDto>>(s => s.ListarAsync(true, CancellationToken.None)), c => c.Id == conduce.Id);

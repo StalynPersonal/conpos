@@ -4,26 +4,32 @@
 @using ConPOS.Comun.Dominio.Documentos
 @using ConPOS.Comun.Dominio.Excepciones
 @inject IDespachoService Servicio
-@inject IComentarioDocumentoService Comentarios
 @inject IAuthorizationService Autorizacion
+@inject IDialogService Dialogos
 @inject ISnackbar Avisos
 
 <PageTitle>Despachos · ConPOS</PageTitle>
 
 <MudText Typo="Typo.h4" Class="mb-2">Despachos (conduces)</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    Mercancía vendida que el cliente no se llevó. El inventario ya salió al facturar; aquí el almacén registra lo que entrega, total o parcial.
+    Mercancía vendida que el cliente no se llevó. El inventario ya salió al facturar. Cada conduce pasa por
+    <b>Pendiente → Despachado → Cerrado</b>: al despacharlo se imprime el comprobante para que el cliente firme, y al cerrarlo se anota quién recibió.
 </MudText>
 
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
     <MudTextField @bind-Value="_busqueda" Immediate="true" DebounceInterval="250" Clearable="true" Placeholder="Buscar por conduce, venta, cliente, dirección, contacto o artículo"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 420px;" />
-    <MudSwitch T="bool" Value="_soloPendientes" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo pendientes de entregar" />
+    <MudSelect T="string" @bind-Value="_tipo" Label="Tipo" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Style="max-width: 220px;">
+        <MudSelectItem T="string" Value="@("todos")">Todos</MudSelectItem>
+        <MudSelectItem T="string" Value="@("envios")">Para envíos</MudSelectItem>
+        <MudSelectItem T="string" Value="@("entregar")">Para entregar en almacén</MudSelectItem>
+    </MudSelect>
+    <MudSwitch T="bool" Value="_soloPendientes" ValueChanged="CambiarFiltroAsync" Color="Color.Primary" Label="Solo los que faltan por entregar" />
 </MudStack>
 
 <MudTable T="ConduceDto" Items="_conduces" Filter="CoincideConduce" Dense="true" Hover="true" Outlined="true" RowsPerPage="25">
     <HeaderContent>
-        <MudTh>Conduce</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Destino</MudTh><MudTh>Artículos</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
+        <MudTh>Conduce</MudTh><MudTh>Fecha</MudTh><MudTh>Cliente</MudTh><MudTh>Tipo</MudTh><MudTh>Dirección y contacto</MudTh><MudTh>Estado</MudTh><MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd>
@@ -35,59 +41,77 @@
         </MudTd>
         <MudTd>@context.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</MudTd>
         <MudTd>@context.Cliente</MudTd>
-        <MudTd>
-            @Destino(context.Destino)
-            @(context.Direccion is null ? "" : $"· {context.Direccion}") @(context.Contacto is null ? "" : $"· {context.Contacto}") @(context.Telefono is null ? "" : $"· {context.Telefono}")
-        </MudTd>
-        <MudTd>
-            @if (context.Estado == EstadoConduce.Cerrado)
+        <MudTd Style="white-space: nowrap;">
+            @if (EsEnvio(context))
             {
-                @($"{context.Lineas.Count} entregado(s)")
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info" Icon="@Icons.Material.Filled.LocalShipping">Envío</MudChip>
             }
             else
             {
-                @($"{context.Lineas.Count(l => l.Pendiente > 0)} de {context.Lineas.Count} con pendiente")
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Secondary" Icon="@Icons.Material.Filled.Store">Entregar en almacén</MudChip>
             }
         </MudTd>
-        <MudTd><MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip></MudTd>
-        <MudTd Style="text-align: right;">
+        <MudTd>@Contacto(context)</MudTd>
+        <MudTd>
+            <MudChip T="string" Size="Size.Small" Color="@ColorEstado(context.Estado)">@context.Estado</MudChip>
+            @if (context.IntentosFallidos > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">@Intentos(context.IntentosFallidos)</MudChip>
+            }
+        </MudTd>
+        <MudTd Style="text-align: right; white-space: nowrap;">
             <BotonObservacion Tipo="TipoDocumento.Conduce" DocumentoId="context.Id" Titulo="@($"Conduce {context.Numero}")" />
-            @if (context.Estado == EstadoConduce.Cerrado || !_entregar)
+            <MudTooltip Text="Ver el conduce y su línea de tiempo">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" OnClick="() => Abrir(context)" />
+            </MudTooltip>
+            @if (_entregar && context.Estado == EstadoConduce.Pendiente)
             {
-                <MudButton Size="Size.Small" OnClick="() => Abrir(context)">Ver</MudButton>
+                <MudTooltip Text="Despachar (sale para envío o queda listo para retirar)">
+                    <MudIconButton Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" Color="Color.Primary" OnClick="() => DespacharAsync(context)" Disabled="_guardando" />
+                </MudTooltip>
             }
-            else
+            else if (_entregar && context.Estado == EstadoConduce.Despachado)
             {
-                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => Abrir(context)">Entregar</MudButton>
+                <MudTooltip Text="Imprimir comprobante para firmar (abre el PDF)">
+                    <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@Comprobante(context.Id, 0)" Target="_blank" />
+                </MudTooltip>
+                <MudTooltip Text="Cerrar: registrar quién recibió">
+                    <MudIconButton Icon="@Icons.Material.Filled.TaskAlt" Size="Size.Small" Color="Color.Success" OnClick="() => Abrir(context)" />
+                </MudTooltip>
             }
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>
         <MudText Typo="Typo.body2">
-            @(string.IsNullOrWhiteSpace(_busqueda) ? (_soloPendientes ? "No hay conduces pendientes." : "No hay conduces.") : $"Nada coincide con \"{_busqueda.Trim()}\".")
+            @(string.IsNullOrWhiteSpace(_busqueda) ? (_soloPendientes ? "No hay conduces por entregar." : "No hay conduces.") : $"Nada coincide con \"{_busqueda.Trim()}\".")
         </MudText>
     </NoRecordsContent>
     <PagerContent><MudTablePager RowsPerPageString="Filas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" PageSizeOptions="Tamanos" /></PagerContent>
 </MudTable>
 
-@* Detalle del conduce: lo pendiente, la entrega de ahora y el historial de entregas. *@
+@* Detalle del conduce: artículos, cierre (si está despachado) y la línea de tiempo con quién cambió cada estado. *@
 <MudDialog @bind-Visible="_dialogoVisible" Options="_opcionesDialogo">
     <TitleContent>
         @if (_actual is { } t)
         {
-            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                 <MudText Typo="Typo.h6">Conduce @t.Numero · @t.Cliente</MudText>
                 @if (t.NumeroVenta is { Length: > 0 })
                 {
                     <MudText Typo="Typo.body2" Style="color: var(--mud-palette-text-secondary);">Venta @t.NumeroVenta</MudText>
                 }
                 <MudChip T="string" Size="Size.Small" Color="@ColorEstado(t.Estado)">@t.Estado</MudChip>
+                @if (t.IntentosFallidos > 0)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">@Intentos(t.IntentosFallidos)</MudChip>
+                }
             </MudStack>
         }
     </TitleContent>
     <DialogContent>
         @if (_actual is { } c)
         {
+            var cerrando = _entregar && c.Estado == EstadoConduce.Despachado;
             @if (_errorDialogo is not null)
             {
                 <MudAlert Severity="Severity.Error" Class="mb-3" Style="white-space: pre-line;">@_errorDialogo</MudAlert>
@@ -97,7 +121,15 @@
                 @(c.Direccion is null ? "" : $"· {c.Direccion}") @(c.Contacto is null ? "" : $"· {c.Contacto}") @(c.Telefono is null ? "" : $"· {c.Telefono}")
             </MudText>
             <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
-                <thead><tr><th>Artículo</th><th style="text-align:right">Vendido</th><th style="text-align:right">Entregado</th><th style="text-align:right">Pendiente</th><th style="width: 140px;">Entregar ahora</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Artículo</th><th style="text-align:right">Vendido</th><th style="text-align:right">Entregado</th><th style="text-align:right">Pendiente</th>
+                        @if (cerrando)
+                        {
+                            <th style="width: 140px;">Recibió ahora</th>
+                        }
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach (var l in c.Lineas)
                     {
@@ -106,81 +138,132 @@
                             <td style="text-align:right">@l.Cantidad.ToString("0.####") @l.Unidad</td>
                             <td style="text-align:right">@l.Entregada.ToString("0.####")</td>
                             <td style="text-align:right"><b>@l.Pendiente.ToString("0.####")</b></td>
-                            <td>
-                                @if (l.Pendiente > 0 && _entregar)
-                                {
-                                    <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="l.Pendiente"
-                                                     Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
-                                }
-                                else if (l.Pendiente > 0)
-                                {
-                                    <span>@l.Pendiente.ToString("0.####")</span>
-                                }
-                            </td>
+                            @if (cerrando)
+                            {
+                                <td>
+                                    @if (l.Pendiente > 0)
+                                    {
+                                        <MudNumericField T="decimal" Value="Cantidad(c.Id, l.Id)" ValueChanged="v => Fijar(c.Id, l.Id, v)" Min="0" Max="l.Pendiente" Format="0.####"
+                                                         Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                                    }
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>
             </MudSimpleTable>
-            @if (c.Estado != EstadoConduce.Cerrado && _entregar)
+            @if (cerrando)
             {
-                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-3" Wrap="Wrap.Wrap">
-                    <MudTextField T="string" Value="@_recibe.GetValueOrDefault(c.Id)" ValueChanged="v => _recibe[c.Id] = v" Label="Quién recibe" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudTextField T="string" Value="@_cedula.GetValueOrDefault(c.Id)" ValueChanged="v => _cedula[c.Id] = v" Label="Cédula" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudText Typo="Typo.caption" Class="d-block mt-2">
+                    Para cerrar, anote lo que el cliente recibió y quién firmó el comprobante. Si recibió solo una parte, el conduce vuelve a <b>Pendiente</b> con el resto.
+                </MudText>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-1" Wrap="Wrap.Wrap">
+                    <MudTextField T="string" Value="@_recibe.GetValueOrDefault(c.Id)" ValueChanged="v => _recibe[c.Id] = v" Label="Quién recibió" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" Value="@_cedula.GetValueOrDefault(c.Id)" ValueChanged="v => _cedula[c.Id] = v" Label="Cédula" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudButton Size="Size.Small" OnClick="() => TodoPendiente(c)">Todo lo pendiente</MudButton>
                 </MudStack>
             }
-            @if (c.Entregas.Count > 0)
-            {
-                <MudText Typo="Typo.subtitle2" Class="mt-4">Entregas</MudText>
-                @foreach (var e in c.Entregas)
+
+            <MudText Typo="Typo.subtitle2" Class="mt-5 mb-2">Línea de tiempo</MudText>
+            <div class="conpos-linea-tiempo">
+                @foreach (var m in c.Movimientos ?? [])
                 {
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-1" Wrap="Wrap.Wrap">
-                        <MudText Typo="Typo.caption">
-                            <b>#@e.Secuencia</b> · @e.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm") · recibió @e.RecibidoPor@(string.IsNullOrWhiteSpace(e.Cedula) ? "" : $" (céd. {e.Cedula})") · @e.Detalle (@e.Usuario)
-                        </MudText>
-                        <MudTooltip Text="Imprimir comprobante de entrega (abre el PDF)">
-                            <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Print"
-                                       Href="@Comprobante(c.Id, e.Secuencia, "termico")" Target="_blank">Imprimir</MudButton>
-                        </MudTooltip>
-                    </MudStack>
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
-                        <MudTextField T="string" Value="@_comentario.GetValueOrDefault((c.Id, e.Secuencia))" ValueChanged="v => _comentario[(c.Id, e.Secuencia)] = v"
-                                      Label="Observaciones (salen impresas en el comprobante)" Placeholder="Ej.: entregado en obra; falta coordinar el resto; cliente revisó y conforme"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Style="flex: 1 1 320px;" ReadOnly="!_entregar" />
-                        @if (_entregar)
-                        {
-                            <MudButton Size="Size.Small" OnClick="() => GuardarComentarioAsync(c.Id, e.Secuencia)">Guardar nota</MudButton>
-                        }
-                    </MudStack>
+                    <div class="conpos-lt-punto">
+                        <span class="conpos-lt-marca" style="background: @ColorPunto(m);"></span>
+                        <div>
+                            <MudText Typo="Typo.body2">
+                                <span style="color: var(--mud-palette-text-secondary);">@m.Fecha.EnRd().ToString("dd/MM/yyyy HH:mm")</span>
+                                · <b>@TituloMovimiento(m)</b> · por <b>@m.Usuario</b>
+                                @if (m.Tipo == TipoMovimientoConduce.Creado && c.Caja is { Length: > 0 })
+                                {
+                                    <span> · @c.Caja</span>
+                                }
+                            </MudText>
+                            @if (!string.IsNullOrWhiteSpace(m.Detalle))
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block">@(m.Tipo == TipoMovimientoConduce.VueltaAPendiente ? $"Motivo: {m.Detalle}" : m.Detalle)</MudText>
+                            }
+                            @if (m.SecuenciaEntrega is { } secuencia)
+                            {
+                                <MudTooltip Text="Reimprimir el comprobante de esta entrega (abre el PDF)">
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Print" Href="@Comprobante(c.Id, secuencia)" Target="_blank">Comprobante</MudButton>
+                                </MudTooltip>
+                            }
+                        </div>
+                    </div>
                 }
-            }
+            </div>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => _dialogoVisible = false">@(_actual?.Estado == EstadoConduce.Cerrado ? "Cerrar" : "Cancelar")</MudButton>
-        @if (_actual is { } a && a.Estado != EstadoConduce.Cerrado && _entregar)
+        @if (_actual is { } a && _entregar)
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => EntregarAsync(a)" Disabled="_guardando">Registrar entrega</MudButton>
+            @if (a.Estado == EstadoConduce.Pendiente)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.LocalShipping" OnClick="() => DespacharAsync(a)" Disabled="_guardando">Despachar</MudButton>
+            }
+            else if (a.Estado == EstadoConduce.Despachado)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Undo" OnClick="() => AbrirVolver(a)" Disabled="_guardando">Volver a pendiente</MudButton>
+                <MudTooltip Text="Imprimir comprobante para firmar (abre el PDF)">
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Print" Href="@Comprobante(a.Id, 0)" Target="_blank">Comprobante</MudButton>
+                </MudTooltip>
+            }
+        }
+        <MudSpacer />
+        <MudButton OnClick="() => _dialogoVisible = false">Salir</MudButton>
+        @if (_actual is { } b && _entregar && b.Estado == EstadoConduce.Despachado)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.TaskAlt" OnClick="() => CerrarAsync(b)" Disabled="_guardando">Cerrar (registrar entrega)</MudButton>
         }
     </DialogActions>
 </MudDialog>
 
+@* Motivo para volver a pendiente: queda en la línea de tiempo. *@
+<MudDialog @bind-Visible="_volverVisible" Options="_opcionesVolver">
+    <TitleContent><MudText Typo="Typo.h6">Volver a pendiente · @_actual?.Numero</MudText></TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">El conduce se despachó pero no se entregó. Indique el motivo; queda en la línea de tiempo.</MudText>
+        <MudRadioGroup T="string" @bind-Value="_motivo">
+            @foreach (var motivo in Motivos)
+            {
+                <MudRadio T="string" Value="motivo" Color="Color.Primary">@motivo</MudRadio>
+            }
+        </MudRadioGroup>
+        <MudTextField @bind-Value="_notaMotivo" Label="Nota (opcional)" Placeholder="Ej.: local cerrado, nadie respondió al teléfono" Variant="Variant.Outlined"
+                      Margin="Margin.Dense" MaxLength="200" Class="mt-2" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _volverVisible = false">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="VolverAsync" Disabled="_guardando || string.IsNullOrEmpty(_motivo)">Volver a pendiente</MudButton>
+    </DialogActions>
+</MudDialog>
+
+<style>
+    .conpos-linea-tiempo { position: relative; margin-left: 6px; border-left: 2px solid var(--mud-palette-lines-default); padding-left: 18px; }
+    .conpos-lt-punto { position: relative; padding-bottom: 14px; }
+    .conpos-lt-punto:last-child { padding-bottom: 0; }
+    .conpos-lt-marca { position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--mud-palette-surface); }
+</style>
+
 @code {
     private static readonly int[] Tamanos = [10, 25, 50, 100];
+    private static readonly string[] Motivos = ["Cliente ausente", "Dirección errónea", "Cliente pidió otro día", "Otro"];
     private readonly DialogOptions _opcionesDialogo = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+    private readonly DialogOptions _opcionesVolver = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
     private IReadOnlyList<ConduceDto> _conduces = [];
     private bool _soloPendientes = true;
     private string? _busqueda;
+    private string _tipo = "todos";
     private readonly Dictionary<(Guid, Guid), decimal> _cantidades = [];
     private readonly Dictionary<Guid, string?> _recibe = [];
     private readonly Dictionary<Guid, string?> _cedula = [];
-    private readonly Dictionary<(Guid, int), string?> _comentario = [];
 
-    // Estado del modal.
-    private bool _dialogoVisible, _guardando, _entregar;
+    // Estado de los modales.
+    private bool _dialogoVisible, _volverVisible, _guardando, _entregar;
     private ConduceDto? _actual;
-    private string? _errorDialogo;
+    private string? _errorDialogo, _motivo, _notaMotivo;
 
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
 
@@ -198,21 +281,119 @@
         await CargarAsync();
     }
 
-    private async Task Abrir(ConduceDto c)
+    private void Abrir(ConduceDto c)
     {
         _actual = c;
         _errorDialogo = null;
         _dialogoVisible = true;
-        foreach (var e in c.Entregas)
+    }
+
+    private async Task DespacharAsync(ConduceDto c)
+    {
+        var confirma = await Dialogos.ShowMessageBoxAsync("Despachar conduce",
+            $"El conduce {c.Numero} de {c.Cliente} pasa a Despachado. Luego imprima el comprobante para que el cliente lo firme. ¿Está seguro?",
+            yesText: "Sí, despachar", cancelText: "Cancelar");
+        if (confirma == true)
         {
-            _comentario[(c.Id, e.Secuencia)] = await Comentarios.ObtenerAsync(TipoDocumento.EntregaConduce, c.Id, e.Secuencia, CancellationToken.None);
+            await EjecutarAsync(() => Servicio.DespacharAsync(c.Id, CancellationToken.None), $"Conduce {c.Numero} despachado. Imprima el comprobante para firmar.");
         }
     }
 
-    private async Task GuardarComentarioAsync(Guid conduceId, int secuencia)
+    private void AbrirVolver(ConduceDto c)
     {
-        await Comentarios.GuardarAsync(TipoDocumento.EntregaConduce, conduceId, secuencia, _comentario.GetValueOrDefault((conduceId, secuencia)), CancellationToken.None);
-        Avisos.Add("Observaciones guardadas. Reimprima el comprobante para que salgan.", Severity.Success);
+        _actual = c;
+        _motivo = null;
+        _notaMotivo = null;
+        _volverVisible = true;
+    }
+
+    private async Task VolverAsync()
+    {
+        if (_actual is not { } c || string.IsNullOrEmpty(_motivo))
+        {
+            return;
+        }
+
+        var motivo = string.IsNullOrWhiteSpace(_notaMotivo) ? _motivo : $"{_motivo} — {_notaMotivo.Trim()}";
+        _volverVisible = false;
+        await EjecutarAsync(() => Servicio.VolverAPendienteAsync(c.Id, motivo, CancellationToken.None), $"Conduce {c.Numero} volvió a pendiente.");
+    }
+
+    private async Task CerrarAsync(ConduceDto c)
+    {
+        _errorDialogo = null;
+        var cantidades = c.Lineas.ToDictionary(l => l.Id, l => Cantidad(c.Id, l.Id));
+        var recibe = _recibe.GetValueOrDefault(c.Id)?.Trim();
+        var cedula = _cedula.GetValueOrDefault(c.Id)?.Trim();
+        if (string.IsNullOrEmpty(recibe) || string.IsNullOrEmpty(cedula))
+        {
+            _errorDialogo = "Indique quién recibió y su cédula.";
+            return;
+        }
+
+        if (cantidades.Values.All(v => v <= 0))
+        {
+            _errorDialogo = "Indique las cantidades que recibió el cliente (o pulse \"Todo lo pendiente\").";
+            return;
+        }
+
+        var completo = c.Lineas.All(l => Cantidad(c.Id, l.Id) >= l.Pendiente);
+        var mensaje = completo
+            ? $"Se registra la entrega completa a {recibe} (céd. {cedula}) y el conduce {c.Numero} queda CERRADO. Un conduce cerrado no se puede cambiar. ¿Está seguro?"
+            : $"Se registra una entrega parcial a {recibe} (céd. {cedula}). El conduce {c.Numero} vuelve a PENDIENTE con el resto. ¿Está seguro?";
+        var confirma = await Dialogos.ShowMessageBoxAsync("Registrar entrega", mensaje, yesText: "Sí, registrar", cancelText: "Cancelar");
+        if (confirma != true)
+        {
+            return;
+        }
+
+        var hecho = await EjecutarAsync(() => Servicio.RegistrarEntregaAsync(c.Id, new RegistrarEntregaDto(recibe, cedula, cantidades), CancellationToken.None),
+            completo ? $"Conduce {c.Numero} cerrado." : $"Entrega parcial registrada; el conduce {c.Numero} vuelve a pendiente.");
+        if (hecho)
+        {
+            foreach (var l in c.Lineas)
+            {
+                _cantidades.Remove((c.Id, l.Id));
+            }
+
+            _recibe.Remove(c.Id);
+            _cedula.Remove(c.Id);
+        }
+    }
+
+    /// <summary>Aplica el cambio de estado, refresca el modal abierto y la lista; los errores se ven en el modal.</summary>
+    private async Task<bool> EjecutarAsync(Func<Task<ConduceDto>> accion, string aviso)
+    {
+        _guardando = true;
+        try
+        {
+            var actualizado = await accion();
+            if (_dialogoVisible)
+            {
+                _actual = actualizado;
+            }
+
+            Avisos.Add(aviso, Severity.Success);
+            await CargarAsync();
+            return true;
+        }
+        catch (DominioException ex)
+        {
+            if (_dialogoVisible)
+            {
+                _errorDialogo = ex.Message;
+            }
+            else
+            {
+                Avisos.Add(ex.Message, Severity.Error);
+            }
+
+            return false;
+        }
+        finally
+        {
+            _guardando = false;
+        }
     }
 
     private decimal Cantidad(Guid conduce, Guid linea) => _cantidades.GetValueOrDefault((conduce, linea));
@@ -227,40 +408,29 @@
         }
     }
 
-    private async Task EntregarAsync(ConduceDto c)
+    private static string Comprobante(Guid conduceId, int secuencia) =>
+        $"/admin/despachos/comprobante/{conduceId}/{secuencia}?formato=termico";
+
+    private static string Intentos(int n) => n == 1 ? "1 intento" : $"{n} intentos";
+
+    private static string TituloMovimiento(MovimientoConduceDto m) => m.Tipo switch
     {
-        _errorDialogo = null;
-        _guardando = true;
-        var cantidades = c.Lineas.ToDictionary(l => l.Id, l => Cantidad(c.Id, l.Id));
-        try
-        {
-            var actualizado = await Servicio.RegistrarEntregaAsync(c.Id, new RegistrarEntregaDto(_recibe.GetValueOrDefault(c.Id) ?? string.Empty, _cedula.GetValueOrDefault(c.Id), cantidades), CancellationToken.None);
-            foreach (var l in c.Lineas)
-            {
-                _cantidades.Remove((c.Id, l.Id));
-            }
+        TipoMovimientoConduce.Creado => "PENDIENTE (creado en caja)",
+        TipoMovimientoConduce.Despachado => "DESPACHADO",
+        TipoMovimientoConduce.VueltaAPendiente => "VOLVIÓ A PENDIENTE",
+        _ => m.Estado == EstadoConduce.Cerrado ? "CERRADO" : "ENTREGA PARCIAL → PENDIENTE",
+    };
 
-            _recibe.Remove(c.Id);
-            _cedula.Remove(c.Id);
-            Avisos.Add($"Entrega del conduce {c.Numero} registrada. Imprima el comprobante para que el cliente firme.", Severity.Success);
-            // Dejamos el modal abierto con el conduce actualizado para poder descargar el comprobante recién creado.
-            _actual = actualizado;
-            await CargarAsync();
-        }
-        catch (DominioException ex)
-        {
-            _errorDialogo = ex.Message;
-        }
-        finally
-        {
-            _guardando = false;
-        }
-    }
-
-    private static string Comprobante(Guid conduceId, int secuencia, string formato) =>
-        $"/admin/despachos/comprobante/{conduceId}/{secuencia}?formato={formato}";
+    private static string ColorPunto(MovimientoConduceDto m) => m.Tipo switch
+    {
+        TipoMovimientoConduce.Despachado => "var(--mud-palette-info)",
+        TipoMovimientoConduce.VueltaAPendiente => "var(--mud-palette-warning)",
+        TipoMovimientoConduce.Entrega => m.Estado == EstadoConduce.Cerrado ? "var(--mud-palette-success)" : "var(--mud-palette-primary)",
+        _ => "var(--mud-palette-gray-default)",
+    };
 
     private bool CoincideConduce(ConduceDto c) =>
+        (_tipo == "todos" || (_tipo == "envios") == EsEnvio(c)) &&
         Coincide(_busqueda, [c.Numero, c.NumeroVenta, c.Cliente, c.Direccion, c.Contacto, c.Telefono, .. c.Lineas.Select(l => l.Descripcion), .. c.Lineas.Select(l => l.Codigo)]);
 
     /// <summary>Busca en los textos dados sin distinguir mayúsculas ni tildes.</summary>
@@ -277,6 +447,14 @@
         return textos.Any(t => t is not null && comparador.IndexOf(t, texto, opciones) >= 0);
     }
 
+    private static bool EsEnvio(ConduceDto c) => c.Destino != DestinoConduce.Almacen;
+
+    private static string Contacto(ConduceDto c)
+    {
+        var partes = new[] { c.Direccion, c.Contacto, c.Telefono }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        return partes.Count == 0 ? "—" : string.Join(" · ", partes);
+    }
+
     private static string Destino(DestinoConduce destino) => destino switch
     {
         DestinoConduce.Almacen => "Retirar en almacén",
@@ -286,7 +464,7 @@
     private static Color ColorEstado(EstadoConduce estado) => estado switch
     {
         EstadoConduce.Cerrado => Color.Success,
-        EstadoConduce.Parcial => Color.Warning,
+        EstadoConduce.Despachado => Color.Info,
         _ => Color.Default,
     };
 }

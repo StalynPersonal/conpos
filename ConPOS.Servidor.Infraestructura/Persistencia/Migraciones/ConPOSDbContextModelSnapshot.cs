@@ -2438,6 +2438,56 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.ToTable("conduce_lineas", (string)null);
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.MovimientoConduce", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConduceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conduce_id");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("detalle");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int?>("SecuenciaEntrega")
+                        .HasColumnType("integer")
+                        .HasColumnName("secuencia_entrega");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("usuario");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conduce_movimientos");
+
+                    b.HasIndex("ConduceId", "Fecha")
+                        .HasDatabaseName("ix_conduce_movimientos_conduce_id_fecha");
+
+                    b.ToTable("conduce_movimientos", (string)null);
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Documentos.ComentarioDocumento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5652,6 +5702,16 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                         .HasConstraintName("fk_conduce_lineas_conduces_conduce_id");
                 });
 
+            modelBuilder.Entity("ConPOS.Comun.Dominio.Despachos.MovimientoConduce", b =>
+                {
+                    b.HasOne("ConPOS.Comun.Dominio.Despachos.Conduce", null)
+                        .WithMany("Movimientos")
+                        .HasForeignKey("ConduceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conduce_movimientos_conduces_conduce_id");
+                });
+
             modelBuilder.Entity("ConPOS.Comun.Dominio.Empresas.Almacen", b =>
                 {
                     b.HasOne("ConPOS.Comun.Dominio.Empresas.Sucursal", null)
@@ -6137,6 +6197,8 @@ namespace ConPOS.Servidor.Infraestructura.Persistencia.Migraciones
                     b.Navigation("Entregas");
 
                     b.Navigation("Lineas");
+
+                    b.Navigation("Movimientos");
                 });
 
             modelBuilder.Entity("ConPOS.Comun.Dominio.Ventas.Cotizacion", b =>

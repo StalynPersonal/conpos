@@ -2,7 +2,7 @@ using ConPOS.Comun.Dominio.Documentos;
 
 namespace ConPOS.Servidor.Aplicacion.Interfaces;
 
-/// <summary>Comentarios/observaciones editables de los documentos (se escriben en el panel y salen impresos).</summary>
+/// <summary>Notas internas de los documentos (se escriben y se leen en el panel; no se imprimen).</summary>
 public interface IComentarioDocumentoService
 {
     Task<string?> ObtenerAsync(TipoDocumento tipo, Guid documentoId, int secuencia, CancellationToken cancellationToken);
